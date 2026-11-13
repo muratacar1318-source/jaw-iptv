@@ -30,6 +30,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -71,8 +72,14 @@ private data class PositionedGuideProgram(
     val timeText: String,
     val isCurrent: Boolean,
     val offsetX: Dp,
-    val width: Dp
+    val width: Dp,
+    // G-060: Bitmiş program (G-061'de geri izleme için tıklanabilir olacak)
+    val isPast: Boolean = false
 )
+
+// G-060: Toplu program rehberi şimdiden 6 saat geri – 48 saat ileri iner; ızgara 6 saat geri ile 24 saat ileri arasında gezilir.
+private const val GUIDE_MIN_OFFSET_HOURS = -6
+private const val GUIDE_MAX_OFFSET_HOURS = 21 // 3 saatlik pencerenin sonu şimdiden 24 saat ileri
 
 /**
  * Android TV Tam Program Rehberi
@@ -435,7 +442,7 @@ fun TvEpgGridScreen(
             GuideToolbarPill(
                 label = "-3 saat",
                 leadingIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                onClick = { windowOffsetHours -= 3 }
+                onClick = { windowOffsetHours = (windowOffsetHours - 3).coerceAtLeast(GUIDE_MIN_OFFSET_HOURS) }
             )
 
             GuideToolbarPill(
@@ -450,7 +457,7 @@ fun TvEpgGridScreen(
             GuideToolbarPill(
                 label = "+3 saat",
                 trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                onClick = { windowOffsetHours += 3 }
+                onClick = { windowOffsetHours = (windowOffsetHours + 3).coerceAtMost(GUIDE_MAX_OFFSET_HOURS) }
             )
 
             GuideToolbarPill(
@@ -638,7 +645,8 @@ fun TvEpgGridScreen(
                                             timeText = prog.getFormattedTime(),
                                             isCurrent = isCurrent,
                                             offsetX = offsetX,
-                                            width = blockWidth
+                                            width = blockWidth,
+                                            isPast = !isCurrent && prog.stopTimestamp <= nowEpochSec
                                         )
                                     )
                                 }
@@ -851,7 +859,9 @@ fun TvEpgGridScreen(
                                         timeText = block.timeText,
                                         isCurrent = block.isCurrent,
                                         width = block.width,
-                                        modifier = Modifier.offset(x = block.offsetX),
+                                        modifier = Modifier
+                                            .offset(x = block.offsetX)
+                                            .alpha(if (block.isPast) 0.45f else 1f),
                                         onFocused = { focusedProgram = Pair(channel, block.program ?: epg) },
                                         onClick = {
                                             val prog = block.program
