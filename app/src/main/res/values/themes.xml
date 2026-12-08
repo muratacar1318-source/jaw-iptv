@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.TiviMax" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#050C13</item>
+    <style name="Theme.TiviMax" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#0E0E10</item>
+    </style>
+
+    <!-- Chromecast yansıtma düğmesi: koyu zeminde beyaz ikon -->
+    <style name="Theme.TiviMax.CastButton" parent="Theme.AppCompat.NoActionBar">
+        <item name="mediaRouteButtonTint">@android:color/white</item>
     </style>
 </resources>

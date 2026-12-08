@@ -97,6 +97,9 @@ import com.tivimax.player.ui.player.components.BouncyIconButton
 import com.tivimax.player.ui.player.components.LocalPlayerInteraction
 import com.tivimax.player.ui.player.components.LivePlayerActionBar
 import com.tivimax.player.ui.player.components.LiveMorePanel
+import com.tivimax.player.ui.player.components.CastPlayingPanel
+import com.tivimax.player.ui.player.components.CastRouteButton
+import com.tivimax.player.cast.CastController
 import com.tivimax.player.ui.player.components.PlayerSidePanel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -657,11 +660,78 @@ fun PlayerScreen(
         }
     }
 
+    // CHROMECAST (yalnız telefon/tablet): Cast hazırlığı, yansıtma durumu ve TV'ye gönderme
+    val isCastAvailable by CastController.isAvailable.collectAsState()
+    val isCasting by CastController.isCasting.collectAsState()
+    val castDeviceName by CastController.deviceName.collectAsState()
+    val isCastRemotePlaying by CastController.isRemotePlaying.collectAsState()
+
+    LaunchedEffect(isTvDevice) {
+        if (!isTvDevice) CastController.init(context)
+    }
+
+    // Yansıtma açıkken (ve kanal/bölüm değişince) geçerli yayını TV'ye gönder, telefondakini durdur.
+    LaunchedEffect(isCasting, streamId, isLive) {
+        if (!isCasting || isTvDevice) return@LaunchedEffect
+        val sent = if (isLive) {
+            val chan = allLiveStreams.firstOrNull { it.streamId == streamId }
+            CastController.castLive(
+                channelName = chan?.name ?: title,
+                logoUrl = chan?.streamIcon,
+                url = viewModel.repository.buildLiveStreamUrl(streamId, useHls = true)
+            )
+        } else {
+            delay(400L)
+            val url = playerManager.currentPlayingUrl ?: streamUrl
+            if (url.isBlank()) false
+            else CastController.castVod(
+                title = title,
+                posterUrl = null,
+                url = url,
+                startMs = playerManager.currentPosition.value
+            )
+        }
+        if (sent) {
+            playerManager.pause()
+            delay(600L)
+            playerManager.pause()
+        } else {
+            // Gönderilemeyen yayında TV oturumu kapatılır; telefondaki oynatma sürer
+            CastController.stopCasting()
+        }
+    }
+
+    // Oynatıcı ekranından çıkınca TV yansıtması da biter (açıkta yönetilemeyen oturum kalmasın)
+    DisposableEffect(Unit) {
+        onDispose {
+            if (CastController.isCasting.value) CastController.stopCasting()
+        }
+    }
+
+    val leavePlayerWhileCasting: () -> Unit = {
+        CastController.stopCasting()
+        if (!isLive) {
+            val pos = playerManager.currentPosition.value
+            if (pos > 0) {
+                viewModel.saveWatchProgress(streamId, pos, playerManager.duration.value)
+            }
+            playerManager.release()
+        } else {
+            val curChan = allLiveStreams.firstOrNull { it.streamId == streamId } ?: lastPlayedLiveChannel
+            if (curChan != null) {
+                viewModel.activePreviewChannel.value = curChan
+            }
+        }
+        onBack()
+    }
+
     // Geri tuşu: tek kaynak. Android 13+ tahmini geri hareketinde geri, tuş olayı olarak gelmez;
     // bu yüzden kumanda ve dokunmatik için bütün geri davranışı burada, öncelik sırasıyla.
     BackHandler {
         registerInteraction()
-        if (isControlsLocked) {
+        if (isCasting && !isTvDevice) {
+            leavePlayerWhileCasting()
+        } else if (isControlsLocked) {
             // Kilitliyken geri oynatıcıdan çıkarmaz; kilit uyarısı gösterilir
             showLockBanner = true
             showControls = true
@@ -1555,6 +1625,11 @@ fun PlayerScreen(
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         modifier = Modifier.padding(end = if (isPortrait) 4.dp else 8.dp)
                                     )
+                                }
+
+                                // TV'ye yansıt (yalnız telefon/tablet ve Cast kullanılabilirse)
+                                if (!isTvDevice && isCastAvailable) {
+                                    CastRouteButton()
                                 }
 
                                 if (sleepTimerSeconds != null) {
@@ -2917,6 +2992,21 @@ fun PlayerScreen(
                 viewModel = viewModel,
                 initialTab = if (isLive) 0 else 1,
                 onDismiss = { showCategoryManagementDialog = false }
+            )
+        }
+
+        // CHROMECAST: Yansıtma sürerken telefondaki oynatıcının yerine sade "TV'de oynatılıyor" paneli
+        if (isCasting && !isTvDevice) {
+            CastPlayingPanel(
+                deviceName = castDeviceName,
+                title = title,
+                isLive = isLive,
+                isPlaying = isCastRemotePlaying,
+                onTogglePlay = { CastController.togglePlayPause() },
+                onNextChannel = { viewModel.zapNextChannel(streamId) },
+                onPreviousChannel = { viewModel.zapPreviousChannel(streamId) },
+                onStop = { CastController.stopCasting() },
+                onBack = leavePlayerWhileCasting
             )
         }
     }

@@ -12,7 +12,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.tivimax.player.ui.components.UserMessageHost
@@ -36,7 +36,7 @@ import com.tivimax.player.util.OrientationManager
 import com.tivimax.player.util.detectRecommendedDeviceMode
 import com.tivimax.player.util.isTvDevice
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private lateinit var viewModel: MainViewModel
     private lateinit var orientationManager: OrientationManager

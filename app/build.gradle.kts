@@ -148,6 +148,10 @@ dependencies {
   implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
   implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
 
+  // Chromecast (TV'ye yansıtma)
+  implementation(libs.play.services.cast.framework)
+  implementation(libs.androidx.mediarouter)
+
   // Coil for poster & logo caching
   implementation(libs.coil.compose)
 
