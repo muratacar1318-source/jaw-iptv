@@ -1,8 +1,6 @@
 package com.tivimax.player.ui.main
 
-import android.app.Activity
 import android.content.res.Configuration
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -85,7 +83,6 @@ fun HomeScreen(viewModel: MainViewModel) {
 
     val selectedTab by viewModel.selectedHomeTab.collectAsState()
     val context = LocalContext.current
-    var lastBackPressTime by remember { mutableLongStateOf(0L) }
     var showSyncConfirmationDialog by remember { mutableStateOf(false) }
     var showQuickSwitchDialog by remember { mutableStateOf(false) }
 
@@ -118,26 +115,15 @@ fun HomeScreen(viewModel: MainViewModel) {
     val updateInfo by viewModel.autoUpdateManager.updateInfo.collectAsState()
     val downloadProgress by viewModel.autoUpdateManager.downloadProgress.collectAsState()
 
-    // Çıkış Önleme: Kullanıcı hangi sekmede olursa olsun yanlışlıkla çıkmayı önlemek için çift tıklama istenir
-    BackHandler(enabled = true) {
+    // Geri: TV'de önce sol menüye, diğer sekmelerde Ana Sayfa'ya döner. Ana Sayfa'da işleyici kapalıdır;
+    // sistem uygulamayı kapatır (Android'in ana ekrana dönüş animasyonu ile). "Tekrar bas" onayı yok.
+    BackHandler(enabled = (isTvDevice && !tvRailHasFocus) || selectedTab != HomeTab.DASHBOARD) {
         if (isTvDevice && !tvRailHasFocus) {
-            // TV: Geri tuşu önce içerikten sol menüye döner
             try {
                 tvRailFocusRequester.requestFocus()
             } catch (_: Exception) {}
-            return@BackHandler
-        }
-        if (selectedTab != HomeTab.DASHBOARD) {
-            // TV ve Mobil/Tablet: Seçili sekme Dashboard değilse Dashboard'a dön
-            viewModel.setSelectedHomeTab(HomeTab.DASHBOARD)
-            return@BackHandler
-        }
-        val now = System.currentTimeMillis()
-        if (now - lastBackPressTime < 2000L) {
-            (context as? Activity)?.finish()
         } else {
-            lastBackPressTime = now
-            Toast.makeText(context, "Çıkmak için tekrar geri basın", Toast.LENGTH_SHORT).show()
+            viewModel.setSelectedHomeTab(HomeTab.DASHBOARD)
         }
     }
 

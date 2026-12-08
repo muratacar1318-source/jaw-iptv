@@ -1,7 +1,7 @@
 package com.tivimax.player.ui.devicemode
 
 import android.content.res.Configuration
-import android.widget.Toast
+import com.tivimax.player.util.UserMessages
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -208,7 +208,7 @@ fun DeviceModeSetupScreen(
                 variant = JawButtonVariant.PRIMARY,
                 onClick = {
                     val infoMsg = context.getString(R.string.device_mode_info)
-                    Toast.makeText(context, infoMsg, Toast.LENGTH_LONG).show()
+                    UserMessages.show(infoMsg)
                     viewModel.onDeviceModeSetupCompleted(selectedMode)
                 },
                 modifier = Modifier.fillMaxWidth(if (isWideScreen) 0.42f else 1f)

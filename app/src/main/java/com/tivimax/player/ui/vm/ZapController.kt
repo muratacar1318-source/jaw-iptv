@@ -1,7 +1,7 @@
 package com.tivimax.player.ui.vm
 
 import android.content.Context
-import android.widget.Toast
+import com.tivimax.player.util.UserMessages
 import com.tivimax.player.data.model.LiveStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -65,7 +65,7 @@ class ZapController(
             ?: allList.firstOrNull { it.streamId == targetNum }
             ?: allList.getOrNull(targetNum - 1)
         val matched = if (found != null && found.categoryId in blockedLiveCategoryIds()) {
-            Toast.makeText(appContext, "Bu kanal kilitli", Toast.LENGTH_SHORT).show()
+            UserMessages.show("Bu kanal kilitli")
             null
         } else {
             found

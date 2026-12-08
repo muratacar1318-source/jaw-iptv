@@ -1,7 +1,7 @@
 package com.tivimax.player.ui
 
 import android.app.Application
-import android.widget.Toast
+import com.tivimax.player.util.UserMessages
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tivimax.player.data.config.AppConfig
@@ -1132,7 +1132,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     } catch (_: Exception) {}
                 }
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(getApplication(), "Liste değiştirilemedi, önceki listeye dönüldü.", Toast.LENGTH_LONG).show()
+                    UserMessages.show("Liste değiştirilemedi, önceki listeye dönüldü.")
                 }
                 onComplete?.invoke(false)
             } finally {

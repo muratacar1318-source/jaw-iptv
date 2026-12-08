@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.util.Log
-import android.widget.Toast
+import com.tivimax.player.util.UserMessages
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -648,7 +648,7 @@ private fun RenderSelectedSection(
                 isRefreshing = isRefreshing,
                 onRefreshClick = {
                     viewModel.refreshAccountInfo(silent = false) { _, msg ->
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        UserMessages.show(msg)
                     }
                 },
                 onSyncClick = { viewModel.refreshPlaylistContent() },
@@ -728,9 +728,7 @@ private fun RenderSelectedSection(
                         options = audioOptions,
                         selectedValue = defaultAudioLang,
                         onSelect = { code ->
-                            val label = audioOptions.firstOrNull { it.value == code }?.label ?: code
                             scope.launch { viewModel.preferences.setDefaultAudioLang(code) }
-                            Toast.makeText(context, "Ses dili: $label", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = { openDialog = null }
                     )
@@ -741,9 +739,7 @@ private fun RenderSelectedSection(
                         options = subtitleOptions,
                         selectedValue = defaultSubtitleLang,
                         onSelect = { code ->
-                            val label = subtitleOptions.firstOrNull { it.value == code }?.label ?: code
                             scope.launch { viewModel.preferences.setDefaultSubtitleLang(code) }
-                            Toast.makeText(context, "Altyazı dili: $label", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = { openDialog = null }
                     )
@@ -756,8 +752,6 @@ private fun RenderSelectedSection(
                         selectedValue = streamFormat,
                         onSelect = { fmt ->
                             viewModel.setStreamFormat(fmt)
-                            val label = if (fmt == "HLS") "Düşük gecikme" else "Standart"
-                            Toast.makeText(context, "Yayın biçimi: $label", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = { openDialog = null }
                     )
@@ -769,7 +763,6 @@ private fun RenderSelectedSection(
                         selectedValue = liveBufferSeconds,
                         onSelect = { secs ->
                             viewModel.setLiveBufferSeconds(secs)
-                            Toast.makeText(context, "Canlı ön yükleme: $secs sn", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = { openDialog = null }
                     )
@@ -781,7 +774,6 @@ private fun RenderSelectedSection(
                         selectedValue = vodBufferSeconds,
                         onSelect = { secs ->
                             viewModel.setVodBufferSeconds(secs)
-                            Toast.makeText(context, "Film ve dizi ön yükleme: $secs sn", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = { openDialog = null }
                     )
@@ -793,8 +785,6 @@ private fun RenderSelectedSection(
                         selectedValue = decoderMode,
                         onSelect = { mode ->
                             viewModel.setDecoderMode(mode)
-                            val label = if (mode == "HARDWARE") "Hızlı" else "Uyumlu"
-                            Toast.makeText(context, "Görüntü işleme: $label", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = { openDialog = null }
                     )
@@ -805,7 +795,6 @@ private fun RenderSelectedSection(
                         options = aspectRatioOptions,
                         selectedValue = defaultAspectRatio,
                         onSelect = { mode ->
-                            val label = aspectRatioOptions.firstOrNull { it.value == mode }?.label ?: mode
                             scope.launch {
                                 viewModel.preferences.setAspectRatio(mode)
                                 val enumMode = when (mode) {
@@ -815,7 +804,6 @@ private fun RenderSelectedSection(
                                     else -> AspectRatioMode.FIT
                                 }
                                 viewModel.playerManager.setAspectRatio(enumMode)
-                                Toast.makeText(context, "Görüntü boyutu: $label", Toast.LENGTH_SHORT).show()
                             }
                         },
                         onDismiss = { openDialog = null }
@@ -952,9 +940,7 @@ private fun RenderSelectedSection(
                     options = portraitNavOptions,
                     selectedValue = portraitNavStyle,
                     onSelect = { style ->
-                        val label = portraitNavOptions.firstOrNull { it.value == style }?.label ?: ""
                         viewModel.setPortraitCategoryNavStyle(style)
-                        Toast.makeText(context, "Kategori görünümü: $label", Toast.LENGTH_SHORT).show()
                     },
                     onDismiss = { showPortraitNavDialog = false }
                 )
@@ -984,7 +970,6 @@ private fun RenderSelectedSection(
                                             selected = isSelected,
                                             onClick = {
                                                 scope.launch { viewModel.preferences.setAppTheme(option.key) }
-                                                Toast.makeText(context, "Tema: ${option.label}", Toast.LENGTH_SHORT).show()
                                             },
                                             modifier = Modifier.weight(1f)
                                         )
@@ -1025,7 +1010,6 @@ private fun RenderSelectedSection(
                                 onClick = {
                                     scope.launch {
                                         viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_SHELF)
-                                        Toast.makeText(context, "Canlı TV görünümü: Raflar", Toast.LENGTH_SHORT).show()
                                     }
                                 },
                                 modifier = Modifier.weight(1f)
@@ -1039,7 +1023,6 @@ private fun RenderSelectedSection(
                                 onClick = {
                                     scope.launch {
                                         viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_CLASSIC)
-                                        Toast.makeText(context, "Canlı TV görünümü: Liste", Toast.LENGTH_SHORT).show()
                                     }
                                 },
                                 modifier = Modifier.weight(1f)
@@ -1125,7 +1108,6 @@ private fun RenderSelectedSection(
                                         selected = currentNorm == sizeVal,
                                         onClick = {
                                             viewModel.setSubtitleSize(sizeVal)
-                                            Toast.makeText(context, "Altyazı boyutu: $label", Toast.LENGTH_SHORT).show()
                                         },
                                         modifier = Modifier.weight(1f)
                                     )
@@ -1157,7 +1139,6 @@ private fun RenderSelectedSection(
                                         swatchColor = swatch,
                                         onClick = {
                                             scope.launch { viewModel.preferences.setSubtitleColor(key) }
-                                            Toast.makeText(context, "Altyazı rengi: $label", Toast.LENGTH_SHORT).show()
                                         },
                                         modifier = Modifier.weight(1f)
                                     )
@@ -1208,11 +1189,7 @@ private fun RenderSelectedSection(
                                 selected = activeDeviceMode == mode,
                                 onClick = {
                                     viewModel.setDeviceMode(mode)
-                                    Toast.makeText(
-                                        context,
-                                        "Cihaz türü: ${deviceModeDisplayTitle(mode)}",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    UserMessages.show("Cihaz türü: ${deviceModeDisplayTitle(mode)}")
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -1228,7 +1205,7 @@ private fun RenderSelectedSection(
                         accentColor = JawColors.Danger,
                         onClick = {
                             viewModel.resetDeviceMode()
-                            Toast.makeText(context, "İlk kurulum sıfırlandı.", Toast.LENGTH_SHORT).show()
+                            UserMessages.show("İlk kurulum sıfırlandı.")
                         }
                     )
                 }
@@ -1360,7 +1337,7 @@ private fun RenderSelectedSection(
                                     coil.Coil.imageLoader(context).memoryCache?.clear()
                                 }
                                 isClearingCache = false
-                                Toast.makeText(context, "Önbellek temizlendi", Toast.LENGTH_SHORT).show()
+                                UserMessages.show("Önbellek temizlendi")
                             }
                         }
                     )
@@ -1397,7 +1374,7 @@ private fun RenderSelectedSection(
                                     context.startActivity(chooser)
                                 } catch (e: Exception) {
                                     Log.w("SettingsScreen", "Hata raporu paylaşılamadı: ${e.javaClass.simpleName}")
-                                    Toast.makeText(context, "Bu cihazda paylaşım uygulaması yok", Toast.LENGTH_SHORT).show()
+                                    UserMessages.show("Bu cihazda paylaşım uygulaması yok")
                                 }
                             }
                         }
@@ -1477,7 +1454,7 @@ fun DeviceModeSelectionDialog(
                     icon = Icons.Default.RestartAlt,
                     onClick = {
                         viewModel.resetDeviceMode()
-                        Toast.makeText(context, "İlk kurulum sıfırlandı.", Toast.LENGTH_SHORT).show()
+                        UserMessages.show("İlk kurulum sıfırlandı.")
                         onDismiss()
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -1490,11 +1467,7 @@ fun DeviceModeSelectionDialog(
                 variant = JawButtonVariant.PRIMARY,
                 onClick = {
                     viewModel.setDeviceMode(selectedMode)
-                    Toast.makeText(
-                        context,
-                        "Cihaz türü: ${deviceModeDisplayTitle(selectedMode)}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    UserMessages.show("Cihaz türü: ${deviceModeDisplayTitle(selectedMode)}")
                     onDismiss()
                 }
             )

@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Environment
 import android.util.Log
-import android.widget.Toast
+import com.tivimax.player.util.UserMessages
 import androidx.core.content.FileProvider
 import com.tivimax.player.BuildConfig
 import kotlinx.coroutines.CoroutineScope
@@ -90,7 +90,7 @@ class AutoUpdateManager(private val context: Context) {
                     val code = response.code
                     if (isManual) {
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "Güncelleme kontrolü başarısız (HTTP $code)", Toast.LENGTH_SHORT).show()
+                            UserMessages.show("Güncelleme kontrol edilemedi. Daha sonra tekrar deneyin.")
                         }
                     }
                     _isChecking.value = false
@@ -141,14 +141,14 @@ class AutoUpdateManager(private val context: Context) {
                     }
                 } else if (isManual) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Uygulamanız güncel (v$currentVersion)", Toast.LENGTH_SHORT).show()
+                        UserMessages.show("Uygulamanız güncel (v$currentVersion)")
                     }
                 }
             } catch (e: Exception) {
                 Log.w("AutoUpdate", "Update check failed", e)
                 if (isManual) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Güncelleme kontrol edilemedi. İnternet bağlantınızı kontrol edin.", Toast.LENGTH_SHORT).show()
+                        UserMessages.show("Güncelleme kontrol edilemedi. İnternet bağlantınızı kontrol edin.")
                     }
                 }
             } finally {
@@ -215,7 +215,7 @@ class AutoUpdateManager(private val context: Context) {
                 _errorMessage.value = "İndirme sırasında hata oluştu"
                 _downloadProgress.value = null
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Güncelleme indirilemedi. Lütfen daha sonra tekrar deneyin.", Toast.LENGTH_LONG).show()
+                    UserMessages.show("Güncelleme indirilemedi. Lütfen daha sonra tekrar deneyin.")
                 }
             }
         }
@@ -237,7 +237,7 @@ class AutoUpdateManager(private val context: Context) {
             context.startActivity(installIntent)
         } catch (e: Exception) {
             Log.w("AutoUpdate", "Installer launch failed", e)
-            Toast.makeText(context, "Yükleyici başlatılamadı.", Toast.LENGTH_LONG).show()
+            UserMessages.show("Yükleyici başlatılamadı.")
         }
     }
 
@@ -252,7 +252,7 @@ class AutoUpdateManager(private val context: Context) {
             preferences.snoozeUpdate(info.tagName, hours)
             withContext(Dispatchers.Main) {
                 dismissUpdate()
-                Toast.makeText(context, "Güncelleme $hours saat ertelendi", Toast.LENGTH_SHORT).show()
+                UserMessages.show("Güncelleme $hours saat ertelendi")
             }
         }
     }
