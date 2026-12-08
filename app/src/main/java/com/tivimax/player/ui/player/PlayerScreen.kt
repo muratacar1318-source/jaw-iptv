@@ -1147,22 +1147,7 @@ fun PlayerScreen(
                                     }
                                 }
                                 "vertical_center" -> {
-                                    if (isLive) {
-                                        val totalDragY = change.position.y - start.y
-                                        if (kotlin.math.abs(totalDragY) > size.height * 0.2f) {
-                                            if (totalDragY < 0) {
-                                                // Yukarı kaydırma (Sonraki Kanal)
-                                                val next = viewModel.zapNextChannel(streamId)
-                                                if (next != null) showInfoBanner("Sonraki: ${next.name} ⏭")
-                                            } else {
-                                                // Aşağı kaydırma (Önceki Kanal)
-                                                val prev = viewModel.zapPreviousChannel(streamId)
-                                                if (prev != null) showInfoBanner("⏮ ${prev.name}")
-                                            }
-                                            dragDirection = "handled" // Tekrar tetiklenmemesi için
-                                            showBottomInfoCard = true
-                                        }
-                                    }
+                                    // Canlı yayında dikey kaydırma kanal değiştirmez; sağdaki yukarı/aşağı düğmeleri kullanılır
                                 }
                             }
                         }
@@ -1761,6 +1746,49 @@ fun PlayerScreen(
                                         tint = Color.White,
                                         modifier = Modifier.size(if (isPortrait) 24.dp else 28.dp)
                                     )
+                                }
+                            }
+                        }
+                    }
+
+                    // SAĞ KENAR KANAL DÜĞMELERİ: Yalnızca mobil/tablet canlı yayın. Yukarı = sonraki, aşağı = önceki kanal.
+                    if (!isTvDevice && isLive) {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .displayCutoutPadding()
+                                .padding(end = if (isPortrait) 12.dp else 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            listOf(true, false).forEach { isUp ->
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.Black.copy(alpha = 0.44f),
+                                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.14f)),
+                                    modifier = Modifier
+                                        .size(if (isPortrait) 48.dp else 54.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            registerInteraction()
+                                            if (isUp) {
+                                                val next = viewModel.zapNextChannel(streamId)
+                                                if (next != null) showInfoBanner("Sonraki: ${next.name} ⏭")
+                                            } else {
+                                                val prev = viewModel.zapPreviousChannel(streamId)
+                                                if (prev != null) showInfoBanner("⏮ ${prev.name}")
+                                            }
+                                            showBottomInfoCard = true
+                                        }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isUp) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = if (isUp) "Sonraki kanal" else "Önceki kanal",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(if (isPortrait) 28.dp else 32.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
