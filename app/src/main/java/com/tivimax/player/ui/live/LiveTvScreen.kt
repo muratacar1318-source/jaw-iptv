@@ -609,7 +609,7 @@ fun LiveTvPortraitLayout(
                                 }
                                 IconButton(
                                     onClick = onOpenCategoryManager,
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Tune,
@@ -1274,7 +1274,7 @@ fun EpgTimelineRow(
                     )
                 }
 
-                IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = "Favori",

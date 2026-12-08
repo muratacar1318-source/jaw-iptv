@@ -346,19 +346,6 @@ fun TvPlayerOverlay(
 
                 // EĞER AÇIK SÜTUN VEYA YAN PANEL VARSA (En üstteki paneli kapat)
                 if (showOverlayGuide || showTrackSheet) {
-                    if (keyCode == KeyEvent.KEYCODE_BACK) {
-                        if (showTrackSheet) {
-                            showTrackSheet = false
-                            // showActionTray açıksa LaunchedEffect(showTrackSheet) odağı aksiyon karolarına döndürür
-                            if (!showActionTray) {
-                                try { overlayFocusRequester.requestFocus() } catch (_: Exception) {}
-                            }
-                        } else if (showOverlayGuide) {
-                            showOverlayGuide = false
-                            try { overlayFocusRequester.requestFocus() } catch (_: Exception) {}
-                        }
-                        return@onPreviewKeyEvent true
-                    }
                     // G-032: Kanal listesi açıkken ▶ listeyi kapatır
                     if (showOverlayGuide && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                         showOverlayGuide = false
@@ -375,7 +362,7 @@ fun TvPlayerOverlay(
                 // G-032: Menü (alt tepsi) açıkken tuşlar menünün içinde çalışsın; Geri veya Menü kapatır
                 if (showActionTray) {
                     when (keyCode) {
-                        KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MENU -> {
+                        KeyEvent.KEYCODE_MENU -> {
                             showActionTray = false
                             try { overlayFocusRequester.requestFocus() } catch (_: Exception) {}
                             return@onPreviewKeyEvent true
@@ -517,16 +504,6 @@ fun TvPlayerOverlay(
                         return@onPreviewKeyEvent true
                     }
 
-                    KeyEvent.KEYCODE_BACK -> {
-                        if (isZapperActive) {
-                            viewModel.dismissZapper()
-                            return@onPreviewKeyEvent true
-                        }
-                        if (showActionTray) showActionTray = false
-                        else if (showInfoCard) showInfoCard = false
-                        else onCloseFullScreen()
-                        return@onPreviewKeyEvent true
-                    }
                 }
                 false
             }

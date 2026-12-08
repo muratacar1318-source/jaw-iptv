@@ -286,7 +286,7 @@ fun ChannelDetailedCard(
                         onClick = onFavoriteToggle,
                         modifier = Modifier
                             .padding(end = 6.dp)
-                            .size(44.dp)
+                            .size(48.dp)
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,

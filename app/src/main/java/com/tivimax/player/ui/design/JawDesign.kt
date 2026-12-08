@@ -64,10 +64,11 @@ object JawShapes {
  * Boyut tokenları (minimum dokunma alanları ve standart yükseklikler)
  */
 object JawSizes {
-    val ButtonHeight = 44.dp
+    // Material: her dokunma hedefi en az 48dp
+    val ButtonHeight = 48.dp
     val ButtonHeightTv = 48.dp
-    val MinTouch = 44.dp
-    val IconButton = 44.dp
+    val MinTouch = 48.dp
+    val IconButton = 48.dp
 }
 
 /**

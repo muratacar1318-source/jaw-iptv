@@ -252,6 +252,10 @@ fun TvLiveScreen(
             }
         )
     } else {
+        // Kanal numarası tuşlanırken Geri tuşlamayı iptal eder (Android 13+ geri, tuş olayı olarak gelmez)
+        BackHandler(enabled = isZapperActive) {
+            viewModel.dismissZapper()
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -275,10 +279,6 @@ fun TvLiveScreen(
                                 keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
                                 keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)) {
                             viewModel.executeZapperSwitch()
-                            return@onPreviewKeyEvent true
-                        }
-                        if (keyCode == android.view.KeyEvent.KEYCODE_BACK && isZapperActive) {
-                            viewModel.dismissZapper()
                             return@onPreviewKeyEvent true
                         }
                         if (keyCode == android.view.KeyEvent.KEYCODE_GUIDE ||
@@ -1492,10 +1492,6 @@ internal fun JawSearchField(
                                         }
                                         KeyEvent.KEYCODE_DPAD_UP -> {
                                             exitInput(FocusDirection.Up)
-                                            return@onPreviewKeyEvent true
-                                        }
-                                        KeyEvent.KEYCODE_BACK -> {
-                                            exitInput()
                                             return@onPreviewKeyEvent true
                                         }
                                     }

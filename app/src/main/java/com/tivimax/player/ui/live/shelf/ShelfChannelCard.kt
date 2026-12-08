@@ -249,7 +249,7 @@ fun ShelfChannelCard(
                 onClick = onFavoriteToggle,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(32.dp)
+                    .size(48.dp)
                     .padding(4.dp)
             ) {
                 Icon(

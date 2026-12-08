@@ -657,28 +657,40 @@ fun PlayerScreen(
         }
     }
 
-    // Geri Tuşu Davranışı
+    // Geri tuşu: tek kaynak. Android 13+ tahmini geri hareketinde geri, tuş olayı olarak gelmez;
+    // bu yüzden kumanda ve dokunmatik için bütün geri davranışı burada, öncelik sırasıyla.
     BackHandler {
-        if (showOverlayGuide) {
-            showOverlayGuide = false
-        } else if (showEpisodesDrawer) {
-            showEpisodesDrawer = false
-        } else if (showSettingsPanel) {
-            showSettingsPanel = false
-        } else if (showMoreSheet) {
-            showMoreSheet = false
-        } else if (showRecentChannelsBar) {
-            showRecentChannelsBar = false
+        registerInteraction()
+        if (isControlsLocked) {
+            // Kilitliyken geri oynatıcıdan çıkarmaz; kilit uyarısı gösterilir
+            showLockBanner = true
+            showControls = true
+        } else if (showOverlayGuide || showRecentChannelsBar || showEpisodesDrawer || showSettingsPanel ||
+            showMoreSheet || showChannelDrawer || showDualViewPicker
+        ) {
+            if (showOverlayGuide) showOverlayGuide = false
+            else if (showRecentChannelsBar) showRecentChannelsBar = false
+            else if (showEpisodesDrawer) showEpisodesDrawer = false
+            else if (showSettingsPanel) showSettingsPanel = false
+            else if (showMoreSheet) showMoreSheet = false
+            else if (showChannelDrawer) showChannelDrawer = false
+            else if (showDualViewPicker) showDualViewPicker = false
+            if (!showControls) {
+                try { playerFocusRequester.requestFocus() } catch (_: Exception) {}
+            }
         } else if (showNumericKeypad) {
             showNumericKeypad = false
         } else if (showCategoryManagementDialog) {
             showCategoryManagementDialog = false
         } else if (isZapperActive) {
             viewModel.dismissZapper()
-        } else if (showDualViewPicker) {
-            showDualViewPicker = false
-        } else if (showChannelDrawer) {
-            showChannelDrawer = false
+        } else if (showControls && (isLive || !isBuffering)) {
+            // Denetimler açıkken geri önce denetimleri gizler (yüklenen film/dizide doğrudan çıkılır)
+            showControls = false
+            showBottomInfoCard = false
+            try { playerFocusRequester.requestFocus() } catch (_: Exception) {}
+        } else if (showBottomInfoCard && !showControls) {
+            showBottomInfoCard = false
         } else if (isDualViewActive) {
             playerManager.closeDualView()
         } else {
@@ -729,22 +741,9 @@ fun PlayerScreen(
                         return@onPreviewKeyEvent true
                     }
 
-                    // AÇIK YAN PANEL, REHBER VEYA ÇEKMECE VARSA ÖNCE O İŞLENİR (showControls açık olsa bile BACK önce paneli kapatır!)
+                    // AÇIK YAN PANEL, REHBER VEYA ÇEKMECE VARSA tuşlar panele gider (Geri, BackHandler'da paneli kapatır)
                     if (showOverlayGuide || showRecentChannelsBar || showEpisodesDrawer || showSettingsPanel || showMoreSheet || showChannelDrawer || showDualViewPicker) {
                         registerInteraction()
-                        if (keyCode == KeyEvent.KEYCODE_BACK) {
-                            if (showOverlayGuide) showOverlayGuide = false
-                            else if (showRecentChannelsBar) showRecentChannelsBar = false
-                            else if (showEpisodesDrawer) showEpisodesDrawer = false
-                            else if (showSettingsPanel) showSettingsPanel = false
-                            else if (showMoreSheet) showMoreSheet = false
-                            else if (showChannelDrawer) showChannelDrawer = false
-                            else if (showDualViewPicker) showDualViewPicker = false
-                            if (!showControls) {
-                                try { playerFocusRequester.requestFocus() } catch (_: Exception) {}
-                            }
-                            return@onPreviewKeyEvent true
-                        }
                         return@onPreviewKeyEvent false
                     }
 
@@ -753,17 +752,6 @@ fun PlayerScreen(
                         // Kumandadan basılan her tuş 5 saniyelik HUD kapanma süresini sıfırlar
                         registerInteraction()
 
-                        if (keyCode == KeyEvent.KEYCODE_BACK) {
-                            if (!isLive && isBuffering) {
-                                playerManager.release()
-                                onBack()
-                                return@onPreviewKeyEvent true
-                            }
-                            showControls = false
-                            showBottomInfoCard = false
-                            try { playerFocusRequester.requestFocus() } catch (e: Exception) {}
-                            return@onPreviewKeyEvent true
-                        }
 
                         // Donanım medya tuşları HUD açıkken de çalışsın
                         when (keyCode) {
@@ -1027,18 +1015,6 @@ fun PlayerScreen(
                             }
                             registerInteraction()
                             return@onPreviewKeyEvent true
-                        }
-                        KeyEvent.KEYCODE_BACK -> {
-                            if (!isLive && isBuffering) {
-                                playerManager.release()
-                                onBack()
-                                return@onPreviewKeyEvent true
-                            }
-                            if (showBottomInfoCard) {
-                                showBottomInfoCard = false
-                                return@onPreviewKeyEvent true
-                            }
-                            false
                         }
                         else -> false
                     }
