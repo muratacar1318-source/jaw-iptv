@@ -97,3 +97,16 @@ fun Modifier.jawPanel(shape: Shape = JawShapes.Large): Modifier =
     clip(shape)
         .background(ActivePaletteHolder.current.surface, shape)
         .border(0.75.dp, ActivePaletteHolder.current.border, shape)
+
+/**
+ * G-076: Profil rozeti renkleri (6 renk; tek sabit renk istisnası). Harf rengi JawColors.OnAccent'tir.
+ * Sıra: kehribar, yeşil, mavi, mor, kırmızı, gri.
+ */
+val ProfileColors: List<Color> = listOf(
+    Color(0xFFE8A33D),
+    Color(0xFF4CC38A),
+    Color(0xFF5B9BF0),
+    Color(0xFFC77DDB),
+    Color(0xFFE8655A),
+    Color(0xFF9AA0A6)
+)

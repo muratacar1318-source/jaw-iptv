@@ -11,6 +11,8 @@ import com.tivimax.player.data.model.*
 import com.tivimax.player.data.playlist.Playlist
 import com.tivimax.player.data.playlist.PlaylistRepository
 import com.tivimax.player.data.preferences.UserPreferences
+import com.tivimax.player.data.profile.Profile
+import com.tivimax.player.data.profile.ProfileRepository
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.repository.XtreamRepository
 import com.tivimax.player.player.AspectRatioMode
@@ -119,6 +121,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val repository = XtreamRepository(application)
     val preferences = UserPreferences(application)
     val playlistRepository = PlaylistRepository(application)
+    val profileRepository = ProfileRepository(application)
     val playlists: StateFlow<List<Playlist>> = playlistRepository.playlistsFlow
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
@@ -275,11 +278,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         preferences = preferences,
         liveCategories = liveCategories,
         vodCategories = vodCategories,
-        seriesCategories = seriesCategories
+        seriesCategories = seriesCategories,
+        isKidsProfileFlow = profileRepository.activeProfileFlow.map { it.isKids }.distinctUntilChanged()
     )
+    val isKidsProfile: StateFlow<Boolean> get() = categoryAccess.isKidsProfile
     val hiddenCategories: StateFlow<Set<String>> get() = categoryAccess.hiddenCategories
     val pinnedCategories: StateFlow<Set<String>> get() = categoryAccess.pinnedCategories
-    val isParentalUnlocked: MutableStateFlow<Boolean> get() = categoryAccess.isParentalUnlocked
+    val isParentalUnlocked: StateFlow<Boolean> get() = categoryAccess.isParentalUnlocked
     val parentalPin: StateFlow<String> get() = categoryAccess.parentalPin
     val blockedLiveCategoryIds: StateFlow<Set<String>> get() = categoryAccess.blockedLiveCategoryIds
     val blockedVodCategoryIds: StateFlow<Set<String>> get() = categoryAccess.blockedVodCategoryIds
@@ -300,6 +305,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun lockParental() = categoryAccess.lockParental()
     fun setParentalPin(newPin: String) = categoryAccess.setParentalPin(newPin)
     fun toggleCategoryHidden(categoryId: String) = categoryAccess.toggleCategoryHidden(categoryId)
+
+    // G-075/G-076: Profiller. Favori, ilerleme, son kanallar vb. UserPreferences'ta aktif profil kimliğine bağlıdır.
+    val profiles: StateFlow<List<Profile>> = profileRepository.profilesFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileRepository.defaultProfiles())
+    val activeProfile: StateFlow<Profile> = profileRepository.activeProfileFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileRepository.defaultProfiles().first())
+    val askProfileOnStart: StateFlow<Boolean> = profileRepository.askProfileOnStartFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    private val _showProfileSelect = MutableStateFlow(false)
+    /** "Kim izliyor?" ekranı açık mı? (Açılışta 2+ profil varsa ve ayar açıksa, ya da üst çubuktaki rozete dokununca.) */
+    val showProfileSelect: StateFlow<Boolean> = _showProfileSelect.asStateFlow()
+
+    fun openProfileSelect() {
+        if (profiles.value.size >= 2) _showProfileSelect.value = true
+    }
+
+    fun closeProfileSelect() {
+        _showProfileSelect.value = false
+    }
+
+    fun selectProfile(id: String) {
+        viewModelScope.launch {
+            if (profileRepository.getProfiles().none { it.id == id }) return@launch
+            profileRepository.setActive(id)
+            lockParental() // Profil değişince +18 kilidi tekrar kapanır
+            _showProfileSelect.value = false
+        }
+    }
+
+    fun addProfile(name: String, colorIndex: Int, isKids: Boolean) {
+        viewModelScope.launch { profileRepository.add(name, colorIndex, isKids) }
+    }
+
+    fun updateProfile(profile: Profile) {
+        viewModelScope.launch { profileRepository.update(profile) }
+    }
+
+    fun removeProfile(id: String) {
+        viewModelScope.launch { profileRepository.remove(id) }
+    }
+
+    fun setAskProfileOnStart(ask: Boolean) {
+        viewModelScope.launch { profileRepository.setAskProfileOnStart(ask) }
+    }
 
     // Ana Sayfa Son Eklenen Film ve Dizi Önizlemeleri (Room LIMIT 20 + Yetişkin Filtreli)
     val recentVodPreview: StateFlow<List<VodStream>> =
@@ -968,6 +1018,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val activePl = playlistRepository.getActivePlaylist()
 
             if (activePl != null) {
+                // G-076: 2+ profil varsa ve "Açılışta profil sor" açıksa ana ekrandan önce "Kim izliyor?" gösterilir.
+                if (profileRepository.getProfiles().size >= 2 && profileRepository.askProfileOnStartFlow.first()) {
+                    _showProfileSelect.value = true
+                }
                 isDemoMode = false
                 repository.updateCredentials(activePl.serverUrl, activePl.username, activePl.password)
                 repository.switchDatabase(activePl.dbName)

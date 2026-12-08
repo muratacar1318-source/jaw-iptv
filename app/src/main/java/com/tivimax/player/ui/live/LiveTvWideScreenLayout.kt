@@ -269,6 +269,8 @@ fun LiveTvWideScreenLayout(
 
                 // Alt Ebeveyn Kilidi Butonu (Tek odak hedefli)
                 Spacer(modifier = Modifier.height(6.dp))
+                // G-075: Çocuk profilinde +18 kilit düğmesi hiç görünmez.
+                if (!viewModel.isKidsProfile.collectAsState().value) {
                 var isLockFocused by remember { mutableStateOf(false) }
                 Surface(
                     shape = JawShapes.Small,
@@ -312,6 +314,7 @@ fun LiveTvWideScreenLayout(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
+                }
                 }
             }
         }

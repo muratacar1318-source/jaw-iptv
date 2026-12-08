@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.sp
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.data.profile.Profile
 import com.tivimax.player.ui.main.HomeTab
+import com.tivimax.player.ui.profile.ProfileBadge
 import com.tivimax.player.util.LocalIsTvDevice
 
 /**
@@ -60,6 +62,8 @@ fun JawTopNavBar(
     syncPercentage: Int = 0,
     selectedTabFocusRequester: FocusRequester? = null,
     onBarFocusChanged: (Boolean) -> Unit = {},
+    activeProfile: Profile? = null,
+    onProfileClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val navTabs = listOf(
@@ -179,6 +183,11 @@ fun JawTopNavBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // G-076: 2+ profil varsa aktif profil rozeti (32dp görünen, 48dp dokunma alanı)
+                if (activeProfile != null) {
+                    ProfileTopBarBadge(profile = activeProfile, onClick = onProfileClick)
+                }
+
                 // Aktif Liste Seçici
                 Surface(
                     shape = JawShapes.Pill,
@@ -308,6 +317,24 @@ fun JawTopNavBar(
                 .height(0.75.dp)
                 .background(JawColors.Border)
         )
+    }
+}
+
+/** G-076: Üst çubukta aktif profil rozeti; dokununca profil seçici açılır. */
+@Composable
+fun ProfileTopBarBadge(profile: Profile, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .dpadFocusable(
+                shape = JawShapes.Pill,
+                focusedBorderColor = JawColors.FocusBorder,
+                scale = 1.06f,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        ProfileBadge(profile = profile, size = 32.dp)
     }
 }
 

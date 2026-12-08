@@ -17,6 +17,7 @@ import com.tivimax.player.util.OrientationManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -72,6 +73,19 @@ class UserPreferences(private val context: Context) {
             } else {
                 "${base}__${playlistId}"
             }
+        }
+
+        /** G-075: Aktif profil kimliği (küresel anahtar; ProfileRepository ile aynı). */
+        val KEY_ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
+        private const val MAIN_PROFILE = "main"
+
+        /**
+         * G-075: Kişisel anahtar (favori, ilerleme, son kanallar, aramalar, sabitlenmiş kategoriler).
+         * Ana profil eski anahtarları aynen kullanır, böylece taşıma gerekmez ve veri kaybolmaz.
+         */
+        fun personalKey(base: String, playlistId: String, profileId: String): String {
+            val key = keyFor(base, playlistId)
+            return if (profileId.isBlank() || profileId == MAIN_PROFILE) key else "${key}__p_${profileId}"
         }
 
         val KEY_ACTIVE_PLAYLIST_ID = stringPreferencesKey("active_playlist_id")
@@ -193,6 +207,17 @@ class UserPreferences(private val context: Context) {
 
     suspend fun getActivePlaylistId(): String = activePlaylistIdFlow.first()
 
+    /** G-075: Aktif profil kimliği; kayıt yoksa ana profil. */
+    val activeProfileIdFlow: Flow<String> = context.appDataStore.data
+        .map { prefs -> prefs[KEY_ACTIVE_PROFILE_ID] ?: MAIN_PROFILE }
+        .distinctUntilChanged()
+
+    suspend fun getActiveProfileId(): String = activeProfileIdFlow.first()
+
+    /** Kişisel akışlar (liste kimliği, profil kimliği) çifti üzerinden kurulur. */
+    private val personalIdsFlow: Flow<Pair<String, String>> =
+        combine(activePlaylistIdFlow, activeProfileIdFlow) { plId, profileId -> plId to profileId }.distinctUntilChanged()
+
     val usernameFlow: Flow<String> = context.appDataStore.data.map { it[KEY_USERNAME] ?: "" }
     val passwordFlow: Flow<String> = context.appDataStore.data.map { it[KEY_PASSWORD] ?: "" }
     val serverUrlFlow: Flow<String> = context.appDataStore.data.map { 
@@ -236,18 +261,18 @@ class UserPreferences(private val context: Context) {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val favoriteLiveFlow: Flow<Set<String>> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[stringSetPreferencesKey(keyFor("fav_live", id))] ?: emptySet() }
+    val favoriteLiveFlow: Flow<Set<String>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        context.appDataStore.data.map { it[stringSetPreferencesKey(personalKey("fav_live", id, pid))] ?: emptySet() }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val favoriteVodFlow: Flow<Set<String>> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[stringSetPreferencesKey(keyFor("fav_vod", id))] ?: emptySet() }
+    val favoriteVodFlow: Flow<Set<String>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        context.appDataStore.data.map { it[stringSetPreferencesKey(personalKey("fav_vod", id, pid))] ?: emptySet() }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val favoriteSeriesFlow: Flow<Set<String>> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[stringSetPreferencesKey(keyFor("fav_series", id))] ?: emptySet() }
+    val favoriteSeriesFlow: Flow<Set<String>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        context.appDataStore.data.map { it[stringSetPreferencesKey(personalKey("fav_series", id, pid))] ?: emptySet() }
     }
 
     val parentalPinFlow: Flow<String> = context.appDataStore.data.map { it[KEY_PARENTAL_PIN] ?: "" } // boş = PIN henüz belirlenmemiş (G-050)
@@ -329,8 +354,8 @@ class UserPreferences(private val context: Context) {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val watchProgressMapFlow: Flow<Map<String, WatchProgress>> = activePlaylistIdFlow.flatMapLatest { id ->
-        val key = stringPreferencesKey(keyFor("watch_progress_json", id))
+    val watchProgressMapFlow: Flow<Map<String, WatchProgress>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        val key = stringPreferencesKey(personalKey("watch_progress_json", id, pid))
         context.appDataStore.data
             .map { prefs -> prefs[key] ?: "{}" }
             // G-056: Başka bir ayar (favori, tema, ses…) değişince JSON aynı kalır; yeniden ayrıştırma yapma.
@@ -395,7 +420,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun toggleFavoriteLive(streamId: String, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringSetPreferencesKey(keyFor("fav_live", plId))
+        val key = stringSetPreferencesKey(personalKey("fav_live", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val current = (prefs[key] ?: emptySet()).toMutableSet()
             if (current.contains(streamId)) {
@@ -409,7 +434,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun toggleFavoriteVod(streamId: String, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringSetPreferencesKey(keyFor("fav_vod", plId))
+        val key = stringSetPreferencesKey(personalKey("fav_vod", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val current = (prefs[key] ?: emptySet()).toMutableSet()
             if (current.contains(streamId)) {
@@ -423,7 +448,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun toggleFavoriteSeries(seriesId: String, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringSetPreferencesKey(keyFor("fav_series", plId))
+        val key = stringSetPreferencesKey(personalKey("fav_series", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val current = (prefs[key] ?: emptySet()).toMutableSet()
             if (current.contains(seriesId)) {
@@ -437,7 +462,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun saveWatchProgress(streamId: Int, positionMs: Long, durationMs: Long, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringPreferencesKey(keyFor("watch_progress_json", plId))
+        val key = stringPreferencesKey(personalKey("watch_progress_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val json = prefs[key] ?: "{}"
             val type = object : TypeToken<MutableMap<String, WatchProgress>>() {}.type
@@ -456,7 +481,7 @@ class UserPreferences(private val context: Context) {
     suspend fun getWatchProgress(streamId: Int, playlistId: String? = null): WatchProgress? {
         val plId = playlistId ?: getActivePlaylistId()
         val prefs = context.appDataStore.data.first()
-        val key = stringPreferencesKey(keyFor("watch_progress_json", plId))
+        val key = stringPreferencesKey(personalKey("watch_progress_json", plId, getActiveProfileId()))
         val json = prefs[key] ?: return null
         val type = object : TypeToken<Map<String, WatchProgress>>() {}.type
         val map: Map<String, WatchProgress> = try {
@@ -470,7 +495,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun removeWatchProgress(streamId: Int, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringPreferencesKey(keyFor("watch_progress_json", plId))
+        val key = stringPreferencesKey(personalKey("watch_progress_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val json = prefs[key] ?: "{}"
             val type = object : TypeToken<MutableMap<String, WatchProgress>>() {}.type
@@ -487,7 +512,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun clearAllWatchProgress(playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringPreferencesKey(keyFor("watch_progress_json", plId))
+        val key = stringPreferencesKey(personalKey("watch_progress_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             prefs.remove(key)
         }
@@ -521,18 +546,18 @@ class UserPreferences(private val context: Context) {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val pinnedCategoriesFlow: Flow<Set<String>> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[stringSetPreferencesKey(keyFor("pinned_categories", id))] ?: emptySet() }
+    val pinnedCategoriesFlow: Flow<Set<String>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        context.appDataStore.data.map { it[stringSetPreferencesKey(personalKey("pinned_categories", id, pid))] ?: emptySet() }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val recentLiveChannelsFlow: Flow<String> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[stringPreferencesKey(keyFor("recent_live_channels_json", id))] ?: "[]" }
+    val recentLiveChannelsFlow: Flow<String> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        context.appDataStore.data.map { it[stringPreferencesKey(personalKey("recent_live_channels_json", id, pid))] ?: "[]" }
     }
 
     suspend fun saveRecentLiveChannels(streamIds: List<Int>, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringPreferencesKey(keyFor("recent_live_channels_json", plId))
+        val key = stringPreferencesKey(personalKey("recent_live_channels_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             prefs[key] = gson.toJson(streamIds)
         }
@@ -540,7 +565,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun toggleCategoryPinned(categoryId: String, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringSetPreferencesKey(keyFor("pinned_categories", plId))
+        val key = stringSetPreferencesKey(personalKey("pinned_categories", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val current = (prefs[key] ?: emptySet()).toMutableSet()
             if (current.contains(categoryId)) {
@@ -594,8 +619,8 @@ class UserPreferences(private val context: Context) {
     val autoStartLastChannelFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_START_LAST_CHANNEL] ?: false }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val lastPlayedStreamIdFlow: Flow<Int> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[intPreferencesKey(keyFor("last_played_stream_id", id))] ?: 0 }
+    val lastPlayedStreamIdFlow: Flow<Int> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        context.appDataStore.data.map { it[intPreferencesKey(personalKey("last_played_stream_id", id, pid))] ?: 0 }
     }
 
     suspend fun setAppTheme(themeName: String) {
@@ -636,7 +661,7 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setLastPlayedStreamId(streamId: Int, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = intPreferencesKey(keyFor("last_played_stream_id", plId))
+        val key = intPreferencesKey(personalKey("last_played_stream_id", plId, getActiveProfileId()))
         context.appDataStore.edit { it[key] = streamId }
     }
 
@@ -731,8 +756,8 @@ class UserPreferences(private val context: Context) {
     // ============================================================================
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val recentSearchesFlow: Flow<List<String>> = activePlaylistIdFlow.flatMapLatest { id ->
-        val key = stringPreferencesKey(keyFor("recent_searches_json", id))
+    val recentSearchesFlow: Flow<List<String>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        val key = stringPreferencesKey(personalKey("recent_searches_json", id, pid))
         context.appDataStore.data
             .map { prefs -> prefs[key] ?: "[]" }
             .distinctUntilChanged()
@@ -752,7 +777,7 @@ class UserPreferences(private val context: Context) {
         val clean = query.trim()
         if (clean.length < 2) return
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringPreferencesKey(keyFor("recent_searches_json", plId))
+        val key = stringPreferencesKey(personalKey("recent_searches_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val currentJson = prefs[key]
             val currentList: MutableList<String> = try {
@@ -774,7 +799,7 @@ class UserPreferences(private val context: Context) {
     suspend fun removeRecentSearch(query: String, playlistId: String? = null) {
         val clean = query.trim()
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringPreferencesKey(keyFor("recent_searches_json", plId))
+        val key = stringPreferencesKey(personalKey("recent_searches_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             val currentJson = prefs[key] ?: return@edit
             val currentList: MutableList<String> = try {
@@ -791,9 +816,23 @@ class UserPreferences(private val context: Context) {
 
     suspend fun clearRecentSearches(playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
-        val key = stringPreferencesKey(keyFor("recent_searches_json", plId))
+        val key = stringPreferencesKey(personalKey("recent_searches_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             prefs.remove(key)
+        }
+    }
+
+    /**
+     * G-075: Bir profilin kişisel kayıtlarını siler (adı "__p_<profil>" ile bitenler). Ana profil için hiçbir şey yapmaz.
+     */
+    suspend fun clearProfileData(profileId: String) {
+        if (profileId.isBlank() || profileId == MAIN_PROFILE) return
+        val suffix = "__p_$profileId"
+        context.appDataStore.edit { prefs ->
+            val matching = prefs.asMap().keys.filter { it.name.endsWith(suffix) }
+            for (k in matching) {
+                prefs.remove(k)
+            }
         }
     }
 
@@ -815,7 +854,8 @@ class UserPreferences(private val context: Context) {
         context.appDataStore.edit { prefs ->
             for (base in baseKeys) {
                 val targetName = keyFor(base, playlistId)
-                val matching = prefs.asMap().keys.filter { it.name == targetName }
+                // G-075: Profillere ait kopyalar ("...__p_<profil>") da silinir.
+                val matching = prefs.asMap().keys.filter { it.name == targetName || it.name.startsWith("${targetName}__p_") }
                 for (k in matching) {
                     prefs.remove(k)
                 }

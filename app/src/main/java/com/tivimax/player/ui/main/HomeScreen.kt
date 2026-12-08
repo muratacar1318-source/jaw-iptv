@@ -50,6 +50,8 @@ import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.BackgroundSyncBanner
 import com.tivimax.player.ui.components.QuickPlaylistSwitchDialog
 import com.tivimax.player.ui.components.JawTopNavBar
+import com.tivimax.player.ui.components.ProfileTopBarBadge
+import com.tivimax.player.data.profile.Profile
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.design.JawColors
@@ -110,6 +112,9 @@ fun HomeScreen(viewModel: MainViewModel) {
         }
     }
 
+    val profileList by viewModel.profiles.collectAsState()
+    val currentProfile by viewModel.activeProfile.collectAsState()
+    val profileForBar = if (profileList.size >= 2) currentProfile else null
     val playlistSyncState by viewModel.playlistSyncState.collectAsState()
     val backgroundSyncStatus by viewModel.backgroundSyncStatus.collectAsState()
     val updateInfo by viewModel.autoUpdateManager.updateInfo.collectAsState()
@@ -187,6 +192,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                     syncPercentage = playlistSyncState.overallPercentage,
                     selectedTabFocusRequester = tvRailFocusRequester,
                     onBarFocusChanged = { tvRailHasFocus = it },
+                    activeProfile = profileForBar,
+                    onProfileClick = { viewModel.openProfileSelect() },
                     modifier = Modifier.padding(vertical = 10.dp)
                 )
             }
@@ -263,6 +270,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                     maxCons = maxCons,
                     isSyncing = playlistSyncState.isSyncing,
                     syncPercentage = playlistSyncState.overallPercentage,
+                    activeProfile = profileForBar,
+                    onProfileClick = { viewModel.openProfileSelect() },
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
                 Box(
@@ -306,7 +315,9 @@ fun HomeScreen(viewModel: MainViewModel) {
                     }
                 },
                 onSyncClick = { showSyncConfirmationDialog = true },
-                onSearchClick = { viewModel.navigateTo(Screen.Search) }
+                onSearchClick = { viewModel.navigateTo(Screen.Search) },
+                activeProfile = profileForBar,
+                onProfileClick = { viewModel.openProfileSelect() }
             )
         },
         bottomBar = {
@@ -663,7 +674,9 @@ private fun HomeTopBar(
     onLogoClick: () -> Unit = {},
     onFavoritesClick: () -> Unit = {},
     onSyncClick: () -> Unit = {},
-    onSearchClick: () -> Unit = {}
+    onSearchClick: () -> Unit = {},
+    activeProfile: Profile? = null,
+    onProfileClick: () -> Unit = {}
 ) {
     val headerTitle = if (selectedTab == HomeTab.DASHBOARD) appName else selectedTab.title
     val isFavoritesActive = selectedTab == HomeTab.FAVORITES
@@ -764,6 +777,11 @@ private fun HomeTopBar(
                     tint = JawColors.TextPrimary,
                     onClick = onPlaylistClick
                 )
+
+                // G-076: 2+ profil varsa aktif profil rozeti
+                if (activeProfile != null) {
+                    ProfileTopBarBadge(profile = activeProfile, onClick = onProfileClick)
+                }
             }
         }
 

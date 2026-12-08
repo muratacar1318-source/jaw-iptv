@@ -733,6 +733,8 @@ fun LiveTvPortraitLayout(
                         }
 
                         item {
+                            // G-075: Çocuk profilinde +18 kilit düğmesi hiç görünmez.
+                            if (!viewModel.isKidsProfile.collectAsState().value) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Surface(
                                 onClick = {
@@ -764,6 +766,7 @@ fun LiveTvPortraitLayout(
                                         )
                                     }
                                 }
+                            }
                             }
                         }
                     }

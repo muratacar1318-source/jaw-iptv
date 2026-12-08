@@ -30,6 +30,7 @@ import com.tivimax.player.ui.devicemode.DeviceModeSetupScreen
 import com.tivimax.player.ui.login.LoginScreen
 import com.tivimax.player.ui.main.HomeScreen
 import com.tivimax.player.ui.player.PlayerScreen
+import com.tivimax.player.ui.profile.ProfileSelectScreen
 import com.tivimax.player.ui.search.UniversalSearchScreen
 import com.tivimax.player.ui.series.SeriesDetailScreen
 import com.tivimax.player.ui.sync.PlaylistSyncScreen
@@ -74,7 +75,13 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
                     PlaylistSyncScreen(viewModel = viewModel)
                 }
                 is Screen.Home -> {
-                    HomeScreen(viewModel = viewModel)
+                    // G-076: "Kim izliyor?" açıkken ana ekranın yerine gösterilir
+                    val showProfileSelect by viewModel.showProfileSelect.collectAsState()
+                    if (showProfileSelect) {
+                        ProfileSelectScreen(viewModel = viewModel)
+                    } else {
+                        HomeScreen(viewModel = viewModel)
+                    }
                 }
                 is Screen.Player -> {
                     PlayerScreen(

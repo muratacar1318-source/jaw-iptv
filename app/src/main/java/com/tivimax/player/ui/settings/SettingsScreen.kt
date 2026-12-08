@@ -69,6 +69,7 @@ enum class SettingsSection(val title: String, val icon: ImageVector, val subtitl
     PLAYLISTS("Listelerim", Icons.AutoMirrored.Filled.PlaylistPlay, "Oynatma listelerini yönet"),
     ACCOUNT("Hesabım", Icons.Default.AccountCircle, "Abonelik ve içerik özeti"),
     PLAYER("Oynatıcı", Icons.Default.Tune, "Ses, altyazı ve görüntü"),
+    PROFILES("Profiller", Icons.Default.Group, "Kişiye özel favori ve izleme geçmişi"),
     APPEARANCE("Görünüm", Icons.Default.Palette, "Tema, ekran düzeni ve altyazı"),
     DEVICE_MODE("Cihaz Türü", Icons.Default.Tv, "Telefon, tablet veya TV düzeni"),
     PARENTAL("Ebeveyn Kilidi", Icons.Default.Security, "Yetişkin içerik koruması"),
@@ -135,6 +136,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
     val storedParentalPin by viewModel.parentalPin.collectAsState()
     val appTheme by viewModel.appTheme.collectAsState()
     val activeDeviceMode by viewModel.deviceMode.collectAsState()
+    val activeProfileForSummary by viewModel.activeProfile.collectAsState()
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -346,6 +348,15 @@ fun SettingsScreen(viewModel: MainViewModel) {
                                 valueSummary = playerSummary,
                                 inGroup = true,
                                 onClick = { activeSubPage = SettingsSection.PLAYER }
+                            )
+                            SettingsGroupDivider()
+                            SettingsCategoryListItem(
+                                title = SettingsSection.PROFILES.title,
+                                subtitle = "",
+                                icon = SettingsSection.PROFILES.icon,
+                                valueSummary = activeProfileForSummary.name,
+                                inGroup = true,
+                                onClick = { activeSubPage = SettingsSection.PROFILES }
                             )
                             SettingsGroupDivider()
                             SettingsCategoryListItem(
@@ -626,6 +637,13 @@ private fun RenderSelectedSection(
         // ==========================================
         SettingsSection.PLAYLISTS -> {
             SettingsPlaylistsSection(viewModel = viewModel)
+        }
+
+        // ==========================================
+        // PROFİLLER (G-076)
+        // ==========================================
+        SettingsSection.PROFILES -> {
+            SettingsProfilesSection(viewModel = viewModel)
         }
 
         // ==========================================

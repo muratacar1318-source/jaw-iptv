@@ -7,6 +7,7 @@ import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.ui.AdultFilter
 import com.tivimax.player.ui.ParentalPin
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,12 +25,18 @@ class CategoryAccessController(
     private val preferences: UserPreferences,
     private val liveCategories: StateFlow<List<LiveCategory>>,
     private val vodCategories: StateFlow<List<VodCategory>>,
-    private val seriesCategories: StateFlow<List<SeriesCategory>>
+    private val seriesCategories: StateFlow<List<SeriesCategory>>,
+    // G-075: Aktif profil çocuk profiliyse +18 hiçbir şekilde açılmaz (tek karar noktası burası).
+    isKidsProfileFlow: Flow<Boolean>
 ) {
     // Kategori Yönetimi & Ebeveyn Kilidi (MainViewModel'den taşındı)
     val hiddenCategories = preferences.lockedCategoriesFlow.stateIn(scope, SharingStarted.Eagerly, emptySet())
     val pinnedCategories = preferences.pinnedCategoriesFlow.stateIn(scope, SharingStarted.Eagerly, emptySet())
-    val isParentalUnlocked = MutableStateFlow(false)
+    val isKidsProfile: StateFlow<Boolean> = isKidsProfileFlow.stateIn(scope, SharingStarted.Eagerly, false)
+    private val parentalUnlockedRaw = MutableStateFlow(false)
+    /** Çocuk profilinde kilit açık olamaz; "açık" = kullanıcı PIN girdi VE profil çocuk değil. */
+    val isParentalUnlocked: StateFlow<Boolean> = combine(parentalUnlockedRaw, isKidsProfile) { raw, kids -> raw && !kids }
+        .stateIn(scope, SharingStarted.Eagerly, false)
     val parentalPin = preferences.parentalPinFlow.stateIn(scope, SharingStarted.Eagerly, "")
 
     // G-052: Engellenen kategori kimlikleri = kullanıcının gizledikleri ∪ (kilit kapalıyken) +18 olanlar.
@@ -48,14 +55,11 @@ class CategoryAccessController(
         }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /** Listede +18 kategori var mı? (Kilit düğmesi yalnız o zaman gösterilir; kilit açıkken de var sayılır.) */
-    val hasAdultLiveCategory: StateFlow<Boolean> = liveCategories
-        .map { cats -> cats.any { AdultFilter.isAdult(it.categoryName) } }
+    val hasAdultLiveCategory: StateFlow<Boolean> = combine(liveCategories, isKidsProfile) { cats, kids -> !kids && cats.any { AdultFilter.isAdult(it.categoryName) } }
         .stateIn(scope, SharingStarted.Eagerly, false)
-    val hasAdultVodCategory: StateFlow<Boolean> = vodCategories
-        .map { cats -> cats.any { AdultFilter.isAdult(it.categoryName) } }
+    val hasAdultVodCategory: StateFlow<Boolean> = combine(vodCategories, isKidsProfile) { cats, kids -> !kids && cats.any { AdultFilter.isAdult(it.categoryName) } }
         .stateIn(scope, SharingStarted.Eagerly, false)
-    val hasAdultSeriesCategory: StateFlow<Boolean> = seriesCategories
-        .map { cats -> cats.any { AdultFilter.isAdult(it.categoryName) } }
+    val hasAdultSeriesCategory: StateFlow<Boolean> = combine(seriesCategories, isKidsProfile) { cats, kids -> !kids && cats.any { AdultFilter.isAdult(it.categoryName) } }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     fun isAdultCategory(name: String): Boolean = AdultFilter.isAdult(name)
@@ -115,8 +119,9 @@ class CategoryAccessController(
     }
 
     fun unlockParental(pin: String): Boolean {
+        if (isKidsProfile.value) return false // G-075: çocuk profilinde kilit açılmaz
         if (ParentalPin.canUnlock(parentalPin.value, pin)) {
-            isParentalUnlocked.value = true
+            parentalUnlockedRaw.value = true
             return true
         }
         return false
@@ -124,14 +129,15 @@ class CategoryAccessController(
 
     /** PIN henüz belirlenmemişken ilk PIN'i kaydeder ve kilidi açar. Geçersizse false döner. */
     fun createParentalPin(pin: String, repeat: String): Boolean {
+        if (isKidsProfile.value) return false // G-075
         if (parentalPin.value.isNotEmpty() || ParentalPin.validateNewPin(pin, repeat) != null) return false
         setParentalPin(pin)
-        isParentalUnlocked.value = true
+        parentalUnlockedRaw.value = true
         return true
     }
 
     fun lockParental() {
-        isParentalUnlocked.value = false
+        parentalUnlockedRaw.value = false
     }
 
     fun setParentalPin(newPin: String) {

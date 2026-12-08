@@ -62,6 +62,12 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
+    // G-075: Çocuk profilinde kilit açma diyaloğu hiç gösterilmez.
+    val isKids by viewModel.isKidsProfile.collectAsState()
+    if (isKids) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
     val storedPin by viewModel.parentalPin.collectAsState()
     val pinNotSet = storedPin.isEmpty()
 
