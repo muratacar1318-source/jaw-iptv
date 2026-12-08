@@ -5,13 +5,13 @@
 - **Branch:** `feat/oynatma-listesi-arayuz`
 - **Commit mesajı:** `feat(playlist): listelerim ekranı, liste ekleme/düzenleme ve hızlı geçiş`
 - **Ön koşul:** G-025 main'de olmalı. Değilse YAPMA, raporla.
-- **Önce oku:** `docs/TASARIM-KURALLARI.md` (VegaButton, VegaSectionCard, VegaChoiceChip…)
+- **Önce oku:** `docs/TASARIM-KURALLARI.md` (JawButton, JawSectionCard, JawChoiceChip…)
 
 ## Yapılacaklar
 
 ### 1) Ayarlar → yeni ilk kategori: **Listelerim**
 (`SettingsSection` en üste: başlık "Listelerim", alt başlık "Oynatma listelerini ekle ve aralarında geç".)
-- Her liste bir kart (`VegaSectionCard`): **liste adı** (kalın), kullanıcı adı, "Son güncelleme: …", durum rozeti
+- Her liste bir kart (`JawSectionCard`): **liste adı** (kalın), kullanıcı adı, "Son güncelleme: …", durum rozeti
   (Aktif / Süresi doldu… — G-012'deki `AccountInfoFormatter`), aktif listede "Şu an kullanılıyor" işareti.
 - Kart işlemleri: **Geç** (aktif olmayanlarda, birincil), **Düzenle**, **Sil** (onaylı; "Bu listenin kanalları ve favorileri bu
   cihazdan silinir.").
@@ -19,7 +19,7 @@
 
 ### 2) Liste ekle / düzenle formu (yan panel ya da tam ekran form; TV'de kumandayla doldurulabilir)
 - **Liste adı** (zorunlu, ör. "Evdeki liste")
-- **Sunucu:** iki seçenek (`VegaChoiceChip`): **Vega sunucusu** (varsayılan — `AppConfig.DEFAULT_SERVER_URL` kullanılır,
+- **Sunucu:** iki seçenek (`JawChoiceChip`): **JAW sunucusu** (varsayılan — `AppConfig.DEFAULT_SERVER_URL` kullanılır,
   adres EKRANDA GÖSTERİLMEZ) / **Başka sunucu** (seçilirse "Sunucu adresi" alanı açılır; kullanıcı kendi girdiği adresi görür).
 - **Kullanıcı adı**, **Şifre** (göster/gizle ikonlu).
 - **Kaydet**: `addPlaylist`/`updatePlaylist` — doğrularken buton "Kontrol ediliyor…"; hata sade Türkçe metin.
@@ -39,14 +39,14 @@
   onay metni: "Bu listenin kanalları ve favorileri bu cihazdan silinir. Diğer listelerin etkilenmez."
 
 ## Kurallar
-Sunucu adresi (Vega sunucusu) hiçbir metinde görünmez; teknik terim yok; "sen" dili; TV'de her öğe kumandayla
+Sunucu adresi (JAW sunucusu) hiçbir metinde görünmez; teknik terim yok; "sen" dili; TV'de her öğe kumandayla
 erişilebilir; tasarım bileşenleri kullanılır.
 
 ## DOKUNMA
 G-025 altyapısının mantığı (eksik görürsen raporla), oynatıcı, senkron, `AutoUpdateManager`, imza, CI, sürüm numarası.
 
 ## Test
-- Yeni liste ekle (Vega sunucusu, başka kullanıcı) → doğrulanıyor → içerik indiriliyor → ana ekran yeni listeyle açılıyor.
+- Yeni liste ekle (JAW sunucusu, başka kullanıcı) → doğrulanıyor → içerik indiriliyor → ana ekran yeni listeyle açılıyor.
 - Üst çubuktaki hapla eski listeye geç → kanallar, favoriler, aramalar eski listeninki; "matrix" araması karışmıyor.
 - Listeyi düzenle (ad değiştir) → kartta ve hapta yeni ad.
 - Aktif olmayan listeyi sil → kart kalkıyor; aktif listeyi kaldır → diğer listeye geçiyor; son liste kaldırılırsa giriş ekranı.
@@ -59,14 +59,14 @@ G-025 altyapısının mantığı (eksik görürsen raporla), oynatıcı, senkron
 
 - **Durum:** Tamamlandı, Claude'un incelemesine hazır.
 - **Değişiklikler:**
-  - `app/src/main/java/com/tivimax/player/ui/settings/SettingsPlaylistsSection.kt`: Ayarlar için yeni "Listelerim" kategorisi eklendi. Her liste `VegaSectionCard` ile listeleniyor (liste adı, kullanıcı adı, son güncelleme zamanı `AccountInfoFormatter.formatLastSync` ile, "Şu an kullanılıyor" / "Hazır" / "İndirilmedi" rozetleri, Geç, Düzenle, Sil işlemleri). Silme işlemi için onay diyaloğu eklendi.
-  - `app/src/main/java/com/tivimax/player/ui/settings/SettingsPlaylistsSection.kt` (`PlaylistFormDialog`): Liste ekleme ve düzenleme formu eklendi. Liste adı, Vega sunucusu / Başka sunucu seçimi (`VegaChoiceChip`), kullanıcı adı, şifre alanları ve kontrol durumunda "Kontrol ediliyor…" gösterimi uygulandı.
+  - `app/src/main/java/com/tivimax/player/ui/settings/SettingsPlaylistsSection.kt`: Ayarlar için yeni "Listelerim" kategorisi eklendi. Her liste `JawSectionCard` ile listeleniyor (liste adı, kullanıcı adı, son güncelleme zamanı `AccountInfoFormatter.formatLastSync` ile, "Şu an kullanılıyor" / "Hazır" / "İndirilmedi" rozetleri, Geç, Düzenle, Sil işlemleri). Silme işlemi için onay diyaloğu eklendi.
+  - `app/src/main/java/com/tivimax/player/ui/settings/SettingsPlaylistsSection.kt` (`PlaylistFormDialog`): Liste ekleme ve düzenleme formu eklendi. Liste adı, JAW sunucusu / Başka sunucu seçimi (`JawChoiceChip`), kullanıcı adı, şifre alanları ve kontrol durumunda "Kontrol ediliyor…" gösterimi uygulandı.
   - `app/src/main/java/com/tivimax/player/ui/components/QuickPlaylistSwitchDialog.kt`: Telefon ve TV için ortak hızlı geçiş paneli oluşturuldu. Aktif liste rozetli, D-Pad odaklı, altta "Listeleri yönet" butonu barındırıyor.
   - `app/src/main/java/com/tivimax/player/ui/main/HomeScreen.kt`:
     - `HomeTopBar` üzerinde logo yanına aktif liste adı hapı ("Ana liste ▾") eklendi. Tek listede doğrudan "Listelerim" ayarlarına yönlendiriyor, birden fazla listede hızlı seçim panelini açıyor.
     - Liste geçişi sırasında tam ekran "Liste değiştiriliyor…" yükleme katmanı gösteriliyor.
   - `app/src/main/java/com/tivimax/player/ui/tv/TvNavigationRail.kt`: TV sol menüsüne "Listeler" öğesi eklendi ve hızlı geçiş diyaloğuna bağlandı.
-  - `app/src/main/java/com/tivimax/player/ui/login/LoginScreen.kt`: İlk oynatma listesi ekleme ekranına uyarlandı; alt başlık "İlk oynatma listeni ekle" yapıldı, liste adı alanı (varsayılan "Ana liste"), Vega sunucusu / Başka sunucu seçimi (`VegaChoiceChip`) eklendi, buton metni kontrol esnasında "Kontrol ediliyor…" olarak ayarlandı.
+  - `app/src/main/java/com/tivimax/player/ui/login/LoginScreen.kt`: İlk oynatma listesi ekleme ekranına uyarlandı; alt başlık "İlk oynatma listeni ekle" yapıldı, liste adı alanı (varsayılan "Ana liste"), JAW sunucusu / Başka sunucu seçimi (`JawChoiceChip`) eklendi, buton metni kontrol esnasında "Kontrol ediliyor…" olarak ayarlandı.
   - `app/src/main/java/com/tivimax/player/ui/settings/SettingsAccountSection.kt`: Başlık "Hesabım · $activePlaylistName" yapıldı, çıkış butonu "Bu listeyi kaldır" olarak güncellendi ve silme onay metni "Bu listenin kanalları ve favorileri bu cihazdan silinir. Diğer listelerin etkilenmez." olarak düzenlendi.
   - `app/src/main/java/com/tivimax/player/ui/settings/SettingsScreen.kt`: `SettingsSection.PLAYLISTS` ("Listelerim") ilk sıraya eklendi, yönlendirme ve alt sayfa yönetimi bağlandı.
   - `app/src/main/java/com/tivimax/player/ui/MainViewModel.kt`: `isSwitchingPlaylist` state flow, `openPlaylistsSettings`, `updatePlaylist` (kimlik değiştiğinde doğrulama ve senkron tetikleme, ad değişiminde yerel güncelleme), `login` içine opsiyonel liste adı desteği ve `switchPlaylist` hata durumunda önceki listeye geri dönüp kullanıcıya Türkçe Toast mesajı verme eklendi.
@@ -96,9 +96,9 @@ Genel yapı iyi; Listelerim, form, hızlı geçiş, TV "Listeler", geri dönüş
 `MainViewModel.targetSettingsSection` başlangıç değeri `"PLAYLISTS"`. Bu yüzden telefonda Ayarlar'a ilk girişte menü yerine doğrudan Listelerim sayfası açılıyor (geri tuşu bekleneni yapmıyor).
 - Başlangıç değeri `null` olsun. Yalnızca `openPlaylistsSettings()` çağrılınca `"PLAYLISTS"` olsun.
 
-### 3. Düzenle formunda Vega adresi "Başka sunucu" alanına düşebilir
-`PlaylistFormDialog` Vega listesini `playlist.serverUrl != AppConfig.DEFAULT_SERVER_URL` ile ayırıyor. Adres sonda `/` içerirse veya büyük/küçük harf farkı / eski https adresi varsa Vega listesi "Başka sunucu" sayılır ve **Vega adresi kutuda görünür**.
-- Saf yardımcı ekle: `isVegaServer(url)` → `url.trim().trimEnd('/')` değerini `SERVER_URL_HTTP` ve `SERVER_URL_HTTPS` ile `ignoreCase` karşılaştırır. Formda ve gereken her yerde bunu kullan. Vega listesinde adres kutusu her zaman boş kalsın.
+### 3. Düzenle formunda JAW adresi "Başka sunucu" alanına düşebilir
+`PlaylistFormDialog` JAW listesini `playlist.serverUrl != AppConfig.DEFAULT_SERVER_URL` ile ayırıyor. Adres sonda `/` içerirse veya büyük/küçük harf farkı / eski https adresi varsa JAW listesi "Başka sunucu" sayılır ve **JAW adresi kutuda görünür**.
+- Saf yardımcı ekle: `isJawServer(url)` → `url.trim().trimEnd('/')` değerini `SERVER_URL_HTTP` ve `SERVER_URL_HTTPS` ile `ignoreCase` karşılaştırır. Formda ve gereken her yerde bunu kullan. JAW listesinde adres kutusu her zaman boş kalsın.
 - Birim testi ekle (sonda `/`, büyük harf, https varyantları).
 
 ### Dokunma
@@ -117,10 +117,10 @@ Güncelleme sistemi (AutoUpdateManager), imza/sürüm numarası, oynatıcı, sen
      - `toUserMessage` için istisna mesajında host/ip adı bulunsa dahi kullanıcıya gösterilen metinde sunucu adresinin geçmediğini doğrulayan birim testi eklendi.
   2. **Ayarlar varsayılan alt sayfa sıfırlandı:**
      - `MainViewModel.targetSettingsSection` başlangıç değeri `null` yapıldı. Ayarlar ilk açıldığında doğrudan "Listelerim" alt sayfasına atlama sorunu giderildi.
-  3. **Vega sunucu adresi kontrolü esnekleştirildi:**
-     - `AppConfig.kt` dosyasına `isVegaServer(url: String?): Boolean` yardımcısı eklendi. URL `trim()` ve `trimEnd('/')` temizliği yapılarak `SERVER_URL_HTTP` ve `SERVER_URL_HTTPS` ile `ignoreCase` karşılaştırılıyor.
-     - `SettingsPlaylistsSection.kt` (`PlaylistFormDialog`) içerisinde `playlist.serverUrl != AppConfig.DEFAULT_SERVER_URL` kontrolü `!AppConfig.isVegaServer(playlist.serverUrl)` ile değiştirildi. Vega sunucusu adresleri sonda `/`, büyük harf veya HTTPS olsa dahi "Başka sunucu" kutusuna düşmüyor ve Vega adresi kutuda görünmüyor.
-     - `isVegaServer` için sonda `/`, büyük/küçük harf, https/http varyantları ve özel sunucu adreslerini kapsayan birim testleri eklendi.
+  3. **JAW sunucu adresi kontrolü esnekleştirildi:**
+     - `AppConfig.kt` dosyasına `isJawServer(url: String?): Boolean` yardımcısı eklendi. URL `trim()` ve `trimEnd('/')` temizliği yapılarak `SERVER_URL_HTTP` ve `SERVER_URL_HTTPS` ile `ignoreCase` karşılaştırılıyor.
+     - `SettingsPlaylistsSection.kt` (`PlaylistFormDialog`) içerisinde `playlist.serverUrl != AppConfig.DEFAULT_SERVER_URL` kontrolü `!AppConfig.isJawServer(playlist.serverUrl)` ile değiştirildi. JAW sunucusu adresleri sonda `/`, büyük harf veya HTTPS olsa dahi "Başka sunucu" kutusuna düşmüyor ve JAW adresi kutuda görünmüyor.
+     - `isJawServer` için sonda `/`, büyük/küçük harf, https/http varyantları ve özel sunucu adreslerini kapsayan birim testleri eklendi.
 - **Doğrulama:**
   - `./gradlew compileDebugKotlin` başarıyla derlendi (0 hata, 0 uyarı).
   - `./gradlew testDebugUnitTest` çalıştırıldı, tüm testler (56 passed) başarıyla geçti.

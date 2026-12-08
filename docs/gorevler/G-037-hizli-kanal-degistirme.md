@@ -70,7 +70,7 @@ Kullanıcının aboneliği **tek bağlantılı** (ekranda "0/1 Bağlantı"). Sa�
                         
                         scope.launch {
                             delay(backoffDelay)
-                            android.util.Log.w("VegaIPTV", "Ağ koptu, yeniden bağlanılıyor (Deneme $networkRecoveryAttempt)...")
+                            android.util.Log.w("JawIPTV", "Ağ koptu, yeniden bağlanılıyor (Deneme $networkRecoveryAttempt)...")
                             player.stop()
 ```
 →
@@ -89,7 +89,7 @@ Kullanıcının aboneliği **tek bağlantılı** (ekranda "0/1 Bağlantı"). Sa�
                                 isReconnecting = false
                                 return@launch
                             }
-                            android.util.Log.w("VegaIPTV", "Ağ koptu, yeniden bağlanılıyor (Deneme $networkRecoveryAttempt)...")
+                            android.util.Log.w("JawIPTV", "Ağ koptu, yeniden bağlanılıyor (Deneme $networkRecoveryAttempt)...")
                             player.stop()
 ```
 (Bloğun geri kalanı — `player.seekTo(currentPos)`, `prepare()`, `play()`, `isReconnecting = false` — aynen kalır.)

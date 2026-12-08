@@ -31,7 +31,7 @@ Hedef: hepsi bu davranışı paylaşsın.
 `PlayerSidePanel(visible, title, onClose, modifier, isPortrait, content: @Composable ColumnScope.() -> Unit)`
 - `PlayerSettingsPanel`'deki kap davranışını AYNEN taşı: karartma (dışa dokununca kapanır), yatayda sağda 340dp tam
   yükseklik, dikeyde altta ≤ %55 yükseklik, giriş/çıkış animasyonu, `BackHandler`, başlık + ✕ (44dp), açılınca ilk öğeye
-  odak, `VegaColors.OverlayPanel` zemin, `VegaShapes.Large` köşe.
+  odak, `JawColors.OverlayPanel` zemin, `JawShapes.Large` köşe.
 - `PlayerSettingsPanel` bu kabı kullanacak şekilde sadeleştirilsin (görünümü ve davranışı DEĞİŞMESİN).
 
 ### 2) Canlı yayın "Daha fazla" → `LiveMorePanel` (yan panel)
@@ -51,7 +51,7 @@ Hedef: hepsi bu davranışı paylaşsın.
 
 ### 3) Film/dizi "Bölümler" → yan panel
 `showEpisodesDrawer` `ModalBottomSheet`'i `PlayerSidePanel(title = dizi adı)` içine taşı:
-- Üstte sezon çipleri (`VegaChoiceChip`, yatay kaydırmalı tek satır).
+- Üstte sezon çipleri (`JawChoiceChip`, yatay kaydırmalı tek satır).
 - Altta bölüm listesi (`LazyColumn`), satır 64dp: bölüm no (kalın) · bölüm adı (tek satır, ellipsis) · altında küçük
   süre/izlenme ilerlemesi varsa ince çubuk; oynayan bölüm `Accent` ile işaretli. Uzun açıklama (`plot`) satırda GÖSTERİLMESİN.
 - Açılınca oynayan bölüme kaydır ve odakla. Seçim davranışı (bölüm değiştirme) AYNEN kalsın.
@@ -84,10 +84,10 @@ güncelleme, imza, CI. Sürüm numarası.
 ## Agent raporu
 
 - **Yapılan değişiklikler:**
-  1. Ortak kap `PlayerSidePanel.kt` oluşturuldu: Yatayda 340dp sağ panel, dikeyde alttan en fazla %55 yükseklik, `VegaColors.OverlayPanel` zemin, `VegaColors.Scrim` dokunarak kapatma karartması, `BackHandler`, `AnimatedVisibility` kayma animasyonları ve kapatma butonu.
+  1. Ortak kap `PlayerSidePanel.kt` oluşturuldu: Yatayda 340dp sağ panel, dikeyde alttan en fazla %55 yükseklik, `JawColors.OverlayPanel` zemin, `JawColors.Scrim` dokunarak kapatma karartması, `BackHandler`, `AnimatedVisibility` kayma animasyonları ve kapatma butonu.
   2. `PlayerSettingsPanel.kt` ortak `PlayerSidePanel` kabını kullanacak şekilde sadeleştirildi. Canlı yayında `availableTabs` listesine `SettingsTab.ASPECT_RATIO` eklendi, teşhis alt bilgisi (`DiagnosticsFooter`) `internal` yapılarak paylaşıldı.
   3. `LivePlayerMoreSheet.kt` kaldırılarak yerine `LiveMorePanel.kt` (`PlayerSidePanel` tabanlı) oluşturuldu: 5 adet 52dp kompakt satır (Kanal listesi, Kanal numarası gir, Çift ekran, Uyku zamanlayıcısı, Yayın bilgisi teşhis).
-  4. `PlayerScreen.kt` içindeki dizi "Bölümler" sayfası `ModalBottomSheet` yerine `PlayerSidePanel` içine alındı; sezon çipleri `VegaChoiceChip` ile düzenlendi, bölüm satırları 64dp yapıldı ve aktif bölüme otomatik kaydırma eklendi.
+  4. `PlayerScreen.kt` içindeki dizi "Bölümler" sayfası `ModalBottomSheet` yerine `PlayerSidePanel` içine alındı; sezon çipleri `JawChoiceChip` ile düzenlendi, bölüm satırları 64dp yapıldı ve aktif bölüme otomatik kaydırma eklendi.
   5. `DualViewChannelPicker` bileşeni `ModalBottomSheet` yerine `PlayerSidePanel(title = "İkinci kanalı seç")` kabına geçirildi; 56dp kompakt kanal satırları ve arama kutusu yerleştirildi.
   6. Panel açıkken kontrollerin gizlenmesi, `isUserInteracting` / `anyOverlayOpen` ve panel kapandığında immersive modun yeniden uygulanması sağlandı.
 - **Derleme / Test Durumu:**

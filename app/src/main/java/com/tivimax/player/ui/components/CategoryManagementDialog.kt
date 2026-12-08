@@ -94,9 +94,9 @@ fun CategoryManagementDialog(
             canInteract = true
         }
         Surface(
-            shape = VegaShapes.Large,
-            color = VegaColors.SurfaceElevated,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Large,
+            color = JawColors.SurfaceElevated,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier
                 .widthIn(max = 680.dp)
                 .fillMaxWidth(0.92f)
@@ -127,19 +127,19 @@ fun CategoryManagementDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Kategori yönetimi",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.SectionTitle,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.SectionTitle,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "Kategorileri gizle veya en üste sabitle",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    VegaIconButton(
+                    JawIconButton(
                         icon = Icons.Default.Close,
                         contentDescription = "Kapat",
                         onClick = onDismiss
@@ -153,7 +153,7 @@ fun CategoryManagementDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    VegaChoiceChip(
+                    JawChoiceChip(
                         label = "Canlı (${safeLiveCats.size})",
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
@@ -161,13 +161,13 @@ fun CategoryManagementDialog(
                             .weight(1f)
                             .focusRequester(firstTabFocusRequester)
                     )
-                    VegaChoiceChip(
+                    JawChoiceChip(
                         label = "Filmler (${safeVodCats.size})",
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
                         modifier = Modifier.weight(1f)
                     )
-                    VegaChoiceChip(
+                    JawChoiceChip(
                         label = "Diziler (${safeSeriesCats.size})",
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
@@ -182,16 +182,16 @@ fun CategoryManagementDialog(
                     keyboardOptions = tvKeyboardOptions(),
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Kategori ara…", fontSize = VegaText.Secondary, color = VegaColors.TextMuted) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VegaColors.TextSecondary) },
+                    placeholder = { Text("Kategori ara…", fontSize = JawText.Secondary, color = JawColors.TextMuted) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JawColors.TextSecondary) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .dpadFocusable(
-                                        shape = VegaShapes.Pill,
-                                        focusedBorderColor = VegaColors.FocusBorder,
+                                        shape = JawShapes.Pill,
+                                        focusedBorderColor = JawColors.FocusBorder,
                                         onClick = { searchQuery = "" }
                                     ),
                                 contentAlignment = Alignment.Center
@@ -199,7 +199,7 @@ fun CategoryManagementDialog(
                                 Icon(
                                     Icons.Default.Clear,
                                     contentDescription = "Temizle",
-                                    tint = VegaColors.TextSecondary,
+                                    tint = JawColors.TextSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -207,18 +207,18 @@ fun CategoryManagementDialog(
                     },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = VegaColors.FocusBorder,
-                        unfocusedBorderColor = VegaColors.Border,
-                        focusedTextColor = VegaColors.TextPrimary,
-                        unfocusedTextColor = VegaColors.TextPrimary,
-                        focusedContainerColor = VegaColors.Surface,
-                        unfocusedContainerColor = VegaColors.Surface
+                        focusedBorderColor = JawColors.FocusBorder,
+                        unfocusedBorderColor = JawColors.Border,
+                        focusedTextColor = JawColors.TextPrimary,
+                        unfocusedTextColor = JawColors.TextPrimary,
+                        focusedContainerColor = JawColors.Surface,
+                        unfocusedContainerColor = JawColors.Surface
                     ),
                     modifier = Modifier
                         .tvOpenKeyboardOnOk()
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 46.dp),
-                    shape = VegaShapes.Medium
+                    shape = JawShapes.Medium
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -228,18 +228,18 @@ fun CategoryManagementDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    VegaButton(
+                    JawButton(
                         text = "Tümünü göster",
-                        variant = VegaButtonVariant.SECONDARY,
+                        variant = JawButtonVariant.SECONDARY,
                         icon = Icons.Default.Visibility,
                         onClick = {
                             viewModel.setAllCategoriesHidden(currentRawCategories.map { it.first }, isHidden = false)
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    VegaButton(
+                    JawButton(
                         text = "Tümünü gizle",
-                        variant = VegaButtonVariant.SECONDARY,
+                        variant = JawButtonVariant.SECONDARY,
                         icon = Icons.Default.VisibilityOff,
                         onClick = {
                             viewModel.setAllCategoriesHidden(currentRawCategories.map { it.first }, isHidden = true)
@@ -252,9 +252,9 @@ fun CategoryManagementDialog(
 
                 // Tek Yüzey İçinde İnce Çizgi Ayırıcılı Kategori Listesi (İç İçe Kart Yok)
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.Surface,
-                    border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                    shape = JawShapes.Medium,
+                    color = JawColors.Surface,
+                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -282,9 +282,9 @@ fun CategoryManagementDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                VegaButton(
+                JawButton(
                     text = "Kaydet ve kapat",
-                    variant = VegaButtonVariant.PRIMARY,
+                    variant = JawButtonVariant.PRIMARY,
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -309,7 +309,7 @@ private fun CategoryManagementRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isHidden) VegaColors.Background.copy(alpha = 0.35f) else Color.Transparent)
+            .background(if (isHidden) JawColors.Background.copy(alpha = 0.35f) else Color.Transparent)
     ) {
         Row(
             modifier = Modifier
@@ -324,17 +324,17 @@ private fun CategoryManagementRow(
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
-                    shape = VegaShapes.Small,
+                    shape = JawShapes.Small,
                     color = when {
-                        pinFocused -> VegaColors.Accent.copy(alpha = 0.22f)
-                        isPinned -> VegaColors.Accent.copy(alpha = 0.14f)
-                        else -> VegaColors.SurfaceVariant
+                        pinFocused -> JawColors.Accent.copy(alpha = 0.22f)
+                        isPinned -> JawColors.Accent.copy(alpha = 0.14f)
+                        else -> JawColors.SurfaceVariant
                     },
                     modifier = Modifier
                         .size(34.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Small,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
                             onClick = onTogglePin,
                             onFocusStateChange = { pinFocused = it }
                         )
@@ -343,7 +343,7 @@ private fun CategoryManagementRow(
                         Icon(
                             imageVector = Icons.Default.PushPin,
                             contentDescription = "Sabitle",
-                            tint = if (isPinned || pinFocused) VegaColors.Accent else VegaColors.TextMuted,
+                            tint = if (isPinned || pinFocused) JawColors.Accent else JawColors.TextMuted,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -352,8 +352,8 @@ private fun CategoryManagementRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = name,
-                        color = if (isHidden) VegaColors.TextMuted else VegaColors.TextPrimary,
-                        fontSize = VegaText.Body,
+                        color = if (isHidden) JawColors.TextMuted else JawColors.TextPrimary,
+                        fontSize = JawText.Body,
                         fontWeight = if (isPinned) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -361,8 +361,8 @@ private fun CategoryManagementRow(
                     if (count > 0) {
                         Text(
                             text = "$count içerik",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption
                         )
                     }
                 }
@@ -371,11 +371,11 @@ private fun CategoryManagementRow(
             Spacer(modifier = Modifier.width(8.dp))
 
             Surface(
-                shape = VegaShapes.Small,
-                color = if (toggleFocused) VegaColors.SurfaceElevated else Color.Transparent,
+                shape = JawShapes.Small,
+                color = if (toggleFocused) JawColors.SurfaceElevated else Color.Transparent,
                 modifier = Modifier.dpadFocusable(
-                    shape = VegaShapes.Small,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Small,
+                    focusedBorderColor = JawColors.FocusBorder,
                     onClick = onToggleVisibility,
                     onFocusStateChange = { toggleFocused = it }
                 )
@@ -387,7 +387,7 @@ private fun CategoryManagementRow(
                 ) {
                     Text(
                         text = if (isHidden) "Gizli" else "Görünür",
-                        color = if (isHidden) VegaColors.TextMuted else VegaColors.Success,
+                        color = if (isHidden) JawColors.TextMuted else JawColors.Success,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -396,10 +396,10 @@ private fun CategoryManagementRow(
                         onCheckedChange = null,
                         modifier = Modifier.focusProperties { canFocus = false },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = VegaColors.OnAccent,
-                            checkedTrackColor = VegaColors.Accent,
-                            uncheckedThumbColor = VegaColors.TextMuted,
-                            uncheckedTrackColor = VegaColors.Border
+                            checkedThumbColor = JawColors.OnAccent,
+                            checkedTrackColor = JawColors.Accent,
+                            uncheckedThumbColor = JawColors.TextMuted,
+                            uncheckedTrackColor = JawColors.Border
                         )
                     )
                 }
@@ -409,7 +409,7 @@ private fun CategoryManagementRow(
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 12.dp),
-                color = VegaColors.Border.copy(alpha = 0.5f),
+                color = JawColors.Border.copy(alpha = 0.5f),
                 thickness = 0.5.dp
             )
         }

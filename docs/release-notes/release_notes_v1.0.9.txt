@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.9 - Ağ, Güvenlik & Failover Güncellemesi
+# JAW IPTV v1.0.9 - Ağ, Güvenlik & Failover Güncellemesi
 
 ### 🛡️ Ağ & Failover İyileştirmeleri (OkHttp FailoverInterceptor)
 - **Akıllı Sunucu Yönlendirme (FailoverInterceptor):**

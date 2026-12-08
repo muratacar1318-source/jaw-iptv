@@ -37,8 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.tv.StreamVaultSearchField
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -49,7 +49,7 @@ data class CategoryUiItem(
     val name: String,
     val count: Int,
     val icon: ImageVector = Icons.Default.Folder,
-    val iconTint: Color = VegaColors.Accent
+    val iconTint: Color = JawColors.Accent
 )
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -119,8 +119,8 @@ fun CategorySidebar(
             .fillMaxHeight()
             .widthIn(min = 120.dp, max = 250.dp)
             .fillMaxWidth(0.26f)
-            .clip(VegaShapes.Large)
-            .background(VegaColors.Surface.copy(alpha = 0.78f))
+            .clip(JawShapes.Large)
+            .background(JawColors.Surface.copy(alpha = 0.78f))
             .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
         // Üst Başlık: "Kategoriler" / "Türler" + Filtre İkonu
@@ -135,20 +135,20 @@ fun CategorySidebar(
                 text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = VegaColors.TextPrimary,
+                color = JawColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (onFilterClick != null) {
                 var filterFocused by remember { mutableStateOf(false) }
                 Surface(
-                    shape = VegaShapes.Small,
-                    color = if (filterFocused) VegaColors.Accent.copy(alpha = 0.22f) else VegaColors.SurfaceVariant.copy(alpha = 0.65f),
+                    shape = JawShapes.Small,
+                    color = if (filterFocused) JawColors.Accent.copy(alpha = 0.22f) else JawColors.SurfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier
                         .size(30.dp)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Small,
                             onClick = onFilterClick,
                             onFocusStateChange = { filterFocused = it }
                         )
@@ -157,7 +157,7 @@ fun CategorySidebar(
                         Icon(
                             imageVector = Icons.Default.Tune,
                             contentDescription = "Kategorileri yönet",
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -225,7 +225,7 @@ fun CategorySidebar(
                             name = allLabel,
                             count = effectiveTotalCount,
                             icon = Icons.Default.Folder,
-                            iconTint = VegaColors.Accent,
+                            iconTint = JawColors.Accent,
                             isSelected = isSelected,
                             onClick = { selectCategory("all") }
                         )
@@ -278,20 +278,20 @@ private fun SidebarCategoryRow(
     var isFocused by remember { mutableStateOf(false) }
 
     val rowBg = when {
-        isSelected && isFocused -> VegaColors.Accent.copy(alpha = 0.22f)
-        isSelected -> VegaColors.Accent.copy(alpha = 0.14f)
-        isFocused -> VegaColors.SurfaceVariant.copy(alpha = 0.85f)
+        isSelected && isFocused -> JawColors.Accent.copy(alpha = 0.22f)
+        isSelected -> JawColors.Accent.copy(alpha = 0.14f)
+        isFocused -> JawColors.SurfaceVariant.copy(alpha = 0.85f)
         else -> Color.Transparent
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(rowBg)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 scale = 1.015f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -305,7 +305,7 @@ private fun SidebarCategoryRow(
                     .width(3.dp)
                     .height(18.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(VegaColors.Accent)
+                    .background(JawColors.Accent)
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
@@ -314,7 +314,7 @@ private fun SidebarCategoryRow(
             imageVector = icon,
             contentDescription = null,
             tint = when {
-                isSelected || isFocused -> VegaColors.Accent
+                isSelected || isFocused -> JawColors.Accent
                 else -> iconTint.copy(alpha = 0.65f)
             },
             modifier = Modifier.size(16.dp)
@@ -324,7 +324,7 @@ private fun SidebarCategoryRow(
 
         Text(
             text = name,
-            color = if (isSelected || isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
+            color = if (isSelected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
             fontSize = 13.sp,
             fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
@@ -337,7 +337,7 @@ private fun SidebarCategoryRow(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "$count",
-                color = if (isSelected) VegaColors.Accent else VegaColors.TextMuted,
+                color = if (isSelected) JawColors.Accent else JawColors.TextMuted,
                 fontSize = 11.sp,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1

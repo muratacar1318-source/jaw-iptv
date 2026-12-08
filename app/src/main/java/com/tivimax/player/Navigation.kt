@@ -25,7 +25,7 @@ import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.theme.*
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.devicemode.DeviceModeSetupScreen
 import com.tivimax.player.ui.login.LoginScreen
 import com.tivimax.player.ui.main.HomeScreen
@@ -126,7 +126,7 @@ fun SplashScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .vegaBackdrop(),
+            .jawBackdrop(),
         contentAlignment = Alignment.Center
     ) {
         Column(

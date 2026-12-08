@@ -91,9 +91,9 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                 }
             }
             Surface(
-                shape = VegaShapes.Large,
-                color = VegaColors.SurfaceElevated,
-                border = BorderStroke(0.75.dp, VegaColors.Border),
+                shape = JawShapes.Large,
+                color = JawColors.SurfaceElevated,
+                border = BorderStroke(0.75.dp, JawColors.Border),
                 modifier = Modifier
                     .widthIn(max = 400.dp)
                     .fillMaxWidth(0.88f)
@@ -107,21 +107,21 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                     Text(
                         text = "Güncelleme durdurulsun mu?",
                         fontWeight = FontWeight.Bold,
-                        fontSize = VegaText.SectionTitle,
-                        color = VegaColors.TextPrimary
+                        fontSize = JawText.SectionTitle,
+                        color = JawColors.TextPrimary
                     )
                     Text(
                         text = "Mevcut listen korunur.",
-                        fontSize = VegaText.Body,
-                        color = VegaColors.TextSecondary
+                        fontSize = JawText.Body,
+                        color = JawColors.TextSecondary
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        VegaButton(
+                        JawButton(
                             text = "Durdur",
-                            variant = VegaButtonVariant.DANGER,
+                            variant = JawButtonVariant.DANGER,
                             onClick = {
                                 showCancelDialog = false
                                 viewModel.cancelPlaylistSync()
@@ -129,9 +129,9 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             },
                             modifier = Modifier.weight(1f)
                         )
-                        VegaButton(
+                        JawButton(
                             text = "Devam et",
-                            variant = VegaButtonVariant.PRIMARY,
+                            variant = JawButtonVariant.PRIMARY,
                             onClick = { showCancelDialog = false },
                             modifier = Modifier
                                 .weight(1f)
@@ -169,9 +169,9 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
     val percentage = (overallProgress * 100).toInt()
 
     val statusColor = when {
-        syncState.failedStepIndex != null -> VegaColors.Danger
-        syncState.isCompleted -> VegaColors.Success
-        else -> VegaColors.Accent
+        syncState.failedStepIndex != null -> JawColors.Danger
+        syncState.isCompleted -> JawColors.Success
+        else -> JawColors.Accent
     }
 
     val activeDetail = activeStep?.detailText?.ifBlank { null }
@@ -182,7 +182,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -197,9 +197,9 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
             ) {
                 // SOL ÖZET PANELİ
                 Surface(
-                    shape = VegaShapes.Large,
-                    color = VegaColors.Surface,
-                    border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                    shape = JawShapes.Large,
+                    color = JawColors.Surface,
+                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                     modifier = Modifier.width(300.dp)
                 ) {
                     Column(
@@ -214,15 +214,15 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Surface(
-                                shape = VegaShapes.Small,
-                                color = VegaColors.SurfaceVariant,
+                                shape = JawShapes.Small,
+                                color = JawColors.SurfaceVariant,
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.Tv,
                                         contentDescription = null,
-                                        tint = VegaColors.Accent,
+                                        tint = JawColors.Accent,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -230,14 +230,14 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             Column {
                                 Text(
                                     text = AppConfig.APP_NAME,
-                                    color = VegaColors.TextPrimary,
-                                    fontSize = VegaText.SectionTitle,
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.SectionTitle,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = "Liste kurulumu",
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Caption
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Caption
                                 )
                             }
                         }
@@ -253,12 +253,12 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                                 modifier = Modifier.fillMaxSize(),
                                 strokeWidth = 7.dp,
                                 color = statusColor,
-                                trackColor = VegaColors.Border.copy(alpha = 0.55f)
+                                trackColor = JawColors.Border.copy(alpha = 0.55f)
                             )
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = "%$percentage",
-                                    color = VegaColors.TextPrimary,
+                                    color = JawColors.TextPrimary,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -268,8 +268,8 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                                         syncState.isCompleted -> "Hazır"
                                         else -> "İndiriliyor"
                                     },
-                                    color = if (syncState.failedStepIndex != null || syncState.isCompleted) statusColor else VegaColors.TextSecondary,
-                                    fontSize = VegaText.Caption,
+                                    color = if (syncState.failedStepIndex != null || syncState.isCompleted) statusColor else JawColors.TextSecondary,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -279,8 +279,8 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
 
                         Text(
                             text = activeDetail,
-                            color = if (syncState.failedStepIndex != null) VegaColors.Danger else VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = if (syncState.failedStepIndex != null) JawColors.Danger else JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -302,9 +302,9 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
 
                 // SAĞ ADIM LİSTESİ (İnce çizgi ayırıcılı, iç içe kart yok)
                 Surface(
-                    shape = VegaShapes.Large,
-                    color = VegaColors.Surface,
-                    border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                    shape = JawShapes.Large,
+                    color = JawColors.Surface,
+                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
@@ -317,7 +317,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             if (idx < syncState.steps.lastIndex) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = VegaColors.Border.copy(alpha = 0.5f),
+                                    color = JawColors.Border.copy(alpha = 0.5f),
                                     thickness = 0.5.dp
                                 )
                             }
@@ -337,16 +337,16 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.SurfaceElevated,
-                    border = BorderStroke(0.75.dp, VegaColors.Border),
+                    shape = JawShapes.Medium,
+                    color = JawColors.SurfaceElevated,
+                    border = BorderStroke(0.75.dp, JawColors.Border),
                     modifier = Modifier.size(50.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Tv,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(25.dp)
                         )
                     }
@@ -356,15 +356,15 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
 
                 Text(
                     text = AppConfig.APP_NAME,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.ScreenTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.ScreenTitle,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
                     text = activeDetail,
-                    color = if (syncState.failedStepIndex != null) VegaColors.Danger else VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
+                    color = if (syncState.failedStepIndex != null) JawColors.Danger else JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -389,14 +389,14 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                                 syncState.isCompleted -> "Kurulum tamamlandı"
                                 else -> "Liste hazırlanıyor"
                             },
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = "%$percentage",
                             color = statusColor,
-                            fontSize = VegaText.Secondary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -407,16 +407,16 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp)),
                         color = statusColor,
-                        trackColor = VegaColors.Border.copy(alpha = 0.55f)
+                        trackColor = JawColors.Border.copy(alpha = 0.55f)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Surface(
-                    shape = VegaShapes.Large,
-                    color = VegaColors.Surface,
-                    border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                    shape = JawShapes.Large,
+                    color = JawColors.Surface,
+                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                     modifier = Modifier
                         .widthIn(max = 520.dp)
                         .fillMaxWidth()
@@ -431,7 +431,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             if (idx < syncState.steps.lastIndex) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = VegaColors.Border.copy(alpha = 0.5f),
+                                    color = JawColors.Border.copy(alpha = 0.5f),
                                     thickness = 0.5.dp
                                 )
                             }
@@ -475,9 +475,9 @@ private fun SyncActionButtons(
     onEnterHome: () -> Unit
 ) {
     if (failed) {
-        VegaButton(
+        JawButton(
             text = "Kaldığı yerden yeniden dene",
-            variant = VegaButtonVariant.DANGER,
+            variant = JawButtonVariant.DANGER,
             icon = Icons.Default.Refresh,
             onClick = onRetry,
             modifier = Modifier
@@ -485,16 +485,16 @@ private fun SyncActionButtons(
                 .focusRequester(primaryFocusRequester)
         )
         Spacer(modifier = Modifier.height(8.dp))
-        VegaButton(
+        JawButton(
             text = "Geri dön",
-            variant = VegaButtonVariant.SECONDARY,
+            variant = JawButtonVariant.SECONDARY,
             onClick = onBack,
             modifier = Modifier.fillMaxWidth()
         )
     } else if (completed) {
-        VegaButton(
+        JawButton(
             text = "İzlemeye başla",
-            variant = VegaButtonVariant.PRIMARY,
+            variant = JawButtonVariant.PRIMARY,
             icon = Icons.Default.PlayArrow,
             onClick = onEnterHome,
             modifier = Modifier
@@ -502,9 +502,9 @@ private fun SyncActionButtons(
                 .focusRequester(primaryFocusRequester)
         )
     } else if (liveReady) {
-        VegaButton(
+        JawButton(
             text = "Arayüze geç",
-            variant = VegaButtonVariant.PRIMARY,
+            variant = JawButtonVariant.PRIMARY,
             icon = Icons.Default.PlayArrow,
             onClick = onEnterHome,
             modifier = Modifier
@@ -514,15 +514,15 @@ private fun SyncActionButtons(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "Canlı TV hazır, arşiv arka planda yükleniyor.",
-            color = VegaColors.TextMuted,
-            fontSize = VegaText.Caption,
+            color = JawColors.TextMuted,
+            fontSize = JawText.Caption,
             textAlign = TextAlign.Center
         )
     } else {
         Text(
             text = "Ekran açık tutuluyor…",
-            color = VegaColors.TextMuted,
-            fontSize = VegaText.Caption,
+            color = JawColors.TextMuted,
+            fontSize = JawText.Caption,
             textAlign = TextAlign.Center
         )
     }
@@ -537,7 +537,7 @@ private fun SyncStepRow(step: SyncStepInfo) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isActive) VegaColors.SurfaceElevated.copy(alpha = 0.65f) else VegaColors.Surface.copy(alpha = 0f))
+            .background(if (isActive) JawColors.SurfaceElevated.copy(alpha = 0.65f) else JawColors.Surface.copy(alpha = 0f))
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
@@ -550,10 +550,10 @@ private fun SyncStepRow(step: SyncStepInfo) {
                     .clip(CircleShape)
                     .background(
                         when {
-                            isCompleted -> VegaColors.Success.copy(alpha = 0.14f)
-                            isActive -> VegaColors.Accent.copy(alpha = 0.14f)
-                            isFailed -> VegaColors.Danger.copy(alpha = 0.14f)
-                            else -> VegaColors.SurfaceVariant
+                            isCompleted -> JawColors.Success.copy(alpha = 0.14f)
+                            isActive -> JawColors.Accent.copy(alpha = 0.14f)
+                            isFailed -> JawColors.Danger.copy(alpha = 0.14f)
+                            else -> JawColors.SurfaceVariant
                         }
                     ),
                 contentAlignment = Alignment.Center
@@ -563,14 +563,14 @@ private fun SyncStepRow(step: SyncStepInfo) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = VegaColors.Success,
+                            tint = JawColors.Success,
                             modifier = Modifier.size(16.dp)
                         )
                     }
                     SyncStepStatus.IN_PROGRESS -> {
                         CircularProgressIndicator(
                             strokeWidth = 2.dp,
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -578,15 +578,15 @@ private fun SyncStepRow(step: SyncStepInfo) {
                         Icon(
                             imageVector = Icons.Default.Error,
                             contentDescription = null,
-                            tint = VegaColors.Danger,
+                            tint = JawColors.Danger,
                             modifier = Modifier.size(16.dp)
                         )
                     }
                     SyncStepStatus.PENDING -> {
                         Text(
                             text = "${step.stepNumber}",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -601,8 +601,8 @@ private fun SyncStepRow(step: SyncStepInfo) {
             ) {
                 Text(
                     text = step.title,
-                    color = if (isActive || isCompleted) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                    fontSize = VegaText.Body,
+                    color = if (isActive || isCompleted) JawColors.TextPrimary else JawColors.TextSecondary,
+                    fontSize = JawText.Body,
                     fontWeight = if (isActive || isCompleted) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -612,12 +612,12 @@ private fun SyncStepRow(step: SyncStepInfo) {
                     Text(
                         text = step.errorMessage ?: step.detailText,
                         color = when {
-                            isFailed -> VegaColors.Danger
-                            isCompleted -> VegaColors.Success
-                            isActive -> VegaColors.Accent
-                            else -> VegaColors.TextMuted
+                            isFailed -> JawColors.Danger
+                            isCompleted -> JawColors.Success
+                            isActive -> JawColors.Accent
+                            else -> JawColors.TextMuted
                         },
-                        fontSize = VegaText.Caption,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -634,8 +634,8 @@ private fun SyncStepRow(step: SyncStepInfo) {
                         .fillMaxWidth()
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp)),
-                    color = VegaColors.Accent,
-                    trackColor = VegaColors.Border.copy(alpha = 0.55f)
+                    color = JawColors.Accent,
+                    trackColor = JawColors.Border.copy(alpha = 0.55f)
                 )
             } else {
                 LinearProgressIndicator(
@@ -643,8 +643,8 @@ private fun SyncStepRow(step: SyncStepInfo) {
                         .fillMaxWidth()
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp)),
-                    color = VegaColors.Accent,
-                    trackColor = VegaColors.Border.copy(alpha = 0.55f)
+                    color = JawColors.Accent,
+                    trackColor = JawColors.Border.copy(alpha = 0.55f)
                 )
             }
         }

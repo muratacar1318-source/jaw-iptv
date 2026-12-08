@@ -49,11 +49,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.ParentalPin
-import com.tivimax.player.ui.design.VegaButton
-import com.tivimax.player.ui.design.VegaButtonVariant
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawButton
+import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 /**
@@ -86,9 +86,9 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
             canInteract = true
         }
         Surface(
-            shape = VegaShapes.Large,
-            color = VegaColors.SurfaceElevated,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Large,
+            color = JawColors.SurfaceElevated,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier
                 .widthIn(max = 400.dp)
                 .fillMaxWidth(0.9f)
@@ -116,21 +116,21 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = VegaColors.Danger,
+                        tint = JawColors.Danger,
                         modifier = Modifier.size(20.dp)
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = if (pinNotSet) "Ebeveyn şifresi belirle" else "Ebeveyn kilidi",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.SectionTitle,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.SectionTitle,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (pinNotSet) "+18 içerikler için 4 haneli şifre belirle"
                             else "+18 içerikleri açmak için şifreni gir",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption
                         )
                     }
                 }
@@ -151,17 +151,17 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                                 .clip(CircleShape)
                                 .background(
                                     when {
-                                        wrongPin || setupError != null -> VegaColors.Danger.copy(alpha = if (isFilled) 0.9f else 0.2f)
-                                        isFilled -> VegaColors.Accent
-                                        else -> VegaColors.SurfaceVariant
+                                        wrongPin || setupError != null -> JawColors.Danger.copy(alpha = if (isFilled) 0.9f else 0.2f)
+                                        isFilled -> JawColors.Accent
+                                        else -> JawColors.SurfaceVariant
                                     }
                                 )
                                 .border(
                                     width = 1.dp,
                                     color = when {
-                                        wrongPin || setupError != null -> VegaColors.Danger
-                                        isFilled -> VegaColors.Accent
-                                        else -> VegaColors.Border
+                                        wrongPin || setupError != null -> JawColors.Danger
+                                        isFilled -> JawColors.Accent
+                                        else -> JawColors.Border
                                     },
                                     shape = CircleShape
                                 )
@@ -189,11 +189,11 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                 }
                 if (wrongPin) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("Hatalı şifre. Tekrar dene.", color = VegaColors.Danger, fontSize = VegaText.Caption)
+                    Text("Hatalı şifre. Tekrar dene.", color = JawColors.Danger, fontSize = JawText.Caption)
                 }
                 setupError?.let { msg ->
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(msg, color = VegaColors.Danger, fontSize = VegaText.Caption)
+                    Text(msg, color = JawColors.Danger, fontSize = JawText.Caption)
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
@@ -202,15 +202,15 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    VegaButton(
+                    JawButton(
                         text = "İptal",
-                        variant = VegaButtonVariant.SECONDARY,
+                        variant = JawButtonVariant.SECONDARY,
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     )
-                    VegaButton(
+                    JawButton(
                         text = if (pinNotSet) "Kaydet" else "Kilidi aç",
-                        variant = VegaButtonVariant.PRIMARY,
+                        variant = JawButtonVariant.PRIMARY,
                         onClick = {
                             if (pinNotSet) {
                                 val error = ParentalPin.validateNewPin(pinInput, pinRepeat)
@@ -247,18 +247,18 @@ private fun PinField(
         isError = isError,
         singleLine = true,
         label = label?.let { { Text(it) } },
-        placeholder = { Text("••••", color = VegaColors.TextMuted) },
-        shape = VegaShapes.Medium,
+        placeholder = { Text("••••", color = JawColors.TextMuted) },
+        shape = JawShapes.Medium,
         keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = KeyboardType.NumberPassword)),
         visualTransformation = PasswordVisualTransformation(),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = VegaColors.FocusBorder,
-            unfocusedBorderColor = VegaColors.Border,
-            errorBorderColor = VegaColors.Danger,
-            focusedContainerColor = VegaColors.Surface,
-            unfocusedContainerColor = VegaColors.Surface,
-            focusedTextColor = VegaColors.TextPrimary,
-            unfocusedTextColor = VegaColors.TextPrimary
+            focusedBorderColor = JawColors.FocusBorder,
+            unfocusedBorderColor = JawColors.Border,
+            errorBorderColor = JawColors.Danger,
+            focusedContainerColor = JawColors.Surface,
+            unfocusedContainerColor = JawColors.Surface,
+            focusedTextColor = JawColors.TextPrimary,
+            unfocusedTextColor = JawColors.TextPrimary
         ),
         modifier = modifier.tvOpenKeyboardOnOk().fillMaxWidth()
     )
@@ -276,7 +276,7 @@ fun ParentalLockChip(viewModel: MainViewModel, hasAdultCategory: Boolean, modifi
     ActionChipButton(
         text = "+18",
         icon = if (unlocked) Icons.Default.LockOpen else Icons.Default.Lock,
-        iconTint = if (unlocked) VegaColors.Danger else VegaColors.TextSecondary,
+        iconTint = if (unlocked) JawColors.Danger else JawColors.TextSecondary,
         onClick = { if (unlocked) viewModel.lockParental() else showDialog = true },
         modifier = modifier
     )
@@ -297,15 +297,15 @@ fun ParentalLockRow(viewModel: MainViewModel, hasAdultCategory: Boolean, modifie
     val onClick = { if (unlocked) viewModel.lockParental() else showDialog = true }
 
     Surface(
-        shape = VegaShapes.Medium,
-        color = if (isFocused) VegaColors.SurfaceElevated else VegaColors.Surface,
-        border = if (!isFocused) BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)) else null,
+        shape = JawShapes.Medium,
+        color = if (isFocused) JawColors.SurfaceElevated else JawColors.Surface,
+        border = if (!isFocused) BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)) else null,
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 44.dp)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Medium,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
@@ -318,13 +318,13 @@ fun ParentalLockRow(viewModel: MainViewModel, hasAdultCategory: Boolean, modifie
             Icon(
                 imageVector = if (unlocked) Icons.Default.LockOpen else Icons.Default.Lock,
                 contentDescription = null,
-                tint = if (unlocked) VegaColors.Danger else if (isFocused) VegaColors.Accent else VegaColors.TextSecondary,
+                tint = if (unlocked) JawColors.Danger else if (isFocused) JawColors.Accent else JawColors.TextSecondary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (unlocked) "+18 açık" else "+18 kilitli",
-                color = if (unlocked) VegaColors.Danger else if (isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
+                color = if (unlocked) JawColors.Danger else if (isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )

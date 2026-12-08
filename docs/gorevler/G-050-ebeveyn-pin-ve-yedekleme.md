@@ -42,7 +42,7 @@
    (kayıt yok) ilk denemede PIN belirler. Ayrı bir geçiş kodu gerekmez.
 6. TV: diyaloglardaki rakam alanları kumandayla odaklanabilir olmalı (mevcut `TvTextFieldSupport` neyi
    kullanıyorsa onu kullan). TV yolunu ayrıca kontrol et (AGENTS.md).
-7. Metinler `docs/TASARIM-KURALLARI.md`'ye uygun ("sen" dili, sabit `Color(0x…)` yazma, `VegaColors` kullan).
+7. Metinler `docs/TASARIM-KURALLARI.md`'ye uygun ("sen" dili, sabit `Color(0x…)` yazma, `JawColors` kullan).
 
 ### Test (`ParentalPinTest.kt`)
 Kilidi açma kararını saf bir yardımcıya taşı (ör. `ParentalPin.canUnlock(stored: String, entered: String): Boolean`
@@ -62,7 +62,7 @@ içerik var mı ve kilitleniyor mu? Bulduğunu rapora yaz; ayrı görev olarak a
 
 ### Sorun
 `allowBackup=true` ama `backup_rules.xml` ve `data_extraction_rules.xml` boş şablon. Android içerik
-veritabanlarını (`vega_iptv.db`, `vega_pl_*.db` — on binlerce kanal/film) Google yedeğine koymaya çalışıyor;
+veritabanlarını (`jaw_iptv.db`, `jaw_pl_*.db` — on binlerce kanal/film) Google yedeğine koymaya çalışıyor;
 25 MB sınırı aşılınca yedeğin tamamı sessizce başarısız olur. Ayrıca veritabanı yedekte varsa bile eski olur.
 
 ### Çözüm
@@ -114,7 +114,7 @@ veritabanlarını (`vega_iptv.db`, `vega_pl_*.db` — on binlerce kanal/film) Go
 **Test:** `:app:testDebugUnitTest` ve `:app:processReleaseResources` → BUILD SUCCESSFUL (ParentalPinTest dahil).
 
 **+18 kapsamı bulgusu (kod yazılmadı):**
-- Kategori adına göre süzme (`isAdultCategory`: "+18", "18+", "xxx", "adult", "yetişkin", "erotik", "porn") `MainViewModel`'de Canlı TV, Film (`visibleVodCategories`, `VodScreen`) ve Dizi (`visibleSeriesCategories`, `VegaMediaCatalogScreen`) kategorilerinin üçüne de aynı `isParentalUnlocked` bayrağıyla uygulanıyor; yani film/dizide de yetişkin kategoriler kilit açılana kadar gizli.
+- Kategori adına göre süzme (`isAdultCategory`: "+18", "18+", "xxx", "adult", "yetişkin", "erotik", "porn") `MainViewModel`'de Canlı TV, Film (`visibleVodCategories`, `VodScreen`) ve Dizi (`visibleSeriesCategories`, `JawMediaCatalogScreen`) kategorilerinin üçüne de aynı `isParentalUnlocked` bayrağıyla uygulanıyor; yani film/dizide de yetişkin kategoriler kilit açılana kadar gizli.
 - AMA PIN soran diyalog ve kilit düğmesi sadece Canlı TV ekranında (`LiveTvScreen`). Film/Dizi ekranlarında kilidi açma yolu yok: bu kategoriler ancak Canlı TV'den kilit açılırsa (oturum boyunca) görünür.
 - Evrensel arama da izin verilen (kilitli olmayan) kategorilerle süzülüyor (`allowedLiveCats/allowedVodCats/allowedSeriesCats`). Süzme yalnız kategori ADINA bakıyor: adı bu kelimeleri içermeyen bir kategorideki yetişkin içerik ya da "Tümü" kategorisi kilitsiz görünebilir (Tümü için ayrıca doğrulanmadı). `isParentalUnlocked` oturum bayrağıdır; uygulama kapanınca sıfırlanır, arka plana gidince kilitlenme davranışı incelenmedi.
 - Ayrı görev önerisi: Film/Dizi ekranlarına da PIN diyaloğu + kilit düğmesi, "Tümü"/arama süzmesi.

@@ -21,9 +21,9 @@ import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -103,8 +103,8 @@ fun ChannelDetailedCard(
     }
 
     val rowBackground = when {
-        isFocused -> VegaColors.SurfaceVariant
-        isPlaying -> VegaColors.Accent.copy(alpha = 0.10f)
+        isFocused -> JawColors.SurfaceVariant
+        isPlaying -> JawColors.Accent.copy(alpha = 0.10f)
         else -> Color.Transparent
     }
 
@@ -116,8 +116,8 @@ fun ChannelDetailedCard(
                 .then(
                     if (isTv) {
                         Modifier.dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Small,
                             scale = 1.015f,
                             onClick = onChannelClick,
                             onFocusStateChange = { isFocused = it }
@@ -135,7 +135,7 @@ fun ChannelDetailedCard(
                         .width(3.dp)
                         .height(54.dp)
                         .background(
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             shape = RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)
                         )
                 )
@@ -167,8 +167,8 @@ fun ChannelDetailedCard(
                     Box(
                         modifier = Modifier
                             .size(50.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.SurfaceElevated)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.SurfaceElevated)
                             .padding(5.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -194,15 +194,15 @@ fun ChannelDetailedCard(
                             if (channel.num > 0) {
                                 Text(
                                     text = "${channel.num}",
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
                             Text(
                                 text = channel.name,
-                                color = if (isPlaying) VegaColors.Accent else VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = if (isPlaying) JawColors.Accent else JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -210,7 +210,7 @@ fun ChannelDetailedCard(
                             )
                             if (isPlaying) {
                                 AnimatedEqualizer(
-                                    barColor = VegaColors.Accent,
+                                    barColor = JawColors.Accent,
                                     maxHeight = 11.dp,
                                     barWidth = 2.dp
                                 )
@@ -226,8 +226,8 @@ fun ChannelDetailedCard(
                         ) {
                             Text(
                                 text = rawTitle ?: "Program bilgisi yok",
-                                color = if (rawTitle != null) VegaColors.TextSecondary else VegaColors.TextMuted,
-                                fontSize = VegaText.Secondary,
+                                color = if (rawTitle != null) JawColors.TextSecondary else JawColors.TextMuted,
+                                fontSize = JawText.Secondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -236,8 +236,8 @@ fun ChannelDetailedCard(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = currentTimeSpan,
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Caption,
                                     maxLines = 1
                                 )
                             }
@@ -250,9 +250,9 @@ fun ChannelDetailedCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(2.dp)
-                                    .clip(VegaShapes.Pill),
-                                color = VegaColors.Accent,
-                                trackColor = VegaColors.SurfaceVariant
+                                    .clip(JawShapes.Pill),
+                                color = JawColors.Accent,
+                                trackColor = JawColors.SurfaceVariant
                             )
                         }
 
@@ -260,8 +260,8 @@ fun ChannelDetailedCard(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = nextProgramText,
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -275,7 +275,7 @@ fun ChannelDetailedCard(
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
-                            tint = VegaColors.Gold,
+                            tint = JawColors.Gold,
                             modifier = Modifier
                                 .padding(end = 16.dp)
                                 .size(18.dp)
@@ -291,7 +291,7 @@ fun ChannelDetailedCard(
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                             contentDescription = "Favori",
-                            tint = if (isFavorite) VegaColors.Gold else VegaColors.TextMuted,
+                            tint = if (isFavorite) JawColors.Gold else JawColors.TextMuted,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -302,21 +302,21 @@ fun ChannelDetailedCard(
             DropdownMenu(
                 expanded = showContextMenu,
                 onDismissRequest = { showContextMenu = false },
-                modifier = Modifier.background(VegaColors.SurfaceElevated)
+                modifier = Modifier.background(JawColors.SurfaceElevated)
             ) {
                 DropdownMenuItem(
                     text = {
                         Text(
                             text = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.StarBorder else Icons.Default.Star,
                             contentDescription = null,
-                            tint = if (isFavorite) VegaColors.TextSecondary else VegaColors.Gold
+                            tint = if (isFavorite) JawColors.TextSecondary else JawColors.Gold
                         )
                     },
                     onClick = {
@@ -329,15 +329,15 @@ fun ChannelDetailedCard(
                         text = {
                             Text(
                                 text = "Kanalı gizle",
-                                color = VegaColors.Danger,
-                                fontSize = VegaText.Secondary
+                                color = JawColors.Danger,
+                                fontSize = JawText.Secondary
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.VisibilityOff,
                                 contentDescription = null,
-                                tint = VegaColors.Danger
+                                tint = JawColors.Danger
                             )
                         },
                         onClick = {
@@ -351,7 +351,7 @@ fun ChannelDetailedCard(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.6f),
+            color = JawColors.Border.copy(alpha = 0.6f),
             modifier = Modifier.padding(start = 78.dp)
         )
     }

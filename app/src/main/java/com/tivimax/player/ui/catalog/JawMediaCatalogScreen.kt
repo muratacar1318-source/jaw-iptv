@@ -40,11 +40,11 @@ import com.tivimax.player.data.model.SortOption
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.*
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaSizes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaPanel
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawPanel
 import com.tivimax.player.ui.main.StreamVaultSectionHeader
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +59,7 @@ private data class SeriesShelfData(
 )
 
 @Composable
-fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
+fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     val categories by viewModel.visibleSeriesCategories.collectAsState()
     val seriesList by viewModel.seriesStreams.collectAsState()
     val selectedCategory by viewModel.selectedSeriesCategory.collectAsState()
@@ -98,7 +98,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                     name = it.categoryName,
                     count = it.itemCount,
                     icon = Icons.Default.Folder,
-                    iconTint = VegaColors.Accent
+                    iconTint = JawColors.Accent
                 )
             }
     }
@@ -170,11 +170,11 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                     if (hasActiveCategory) {
                         Box(
                             modifier = Modifier
-                                .size(VegaSizes.IconButton)
+                                .size(JawSizes.IconButton)
                                 .clip(CircleShape)
                                 .dpadFocusable(
                                     shape = CircleShape,
-                                    focusedBorderColor = VegaColors.FocusBorder,
+                                    focusedBorderColor = JawColors.FocusBorder,
                                     onClick = { viewModel.loadSeriesStreams("all") }
                                 ),
                             contentAlignment = Alignment.Center
@@ -182,15 +182,15 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Tüm diziler",
-                                tint = VegaColors.TextPrimary,
+                                tint = JawColors.TextPrimary,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
                     }
                     Text(
                         text = if (hasActiveCategory) selectedCategoryName else "Diziler",
-                        color = VegaColors.TextPrimary,
-                        fontSize = if (hasActiveCategory) 19.sp else VegaText.ScreenTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = if (hasActiveCategory) 19.sp else JawText.ScreenTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -205,17 +205,17 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
 
                     Box(
                         modifier = Modifier
-                            .height(VegaSizes.MinTouch)
+                            .height(JawSizes.MinTouch)
                             .dpadFocusable(
-                                shape = VegaShapes.Pill,
-                                focusedBorderColor = VegaColors.FocusBorder,
+                                shape = JawShapes.Pill,
+                                focusedBorderColor = JawColors.FocusBorder,
                                 onClick = { showCategorySheet = true }
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            shape = VegaShapes.Pill,
-                            color = if (hasActiveCategory) VegaColors.Accent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant.copy(alpha = 0.85f)
+                            shape = JawShapes.Pill,
+                            color = if (hasActiveCategory) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant.copy(alpha = 0.85f)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -224,14 +224,14 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                             ) {
                                 Text(
                                     text = "Kategoriler",
-                                    color = if (hasActiveCategory) VegaColors.Accent else VegaColors.TextPrimary,
+                                    color = if (hasActiveCategory) JawColors.Accent else JawColors.TextPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Icon(
                                     imageVector = Icons.Default.KeyboardArrowDown,
                                     contentDescription = null,
-                                    tint = if (hasActiveCategory) VegaColors.Accent else VegaColors.TextSecondary,
+                                    tint = if (hasActiveCategory) JawColors.Accent else JawColors.TextSecondary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -241,11 +241,11 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                     Box {
                         Box(
                             modifier = Modifier
-                                .size(VegaSizes.IconButton)
+                                .size(JawSizes.IconButton)
                                 .clip(CircleShape)
                                 .dpadFocusable(
                                     shape = CircleShape,
-                                    focusedBorderColor = VegaColors.FocusBorder,
+                                    focusedBorderColor = JawColors.FocusBorder,
                                     onClick = { mobileSortMenuOpen = true }
                                 ),
                             contentAlignment = Alignment.Center
@@ -253,7 +253,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Sort,
                                 contentDescription = "Sırala",
-                                tint = if (currentSort != SortOption.DEFAULT) VegaColors.Accent else VegaColors.TextSecondary,
+                                tint = if (currentSort != SortOption.DEFAULT) JawColors.Accent else JawColors.TextSecondary,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -270,11 +270,11 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
 
                     Box(
                         modifier = Modifier
-                            .size(VegaSizes.IconButton)
+                            .size(JawSizes.IconButton)
                             .clip(CircleShape)
                             .dpadFocusable(
                                 shape = CircleShape,
-                                focusedBorderColor = VegaColors.FocusBorder,
+                                focusedBorderColor = JawColors.FocusBorder,
                                 onClick = {
                                     if (showMobileShelf) {
                                         viewModel.setSeriesUseShelfMode(false)
@@ -289,7 +289,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                         Icon(
                             imageVector = if (showMobileShelf) Icons.Default.GridView else Icons.Default.ViewCarousel,
                             contentDescription = if (showMobileShelf) "Izgara görünümü" else "Raf görünümü",
-                            tint = VegaColors.TextSecondary,
+                            tint = JawColors.TextSecondary,
                             modifier = Modifier.size(21.dp)
                         )
                     }
@@ -332,7 +332,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
 
                 if (!shelfData.isReady) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = VegaColors.Accent, strokeWidth = 2.5.dp)
+                        CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
                     }
                 } else {
                     LazyColumn(
@@ -345,8 +345,8 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(
                                         text = "Öne çıkanlar",
-                                        color = VegaColors.TextPrimary,
-                                        fontSize = VegaText.SectionTitle,
+                                        color = JawColors.TextPrimary,
+                                        fontSize = JawText.SectionTitle,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 14.dp)
                                     )
@@ -411,7 +411,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     CircularProgressIndicator(
-                                        color = VegaColors.Accent,
+                                        color = JawColors.Accent,
                                         strokeWidth = 2.dp,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -423,7 +423,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
             } else {
                 // MOBİL 3 SÜTUNLU KENARDAN KENARA AFİŞ IZGARASI
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    VegaMediaContentGrid(
+                    JawMediaContentGrid(
                         isLoading = isLoading,
                         seriesList = seriesList,
                         favoriteSeriesIds = favoriteSeriesIds,
@@ -499,15 +499,15 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                     ) {
                         Text(
                             text = "Diziler",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.ScreenTitle,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.ScreenTitle,
                             fontWeight = FontWeight.Bold
                         )
                         if (totalSeriesCount > 0) {
                             Text(
                                 text = "$totalSeriesCount dizi",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(bottom = 2.dp)
                             )
@@ -574,7 +574,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                             .padding(vertical = 48.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = VegaColors.Accent, strokeWidth = 2.5.dp)
+                        CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
                     }
                 }
             } else {
@@ -642,7 +642,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                color = VegaColors.Accent,
+                                color = JawColors.Accent,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -704,13 +704,13 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            shape = VegaShapes.Pill,
-                            color = VegaColors.Accent.copy(alpha = 0.16f),
+                            shape = JawShapes.Pill,
+                            color = JawColors.Accent.copy(alpha = 0.16f),
                             modifier = Modifier
                                 .focusRequester(backToShelvesFocusRequester)
                                 .dpadFocusable(
-                                    shape = VegaShapes.Pill,
-                                    focusedBorderColor = VegaColors.FocusBorder,
+                                    shape = JawShapes.Pill,
+                                    focusedBorderColor = JawColors.FocusBorder,
                                     scale = 1.04f,
                                     onClick = {
                                         viewModel.setSeriesUseShelfMode(true)
@@ -724,13 +724,13 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = VegaColors.Accent, modifier = Modifier.size(15.dp))
-                                Text("Raflara dön", color = VegaColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = JawColors.Accent, modifier = Modifier.size(15.dp))
+                                Text("Raflara dön", color = JawColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         Text(
                             text = selectedCategoryName,
-                            color = VegaColors.TextPrimary,
+                            color = JawColors.TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -749,7 +749,7 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    VegaMediaContentGrid(
+                    JawMediaContentGrid(
                         isLoading = isLoading,
                         seriesList = seriesList,
                         favoriteSeriesIds = favoriteSeriesIds,
@@ -791,8 +791,8 @@ private fun MobileSeriesShelfHeader(
     ) {
         Text(
             text = title,
-            color = VegaColors.TextPrimary,
-            fontSize = VegaText.SectionTitle,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.SectionTitle,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -800,11 +800,11 @@ private fun MobileSeriesShelfHeader(
         )
         Box(
             modifier = Modifier
-                .defaultMinSize(minHeight = VegaSizes.MinTouch)
-                .clip(VegaShapes.Small)
+                .defaultMinSize(minHeight = JawSizes.MinTouch)
+                .clip(JawShapes.Small)
                 .dpadFocusable(
-                    shape = VegaShapes.Small,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Small,
+                    focusedBorderColor = JawColors.FocusBorder,
                     onClick = onSeeAllClick
                 )
                 .padding(horizontal = 8.dp),
@@ -816,14 +816,14 @@ private fun MobileSeriesShelfHeader(
             ) {
                 Text(
                     text = "Tümü",
-                    color = VegaColors.Accent,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.Accent,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = null,
-                    tint = VegaColors.Accent,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -840,11 +840,11 @@ private fun SeriesTonalPill(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = VegaShapes.Pill,
-        color = if (isActive) VegaColors.Accent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant.copy(alpha = 0.72f),
+        shape = JawShapes.Pill,
+        color = if (isActive) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant.copy(alpha = 0.72f),
         modifier = Modifier.dpadFocusable(
-            shape = VegaShapes.Pill,
-            focusedBorderColor = VegaColors.FocusBorder,
+            shape = JawShapes.Pill,
+            focusedBorderColor = JawColors.FocusBorder,
             scale = 1.04f,
             onClick = onClick
         )
@@ -857,15 +857,15 @@ private fun SeriesTonalPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (muted) VegaColors.TextSecondary else VegaColors.Accent,
+                tint = if (muted) JawColors.TextSecondary else JawColors.Accent,
                 modifier = Modifier.size(15.dp)
             )
             Text(
                 text = label,
                 color = when {
-                    isActive -> VegaColors.Accent
-                    muted -> VegaColors.TextSecondary
-                    else -> VegaColors.TextPrimary
+                    isActive -> JawColors.Accent
+                    muted -> JawColors.TextSecondary
+                    else -> JawColors.TextPrimary
                 },
                 fontSize = 12.sp,
                 fontWeight = if (muted) FontWeight.Medium else FontWeight.SemiBold
@@ -910,32 +910,32 @@ private fun SeriesSortDropdownMenu(
                 modifier = Modifier
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()
-                    .vegaPanel(VegaShapes.Large)
+                    .jawPanel(JawShapes.Large)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "Sıralama",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
                 options.forEachIndexed { idx, (opt, label, icon) ->
                     val isSelected = currentSort == opt
                     var isFocused by remember { mutableStateOf(false) }
                     Surface(
-                        shape = VegaShapes.Medium,
+                        shape = JawShapes.Medium,
                         color = when {
-                            isFocused -> VegaColors.SurfaceVariant
-                            isSelected -> VegaColors.Accent.copy(alpha = 0.16f)
-                            else -> VegaColors.SurfaceElevated.copy(alpha = 0.6f)
+                            isFocused -> JawColors.SurfaceVariant
+                            isSelected -> JawColors.Accent.copy(alpha = 0.16f)
+                            else -> JawColors.SurfaceElevated.copy(alpha = 0.6f)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(if (idx == selectedIndex) Modifier.focusRequester(initialFocusRequester) else Modifier)
                             .dpadFocusable(
-                                shape = VegaShapes.Medium,
-                                focusedBorderColor = VegaColors.FocusBorder,
+                                shape = JawShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
                                 scale = 1.02f,
                                 onClick = { onSelect(opt) },
                                 onFocusStateChange = { isFocused = it }
@@ -952,16 +952,16 @@ private fun SeriesSortDropdownMenu(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = when {
-                                    opt == SortOption.RATING_DESC -> VegaColors.Gold
-                                    isSelected -> VegaColors.Accent
-                                    else -> VegaColors.TextSecondary
+                                    opt == SortOption.RATING_DESC -> JawColors.Gold
+                                    isSelected -> JawColors.Accent
+                                    else -> JawColors.TextSecondary
                                 },
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = label,
-                                color = if (isSelected) VegaColors.Accent else VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 modifier = Modifier.weight(1f)
                             )
@@ -969,7 +969,7 @@ private fun SeriesSortDropdownMenu(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = VegaColors.Accent,
+                                    tint = JawColors.Accent,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -982,14 +982,14 @@ private fun SeriesSortDropdownMenu(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismiss,
-            modifier = Modifier.background(VegaColors.Surface)
+            modifier = Modifier.background(JawColors.Surface)
         ) {
             options.forEach { (opt, label, icon) ->
                 DropdownMenuItem(
                     text = {
                         Text(
                             label,
-                            color = if (currentSort == opt) VegaColors.Accent else VegaColors.TextPrimary,
+                            color = if (currentSort == opt) JawColors.Accent else JawColors.TextPrimary,
                             fontSize = 13.sp
                         )
                     },
@@ -998,9 +998,9 @@ private fun SeriesSortDropdownMenu(
                             icon,
                             contentDescription = null,
                             tint = when {
-                                opt == SortOption.RATING_DESC -> VegaColors.Gold
-                                opt == SortOption.ADDED_DESC -> VegaColors.Accent
-                                else -> VegaColors.TextSecondary
+                                opt == SortOption.RATING_DESC -> JawColors.Gold
+                                opt == SortOption.ADDED_DESC -> JawColors.Accent
+                                else -> JawColors.TextSecondary
                             },
                             modifier = Modifier.size(16.dp)
                         )
@@ -1025,7 +1025,7 @@ private fun SeriesCategoryPickerDialog(
     val initialFocusRequester = remember { FocusRequester() }
     val allItems = remember(categories, allLabel, totalCount) {
         buildList {
-            add(CategoryUiItem(id = "all", name = allLabel, count = totalCount, icon = Icons.Default.GridView, iconTint = VegaColors.Accent))
+            add(CategoryUiItem(id = "all", name = allLabel, count = totalCount, icon = Icons.Default.GridView, iconTint = JawColors.Accent))
             addAll(categories.distinctBy { it.id })
         }
     }
@@ -1046,21 +1046,21 @@ private fun SeriesCategoryPickerDialog(
             modifier = Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .vegaPanel(VegaShapes.Large)
+                .jawPanel(JawShapes.Large)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "${categories.size} kategori",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary
                 )
             }
 
@@ -1075,18 +1075,18 @@ private fun SeriesCategoryPickerDialog(
                         cat.id == selectedCategoryId
                     var isFocused by remember { mutableStateOf(false) }
                     Surface(
-                        shape = VegaShapes.Medium,
+                        shape = JawShapes.Medium,
                         color = when {
-                            isFocused -> VegaColors.SurfaceVariant
-                            isSelected -> VegaColors.Accent.copy(alpha = 0.16f)
+                            isFocused -> JawColors.SurfaceVariant
+                            isSelected -> JawColors.Accent.copy(alpha = 0.16f)
                             else -> Color.Transparent
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(if (idx == selectedIndex) Modifier.focusRequester(initialFocusRequester) else Modifier)
                             .dpadFocusable(
-                                shape = VegaShapes.Medium,
-                                focusedBorderColor = VegaColors.FocusBorder,
+                                shape = JawShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
                                 scale = 1.02f,
                                 onClick = { onSelect(cat.id) },
                                 onFocusStateChange = { isFocused = it }
@@ -1101,8 +1101,8 @@ private fun SeriesCategoryPickerDialog(
                         ) {
                             Text(
                                 text = cat.name,
-                                color = if (isSelected) VegaColors.Accent else VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1116,8 +1116,8 @@ private fun SeriesCategoryPickerDialog(
                                 if (cat.count > 0) {
                                     Text(
                                         text = "${cat.count}",
-                                        color = VegaColors.TextMuted,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextMuted,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -1125,7 +1125,7 @@ private fun SeriesCategoryPickerDialog(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = VegaColors.Accent,
+                                        tint = JawColors.Accent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -1140,18 +1140,18 @@ private fun SeriesCategoryPickerDialog(
                 horizontalArrangement = Arrangement.End
             ) {
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.SurfaceVariant,
+                    shape = JawShapes.Medium,
+                    color = JawColors.SurfaceVariant,
                     modifier = Modifier.dpadFocusable(
-                        shape = VegaShapes.Medium,
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        shape = JawShapes.Medium,
+                        focusedBorderColor = JawColors.FocusBorder,
                         onClick = onDismiss
                     )
                 ) {
                     Text(
                         text = "Kapat",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.Body,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.Body,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
                     )
@@ -1162,7 +1162,7 @@ private fun SeriesCategoryPickerDialog(
 }
 
 @Composable
-private fun VegaMediaContentGrid(
+private fun JawMediaContentGrid(
     isLoading: Boolean,
     seriesList: List<SeriesStream>,
     favoriteSeriesIds: Set<String>,
@@ -1239,8 +1239,8 @@ private fun VegaMediaContentGrid(
             ) {
                 if (searchQuery.isNotBlank()) {
                     Surface(
-                        shape = VegaShapes.Pill,
-                        color = VegaColors.Accent.copy(alpha = 0.14f)
+                        shape = JawShapes.Pill,
+                        color = JawColors.Accent.copy(alpha = 0.14f)
                     ) {
                         Row(
                             modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -1249,14 +1249,14 @@ private fun VegaMediaContentGrid(
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "\"$searchQuery\" (${seriesList.size} dizi)",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Medium
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -1266,7 +1266,7 @@ private fun VegaMediaContentGrid(
                                     .clip(CircleShape)
                                     .dpadFocusable(
                                         shape = CircleShape,
-                                        focusedBorderColor = VegaColors.FocusBorder,
+                                        focusedBorderColor = JawColors.FocusBorder,
                                         onClick = onClearSearch
                                     ),
                                 contentAlignment = Alignment.Center
@@ -1274,7 +1274,7 @@ private fun VegaMediaContentGrid(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Filtreyi temizle",
-                                    tint = VegaColors.TextSecondary,
+                                    tint = JawColors.TextSecondary,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -1283,8 +1283,8 @@ private fun VegaMediaContentGrid(
                 } else {
                     Text(
                         text = "${seriesList.size} dizi",
-                        color = VegaColors.TextMuted,
-                        fontSize = VegaText.Secondary,
+                        color = JawColors.TextMuted,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -1328,7 +1328,7 @@ private fun VegaMediaContentGrid(
 
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = VegaColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(32.dp))
+                CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(32.dp))
             }
         } else if (seriesList.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1340,8 +1340,8 @@ private fun VegaMediaContentGrid(
                 ) {
                     Text(
                         text = if (searchQuery.isNotBlank()) "\"$searchQuery\" için dizi bulunamadı." else "Bu kategoride içerik bulunamadı.",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary
                     )
                     if (searchQuery.isNotBlank()) {
                         Spacer(modifier = Modifier.height(14.dp))
@@ -1373,7 +1373,7 @@ private fun VegaMediaContentGrid(
             ) {
                 itemsIndexed(pagedSeries, key = { idx, it -> "series_grid_${it.seriesId}_${it.num}_$idx" }) { idx, series ->
                     val itemKey = "series_${series.seriesId}_${series.num}"
-                    VegaMediaCard(
+                    JawMediaCard(
                         series = series,
                         isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
                         onClick = {
@@ -1399,7 +1399,7 @@ private fun VegaMediaContentGrid(
                                 .padding(16.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = VegaColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+                            CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                         }
                     }
                 }
@@ -1422,7 +1422,7 @@ private fun VegaMediaContentGrid(
 }
 
 @Composable
-private fun VegaMediaCard(
+private fun JawMediaCard(
     series: SeriesStream,
     isFavorite: Boolean = false,
     onClick: () -> Unit,

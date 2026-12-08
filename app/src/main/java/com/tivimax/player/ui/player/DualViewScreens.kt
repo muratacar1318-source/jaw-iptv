@@ -79,9 +79,9 @@ import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 @OptIn(UnstableApi::class)
@@ -135,7 +135,7 @@ fun DualViewSplitScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(VegaColors.Border.copy(alpha = 0.7f))
+                        .background(JawColors.Border.copy(alpha = 0.7f))
                 )
 
                 // İkinci Pencere (Alt)
@@ -187,7 +187,7 @@ fun DualViewSplitScreen(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(1.dp)
-                        .background(VegaColors.Border.copy(alpha = 0.7f))
+                        .background(JawColors.Border.copy(alpha = 0.7f))
                 )
 
                 // İkinci Pencere (Sağ)
@@ -215,9 +215,9 @@ fun DualViewSplitScreen(
 
         // Üst Orta Minimal Çift Ekran Kontrol Şeridi (Sakin TiviMate yayın çubuğu)
         Surface(
-            shape = VegaShapes.Small,
-            color = VegaColors.OverlayPanel.copy(alpha = 0.88f),
-            border = BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.65f)),
+            shape = JawShapes.Small,
+            color = JawColors.OverlayPanel.copy(alpha = 0.88f),
+            border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.65f)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .displayCutoutPadding()
@@ -232,13 +232,13 @@ fun DualViewSplitScreen(
                     modifier = Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(VegaColors.Live)
+                        .background(JawColors.Live)
                 )
 
                 Text(
                     text = "Çift ekran",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold
                 )
 
@@ -246,7 +246,7 @@ fun DualViewSplitScreen(
                     modifier = Modifier
                         .width(0.5.dp)
                         .height(14.dp)
-                        .background(VegaColors.Border.copy(alpha = 0.55f))
+                        .background(JawColors.Border.copy(alpha = 0.55f))
                 )
 
                 DualViewBarIconButton(
@@ -266,8 +266,8 @@ fun DualViewSplitScreen(
                 DualViewBarIconButton(
                     icon = Icons.Default.Close,
                     contentDescription = "Tek ekrana dön",
-                    tint = VegaColors.Danger,
-                    focusedContainerColor = VegaColors.Danger,
+                    tint = JawColors.Danger,
+                    focusedContainerColor = JawColors.Danger,
                     focusedTint = Color.White,
                     onClick = onClose
                 )
@@ -282,8 +282,8 @@ private fun DualViewBarIconButton(
     contentDescription: String,
     tint: Color,
     onClick: () -> Unit,
-    focusedContainerColor: Color = VegaColors.Accent,
-    focusedTint: Color = VegaColors.OnAccent
+    focusedContainerColor: Color = JawColors.Accent,
+    focusedTint: Color = JawColors.OnAccent
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
@@ -350,8 +350,8 @@ fun DualViewSingleWindow(
             )
             .then(
                 when {
-                    isWindowFocused -> Modifier.border(2.dp, VegaColors.Accent)
-                    hasAudio -> Modifier.border(1.5.dp, VegaColors.Accent.copy(alpha = 0.85f))
+                    isWindowFocused -> Modifier.border(2.dp, JawColors.Accent)
+                    hasAudio -> Modifier.border(1.5.dp, JawColors.Accent.copy(alpha = 0.85f))
                     else -> Modifier
                 }
             )
@@ -411,7 +411,7 @@ fun DualViewSingleWindow(
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     strokeWidth = 2.5.dp,
                     modifier = Modifier.size(34.dp)
                 )
@@ -420,11 +420,11 @@ fun DualViewSingleWindow(
 
         // Minimal Köşe Aktif Ses ve Kanal Göstergesi (Tek sade koyu hap: hoparlör ikonu + kanal adı)
         Surface(
-            shape = VegaShapes.Small,
-            color = VegaColors.OverlayPanel.copy(alpha = 0.78f),
+            shape = JawShapes.Small,
+            color = JawColors.OverlayPanel.copy(alpha = 0.78f),
             border = BorderStroke(
                 width = 0.5.dp,
-                color = if (hasAudio) VegaColors.Accent.copy(alpha = 0.65f) else VegaColors.Border.copy(alpha = 0.4f)
+                color = if (hasAudio) JawColors.Accent.copy(alpha = 0.65f) else JawColors.Border.copy(alpha = 0.4f)
             ),
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -438,13 +438,13 @@ fun DualViewSingleWindow(
                 Icon(
                     imageVector = if (hasAudio) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
                     contentDescription = if (hasAudio) "Ses açık" else "Sessiz",
-                    tint = if (hasAudio) VegaColors.Accent else VegaColors.TextMuted,
+                    tint = if (hasAudio) JawColors.Accent else JawColors.TextMuted,
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
                     text = title,
-                    color = if (hasAudio) Color.White else VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption,
+                    color = if (hasAudio) Color.White else JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
                     fontWeight = if (hasAudio) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -513,7 +513,7 @@ fun DualViewChannelPicker(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(VegaColors.Scrim)
+                    .background(JawColors.Scrim)
                     .pointerInput(onDismiss) {
                         detectTapGestures { onDismiss() }
                     }
@@ -525,7 +525,7 @@ fun DualViewChannelPicker(
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
                     .width(if (isPortrait) 300.dp else 364.dp)
-                    .background(VegaColors.OverlayPanel)
+                    .background(JawColors.OverlayPanel)
                     .pointerInput(Unit) {
                         detectTapGestures { /* Çekmece içi dokunmayı yut */ }
                     }
@@ -535,7 +535,7 @@ fun DualViewChannelPicker(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(0.5.dp)
-                        .background(VegaColors.Border.copy(alpha = 0.55f))
+                        .background(JawColors.Border.copy(alpha = 0.55f))
                 )
 
                 Column(
@@ -556,15 +556,15 @@ fun DualViewChannelPicker(
                             Text(
                                 text = "İkinci kanalı seç",
                                 color = Color.White,
-                                fontSize = VegaText.SectionTitle,
+                                fontSize = JawText.SectionTitle,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Çift ekran iki eşzamanlı bağlantı kullanır",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -577,7 +577,7 @@ fun DualViewChannelPicker(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(if (isCloseFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f))
+                                .background(if (isCloseFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
                                 .focusRequester(closeFocusRequester)
                                 .dpadFocusable(
                                     shape = CircleShape,
@@ -591,7 +591,7 @@ fun DualViewChannelPicker(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Kapat",
-                                tint = if (isCloseFocused) VegaColors.OnAccent else Color.White,
+                                tint = if (isCloseFocused) JawColors.OnAccent else Color.White,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -599,7 +599,7 @@ fun DualViewChannelPicker(
 
                     HorizontalDivider(
                         thickness = 0.5.dp,
-                        color = VegaColors.Border.copy(alpha = 0.45f)
+                        color = JawColors.Border.copy(alpha = 0.45f)
                     )
 
                     // Sade Arama Alanı
@@ -618,15 +618,15 @@ fun DualViewChannelPicker(
                             placeholder = {
                                 Text(
                                     text = "Kanal ara...",
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Secondary
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Secondary
                                 )
                             },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Search,
                                     contentDescription = null,
-                                    tint = VegaColors.TextSecondary,
+                                    tint = JawColors.TextSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
@@ -635,27 +635,27 @@ fun DualViewChannelPicker(
                                     DualViewBarIconButton(
                                         icon = Icons.Default.Clear,
                                         contentDescription = "Temizle",
-                                        tint = VegaColors.TextSecondary,
+                                        tint = JawColors.TextSecondary,
                                         onClick = { searchQuery = "" }
                                     )
                                 }
                             },
                             singleLine = true,
-                            shape = VegaShapes.Small,
+                            shape = JawShapes.Small,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = VegaColors.Accent,
-                                unfocusedBorderColor = VegaColors.Border.copy(alpha = 0.6f),
-                                focusedContainerColor = VegaColors.SurfaceVariant,
-                                unfocusedContainerColor = VegaColors.SurfaceVariant,
-                                focusedTextColor = VegaColors.TextPrimary,
-                                unfocusedTextColor = VegaColors.TextPrimary
+                                focusedBorderColor = JawColors.Accent,
+                                unfocusedBorderColor = JawColors.Border.copy(alpha = 0.6f),
+                                focusedContainerColor = JawColors.SurfaceVariant,
+                                unfocusedContainerColor = JawColors.SurfaceVariant,
+                                focusedTextColor = JawColors.TextPrimary,
+                                unfocusedTextColor = JawColors.TextPrimary
                             )
                         )
                     }
 
                     HorizontalDivider(
                         thickness = 0.5.dp,
-                        color = VegaColors.Border.copy(alpha = 0.45f)
+                        color = JawColors.Border.copy(alpha = 0.45f)
                     )
 
                     // İnce 0.5dp çizgiyle ayrılmış TiviMate Kanal Satırları
@@ -673,7 +673,7 @@ fun DualViewChannelPicker(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(54.dp)
-                                        .background(if (isItemFocused) VegaColors.Accent else Color.Transparent)
+                                        .background(if (isItemFocused) JawColors.Accent else Color.Transparent)
                                         .dpadFocusable(
                                             shape = RectangleShape,
                                             drawFocusBorder = false,
@@ -699,8 +699,8 @@ fun DualViewChannelPicker(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = channel.name,
-                                            color = if (isItemFocused) VegaColors.OnAccent else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Body,
+                                            color = if (isItemFocused) JawColors.OnAccent else JawColors.TextPrimary,
+                                            fontSize = JawText.Body,
                                             fontWeight = if (isItemFocused) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -708,8 +708,8 @@ fun DualViewChannelPicker(
                                         if (!channel.currentProgram.isNullOrBlank()) {
                                             Text(
                                                 text = channel.currentProgram,
-                                                color = if (isItemFocused) VegaColors.OnAccent.copy(alpha = 0.78f) else VegaColors.TextMuted,
-                                                fontSize = VegaText.Caption,
+                                                color = if (isItemFocused) JawColors.OnAccent.copy(alpha = 0.78f) else JawColors.TextMuted,
+                                                fontSize = JawText.Caption,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -719,7 +719,7 @@ fun DualViewChannelPicker(
 
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = VegaColors.Border.copy(alpha = 0.35f)
+                                    color = JawColors.Border.copy(alpha = 0.35f)
                                 )
                             }
                         }

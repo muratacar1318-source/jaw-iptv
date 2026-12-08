@@ -66,28 +66,28 @@ fun SettingsPlaylistsSection(
 
         AlertDialog(
             onDismissRequest = { playlistToDelete = null },
-            containerColor = VegaColors.SurfaceElevated,
-            shape = VegaShapes.Large,
+            containerColor = JawColors.SurfaceElevated,
+            shape = JawShapes.Large,
             title = {
                 Text(
                     text = "Oynatma listesini sil",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "Bu listenin kanalları ve favorileri bu cihazdan silinir.",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
-                    lineHeight = VegaText.SectionTitle
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
+                    lineHeight = JawText.SectionTitle
                 )
             },
             confirmButton = {
                 SettingsActionButton(
                     text = "Sil",
-                    variant = VegaButtonVariant.DANGER,
+                    variant = JawButtonVariant.DANGER,
                     onClick = {
                         val id = target.id
                         playlistToDelete = null
@@ -98,7 +98,7 @@ fun SettingsPlaylistsSection(
             dismissButton = {
                 SettingsActionButton(
                     text = "Vazgeç",
-                    variant = VegaButtonVariant.SECONDARY,
+                    variant = JawButtonVariant.SECONDARY,
                     onClick = { playlistToDelete = null },
                     modifier = Modifier.focusRequester(cancelRequester)
                 )
@@ -143,9 +143,9 @@ fun SettingsPlaylistsSection(
     ) {
         if (playlists.isEmpty()) {
             Surface(
-                shape = VegaShapes.Large,
-                color = VegaColors.Surface,
-                border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                shape = JawShapes.Large,
+                color = JawColors.Surface,
+                border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -154,14 +154,14 @@ fun SettingsPlaylistsSection(
                 ) {
                     Text(
                         text = "Kayıtlı oynatma listesi yok",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.BodyProminent,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.BodyProminent,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = "Yeni bir oynatma listesi ekleyerek izlemeye başla.",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary
                     )
                 }
             }
@@ -184,7 +184,7 @@ fun SettingsPlaylistsSection(
         // Yeni Liste Ekle Butonu
         SettingsActionButton(
             text = "Yeni liste ekle",
-            variant = VegaButtonVariant.PRIMARY,
+            variant = JawButtonVariant.PRIMARY,
             icon = Icons.Default.Add,
             onClick = {
                 playlistToEdit = null
@@ -204,11 +204,11 @@ private fun PlaylistCard(
     onDelete: () -> Unit
 ) {
     Surface(
-        shape = VegaShapes.Large,
-        color = VegaColors.Surface,
+        shape = JawShapes.Large,
+        color = JawColors.Surface,
         border = BorderStroke(
             width = if (isActive) 1.dp else 0.75.dp,
-            color = if (isActive) VegaColors.Accent.copy(alpha = 0.55f) else VegaColors.Border.copy(alpha = 0.65f)
+            color = if (isActive) JawColors.Accent.copy(alpha = 0.55f) else JawColors.Border.copy(alpha = 0.65f)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -226,16 +226,16 @@ private fun PlaylistCard(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .background(
-                            if (isActive) VegaColors.Accent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant
+                            if (isActive) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
                         contentDescription = null,
-                        tint = if (isActive) VegaColors.Accent else VegaColors.TextSecondary,
+                        tint = if (isActive) JawColors.Accent else JawColors.TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -246,8 +246,8 @@ private fun PlaylistCard(
                 ) {
                     Text(
                         text = playlist.name,
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.BodyProminent,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.BodyProminent,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -255,17 +255,17 @@ private fun PlaylistCard(
                     val formattedSync = AccountInfoFormatter.formatLastSync(playlist.lastSyncAt)
                     Text(
                         text = "${playlist.username} · $formattedSync",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 val (statusLabel, statusColor) = when {
-                    isActive -> "Aktif" to VegaColors.Accent
-                    playlist.isSynced -> "Hazır" to VegaColors.Success
-                    else -> "İndirilmedi" to VegaColors.TextMuted
+                    isActive -> "Aktif" to JawColors.Accent
+                    playlist.isSynced -> "Hazır" to JawColors.Success
+                    else -> "İndirilmedi" to JawColors.TextMuted
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -280,7 +280,7 @@ private fun PlaylistCard(
                     Text(
                         text = statusLabel,
                         color = statusColor,
-                        fontSize = VegaText.Caption,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -294,21 +294,21 @@ private fun PlaylistCard(
                 if (!isActive) {
                     SettingsActionButton(
                         text = "Geç",
-                        variant = VegaButtonVariant.PRIMARY,
+                        variant = JawButtonVariant.PRIMARY,
                         onClick = onSwitch,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 SettingsActionButton(
                     text = "Düzenle",
-                    variant = VegaButtonVariant.SECONDARY,
+                    variant = JawButtonVariant.SECONDARY,
                     icon = Icons.Default.Edit,
                     onClick = onEdit,
                     modifier = if (isActive) Modifier.weight(1f) else Modifier
                 )
                 SettingsActionButton(
                     text = "Sil",
-                    variant = VegaButtonVariant.DANGER,
+                    variant = JawButtonVariant.DANGER,
                     icon = Icons.Default.DeleteOutline,
                     onClick = onDelete,
                     modifier = if (isActive) Modifier.weight(1f) else Modifier
@@ -328,10 +328,10 @@ fun PlaylistFormDialog(
     var username by remember { mutableStateOf(playlist?.username ?: "") }
     var password by remember { mutableStateOf(playlist?.password ?: "") }
     var isCustomServer by remember {
-        mutableStateOf(playlist != null && playlist.serverUrl.isNotBlank() && !AppConfig.isVegaServer(playlist.serverUrl))
+        mutableStateOf(playlist != null && playlist.serverUrl.isNotBlank() && !AppConfig.isJawServer(playlist.serverUrl))
     }
     var customServerUrl by remember {
-        mutableStateOf(if (playlist != null && !AppConfig.isVegaServer(playlist.serverUrl)) playlist.serverUrl else "")
+        mutableStateOf(if (playlist != null && !AppConfig.isJawServer(playlist.serverUrl)) playlist.serverUrl else "")
     }
     var passwordVisible by remember { mutableStateOf(false) }
     var isChecking by remember { mutableStateOf(false) }
@@ -377,9 +377,9 @@ fun PlaylistFormDialog(
             }
         }
         Surface(
-            shape = VegaShapes.Large,
-            color = VegaColors.SurfaceElevated,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Large,
+            color = JawColors.SurfaceElevated,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxWidth(0.92f)
@@ -394,36 +394,36 @@ fun PlaylistFormDialog(
             ) {
                 Text(
                     text = if (playlist == null) "Yeni liste ekle" else "Listeyi düzenle",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
 
                 if (errorMessage != null) {
                     Surface(
-                        color = VegaColors.Danger.copy(alpha = 0.14f),
-                        shape = VegaShapes.Medium,
-                        border = BorderStroke(0.75.dp, VegaColors.Danger.copy(alpha = 0.4f)),
+                        color = JawColors.Danger.copy(alpha = 0.14f),
+                        shape = JawShapes.Medium,
+                        border = BorderStroke(0.75.dp, JawColors.Danger.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = errorMessage!!,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
                             modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
 
                 val fieldColors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = VegaColors.Accent,
-                    unfocusedBorderColor = VegaColors.Border,
-                    focusedLabelColor = VegaColors.Accent,
-                    unfocusedLabelColor = VegaColors.TextSecondary,
-                    focusedContainerColor = VegaColors.Surface,
-                    unfocusedContainerColor = VegaColors.Surface,
-                    focusedTextColor = VegaColors.TextPrimary,
-                    unfocusedTextColor = VegaColors.TextPrimary
+                    focusedBorderColor = JawColors.Accent,
+                    unfocusedBorderColor = JawColors.Border,
+                    focusedLabelColor = JawColors.Accent,
+                    unfocusedLabelColor = JawColors.TextSecondary,
+                    focusedContainerColor = JawColors.Surface,
+                    unfocusedContainerColor = JawColors.Surface,
+                    focusedTextColor = JawColors.TextPrimary,
+                    unfocusedTextColor = JawColors.TextPrimary
                 )
 
                 OutlinedTextField(
@@ -442,7 +442,7 @@ fun PlaylistFormDialog(
                     placeholder = { Text("Evdeki liste") },
                     singleLine = true,
                     colors = fieldColors,
-                    shape = VegaShapes.Medium,
+                    shape = JawShapes.Medium,
                     modifier = Modifier
                         .tvOpenKeyboardOnOk()
                         .focusRequester(nameFocusRequester)
@@ -452,8 +452,8 @@ fun PlaylistFormDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Sunucu",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.Medium
                     )
                     Row(
@@ -461,7 +461,7 @@ fun PlaylistFormDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         SettingsChoiceChip(
-                            label = "Vega sunucusu",
+                            label = "JAW sunucusu",
                             selected = !isCustomServer,
                             onClick = { isCustomServer = false },
                             modifier = Modifier.weight(1f)
@@ -492,10 +492,10 @@ fun PlaylistFormDialog(
                         placeholder = { Text("Sağlayıcından aldığın adres") },
                         singleLine = true,
                         leadingIcon = {
-                            Icon(Icons.Default.Dns, contentDescription = null, tint = VegaColors.TextSecondary)
+                            Icon(Icons.Default.Dns, contentDescription = null, tint = JawColors.TextSecondary)
                         },
                         colors = fieldColors,
-                        shape = VegaShapes.Medium,
+                        shape = JawShapes.Medium,
                         modifier = Modifier
                             .tvOpenKeyboardOnOk()
                             .fillMaxWidth()
@@ -517,10 +517,10 @@ fun PlaylistFormDialog(
                     label = { Text("Kullanıcı adı") },
                     singleLine = true,
                     leadingIcon = {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = VegaColors.TextSecondary)
+                        Icon(Icons.Default.Person, contentDescription = null, tint = JawColors.TextSecondary)
                     },
                     colors = fieldColors,
-                    shape = VegaShapes.Medium,
+                    shape = JawShapes.Medium,
                     modifier = Modifier
                         .tvOpenKeyboardOnOk()
                         .fillMaxWidth()
@@ -532,20 +532,20 @@ fun PlaylistFormDialog(
                     label = { Text("Şifre") },
                     singleLine = true,
                     leadingIcon = {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = VegaColors.TextSecondary)
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = JawColors.TextSecondary)
                     },
                     trailingIcon = {
                         SettingsIconActionButton(
                             icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                             contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
                             onClick = { passwordVisible = !passwordVisible },
-                            tint = VegaColors.TextSecondary,
+                            tint = JawColors.TextSecondary,
                             modifier = Modifier.padding(end = 4.dp)
                         )
                     },
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     colors = fieldColors,
-                    shape = VegaShapes.Medium,
+                    shape = JawShapes.Medium,
                     keyboardOptions = tvKeyboardOptions(
                         KeyboardOptions(
                             keyboardType = KeyboardType.Password,
@@ -568,7 +568,7 @@ fun PlaylistFormDialog(
                 ) {
                     SettingsActionButton(
                         text = "Vazgeç",
-                        variant = VegaButtonVariant.SECONDARY,
+                        variant = JawButtonVariant.SECONDARY,
                         enabled = !isChecking,
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
@@ -576,7 +576,7 @@ fun PlaylistFormDialog(
 
                     SettingsActionButton(
                         text = if (isChecking) "Kontrol ediliyor…" else "Kaydet",
-                        variant = VegaButtonVariant.PRIMARY,
+                        variant = JawButtonVariant.PRIMARY,
                         enabled = !isChecking && canSave,
                         isLoading = isChecking,
                         onClick = submitSave,

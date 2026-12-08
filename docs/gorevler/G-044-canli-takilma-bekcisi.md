@@ -62,7 +62,7 @@ Canlı yayında oynatıcı **"yükleniyor" durumunda uzun süre kalırsa** aynı
                 return@launch
             }
             liveStallRecoveries++
-            android.util.Log.w("VegaIPTV", "Canlı yayın ${timeoutMs}ms takıldı, yeniden bağlanılıyor (Deneme $liveStallRecoveries)")
+            android.util.Log.w("JawIPTV", "Canlı yayın ${timeoutMs}ms takıldı, yeniden bağlanılıyor (Deneme $liveStallRecoveries)")
             _errorMessage.value = "Yayın yeniden bağlanıyor... ($liveStallRecoveries/3)"
             p.stop()
             p.seekToDefaultPosition()

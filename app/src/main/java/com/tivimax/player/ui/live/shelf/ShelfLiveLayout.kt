@@ -29,15 +29,15 @@ import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveCategory
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.tv.StreamVaultSearchField
 import kotlinx.coroutines.delay
 
 /**
- * Vega IPTV Raf Düzeni (StreamVault görsel dili).
+ * JAW IPTV Raf Düzeni (StreamVault görsel dili).
  * Öne çıkan kanal alanı, yatay raflar, hızlı arama ızgarası, yenileme ve düzen değiştirici içerir.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -140,13 +140,13 @@ fun ShelfLiveLayout(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
     ) {
         // Sade üst çubuk (kutu çerçevesi ve dekoratif rozet yok)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(VegaColors.Background.copy(alpha = 0.94f))
+                .background(JawColors.Background.copy(alpha = 0.94f))
         ) {
             Row(
                 modifier = Modifier
@@ -169,13 +169,13 @@ fun ShelfLiveLayout(
                     ShelfTopActionButton(
                         icon = Icons.Default.Refresh,
                         contentDescription = "Yenile",
-                        tint = VegaColors.TextSecondary,
+                        tint = JawColors.TextSecondary,
                         onClick = onRefresh
                     )
                     ShelfTopActionButton(
                         icon = Icons.AutoMirrored.Filled.ViewList,
                         contentDescription = "Liste düzenine geç",
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         onClick = onToggleLayout
                     )
                 }
@@ -183,7 +183,7 @@ fun ShelfLiveLayout(
 
             HorizontalDivider(
                 thickness = 0.5.dp,
-                color = VegaColors.Border.copy(alpha = 0.55f)
+                color = JawColors.Border.copy(alpha = 0.55f)
             )
         }
 
@@ -198,8 +198,8 @@ fun ShelfLiveLayout(
                 ) {
                     Text(
                         text = "Aramanla eşleşen canlı kanal bulunamadı.",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Body
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Body
                     )
                 }
             } else {
@@ -245,7 +245,7 @@ fun ShelfLiveLayout(
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator(
-                                    color = VegaColors.Accent,
+                                    color = JawColors.Accent,
                                     modifier = Modifier.size(24.dp),
                                     strokeWidth = 2.dp
                                 )
@@ -263,15 +263,15 @@ fun ShelfLiveLayout(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(
-                        color = VegaColors.Accent,
+                        color = JawColors.Accent,
                         modifier = Modifier.size(36.dp),
                         strokeWidth = 3.dp
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = "Kanallar hazırlanıyor...",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary
                     )
                 }
             }
@@ -286,14 +286,14 @@ fun ShelfLiveLayout(
                     Icon(
                         imageVector = Icons.Default.Tv,
                         contentDescription = null,
-                        tint = VegaColors.TextMuted,
+                        tint = JawColors.TextMuted,
                         modifier = Modifier.size(48.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.live_shelf_empty),
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Body
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Body
                     )
                 }
             }
@@ -410,7 +410,7 @@ fun ShelfLiveLayout(
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                color = VegaColors.Accent,
+                                color = JawColors.Accent,
                                 modifier = Modifier.size(24.dp),
                                 strokeWidth = 2.dp
                             )
@@ -434,11 +434,11 @@ private fun ShelfTopActionButton(
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clip(VegaShapes.Pill)
-            .background(if (isFocused) VegaColors.SurfaceVariant else Color.Transparent)
+            .clip(JawShapes.Pill)
+            .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Pill,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Pill,
                 scale = 1.04f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -448,7 +448,7 @@ private fun ShelfTopActionButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (isFocused) VegaColors.Accent else tint,
+            tint = if (isFocused) JawColors.Accent else tint,
             modifier = Modifier.size(20.dp)
         )
     }

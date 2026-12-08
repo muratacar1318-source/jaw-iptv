@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.11 - Room Database, Streaming JSON & LazyList Bellek Optimizasyonu
+# JAW IPTV v1.0.11 - Room Database, Streaming JSON & LazyList Bellek Optimizasyonu
 
 ### 🚀 OutOfMemoryError (OOM) Önleme ve Veri Katmanı Optimizasyonları:
 

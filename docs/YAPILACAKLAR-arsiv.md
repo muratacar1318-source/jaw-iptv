@@ -1,4 +1,4 @@
-# Vega IPTV — Yapılacaklar Listesi
+# JAW IPTV — Yapılacaklar Listesi
 
 _Son güncelleme: 17 Ekim 2026 · Sürüm: v1.2.9 (versionCode 51) · Dal: `main`_
 

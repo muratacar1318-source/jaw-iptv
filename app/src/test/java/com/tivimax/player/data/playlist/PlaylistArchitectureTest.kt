@@ -47,10 +47,20 @@ class PlaylistArchitectureTest {
     }
 
     @Test
-    fun `dbNameFor returns vega_iptv_db for default and prefixed db for others`() {
-        assertEquals("vega_iptv.db", PlaylistRepository.dbNameFor("default"))
-        assertEquals("vega_pl_123.db", PlaylistRepository.dbNameFor("123"))
-        assertEquals("vega_pl_custom-server.db", PlaylistRepository.dbNameFor("custom-server"))
+    fun `dbNameFor returns jaw_iptv_db for default and prefixed db for others`() {
+        assertEquals("jaw_iptv.db", PlaylistRepository.dbNameFor("default"))
+        assertEquals("jaw_pl_123.db", PlaylistRepository.dbNameFor("123"))
+        assertEquals("jaw_pl_custom-server.db", PlaylistRepository.dbNameFor("custom-server"))
+    }
+
+    @Test
+    fun `migrateLegacyDbName moves old prefix to new and leaves others`() {
+        assertEquals("jaw_iptv.db", PlaylistRepository.migrateLegacyDbName("vega_iptv.db"))
+        assertEquals("jaw_pl_p1.db", PlaylistRepository.migrateLegacyDbName("vega_pl_p1.db"))
+        assertEquals("jaw_iptv.db-wal", PlaylistRepository.migrateLegacyDbName("vega_iptv.db-wal"))
+        assertEquals("jaw_fast_cache.xml", PlaylistRepository.migrateLegacyDbName("vega_fast_cache.xml"))
+        assertEquals("jaw_pl_p2.db", PlaylistRepository.migrateLegacyDbName("jaw_pl_p2.db"))
+        assertEquals("other.db", PlaylistRepository.migrateLegacyDbName("other.db"))
     }
 
     @Test
@@ -72,7 +82,7 @@ class PlaylistArchitectureTest {
         assertEquals("http://iptv.example.com:8080", migrated.serverUrl)
         assertEquals("testuser", migrated.username)
         assertEquals("testpassword", migrated.password)
-        assertEquals("vega_iptv.db", migrated.dbName)
+        assertEquals("jaw_iptv.db", migrated.dbName)
         assertEquals(true, migrated.isSynced)
         assertEquals("18.10.2026 14:00", migrated.lastSyncAt)
     }
@@ -207,19 +217,19 @@ class PlaylistArchitectureTest {
     }
 
     @Test
-    fun `isVegaServer returns true for http, https, trailing slash, and case variations`() {
+    fun `isJawServer returns true for http, https, trailing slash, and case variations`() {
         val http = AppConfig.SERVER_URL_HTTP
         val https = AppConfig.SERVER_URL_HTTPS
 
-        assertTrue(AppConfig.isVegaServer(http))
-        assertTrue(AppConfig.isVegaServer("$http/"))
-        assertTrue(AppConfig.isVegaServer(https))
-        assertTrue(AppConfig.isVegaServer("$https/"))
-        assertTrue(AppConfig.isVegaServer(http.uppercase()))
-        assertTrue(AppConfig.isVegaServer("  $http/  "))
+        assertTrue(AppConfig.isJawServer(http))
+        assertTrue(AppConfig.isJawServer("$http/"))
+        assertTrue(AppConfig.isJawServer(https))
+        assertTrue(AppConfig.isJawServer("$https/"))
+        assertTrue(AppConfig.isJawServer(http.uppercase()))
+        assertTrue(AppConfig.isJawServer("  $http/  "))
 
-        assertFalse(AppConfig.isVegaServer("http://custom-iptv-server.com:8080"))
-        assertFalse(AppConfig.isVegaServer(""))
-        assertFalse(AppConfig.isVegaServer(null))
+        assertFalse(AppConfig.isJawServer("http://custom-iptv-server.com:8080"))
+        assertFalse(AppConfig.isJawServer(""))
+        assertFalse(AppConfig.isJawServer(null))
     }
 }

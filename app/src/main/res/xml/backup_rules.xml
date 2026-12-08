@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
    Otomatik yedekleme kuralları (Android 11 ve öncesi). G-050.
-   İçerik veritabanları (vega_iptv.db, vega_pl_*.db) yedeğe GİRMEZ: on binlerce kanal/film
+   İçerik veritabanları (jaw_iptv.db, jaw_pl_*.db) yedeğe GİRMEZ: on binlerce kanal/film
    25 MB sınırını aşıp yedeğin tamamını bozuyordu. Tercihler (listeler, favoriler, izleme
    ilerlemesi) yedekte kalır. Yedekten dönüşte içerik yeniden indirilir.
 -->

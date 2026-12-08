@@ -18,9 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.LiveCategory
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 
 /**
  * Sade yatay kategori filtre sekmeleri:
@@ -59,7 +59,7 @@ fun CategoryChipsRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(VegaColors.Background.copy(alpha = 0.94f))
+            .background(JawColors.Background.copy(alpha = 0.94f))
     ) {
         LazyRow(
             state = listState,
@@ -88,7 +88,7 @@ fun CategoryChipsRow(
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
-                            tint = if (isSelected) VegaColors.Accent else VegaColors.Gold,
+                            tint = if (isSelected) JawColors.Accent else JawColors.Gold,
                             modifier = Modifier.size(14.dp)
                         )
                     },
@@ -112,13 +112,13 @@ fun CategoryChipsRow(
             item(key = "btn_all_categories") {
                 var isFocused by remember { mutableStateOf(false) }
                 Surface(
-                    shape = VegaShapes.Pill,
-                    color = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated.copy(alpha = 0.72f),
+                    shape = JawShapes.Pill,
+                    color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.72f),
                     modifier = Modifier
                         .height(34.dp)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Pill,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Pill,
                             scale = 1.03f,
                             onClick = onOpenAllCategories,
                             onFocusStateChange = { isFocused = it }
@@ -131,14 +131,14 @@ fun CategoryChipsRow(
                     ) {
                         Text(
                             text = "Kategoriler",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium
                         )
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,
                             contentDescription = "Tüm kategorileri gör",
-                            tint = VegaColors.TextSecondary,
+                            tint = JawColors.TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -148,7 +148,7 @@ fun CategoryChipsRow(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.55f)
+            color = JawColors.Border.copy(alpha = 0.55f)
         )
     }
 }
@@ -165,9 +165,9 @@ private fun CategoryChipItem(
 
     val backgroundColor by animateColorAsState(
         targetValue = when {
-            isSelected -> VegaColors.Accent.copy(alpha = 0.18f)
-            isFocused -> VegaColors.SurfaceVariant
-            else -> VegaColors.SurfaceElevated.copy(alpha = 0.72f)
+            isSelected -> JawColors.Accent.copy(alpha = 0.18f)
+            isFocused -> JawColors.SurfaceVariant
+            else -> JawColors.SurfaceElevated.copy(alpha = 0.72f)
         },
         animationSpec = tween(160),
         label = "chip_bg"
@@ -175,23 +175,23 @@ private fun CategoryChipItem(
 
     val contentColor by animateColorAsState(
         targetValue = when {
-            isSelected -> VegaColors.Accent
-            isFocused -> VegaColors.TextPrimary
-            else -> VegaColors.TextSecondary
+            isSelected -> JawColors.Accent
+            isFocused -> JawColors.TextPrimary
+            else -> JawColors.TextSecondary
         },
         animationSpec = tween(160),
         label = "chip_fg"
     )
 
     Surface(
-        shape = VegaShapes.Pill,
+        shape = JawShapes.Pill,
         color = backgroundColor,
         modifier = Modifier
             .height(34.dp)
             .wrapContentWidth()
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Pill,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Pill,
                 scale = 1.03f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -207,7 +207,7 @@ private fun CategoryChipItem(
             Text(
                 text = title,
                 color = contentColor,
-                fontSize = VegaText.Secondary,
+                fontSize = JawText.Secondary,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false
@@ -216,8 +216,8 @@ private fun CategoryChipItem(
             if (count > 0) {
                 Text(
                     text = if (count > 999) "${count / 1000}k" else count.toString(),
-                    color = if (isSelected) VegaColors.Accent.copy(alpha = 0.8f) else VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = if (isSelected) JawColors.Accent.copy(alpha = 0.8f) else JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Medium
                 )
             }

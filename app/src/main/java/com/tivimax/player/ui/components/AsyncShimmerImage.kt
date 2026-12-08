@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import com.tivimax.player.ui.design.VegaColors
+import com.tivimax.player.ui.design.JawColors
 
 private enum class ImageLoadStatus { LOADING, SUCCESS, ERROR }
 
@@ -67,13 +67,13 @@ fun AsyncShimmerImage(
     if (imageRequest == null) {
         Box(
             modifier = modifier
-                .background(VegaColors.Surface),
+                .background(JawColors.Surface),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = placeholderIcon,
                 contentDescription = null,
-                tint = VegaColors.TextMuted.copy(alpha = 0.45f),
+                tint = JawColors.TextMuted.copy(alpha = 0.45f),
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -90,7 +90,7 @@ fun AsyncShimmerImage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(VegaColors.Surface)
+                    .background(JawColors.Surface)
             )
         }
 
@@ -98,13 +98,13 @@ fun AsyncShimmerImage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(VegaColors.Surface),
+                    .background(JawColors.Surface),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = placeholderIcon,
                     contentDescription = null,
-                    tint = VegaColors.TextMuted.copy(alpha = 0.45f),
+                    tint = JawColors.TextMuted.copy(alpha = 0.45f),
                     modifier = Modifier.size(24.dp)
                 )
             }

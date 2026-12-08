@@ -76,11 +76,11 @@ import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.player.TrackInfo
 import com.tivimax.player.theme.*
 import com.tivimax.player.ui.MainViewModel
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaSizes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.VegaChoiceChip
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.JawChoiceChip
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
@@ -1216,7 +1216,7 @@ fun PlayerScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        color = VegaColors.Accent,
+                        color = JawColors.Accent,
                         strokeWidth = 3.dp,
                         modifier = Modifier.size(56.dp)
                     )
@@ -1248,9 +1248,9 @@ fun PlayerScreen(
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Surface(
-                    shape = VegaShapes.Pill,
+                    shape = JawShapes.Pill,
                     color = Color.Black.copy(alpha = 0.8f),
-                    border = BorderStroke(1.dp, VegaColors.Border)
+                    border = BorderStroke(1.dp, JawColors.Border)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -1258,7 +1258,7 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator(
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(14.dp)
                         )
@@ -1296,9 +1296,9 @@ fun PlayerScreen(
                 .padding(top = 16.dp, start = 20.dp, end = 20.dp)
         ) {
             Surface(
-                shape = VegaShapes.Small,
-                color = VegaColors.OverlayPanel,
-                border = BorderStroke(0.75.dp, VegaColors.Border)
+                shape = JawShapes.Small,
+                color = JawColors.OverlayPanel,
+                border = BorderStroke(0.75.dp, JawColors.Border)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -1308,13 +1308,13 @@ fun PlayerScreen(
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "Ekran kilidi aktif — Kilidi açmak için ekrana çift dokun veya kumandadan OK tuşuna 2 kez bas.",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.Secondary,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -1329,9 +1329,9 @@ fun PlayerScreen(
             modifier = Modifier.align(Alignment.Center)
         ) {
             Surface(
-                shape = VegaShapes.Small,
-                color = VegaColors.OverlayPanel,
-                border = BorderStroke(0.75.dp, VegaColors.Border)
+                shape = JawShapes.Small,
+                color = JawColors.OverlayPanel,
+                border = BorderStroke(0.75.dp, JawColors.Border)
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
@@ -1345,7 +1345,7 @@ fun PlayerScreen(
                         Text(
                             text = formatDuration(gestureScrubTargetMs),
                             color = Color.White,
-                            fontSize = VegaText.SectionTitle,
+                            fontSize = JawText.SectionTitle,
                             fontWeight = FontWeight.Bold,
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
@@ -1353,8 +1353,8 @@ fun PlayerScreen(
                         val diffAbs = kotlin.math.abs(gestureScrubDiffMs)
                         Text(
                             text = "[$sign${formatDuration(diffAbs)}]",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium,
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
@@ -1364,14 +1364,14 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .width(140.dp)
                                 .height(3.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                                 .background(Color.White.copy(alpha = 0.16f))
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth((gestureScrubTargetMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f))
                                     .fillMaxHeight()
-                                    .background(VegaColors.Accent)
+                                    .background(JawColors.Accent)
                             )
                         }
                     }
@@ -1391,9 +1391,9 @@ fun PlayerScreen(
         ) {
             resumeNotification?.let { msg ->
                 Surface(
-                    shape = VegaShapes.Pill,
-                    color = VegaColors.OverlayPanel,
-                    border = BorderStroke(0.75.dp, VegaColors.Border)
+                    shape = JawShapes.Pill,
+                    color = JawColors.OverlayPanel,
+                    border = BorderStroke(0.75.dp, JawColors.Border)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -1403,13 +1403,13 @@ fun PlayerScreen(
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = msg,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -1434,8 +1434,8 @@ fun PlayerScreen(
                     var isUnlockFocused by remember { mutableStateOf(false) }
                     Surface(
                         shape = CircleShape,
-                        color = if (isUnlockFocused) VegaColors.Accent else VegaColors.OverlayPanel,
-                        border = BorderStroke(0.75.dp, if (isUnlockFocused) Color.White else VegaColors.Border),
+                        color = if (isUnlockFocused) JawColors.Accent else JawColors.OverlayPanel,
+                        border = BorderStroke(0.75.dp, if (isUnlockFocused) Color.White else JawColors.Border),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .size(46.dp)
@@ -1451,7 +1451,7 @@ fun PlayerScreen(
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = "Dokunma kilidini aç",
-                                tint = if (isUnlockFocused) VegaColors.OnAccent else VegaColors.Accent,
+                                tint = if (isUnlockFocused) JawColors.OnAccent else JawColors.Accent,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -1545,7 +1545,7 @@ fun PlayerScreen(
                                         Text(
                                             text = seriesName,
                                             color = Color.White,
-                                            fontSize = if (isPortrait) VegaText.BodyProminent else VegaText.SectionTitle,
+                                            fontSize = if (isPortrait) JawText.BodyProminent else JawText.SectionTitle,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1553,7 +1553,7 @@ fun PlayerScreen(
                                         Text(
                                             text = epSubtitle,
                                             color = Color.White.copy(alpha = 0.72f),
-                                            fontSize = if (isPortrait) VegaText.Caption else VegaText.Secondary,
+                                            fontSize = if (isPortrait) JawText.Caption else JawText.Secondary,
                                             fontWeight = FontWeight.Normal,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1562,7 +1562,7 @@ fun PlayerScreen(
                                         Text(
                                             text = title,
                                             color = Color.White,
-                                            fontSize = if (isPortrait) VegaText.BodyProminent else VegaText.SectionTitle,
+                                            fontSize = if (isPortrait) JawText.BodyProminent else JawText.SectionTitle,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1571,7 +1571,7 @@ fun PlayerScreen(
                                             Text(
                                                 text = qualityText,
                                                 color = Color.White.copy(alpha = 0.65f),
-                                                fontSize = VegaText.Caption,
+                                                fontSize = JawText.Caption,
                                                 fontWeight = FontWeight.Medium,
                                                 maxLines = 1
                                             )
@@ -1589,7 +1589,7 @@ fun PlayerScreen(
                                     Text(
                                         text = currentTimeText,
                                         color = Color.White.copy(alpha = 0.92f),
-                                        fontSize = if (isPortrait) VegaText.Secondary else VegaText.BodyProminent,
+                                        fontSize = if (isPortrait) JawText.Secondary else JawText.BodyProminent,
                                         fontWeight = FontWeight.SemiBold,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         modifier = Modifier.padding(end = if (isPortrait) 4.dp else 8.dp)
@@ -1599,12 +1599,12 @@ fun PlayerScreen(
                                 if (sleepTimerSeconds != null) {
                                     var isTimerFocused by remember { mutableStateOf(false) }
                                     Surface(
-                                        shape = VegaShapes.Pill,
-                                        color = if (isTimerFocused) VegaColors.Accent else Color.White.copy(alpha = 0.12f),
+                                        shape = JawShapes.Pill,
+                                        color = if (isTimerFocused) JawColors.Accent else Color.White.copy(alpha = 0.12f),
                                         modifier = Modifier
                                             .height(if (isPortrait) 34.dp else 38.dp)
                                             .dpadFocusable(
-                                                shape = VegaShapes.Pill,
+                                                shape = JawShapes.Pill,
                                                 drawFocusBorder = false,
                                                 scale = 1.05f,
                                                 onClick = { showSleepTimerDialog = true },
@@ -1622,13 +1622,13 @@ fun PlayerScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Bedtime,
                                                 contentDescription = "Uyku zamanlayıcısı",
-                                                tint = if (isTimerFocused) VegaColors.OnAccent else VegaColors.Accent,
+                                                tint = if (isTimerFocused) JawColors.OnAccent else JawColors.Accent,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
                                                 text = "${(sleepTimerSeconds!! + 59) / 60} dk",
-                                                color = if (isTimerFocused) VegaColors.OnAccent else Color.White,
-                                                fontSize = VegaText.Caption,
+                                                color = if (isTimerFocused) JawColors.OnAccent else Color.White,
+                                                fontSize = JawText.Caption,
                                                 fontWeight = FontWeight.Bold,
                                                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                             )
@@ -1879,7 +1879,7 @@ fun PlayerScreen(
                                             Brush.verticalGradient(
                                                 listOf(
                                                     Color.Transparent,
-                                                    VegaColors.OverlayPanel.copy(alpha = 0.72f)
+                                                    JawColors.OverlayPanel.copy(alpha = 0.72f)
                                                 )
                                             )
                                         )
@@ -1889,14 +1889,14 @@ fun PlayerScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(VegaColors.OverlayPanel)
+                                        .background(JawColors.OverlayPanel)
                                         .pointerInput(Unit) {
                                             detectTapGestures { /* Alt panel içindeki dokunmaları yut */ }
                                         }
                                 ) {
                                     HorizontalDivider(
                                         thickness = 0.5.dp,
-                                        color = VegaColors.Border.copy(alpha = 0.55f)
+                                        color = JawColors.Border.copy(alpha = 0.55f)
                                     )
 
                                     Column(
@@ -2149,9 +2149,9 @@ fun PlayerScreen(
         ) {
             infoBannerText?.let { text ->
                 Surface(
-                    shape = VegaShapes.Pill,
-                    color = VegaColors.OverlayPanel,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, VegaColors.Border),
+                    shape = JawShapes.Pill,
+                    color = JawColors.OverlayPanel,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, JawColors.Border),
                     tonalElevation = 6.dp
                 ) {
                     Row(
@@ -2168,14 +2168,14 @@ fun PlayerScreen(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = text,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -2196,9 +2196,9 @@ fun PlayerScreen(
             val liveList by viewModel.liveStreams.collectAsState()
 
             Card(
-                colors = CardDefaults.cardColors(containerColor = VegaColors.OverlayPanel),
+                colors = CardDefaults.cardColors(containerColor = JawColors.OverlayPanel),
                 shape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, VegaColors.Border),
+                border = androidx.compose.foundation.BorderStroke(1.dp, JawColors.Border),
                 modifier = Modifier.fillMaxSize()
             ) {
                 Column(
@@ -2214,19 +2214,19 @@ fun PlayerScreen(
                     ) {
                         Text(
                             text = "Hızlı kanal geçişi",
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             fontWeight = FontWeight.Bold,
-                            fontSize = VegaText.BodyProminent
+                            fontSize = JawText.BodyProminent
                         )
                         var drawerCloseFocused by remember { mutableStateOf(false) }
                         Surface(
-                            shape = VegaShapes.Pill,
-                            color = if (drawerCloseFocused) VegaColors.Accent else VegaColors.OverlayPill,
-                            border = BorderStroke(1.dp, if (drawerCloseFocused) Color.White else VegaColors.Border),
+                            shape = JawShapes.Pill,
+                            color = if (drawerCloseFocused) JawColors.Accent else JawColors.OverlayPill,
+                            border = BorderStroke(1.dp, if (drawerCloseFocused) Color.White else JawColors.Border),
                             modifier = Modifier
                                 .size(36.dp)
                                 .dpadFocusable(
-                                    shape = VegaShapes.Pill,
+                                    shape = JawShapes.Pill,
                                     focusedBorderColor = Color.White,
                                     scale = 1.05f,
                                     onClick = { showChannelDrawer = false },
@@ -2237,7 +2237,7 @@ fun PlayerScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Kapat",
-                                    tint = if (drawerCloseFocused) VegaColors.OnAccent else Color.White,
+                                    tint = if (drawerCloseFocused) JawColors.OnAccent else Color.White,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -2259,18 +2259,18 @@ fun PlayerScreen(
                             val isSel = cat.categoryId == selectedCategory
                             var isCatFocused by remember { mutableStateOf(false) }
                             Surface(
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 color = when {
-                                    isCatFocused -> VegaColors.Accent
-                                    isSel -> VegaColors.Accent.copy(alpha = 0.20f)
-                                    else -> VegaColors.Card
+                                    isCatFocused -> JawColors.Accent
+                                    isSel -> JawColors.Accent.copy(alpha = 0.20f)
+                                    else -> JawColors.Card
                                 },
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isCatFocused) Color.White else if (isSel) VegaColors.Accent else VegaColors.Border
+                                    if (isCatFocused) Color.White else if (isSel) JawColors.Accent else JawColors.Border
                                 ),
                                 modifier = Modifier.dpadFocusable(
-                                    shape = VegaShapes.Small,
+                                    shape = JawShapes.Small,
                                     focusedBorderColor = Color.White,
                                     scale = 1.03f,
                                     onClick = { viewModel.loadLiveStreams(cat.categoryId) },
@@ -2280,11 +2280,11 @@ fun PlayerScreen(
                                 Text(
                                     text = cat.categoryName,
                                     color = when {
-                                        isCatFocused -> VegaColors.OnAccent
-                                        isSel -> VegaColors.Accent
-                                        else -> VegaColors.TextSecondary
+                                        isCatFocused -> JawColors.OnAccent
+                                        isSel -> JawColors.Accent
+                                        else -> JawColors.TextSecondary
                                     },
-                                    fontSize = VegaText.Caption,
+                                    fontSize = JawText.Caption,
                                     fontWeight = if (isSel || isCatFocused) FontWeight.Bold else FontWeight.Normal,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     maxLines = 1
@@ -2333,21 +2333,21 @@ fun PlayerScreen(
                             val isCurrent = channel.streamId == streamId
                             var isChannelFocused by remember { mutableStateOf(false) }
                             Surface(
-                                shape = VegaShapes.Medium,
+                                shape = JawShapes.Medium,
                                 color = when {
-                                    isChannelFocused -> VegaColors.Accent
-                                    isCurrent -> VegaColors.Accent.copy(alpha = 0.18f)
+                                    isChannelFocused -> JawColors.Accent
+                                    isCurrent -> JawColors.Accent.copy(alpha = 0.18f)
                                     else -> Color.Transparent
                                 },
                                 border = when {
                                     isChannelFocused -> BorderStroke(1.dp, Color.White)
-                                    isCurrent -> BorderStroke(1.dp, VegaColors.Accent)
+                                    isCurrent -> BorderStroke(1.dp, JawColors.Accent)
                                     else -> null
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .dpadFocusable(
-                                        shape = VegaShapes.Medium,
+                                        shape = JawShapes.Medium,
                                         focusedBorderColor = Color.White,
                                         scale = 1.02f,
                                         onClick = {
@@ -2367,7 +2367,7 @@ fun PlayerScreen(
                                                 .width(3.dp)
                                                 .height(24.dp)
                                                 .clip(RoundedCornerShape(1.5.dp))
-                                                .background(if (isChannelFocused) VegaColors.OnAccent else VegaColors.Accent)
+                                                .background(if (isChannelFocused) JawColors.OnAccent else JawColors.Accent)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                     }
@@ -2378,18 +2378,18 @@ fun PlayerScreen(
                                         modifier = Modifier
                                             .size(34.dp)
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(VegaColors.Card),
+                                            .background(JawColors.Card),
                                         placeholderIcon = Icons.Default.Tv
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = channel.name,
                                         color = when {
-                                            isChannelFocused -> VegaColors.OnAccent
-                                            isCurrent -> VegaColors.Accent
+                                            isChannelFocused -> JawColors.OnAccent
+                                            isCurrent -> JawColors.Accent
                                             else -> Color.White
                                         },
-                                        fontSize = VegaText.Secondary,
+                                        fontSize = JawText.Secondary,
                                         fontWeight = if (isCurrent || isChannelFocused) FontWeight.Bold else FontWeight.Normal,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -2399,13 +2399,13 @@ fun PlayerScreen(
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(4.dp))
-                                                .background(if (isChannelFocused) VegaColors.OnAccent.copy(alpha = 0.2f) else VegaColors.Accent)
+                                                .background(if (isChannelFocused) JawColors.OnAccent.copy(alpha = 0.2f) else JawColors.Accent)
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
                                                 text = "Canlı",
-                                                color = if (isChannelFocused) VegaColors.OnAccent else VegaColors.OnAccent,
-                                                fontSize = VegaText.Caption,
+                                                color = if (isChannelFocused) JawColors.OnAccent else JawColors.OnAccent,
+                                                fontSize = JawText.Caption,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
@@ -2577,7 +2577,7 @@ fun PlayerScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(VegaColors.Scrim)
+                            .background(JawColors.Scrim)
                             .pointerInput(Unit) {
                                 detectTapGestures { closeEpisodesDrawer() }
                             }
@@ -2589,7 +2589,7 @@ fun PlayerScreen(
                             .align(Alignment.CenterEnd)
                             .fillMaxHeight()
                             .width(if (isPortrait) 300.dp else 364.dp)
-                            .background(VegaColors.OverlayPanel)
+                            .background(JawColors.OverlayPanel)
                             .pointerInput(Unit) {
                                 detectTapGestures { /* Çekmece içi dokunmayı yut */ }
                             }
@@ -2599,7 +2599,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(0.5.dp)
-                                .background(VegaColors.Border.copy(alpha = 0.55f))
+                                .background(JawColors.Border.copy(alpha = 0.55f))
                         )
 
                         Column(
@@ -2620,15 +2620,15 @@ fun PlayerScreen(
                                     Text(
                                         text = currentSeriesInfo?.info?.name ?: title,
                                         color = Color.White,
-                                        fontSize = VegaText.SectionTitle,
+                                        fontSize = JawText.SectionTitle,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "Sezon $activeSeasonKey · ${seasonEpisodes.size} bölüm",
-                                        color = VegaColors.TextMuted,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextMuted,
+                                        fontSize = JawText.Caption,
                                         maxLines = 1
                                     )
                                 }
@@ -2646,7 +2646,7 @@ fun PlayerScreen(
 
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = VegaColors.Border.copy(alpha = 0.45f)
+                                color = JawColors.Border.copy(alpha = 0.45f)
                             )
 
                             // Sade Sezon Sekmeleri
@@ -2661,16 +2661,16 @@ fun PlayerScreen(
                                         var isSeasonFocused by remember { mutableStateOf(false) }
                                         Box(
                                             modifier = Modifier
-                                                .clip(VegaShapes.Small)
+                                                .clip(JawShapes.Small)
                                                 .background(
                                                     when {
-                                                        isSeasonFocused -> VegaColors.Accent
-                                                        isSel -> VegaColors.Accent.copy(alpha = 0.16f)
+                                                        isSeasonFocused -> JawColors.Accent
+                                                        isSel -> JawColors.Accent.copy(alpha = 0.16f)
                                                         else -> Color.Transparent
                                                     }
                                                 )
                                                 .dpadFocusable(
-                                                    shape = VegaShapes.Small,
+                                                    shape = JawShapes.Small,
                                                     drawFocusBorder = false,
                                                     scale = 1.02f,
                                                     onClick = { activeSeasonKey = sKey },
@@ -2682,11 +2682,11 @@ fun PlayerScreen(
                                             Text(
                                                 text = "Sezon $sKey",
                                                 color = when {
-                                                    isSeasonFocused -> VegaColors.OnAccent
-                                                    isSel -> VegaColors.Accent
-                                                    else -> VegaColors.TextSecondary
+                                                    isSeasonFocused -> JawColors.OnAccent
+                                                    isSel -> JawColors.Accent
+                                                    else -> JawColors.TextSecondary
                                                 },
-                                                fontSize = VegaText.Secondary,
+                                                fontSize = JawText.Secondary,
                                                 fontWeight = if (isSel || isSeasonFocused) FontWeight.Bold else FontWeight.Medium,
                                                 maxLines = 1
                                             )
@@ -2696,7 +2696,7 @@ fun PlayerScreen(
 
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = VegaColors.Border.copy(alpha = 0.45f)
+                                    color = JawColors.Border.copy(alpha = 0.45f)
                                 )
                             }
 
@@ -2720,8 +2720,8 @@ fun PlayerScreen(
                                                 .height(60.dp)
                                                 .background(
                                                     when {
-                                                        isItemFocused -> VegaColors.Accent
-                                                        isCurrentEp -> VegaColors.Accent.copy(alpha = 0.12f)
+                                                        isItemFocused -> JawColors.Accent
+                                                        isCurrentEp -> JawColors.Accent.copy(alpha = 0.12f)
                                                         else -> Color.Transparent
                                                     }
                                                 )
@@ -2738,15 +2738,15 @@ fun PlayerScreen(
                                                 ),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            // Mevcut bölüm için sol 3dp VegaColors.Accent çubuğu
+                                            // Mevcut bölüm için sol 3dp JawColors.Accent çubuğu
                                             Box(
                                                 modifier = Modifier
                                                     .width(3.dp)
                                                     .fillMaxHeight()
                                                     .background(
                                                         when {
-                                                            isCurrentEp && isItemFocused -> VegaColors.OnAccent
-                                                            isCurrentEp -> VegaColors.Accent
+                                                            isCurrentEp && isItemFocused -> JawColors.OnAccent
+                                                            isCurrentEp -> JawColors.Accent
                                                             else -> Color.Transparent
                                                         }
                                                     )
@@ -2761,11 +2761,11 @@ fun PlayerScreen(
                                                 Text(
                                                     text = String.format(Locale.getDefault(), "%02d", ep.episodeNum),
                                                     color = when {
-                                                        isItemFocused -> VegaColors.OnAccent
-                                                        isCurrentEp -> VegaColors.Accent
-                                                        else -> VegaColors.TextMuted
+                                                        isItemFocused -> JawColors.OnAccent
+                                                        isCurrentEp -> JawColors.Accent
+                                                        else -> JawColors.TextMuted
                                                     },
-                                                    fontSize = VegaText.Secondary,
+                                                    fontSize = JawText.Secondary,
                                                     fontWeight = FontWeight.Bold,
                                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                     modifier = Modifier.width(28.dp)
@@ -2775,11 +2775,11 @@ fun PlayerScreen(
                                                     Text(
                                                         text = ep.title.ifBlank { "Bölüm ${ep.episodeNum}" },
                                                         color = when {
-                                                            isItemFocused -> VegaColors.OnAccent
+                                                            isItemFocused -> JawColors.OnAccent
                                                             isCurrentEp -> Color.White
-                                                            else -> VegaColors.TextPrimary
+                                                            else -> JawColors.TextPrimary
                                                         },
-                                                        fontSize = VegaText.Secondary,
+                                                        fontSize = JawText.Secondary,
                                                         fontWeight = if (isCurrentEp || isItemFocused) FontWeight.Bold else FontWeight.Medium,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -2787,8 +2787,8 @@ fun PlayerScreen(
                                                     ep.info?.duration?.takeIf { it.isNotBlank() }?.let { dur ->
                                                         Text(
                                                             text = dur,
-                                                            color = if (isItemFocused) VegaColors.OnAccent.copy(alpha = 0.78f) else VegaColors.TextMuted,
-                                                            fontSize = VegaText.Caption,
+                                                            color = if (isItemFocused) JawColors.OnAccent.copy(alpha = 0.78f) else JawColors.TextMuted,
+                                                            fontSize = JawText.Caption,
                                                             maxLines = 1
                                                         )
                                                     }
@@ -2799,7 +2799,7 @@ fun PlayerScreen(
                                                     Icon(
                                                         imageVector = Icons.Default.PlayArrow,
                                                         contentDescription = "Oynatılıyor",
-                                                        tint = if (isItemFocused) VegaColors.OnAccent else VegaColors.Accent,
+                                                        tint = if (isItemFocused) JawColors.OnAccent else JawColors.Accent,
                                                         modifier = Modifier.size(18.dp)
                                                     )
                                                 }
@@ -2808,7 +2808,7 @@ fun PlayerScreen(
 
                                         HorizontalDivider(
                                             thickness = 0.5.dp,
-                                            color = VegaColors.Border.copy(alpha = 0.35f)
+                                            color = JawColors.Border.copy(alpha = 0.35f)
                                         )
                                     }
                                 }
@@ -2935,13 +2935,13 @@ private fun TiviTopCircleButton(
     var isFocused by remember { mutableStateOf(false) }
 
     val containerColor = when {
-        isFocused -> VegaColors.Accent
-        isActive -> VegaColors.Accent.copy(alpha = 0.22f)
+        isFocused -> JawColors.Accent
+        isActive -> JawColors.Accent.copy(alpha = 0.22f)
         else -> Color.White.copy(alpha = 0.08f)
     }
     val tintColor = when {
-        isFocused -> VegaColors.OnAccent
-        isActive -> VegaColors.Accent
+        isFocused -> JawColors.OnAccent
+        isActive -> JawColors.Accent
         else -> Color.White
     }
 
@@ -2997,28 +2997,28 @@ private fun TiviVodCircleAction(
         else -> 44.dp
     }
     val circleColor = when {
-        isFocused -> VegaColors.Accent
+        isFocused -> JawColors.Accent
         isPrimary -> Color.White.copy(alpha = 0.16f)
-        isActive -> VegaColors.Accent.copy(alpha = 0.20f)
+        isActive -> JawColors.Accent.copy(alpha = 0.20f)
         else -> Color.White.copy(alpha = 0.08f)
     }
     val iconTint = when {
-        isFocused -> VegaColors.OnAccent
-        isActive -> VegaColors.Accent
+        isFocused -> JawColors.OnAccent
+        isActive -> JawColors.Accent
         else -> Color.White
     }
     val labelColor = when {
         isFocused -> Color.White
-        isActive -> VegaColors.Accent
-        else -> VegaColors.TextSecondary
+        isActive -> JawColors.Accent
+        else -> JawColors.TextSecondary
     }
 
     Column(
         modifier = modifier
             .widthIn(min = if (isCompact) 54.dp else 64.dp)
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .dpadFocusable(
-                shape = VegaShapes.Small,
+                shape = JawShapes.Small,
                 drawFocusBorder = false,
                 scale = 1.05f,
                 onClick = {
@@ -3052,7 +3052,7 @@ private fun TiviVodCircleAction(
         Text(
             text = label,
             color = labelColor,
-            fontSize = VegaText.Caption,
+            fontSize = JawText.Caption,
             fontWeight = if (isFocused || isPrimary) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -3091,9 +3091,9 @@ private fun VodScrubPreviewPopup(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = VegaShapes.Small,
-                color = VegaColors.OverlayPanel,
-                border = BorderStroke(0.75.dp, VegaColors.Border)
+                shape = JawShapes.Small,
+                color = JawColors.OverlayPanel,
+                border = BorderStroke(0.75.dp, JawColors.Border)
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -3107,14 +3107,14 @@ private fun VodScrubPreviewPopup(
                         Text(
                             text = formatDuration(scrubMillis),
                             color = Color.White,
-                            fontSize = VegaText.BodyProminent,
+                            fontSize = JawText.BodyProminent,
                             fontWeight = FontWeight.Bold,
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
                         Text(
                             text = "[$diffText]",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium,
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
@@ -3123,14 +3123,14 @@ private fun VodScrubPreviewPopup(
                         modifier = Modifier
                             .width(124.dp)
                             .height(3.dp)
-                            .clip(VegaShapes.Pill)
+                            .clip(JawShapes.Pill)
                             .background(Color.White.copy(alpha = 0.16f))
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(progressFraction)
                                 .fillMaxHeight()
-                                .background(VegaColors.Accent)
+                                .background(JawColors.Accent)
                         )
                     }
                 }
@@ -3193,14 +3193,14 @@ private fun VodSeekBarSection(
             Text(
                 text = formatDuration(effectivePosition),
                 color = Color.White,
-                fontSize = VegaText.Secondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.SemiBold,
                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
             )
             Text(
                 text = "$remainingText · Bitiş $finishClockText",
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Caption,
                 fontWeight = FontWeight.Medium,
                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
             )
@@ -3295,7 +3295,7 @@ private fun VodSeekBarSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (isExpanded) 6.dp else 4.dp)
-                    .clip(VegaShapes.Pill)
+                    .clip(JawShapes.Pill)
                     .background(Color.White.copy(alpha = 0.16f))
             ) {
                 if (bufferFraction > 0f) {
@@ -3311,7 +3311,7 @@ private fun VodSeekBarSection(
                         modifier = Modifier
                             .fillMaxWidth(currentFraction)
                             .fillMaxHeight()
-                            .background(VegaColors.Accent)
+                            .background(JawColors.Accent)
                     )
                 }
             }
@@ -3334,7 +3334,7 @@ private fun VodSeekBarSection(
                             .background(Color.White)
                             .border(
                                 width = if (isExpanded) 2.dp else 1.5.dp,
-                                color = VegaColors.Accent,
+                                color = JawColors.Accent,
                                 shape = CircleShape
                             )
                     )
@@ -3369,9 +3369,9 @@ private fun NextEpisodeCountdownOverlay(
         modifier = modifier
     ) {
         Surface(
-            color = VegaColors.OverlayPanel,
-            shape = VegaShapes.Medium,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            color = JawColors.OverlayPanel,
+            shape = JawShapes.Medium,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier.widthIn(min = 248.dp, max = if (isPortrait) 280.dp else 312.dp)
         ) {
             Column(
@@ -3380,9 +3380,9 @@ private fun NextEpisodeCountdownOverlay(
             ) {
                 Text(
                     text = "Sonraki bölüm · ${(timeRemainingMs / 1000L)} sn",
-                    color = VegaColors.TextSecondary,
+                    color = JawColors.TextSecondary,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = VegaText.Caption,
+                    fontSize = JawText.Caption,
                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                 )
 
@@ -3395,7 +3395,7 @@ private fun NextEpisodeCountdownOverlay(
                 Text(
                     text = nextTitle,
                     color = Color.White,
-                    fontSize = VegaText.Body,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -3406,14 +3406,14 @@ private fun NextEpisodeCountdownOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(3.dp)
-                        .clip(VegaShapes.Pill)
+                        .clip(JawShapes.Pill)
                         .background(Color.White.copy(alpha = 0.14f))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(countdownProgress)
                             .fillMaxHeight()
-                            .background(VegaColors.Accent)
+                            .background(JawColors.Accent)
                     )
                 }
 
@@ -3426,10 +3426,10 @@ private fun NextEpisodeCountdownOverlay(
                     Box(
                         modifier = Modifier
                             .height(36.dp)
-                            .clip(VegaShapes.Small)
-                            .background(if (cancelFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f))
+                            .clip(JawShapes.Small)
+                            .background(if (cancelFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
                             .dpadFocusable(
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 drawFocusBorder = false,
                                 scale = 1.03f,
                                 onClick = onDismiss,
@@ -3440,9 +3440,9 @@ private fun NextEpisodeCountdownOverlay(
                     ) {
                         Text(
                             text = "İptal",
-                            fontSize = VegaText.Secondary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium,
-                            color = if (cancelFocused) VegaColors.OnAccent else VegaColors.TextSecondary
+                            color = if (cancelFocused) JawColors.OnAccent else JawColors.TextSecondary
                         )
                     }
 
@@ -3450,14 +3450,14 @@ private fun NextEpisodeCountdownOverlay(
                     Box(
                         modifier = Modifier
                             .height(36.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.Accent)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.Accent)
                             .then(
-                                if (watchNowFocused) Modifier.border(1.5.dp, Color.White, VegaShapes.Small)
+                                if (watchNowFocused) Modifier.border(1.5.dp, Color.White, JawShapes.Small)
                                 else Modifier
                             )
                             .dpadFocusable(
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 drawFocusBorder = false,
                                 scale = 1.04f,
                                 onClick = onWatchNow,
@@ -3468,9 +3468,9 @@ private fun NextEpisodeCountdownOverlay(
                     ) {
                         Text(
                             text = "Şimdi İzle",
-                            fontSize = VegaText.Secondary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Bold,
-                            color = VegaColors.OnAccent
+                            color = JawColors.OnAccent
                         )
                     }
                 }

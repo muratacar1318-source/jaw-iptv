@@ -1,5 +1,5 @@
 # ============================================================================
-# VEGA IPTV - R8 / PROGUARD YAPILANDIRMASI
+# JAW IPTV - R8 / PROGUARD YAPILANDIRMASI
 # ============================================================================
 
 # Genel Nitelikler ve Açıklamalar

@@ -26,7 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun seriesDao(): SeriesDao
 
     companion object {
-        const val DEFAULT_DB_NAME = "vega_iptv.db"
+        const val DEFAULT_DB_NAME = "jaw_iptv.db"
 
         @Volatile
         private var instance: AppDatabase? = null

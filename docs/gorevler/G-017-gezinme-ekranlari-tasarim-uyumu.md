@@ -15,16 +15,16 @@ Ekranlar: Ana sayfa, alt menü, kanal kartları, kategori çipleri/kenar çubuğ
 ## Yapılacaklar
 Önce `docs/TASARIM-KURALLARI.md`'yi oku. Kapsamdaki dosyalarda:
 
-1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `VegaColors` tokenlarıyla değiştir (tema ile değişsin).
+1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `JawColors` tokenlarıyla değiştir (tema ile değişsin).
    Video üstü karartma/gradyanlar (`Color.Black.copy(alpha=…)`, `Brush.verticalGradient` siyah tonları) kalabilir.
-   Kırmızılar: canlı rozet → `VegaColors.Live`; çıkış/sil/hata → `VegaColors.Danger`.
-2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `VegaColors.Accent` dışındaki vurgu renklerini
-   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `VegaColors.Accent` yap. Altın sadece yıldız/puan/favori.
-3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`VegaShapes`) yuvarla:
+   Kırmızılar: canlı rozet → `JawColors.Live`; çıkış/sil/hata → `JawColors.Danger`.
+2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `JawColors.Accent` dışındaki vurgu renklerini
+   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `JawColors.Accent` yap. Altın sadece yıldız/puan/favori.
+3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`JawShapes`) yuvarla:
    ≤6 → Small (8), 10–14 → Medium (12), ≥16 → Large (16); yuvarlak düğmeler `CircleShape`. 1–3dp ilerleme çubukları hariç.
-4. **Odak:** `focusedBorderColor` her yerde `VegaColors.Accent` (birincil dolgu butonda beyaz serbest).
+4. **Odak:** `focusedBorderColor` her yerde `JawColors.Accent` (birincil dolgu butonda beyaz serbest).
 5. **Butonlar/seçimler:** Davranışı ve yerleşimi aynı kalacak şekilde, doğrudan karşılığı olan yerlerde
-   `VegaButton` / `VegaIconButton` / `VegaChoiceChip` / `VegaSwitchRow` / `VegaSectionCard` kullan.
+   `JawButton` / `JawIconButton` / `JawChoiceChip` / `JawSwitchRow` / `JawSectionCard` kullan.
    Karşılığı birebir değilse en azından renk/köşe/yükseklik kurallarını uygula; zorlama.
 6. **Yazı:** `fontSize` değerlerini 22/17/15/14/13/11 ölçeğine yuvarla (oynatıcıdaki büyük saat/sayılar hariç).
 7. **Metin:** Bu kapsamda gördüğün metinleri `TASARIM-KURALLARI.md` "Dil ve metin" kuralına uydur
@@ -45,9 +45,9 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 ## Agent raporu
 
 ### Yapılan İşler
-- **Renk ve Vurgu:** Kapsam dahilindeki tüm dosyalarda (`ui/main/**`, `ui/live/**`, `ui/catalog/**`, `ui/vod/**`, `ui/series/**`, `ui/search/**`, `ui/favorites/**`, `ui/components/**`) sabit `Color(0x...)` ve `Tivi...` renkleri yerine `VegaColors` (`Accent`, `Background`, `Surface`, `SurfaceVariant`, `Card`, `Border`, `TextPrimary`, `TextSecondary`, `TextMuted`, `Live`, `Gold`, `Success`, `Danger`, `OverlayPanel`) tokenları bağlandı.
-- **Köşe ve Şekil:** Sabit `RoundedCornerShape(x.dp)` değerleri `VegaShapes` (`Small`, `Medium`, `Large`, `Pill`) tokenlarına uyarlandı.
-- **Odak Çerçevesi:** TV ve D-Pad odağı için `focusedBorderColor = VegaColors.Accent` yapıldı (birincil dolgulu butonlarda `Color.White`).
+- **Renk ve Vurgu:** Kapsam dahilindeki tüm dosyalarda (`ui/main/**`, `ui/live/**`, `ui/catalog/**`, `ui/vod/**`, `ui/series/**`, `ui/search/**`, `ui/favorites/**`, `ui/components/**`) sabit `Color(0x...)` ve `Tivi...` renkleri yerine `JawColors` (`Accent`, `Background`, `Surface`, `SurfaceVariant`, `Card`, `Border`, `TextPrimary`, `TextSecondary`, `TextMuted`, `Live`, `Gold`, `Success`, `Danger`, `OverlayPanel`) tokenları bağlandı.
+- **Köşe ve Şekil:** Sabit `RoundedCornerShape(x.dp)` değerleri `JawShapes` (`Small`, `Medium`, `Large`, `Pill`) tokenlarına uyarlandı.
+- **Odak Çerçevesi:** TV ve D-Pad odağı için `focusedBorderColor = JawColors.Accent` yapıldı (birincil dolgulu butonlarda `Color.White`).
 - **Yazı Ölçeği:** Metin boyutları 22, 17, 15, 14, 13, 11 sp basamaklarına yuvarlandı.
 - **Dil ve Metin Kuralları:**
   - "Siz" dili "sen" diline çevrildi ("eklemediniz" -> "eklemedin", "ekleyebilirsiniz" -> "ekleyebilirsin", "arama terimi deneyebilirsiniz" -> "arama terimi deneyebilirsin", "kategorileri gizleyin veya sabitleyin" -> "kategorileri gizle veya sabitle").
@@ -63,7 +63,7 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 6. `app/src/main/java/com/tivimax/player/ui/series/SeriesDetailScreen.kt`
 7. `app/src/main/java/com/tivimax/player/ui/search/UniversalSearchScreen.kt`
 8. `app/src/main/java/com/tivimax/player/ui/favorites/FavoritesScreen.kt`
-9. `app/src/main/java/com/tivimax/player/ui/catalog/VegaMediaCatalogScreen.kt`
+9. `app/src/main/java/com/tivimax/player/ui/catalog/JawMediaCatalogScreen.kt`
 10. `app/src/main/java/com/tivimax/player/ui/components/MediaPosterCard.kt`
 11. `app/src/main/java/com/tivimax/player/ui/components/CategoryManagementDialog.kt`
 12. `app/src/main/java/com/tivimax/player/ui/components/ActionChipButton.kt`

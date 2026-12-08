@@ -1,4 +1,4 @@
-# Vega IPTV - Yeni Nesil Mobil IPTV Oynatıcı
+# JAW IPTV - Yeni Nesil Mobil IPTV Oynatıcı
 
 TiviMate'in Android TV'deki efsanevi hız ve akıcılık standartlarını **akıllı telefon ve tabletlere özel mobil dokunmatik deneyim (Touch UX)** ile birleştiren, kendi IPTV servisiniz için özelleştirilmiş (White-Label) yerel Android uygulaması.
 
@@ -6,7 +6,7 @@ TiviMate'in Android TV'deki efsanevi hız ve akıcılık standartlarını **akı
 
 ## 🚀 TiviMate'den Daha İyi Yapan Mobil Özellikler
 
-| Özellik | TiviMate | Vega IPTV (Bu Uygulama) |
+| Özellik | TiviMate | JAW IPTV (Bu Uygulama) |
 |---|:---:|:---:|
 | **Platform Odağı** | Android TV / Kumanda | **Telefon & Tablet Öncelikli Dokunmatik UX** |
 | **Ekran Hareketleri** | ❌ (Kumanda odaklı) | ✅ **Sol taraf dikey kaydırma: Parlaklık**<br>✅ **Sağ taraf dikey kaydırma: Ses Seviyesi**<br>✅ **Çift tık: 10s İleri/Geri & En-Boy Oranı Değiştirme** |

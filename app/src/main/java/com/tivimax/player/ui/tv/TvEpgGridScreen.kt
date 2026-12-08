@@ -50,11 +50,11 @@ import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
-import com.tivimax.player.ui.design.vegaPanel
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
+import com.tivimax.player.ui.design.jawPanel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
@@ -249,7 +249,7 @@ fun TvEpgGridScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
             .padding(14.dp)
     ) {
         // ==========================================
@@ -259,7 +259,7 @@ fun TvEpgGridScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(148.dp)
-                .vegaPanel(VegaShapes.Large)
+                .jawPanel(JawShapes.Large)
         ) {
             Row(
                 modifier = Modifier
@@ -306,8 +306,8 @@ fun TvEpgGridScreen(
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .clip(VegaShapes.Small)
-                                    .background(VegaColors.SurfaceAccent)
+                                    .clip(JawShapes.Small)
+                                    .background(JawColors.SurfaceAccent)
                                     .padding(4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -327,8 +327,8 @@ fun TvEpgGridScreen(
                             }
                             Text(
                                 text = numTitle,
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.SectionTitle,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.SectionTitle,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -342,13 +342,13 @@ fun TvEpgGridScreen(
                                 Icon(
                                     imageVector = Icons.Default.Schedule,
                                     contentDescription = null,
-                                    tint = VegaColors.Accent,
+                                    tint = JawColors.Accent,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = currentTimeText,
-                                    color = VegaColors.TextPrimary,
-                                    fontSize = VegaText.BodyProminent,
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.BodyProminent,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -358,8 +358,8 @@ fun TvEpgGridScreen(
 
                         Text(
                             text = heroEpg?.getDecodedTitle() ?: heroChannel.currentProgram ?: "Canlı yayın",
-                            color = VegaColors.TextPrimary.copy(alpha = 0.94f),
-                            fontSize = VegaText.Body,
+                            color = JawColors.TextPrimary.copy(alpha = 0.94f),
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -370,8 +370,8 @@ fun TvEpgGridScreen(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = timeStr,
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -389,8 +389,8 @@ fun TvEpgGridScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = heroDesc,
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -403,8 +403,8 @@ fun TvEpgGridScreen(
                     ) {
                         Text(
                             text = "Program rehberi",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.SectionTitle,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.SectionTitle,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -460,8 +460,8 @@ fun TvEpgGridScreen(
 
             Text(
                 text = "${displayedChannels.size} kanal • $windowRangeLabel",
-                color = VegaColors.TextMuted,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -487,8 +487,8 @@ fun TvEpgGridScreen(
             ) {
                 Text(
                     text = "Kanallar",
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -519,8 +519,8 @@ fun TvEpgGridScreen(
                             ) {
                                 Text(
                                     text = slot,
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1
                                 )
@@ -529,7 +529,7 @@ fun TvEpgGridScreen(
                                     modifier = Modifier
                                         .width(1.dp)
                                         .height(7.dp)
-                                        .background(VegaColors.Border)
+                                        .background(JawColors.Border)
                                 )
                             }
                         }
@@ -542,15 +542,15 @@ fun TvEpgGridScreen(
                                 .offset(x = (nowOffsetDp - 2.dp).coerceAtLeast(0.dp))
                                 .align(Alignment.TopStart)
                                 .size(6.dp)
-                                .clip(VegaShapes.Pill)
-                                .background(VegaColors.Accent)
+                                .clip(JawShapes.Pill)
+                                .background(JawColors.Accent)
                         )
                         Box(
                             modifier = Modifier
                                 .offset(x = nowOffsetDp)
                                 .width(2.dp)
                                 .fillMaxHeight()
-                                .background(VegaColors.Accent)
+                                .background(JawColors.Accent)
                         )
                     }
                 }
@@ -558,7 +558,7 @@ fun TvEpgGridScreen(
         }
 
         HorizontalDivider(
-            color = VegaColors.Border.copy(alpha = 0.4f),
+            color = JawColors.Border.copy(alpha = 0.4f),
             thickness = 0.5.dp
         )
 
@@ -571,8 +571,8 @@ fun TvEpgGridScreen(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = "Bu kategoride kanal bulunamadı",
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Body
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Body
                 )
             }
         } else {
@@ -711,8 +711,8 @@ fun TvEpgGridScreen(
                                 .fillMaxHeight()
                                 .then(if (isInitialFocusTarget) Modifier.focusRequester(initialChannelFocus) else Modifier)
                                 .dpadFocusable(
-                                    focusedBorderColor = VegaColors.FocusBorder,
-                                    shape = VegaShapes.Small,
+                                    focusedBorderColor = JawColors.FocusBorder,
+                                    shape = JawShapes.Small,
                                     scale = 1.015f,
                                     onFocusStateChange = { focused ->
                                         isChannelFocused = focused
@@ -722,12 +722,12 @@ fun TvEpgGridScreen(
                                     },
                                     onClick = { handleChannelClick(channel) }
                                 )
-                                .clip(VegaShapes.Small)
+                                .clip(JawShapes.Small)
                                 .background(
                                     when {
-                                        isChannelFocused -> VegaColors.SurfaceVariant
-                                        isCurrentPreview -> VegaColors.SurfaceElevated
-                                        else -> VegaColors.Surface.copy(alpha = 0.72f)
+                                        isChannelFocused -> JawColors.SurfaceVariant
+                                        isCurrentPreview -> JawColors.SurfaceElevated
+                                        else -> JawColors.Surface.copy(alpha = 0.72f)
                                     }
                                 )
                         ) {
@@ -738,8 +738,8 @@ fun TvEpgGridScreen(
                                         .padding(start = 2.dp)
                                         .width(3.dp)
                                         .height(30.dp)
-                                        .clip(VegaShapes.Pill)
-                                        .background(VegaColors.Accent)
+                                        .clip(JawShapes.Pill)
+                                        .background(JawColors.Accent)
                                 )
                             }
 
@@ -753,8 +753,8 @@ fun TvEpgGridScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
-                                        .clip(VegaShapes.Small)
-                                        .background(VegaColors.SurfaceAccent.copy(alpha = 0.7f))
+                                        .clip(JawShapes.Small)
+                                        .background(JawColors.SurfaceAccent.copy(alpha = 0.7f))
                                         .padding(4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -774,8 +774,8 @@ fun TvEpgGridScreen(
                                     val prefix = if (channel.num > 0) "${channel.num}. " else ""
                                     Text(
                                         text = "$prefix${channel.name}",
-                                        color = if (isCurrentPreview || isChannelFocused) VegaColors.TextPrimary else VegaColors.TextPrimary.copy(alpha = 0.92f),
-                                        fontSize = VegaText.Secondary,
+                                        color = if (isCurrentPreview || isChannelFocused) JawColors.TextPrimary else JawColors.TextPrimary.copy(alpha = 0.92f),
+                                        fontSize = JawText.Secondary,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -785,8 +785,8 @@ fun TvEpgGridScreen(
                                     if (subtitle != null) {
                                         Text(
                                             text = subtitle,
-                                            color = VegaColors.TextMuted,
-                                            fontSize = VegaText.Caption,
+                                            color = JawColors.TextMuted,
+                                            fontSize = JawText.Caption,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -796,14 +796,14 @@ fun TvEpgGridScreen(
                                 if (channel.tvArchive == 1) {
                                     Box(
                                         modifier = Modifier
-                                            .clip(VegaShapes.Pill)
-                                            .background(VegaColors.Accent.copy(alpha = 0.16f))
+                                            .clip(JawShapes.Pill)
+                                            .background(JawColors.Accent.copy(alpha = 0.16f))
                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                     ) {
                                         Text(
                                             text = "Arşiv",
-                                            color = VegaColors.Accent,
-                                            fontSize = VegaText.Caption,
+                                            color = JawColors.Accent,
+                                            fontSize = JawText.Caption,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }
@@ -811,7 +811,7 @@ fun TvEpgGridScreen(
                                     Icon(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = null,
-                                        tint = VegaColors.Gold,
+                                        tint = JawColors.Gold,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -825,8 +825,8 @@ fun TvEpgGridScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clip(VegaShapes.Small)
-                                .background(VegaColors.Surface.copy(alpha = 0.72f))
+                                .clip(JawShapes.Small)
+                                .background(JawColors.Surface.copy(alpha = 0.72f))
                                 .horizontalScroll(timelineScrollState)
                         ) {
                             Box(
@@ -868,7 +868,7 @@ fun TvEpgGridScreen(
                                             .offset(x = nowOffsetDp)
                                             .width(2.dp)
                                             .fillMaxHeight()
-                                            .background(VegaColors.Accent.copy(alpha = 0.65f))
+                                            .background(JawColors.Accent.copy(alpha = 0.65f))
                                     )
                                 }
                             }
@@ -901,7 +901,7 @@ fun TvEpgGridScreen(
                 modifier = Modifier
                     .widthIn(min = 380.dp, max = 520.dp)
                     .heightIn(max = 460.dp)
-                    .vegaPanel(VegaShapes.Large)
+                    .jawPanel(JawShapes.Large)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -914,8 +914,8 @@ fun TvEpgGridScreen(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.SurfaceAccent)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.SurfaceAccent)
                             .padding(5.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -930,8 +930,8 @@ fun TvEpgGridScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = channel.name,
-                            color = VegaColors.Accent,
-                            fontSize = VegaText.Body,
+                            color = JawColors.Accent,
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -943,22 +943,22 @@ fun TvEpgGridScreen(
                             if (isLiveNow) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(VegaShapes.Small)
-                                        .background(VegaColors.Live)
+                                        .clip(JawShapes.Small)
+                                        .background(JawColors.Live)
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = "Canlı",
                                         color = Color.White,
-                                        fontSize = VegaText.Caption,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
                             Text(
                                 text = program.getFormattedTime(),
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -968,8 +968,8 @@ fun TvEpgGridScreen(
                 // Program Başlığı
                 Text(
                     text = program.getDecodedTitle(),
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -991,12 +991,12 @@ fun TvEpgGridScreen(
                 ) {
                     Text(
                         text = if (desc.isNotBlank()) desc else "Bu program için detaylı özet bilgisi bulunmuyor.",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Body
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Body
                     )
                 }
 
-                HorizontalDivider(color = VegaColors.Border, thickness = 0.5.dp)
+                HorizontalDivider(color = JawColors.Border, thickness = 0.5.dp)
 
                 // Aksiyon Butonları
                 Row(
@@ -1005,14 +1005,14 @@ fun TvEpgGridScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.Accent,
+                        shape = JawShapes.Medium,
+                        color = JawColors.Accent,
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp)
                             .focusRequester(watchButtonFocus)
                             .dpadFocusable(
-                                shape = VegaShapes.Medium,
+                                shape = JawShapes.Medium,
                                 focusedBorderColor = Color.White,
                                 scale = 1.03f,
                                 onClick = {
@@ -1029,14 +1029,14 @@ fun TvEpgGridScreen(
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = null,
-                                tint = VegaColors.OnAccent,
+                                tint = JawColors.OnAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Kanalı İzle",
-                                color = VegaColors.OnAccent,
-                                fontSize = VegaText.Body,
+                                color = JawColors.OnAccent,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -1072,7 +1072,7 @@ fun TvEpgGridScreen(
                 modifier = Modifier
                     .widthIn(min = 320.dp, max = 420.dp)
                     .heightIn(max = 460.dp)
-                    .vegaPanel(VegaShapes.Large)
+                    .jawPanel(JawShapes.Large)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -1083,8 +1083,8 @@ fun TvEpgGridScreen(
                 ) {
                     Text(
                         text = "Kategori seç",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold
                     )
                     GuideToolbarPill(
@@ -1178,13 +1178,13 @@ private fun TvEpgPreviewBox(
     Box(
         modifier = modifier
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isPreviewFocused = it }
             )
-            .clip(VegaShapes.Medium)
+            .clip(JawShapes.Medium)
             .background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
@@ -1247,8 +1247,8 @@ private fun BoxScope.TvEpgPreviewStatusOverlay(
         ) {
             Text(
                 text = previewError ?: "",
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.Caption,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -1270,8 +1270,8 @@ private fun BoxScope.TvEpgPreviewStatusOverlay(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(VegaShapes.Small)
-                        .background(VegaColors.SurfaceAccent.copy(alpha = 0.85f))
+                        .clip(JawShapes.Small)
+                        .background(JawColors.SurfaceAccent.copy(alpha = 0.85f))
                         .padding(4.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1285,14 +1285,14 @@ private fun BoxScope.TvEpgPreviewStatusOverlay(
                 }
                 Text(
                     text = activePreviewChannel.name,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 CircularProgressIndicator(
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp
                 )
@@ -1303,8 +1303,8 @@ private fun BoxScope.TvEpgPreviewStatusOverlay(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(6.dp)
-                .clip(VegaShapes.Small)
-                .background(VegaColors.OverlayPill)
+                .clip(JawShapes.Small)
+                .background(JawColors.OverlayPill)
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1312,13 +1312,13 @@ private fun BoxScope.TvEpgPreviewStatusOverlay(
             Box(
                 modifier = Modifier
                     .size(6.dp)
-                    .clip(VegaShapes.Pill)
-                    .background(VegaColors.Live)
+                    .clip(JawShapes.Pill)
+                    .background(JawColors.Live)
             )
             Text(
                 text = if (isPreviewFocused) "Tam ekran (OK)" else "Canlı",
                 color = Color.White,
-                fontSize = VegaText.Caption,
+                fontSize = JawText.Caption,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -1337,18 +1337,18 @@ private fun GuideToolbarPill(
     var isFocused by remember { mutableStateOf(false) }
 
     Surface(
-        shape = VegaShapes.Medium,
+        shape = JawShapes.Medium,
         color = when {
-            isFocused -> VegaColors.SurfaceVariant
-            isHighlighted -> VegaColors.Accent.copy(alpha = 0.16f)
-            else -> VegaColors.SurfaceElevated
+            isFocused -> JawColors.SurfaceVariant
+            isHighlighted -> JawColors.Accent.copy(alpha = 0.16f)
+            else -> JawColors.SurfaceElevated
         },
         modifier = Modifier
             .height(38.dp)
             .widthIn(min = minWidth, max = 260.dp)
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.02f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -1365,14 +1365,14 @@ private fun GuideToolbarPill(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = if (isFocused || isHighlighted) VegaColors.Accent else VegaColors.TextPrimary,
+                    tint = if (isFocused || isHighlighted) JawColors.Accent else JawColors.TextPrimary,
                     modifier = Modifier.size(16.dp)
                 )
             }
             Text(
                 text = label,
-                color = if (isHighlighted && !isFocused) VegaColors.Accent else VegaColors.TextPrimary,
-                fontSize = VegaText.Secondary,
+                color = if (isHighlighted && !isFocused) JawColors.Accent else JawColors.TextPrimary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1382,7 +1382,7 @@ private fun GuideToolbarPill(
                 Icon(
                     imageVector = trailingIcon,
                     contentDescription = null,
-                    tint = if (isFocused || isHighlighted) VegaColors.Accent else VegaColors.TextSecondary,
+                    tint = if (isFocused || isHighlighted) JawColors.Accent else JawColors.TextSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -1407,8 +1407,8 @@ private fun GuideProgramCell(
             .width(width)
             .fillMaxHeight()
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 scale = 1.01f,
                 onFocusStateChange = { focused ->
                     isFocused = focused
@@ -1416,12 +1416,12 @@ private fun GuideProgramCell(
                 },
                 onClick = onClick
             )
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(
                 when {
-                    isFocused -> VegaColors.SurfaceVariant
-                    isCurrent -> VegaColors.Accent.copy(alpha = 0.16f)
-                    else -> VegaColors.SurfaceElevated.copy(alpha = 0.62f)
+                    isFocused -> JawColors.SurfaceVariant
+                    isCurrent -> JawColors.Accent.copy(alpha = 0.16f)
+                    else -> JawColors.SurfaceElevated.copy(alpha = 0.62f)
                 }
             )
     ) {
@@ -1431,8 +1431,8 @@ private fun GuideProgramCell(
                     .align(Alignment.CenterStart)
                     .width(2.dp)
                     .fillMaxHeight(0.65f)
-                    .clip(VegaShapes.Pill)
-                    .background(VegaColors.Accent)
+                    .clip(JawShapes.Pill)
+                    .background(JawColors.Accent)
             )
         }
 
@@ -1450,19 +1450,19 @@ private fun GuideProgramCell(
                 Text(
                     text = title,
                     color = when {
-                        isFocused -> VegaColors.TextPrimary
-                        isCurrent -> VegaColors.Accent
-                        else -> VegaColors.TextPrimary.copy(alpha = 0.92f)
+                        isFocused -> JawColors.TextPrimary
+                        isCurrent -> JawColors.Accent
+                        else -> JawColors.TextPrimary.copy(alpha = 0.92f)
                     },
-                    fontSize = VegaText.Secondary,
+                    fontSize = JawText.Secondary,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = timeText,
-                    color = if (isFocused) VegaColors.TextSecondary else VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = if (isFocused) JawColors.TextSecondary else JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1472,7 +1472,7 @@ private fun GuideProgramCell(
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
-                    tint = VegaColors.Accent,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -1493,17 +1493,17 @@ private fun GuideCategoryPickerRow(
         modifier = Modifier
             .fillMaxWidth()
             .dpadFocusable(
-                shape = VegaShapes.Small,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.015f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(
                 when {
-                    isFocused -> VegaColors.SurfaceVariant
-                    isSelected -> VegaColors.SurfaceElevated
+                    isFocused -> JawColors.SurfaceVariant
+                    isSelected -> JawColors.SurfaceElevated
                     else -> Color.Transparent
                 }
             )
@@ -1515,8 +1515,8 @@ private fun GuideCategoryPickerRow(
                     .padding(start = 2.dp)
                     .width(3.dp)
                     .height(22.dp)
-                    .clip(VegaShapes.Pill)
-                    .background(VegaColors.Accent)
+                    .clip(JawShapes.Pill)
+                    .background(JawColors.Accent)
             )
         }
 
@@ -1529,8 +1529,8 @@ private fun GuideCategoryPickerRow(
         ) {
             Text(
                 text = title,
-                color = if (isSelected) VegaColors.Accent else VegaColors.TextPrimary,
-                fontSize = VegaText.Body,
+                color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
+                fontSize = JawText.Body,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1540,8 +1540,8 @@ private fun GuideCategoryPickerRow(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "$count",
-                    color = if (isSelected) VegaColors.Accent else VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = if (isSelected) JawColors.Accent else JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold
                 )
             }

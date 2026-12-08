@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.13 - Media3 (ExoPlayer) FFmpeg Ses Kodekleri, Dual LoadControl & Auto-Reconnect
+# JAW IPTV v1.0.13 - Media3 (ExoPlayer) FFmpeg Ses Kodekleri, Dual LoadControl & Auto-Reconnect
 
 ### 🎬 Oynatıcı Katmanı İyileştirmeleri:
 

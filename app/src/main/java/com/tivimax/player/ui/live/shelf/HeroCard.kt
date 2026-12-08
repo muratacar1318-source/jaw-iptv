@@ -27,9 +27,9 @@ import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.tv.StreamVaultProgressBar
 import com.tivimax.player.util.LocalIsTvDevice
 
@@ -106,14 +106,14 @@ fun HeroCard(
                 .then(
                     if (!isTv) {
                         Modifier
-                            .clip(VegaShapes.Large)
+                            .clip(JawShapes.Large)
                             .clickable { onPlay(channel) }
                     } else {
                         Modifier
                     }
                 ),
-            shape = VegaShapes.Large,
-            color = VegaColors.SurfaceElevated
+            shape = JawShapes.Large,
+            color = JawColors.SurfaceElevated
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (!channel.streamIcon.isNullOrBlank()) {
@@ -151,8 +151,8 @@ fun HeroCard(
                     // Üst satır: Sadece sade Canlı göstergesi
                     Row(
                         modifier = Modifier
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.Live.copy(alpha = 0.90f))
+                            .clip(JawShapes.Small)
+                            .background(JawColors.Live.copy(alpha = 0.90f))
                             .padding(horizontal = 7.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -165,7 +165,7 @@ fun HeroCard(
                         Text(
                             text = stringResource(R.string.live_shelf_live_badge),
                             color = Color.White,
-                            fontSize = VegaText.Caption,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -178,8 +178,8 @@ fun HeroCard(
                         Box(
                             modifier = Modifier
                                 .size(54.dp)
-                                .clip(VegaShapes.Medium)
-                                .background(VegaColors.SurfaceAccent)
+                                .clip(JawShapes.Medium)
+                                .background(JawColors.SurfaceAccent)
                                 .padding(6.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -197,8 +197,8 @@ fun HeroCard(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = channel.name,
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.SectionTitle,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.SectionTitle,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -207,8 +207,8 @@ fun HeroCard(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = programTitle,
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Secondary,
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Secondary,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -218,8 +218,8 @@ fun HeroCard(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = timeText,
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Caption,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -243,15 +243,15 @@ fun HeroCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = VegaShapes.Medium,
-                                color = VegaColors.Accent,
+                                shape = JawShapes.Medium,
+                                color = JawColors.Accent,
                                 modifier = Modifier
                                     .height(38.dp)
                                     .then(
                                         if (isTv) {
                                             Modifier.dpadFocusable(
                                                 focusedBorderColor = Color.White,
-                                                shape = VegaShapes.Medium,
+                                                shape = JawShapes.Medium,
                                                 scale = 1.04f,
                                                 onClick = { onPlay(channel) }
                                             )
@@ -268,14 +268,14 @@ fun HeroCard(
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
                                         contentDescription = null,
-                                        tint = VegaColors.OnAccent,
+                                        tint = JawColors.OnAccent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = stringResource(R.string.live_shelf_watch),
-                                        color = VegaColors.OnAccent,
+                                        color = JawColors.OnAccent,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = VegaText.Secondary
+                                        fontSize = JawText.Secondary
                                     )
                                 }
                             }
@@ -288,15 +288,15 @@ fun HeroCard(
         // Sağ Üst: Kardeş Favori Butonu
         var isFavFocused by remember { mutableStateOf(false) }
         Surface(
-            shape = VegaShapes.Pill,
-            color = if (isFavFocused) VegaColors.SurfaceVariant else VegaColors.OverlayPill,
+            shape = JawShapes.Pill,
+            color = if (isFavFocused) JawColors.SurfaceVariant else JawColors.OverlayPill,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(14.dp)
                 .size(36.dp)
                 .dpadFocusable(
-                    focusedBorderColor = VegaColors.FocusBorder,
-                    shape = VegaShapes.Pill,
+                    focusedBorderColor = JawColors.FocusBorder,
+                    shape = JawShapes.Pill,
                     scale = 1.06f,
                     onClick = { onFavoriteToggle(channel) },
                     onFocusStateChange = { isFavFocused = it }
@@ -306,7 +306,7 @@ fun HeroCard(
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                     contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                    tint = if (isFavorite) VegaColors.Gold else VegaColors.TextPrimary,
+                    tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }

@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Editorial, compact cinema typography scale for Vega IPTV
+// Editorial, compact cinema typography scale for JAW IPTV
 val Typography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.Default,

@@ -7,7 +7,7 @@
 - **Değişecek dosyalar (yollar `app/src/main/java/com/tivimax/player/` altına göre):**
   1. `ui/vm/CatalogPositionStore.kt` (yeni) + `ui/MainViewModel.kt` (yalnızca bu sınıfın örneği ve yönlendirmeleri)
   2. `ui/vod/VodScreen.kt` — film ızgarası
-  3. `ui/catalog/VegaMediaCatalogScreen.kt` — dizi ızgarası
+  3. `ui/catalog/JawMediaCatalogScreen.kt` — dizi ızgarası
   4. `ui/main/OpusDashboardScreen.kt` — ana sayfa yatay şeritleri
   5. `ui/favorites/FavoritesScreen.kt` — ızgara/şerit varsa
   6. `app/src/test/java/com/tivimax/player/ui/CatalogPositionStoreTest.kt` (yeni)
@@ -16,7 +16,7 @@
 ## Sorun
 Film/dizi detayı ya da oynatıcı açılınca `Screen.Home` ekrandan tamamen kalkıyor (Navigation.kt). Geri dönünce
 ana ekran sıfırdan çiziliyor:
-- Izgaralar (`VodScreen` ~544. satır, `VegaMediaCatalogScreen` ~329. satır) kendi `LazyGridState`'lerini içeride
+- Izgaralar (`VodScreen` ~544. satır, `JawMediaCatalogScreen` ~329. satır) kendi `LazyGridState`'lerini içeride
   oluşturuyor → kaydırma en başa dönüyor.
 - Sonsuz kaydırma sınırı (`visibleLimit`, 40'tan başlıyor) sıfırlanıyor → 200. filmden gelen kullanıcı listenin
   o kısmına hiç ulaşamıyor.
@@ -66,7 +66,7 @@ Telefonda da kaydırma kaybı var; TV'de en çok rahatsız eden odak kaybı.
 
 **Izgaralar (film / dizi):**
 - `VodScreen`: anahtar `"vod:<kategoriId>"` (aramada `"vod:<kategoriId>:q:<metin>"`); `LazyGridState`, `rememberSaveable(positionKey, saver = LazyGridState.Saver)` ile kayıtlı `firstIndex/offset`'ten kurulur (dönüşte mağazadan, döndürmede kendi saver'ından); `DisposableEffect(positionKey)` çıkışta `save(...)`; `visibleLimit` başlangıcı `max(40, saved.visibleLimit)` (`remember(filteredMovies)` anahtarı aynı kaldı) ve grid içinde `rememberUpdatedState` ile güncel sınır kaydediliyor. `MoviePosterCard`'a `modifier: Modifier = Modifier` eklendi (focusRequester `dpadFocusable`'ın önünde).
-- `VegaMediaCatalogScreen` (dizi): anahtar `"series:<kategoriId>"`; aynı mekanizma. `visibleLimit` ve sayfalı liste, `else` dalından fonksiyon başına taşındı (hoist; böylece yükleniyor↔içerik geçişinde de korunur ve çıkışta kaydedilebilir). `VegaMediaContentGrid` imzasına `selectedCategory` ve `positionStore` eklendi (iki çağrı yeri güncellendi); `VegaMediaCard`'a `modifier` eklendi.
+- `JawMediaCatalogScreen` (dizi): anahtar `"series:<kategoriId>"`; aynı mekanizma. `visibleLimit` ve sayfalı liste, `else` dalından fonksiyon başına taşındı (hoist; böylece yükleniyor↔içerik geçişinde de korunur ve çıkışta kaydedilebilir). `JawMediaContentGrid` imzasına `selectedCategory` ve `positionStore` eklendi (iki çağrı yeri güncellendi); `JawMediaCard`'a `modifier` eklendi.
 - Karta tıklanınca (detay açılmadan hemen önce) `positionStore.lastOpenedItemKey = itemKey`. Hero "Hemen izle" düğmesi için anahtar yazılmadı (tarifte yalnız kartlar).
 
 **TV odağı:** `LocalIsTvDevice` ise ekran girişinde `lastOpenedItemKey` bir kez okunur; eşleşen kartın modifier'ına `focusRequester` bağlanır; `LaunchedEffect` bir kare bekler, gerekirse `scrollToItem(index)`, bir kare daha bekler, `requestFocus()`; istisna olursa bir kare sonra bir kez daha dener, olmazsa bırakır; sonra `lastOpenedItemKey = null`. `dpadFocusable` zaten `onFocusStateChange` ile hero/spotlight'ı güncellediği için odak geri gelince vitrin de doğru afişe döner.

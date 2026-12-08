@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawText
 import java.util.Locale
 
 internal fun formatDuration(millis: Long): String {
@@ -65,7 +65,7 @@ internal fun SeekIndicator(
             Text(
                 text = if (direction == SeekDirection.FORWARD) "+$seconds sn" else "-$seconds sn",
                 color = Color.White.copy(alpha = 0.90f),
-                fontSize = VegaText.Caption,
+                fontSize = JawText.Caption,
                 fontWeight = FontWeight.Medium
             )
         }

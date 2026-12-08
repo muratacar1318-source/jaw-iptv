@@ -103,7 +103,7 @@ fun UniversalSearchScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(VegaColors.Surface.copy(alpha = 0.96f))
+                    .background(JawColors.Surface.copy(alpha = 0.96f))
                     .statusBarsPadding()
             ) {
                 // Üst Bar: Geri + Tam Genişlik Arama Çubuğu
@@ -114,18 +114,18 @@ fun UniversalSearchScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    VegaIconButton(
+                    JawIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Geri",
                         onClick = onBack
                     )
 
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = if (isSearchFocused) VegaColors.SurfaceElevated else VegaColors.SurfaceVariant.copy(alpha = 0.72f),
+                        shape = JawShapes.Medium,
+                        color = if (isSearchFocused) JawColors.SurfaceElevated else JawColors.SurfaceVariant.copy(alpha = 0.72f),
                         border = BorderStroke(
                             width = if (isSearchFocused) 1.5.dp else 0.75.dp,
-                            color = if (isSearchFocused) VegaColors.FocusBorder else VegaColors.Border.copy(alpha = 0.65f)
+                            color = if (isSearchFocused) JawColors.FocusBorder else JawColors.Border.copy(alpha = 0.65f)
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -140,7 +140,7 @@ fun UniversalSearchScreen(
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Ara",
-                                tint = if (isSearchFocused) VegaColors.Accent else VegaColors.TextMuted,
+                                tint = if (isSearchFocused) JawColors.Accent else JawColors.TextMuted,
                                 modifier = Modifier.size(19.dp)
                             )
 
@@ -153,8 +153,8 @@ fun UniversalSearchScreen(
                                 if (searchQuery.isEmpty()) {
                                     Text(
                                         text = "Kanal, film veya dizi ara…",
-                                        color = VegaColors.TextMuted,
-                                        fontSize = VegaText.Body,
+                                        color = JawColors.TextMuted,
+                                        fontSize = JawText.Body,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -164,10 +164,10 @@ fun UniversalSearchScreen(
                                     onValueChange = { viewModel.setUniversalSearchQuery(it) },
                                     singleLine = true,
                                     textStyle = TextStyle(
-                                        color = VegaColors.TextPrimary,
-                                        fontSize = VegaText.Body
+                                        color = JawColors.TextPrimary,
+                                        fontSize = JawText.Body
                                     ),
-                                    cursorBrush = SolidColor(VegaColors.Accent),
+                                    cursorBrush = SolidColor(JawColors.Accent),
                                     keyboardOptions = tvKeyboardOptions(KeyboardOptions(imeAction = ImeAction.Search)),
                                     keyboardActions = KeyboardActions(
                                         onSearch = {
@@ -193,8 +193,8 @@ fun UniversalSearchScreen(
                                     modifier = Modifier
                                         .size(32.dp)
                                         .dpadFocusable(
-                                            shape = VegaShapes.Pill,
-                                            focusedBorderColor = VegaColors.FocusBorder,
+                                            shape = JawShapes.Pill,
+                                            focusedBorderColor = JawColors.FocusBorder,
                                             onClick = { viewModel.setUniversalSearchQuery("") }
                                         ),
                                     contentAlignment = Alignment.Center
@@ -202,7 +202,7 @@ fun UniversalSearchScreen(
                                     Icon(
                                         imageVector = Icons.Default.Clear,
                                         contentDescription = "Temizle",
-                                        tint = VegaColors.TextSecondary,
+                                        tint = JawColors.TextSecondary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -259,12 +259,12 @@ fun UniversalSearchScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(2.dp),
-                        color = VegaColors.Accent,
+                        color = JawColors.Accent,
                         trackColor = Color.Transparent
                     )
                 } else {
                     HorizontalDivider(
-                        color = VegaColors.Border.copy(alpha = 0.55f),
+                        color = JawColors.Border.copy(alpha = 0.55f),
                         thickness = 0.5.dp
                     )
                 }
@@ -272,7 +272,7 @@ fun UniversalSearchScreen(
         },
         modifier = modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -301,8 +301,8 @@ fun UniversalSearchScreen(
                     ) {
                         Text(
                             text = "En az 2 harf yaz",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Body
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Body
                         )
                     }
                 }
@@ -322,13 +322,13 @@ fun UniversalSearchScreen(
                             Icon(
                                 imageVector = Icons.Default.SearchOff,
                                 contentDescription = null,
-                                tint = VegaColors.TextMuted,
+                                tint = JawColors.TextMuted,
                                 modifier = Modifier.size(38.dp)
                             )
                             Text(
                                 text = "'$searchQuery' için sonuç bulunamadı",
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.BodyProminent,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.BodyProminent,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center
                             )
@@ -389,15 +389,15 @@ private fun SearchFilterChip(
     var isFocused by remember { mutableStateOf(false) }
 
     Surface(
-        shape = VegaShapes.Pill,
+        shape = JawShapes.Pill,
         color = when {
-            isSelected -> VegaColors.Accent
-            isFocused -> VegaColors.SurfaceElevated
-            else -> VegaColors.SurfaceVariant.copy(alpha = 0.72f)
+            isSelected -> JawColors.Accent
+            isFocused -> JawColors.SurfaceElevated
+            else -> JawColors.SurfaceVariant.copy(alpha = 0.72f)
         },
         modifier = Modifier.dpadFocusable(
-            shape = VegaShapes.Pill,
-            focusedBorderColor = if (isSelected) Color.White else VegaColors.FocusBorder,
+            shape = JawShapes.Pill,
+            focusedBorderColor = if (isSelected) Color.White else JawColors.FocusBorder,
             onClick = onClick,
             onFocusStateChange = { isFocused = it }
         )
@@ -409,15 +409,15 @@ private fun SearchFilterChip(
         ) {
             Text(
                 text = label,
-                color = if (isSelected) VegaColors.OnAccent else VegaColors.TextPrimary,
-                fontSize = VegaText.Secondary,
+                color = if (isSelected) JawColors.OnAccent else JawColors.TextPrimary,
+                fontSize = JawText.Secondary,
                 fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium
             )
             if (count > 0) {
                 Text(
                     text = "$count",
-                    color = if (isSelected) VegaColors.OnAccent.copy(alpha = 0.78f) else VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = if (isSelected) JawColors.OnAccent.copy(alpha = 0.78f) else JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -448,13 +448,13 @@ private fun EmptyAndRecentState(
                 ) {
                     Text(
                         text = "Son aramalar",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    VegaButton(
+                    JawButton(
                         text = "Temizle",
-                        variant = VegaButtonVariant.TEXT,
+                        variant = JawButtonVariant.TEXT,
                         onClick = onClearAll
                     )
                 }
@@ -489,13 +489,13 @@ private fun EmptyAndRecentState(
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    tint = VegaColors.TextMuted,
+                    tint = JawColors.TextMuted,
                     modifier = Modifier.size(38.dp)
                 )
                 Text(
                     text = "Kanal, film veya dizi ara",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.BodyProminent,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.BodyProminent,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center
                 )
@@ -518,12 +518,12 @@ private fun RecentSearchChip(
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Surface(
-            shape = VegaShapes.Pill,
-            color = if (pillFocused) VegaColors.SurfaceElevated else VegaColors.Surface,
-            border = if (!pillFocused) BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)) else null,
+            shape = JawShapes.Pill,
+            color = if (pillFocused) JawColors.SurfaceElevated else JawColors.Surface,
+            border = if (!pillFocused) BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)) else null,
             modifier = Modifier.dpadFocusable(
-                shape = VegaShapes.Pill,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Pill,
+                focusedBorderColor = JawColors.FocusBorder,
                 onClick = onClick,
                 onFocusStateChange = { pillFocused = it }
             )
@@ -536,13 +536,13 @@ private fun RecentSearchChip(
                 Icon(
                     imageVector = Icons.Default.History,
                     contentDescription = null,
-                    tint = if (pillFocused) VegaColors.Accent else VegaColors.TextMuted,
+                    tint = if (pillFocused) JawColors.Accent else JawColors.TextMuted,
                     modifier = Modifier.size(15.dp)
                 )
                 Text(
                     text = query,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.Secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -550,13 +550,13 @@ private fun RecentSearchChip(
         }
 
         Surface(
-            shape = VegaShapes.Pill,
-            color = if (removeFocused) VegaColors.SurfaceElevated else Color.Transparent,
+            shape = JawShapes.Pill,
+            color = if (removeFocused) JawColors.SurfaceElevated else Color.Transparent,
             modifier = Modifier
                 .size(30.dp)
                 .dpadFocusable(
-                    shape = VegaShapes.Pill,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Pill,
+                    focusedBorderColor = JawColors.FocusBorder,
                     onClick = onRemove,
                     onFocusStateChange = { removeFocused = it }
                 )
@@ -565,7 +565,7 @@ private fun RecentSearchChip(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Sil",
-                    tint = VegaColors.TextMuted,
+                    tint = JawColors.TextMuted,
                     modifier = Modifier.size(15.dp)
                 )
             }
@@ -774,24 +774,24 @@ private fun SectionHeader(
         ) {
             Text(
                 text = title,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.BodyProminent,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.BodyProminent,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = "$count",
-                color = VegaColors.TextMuted,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium
             )
         }
 
         Surface(
-            shape = VegaShapes.Small,
-            color = if (seeAllFocused) VegaColors.SurfaceElevated else Color.Transparent,
+            shape = JawShapes.Small,
+            color = if (seeAllFocused) JawColors.SurfaceElevated else Color.Transparent,
             modifier = Modifier.dpadFocusable(
-                shape = VegaShapes.Small,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
                 onClick = onSeeAllClick,
                 onFocusStateChange = { seeAllFocused = it }
             )
@@ -803,14 +803,14 @@ private fun SectionHeader(
             ) {
                 Text(
                     text = "Tümünü gör",
-                    color = if (seeAllFocused) VegaColors.Accent else VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption,
+                    color = if (seeAllFocused) JawColors.Accent else JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Medium
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                     contentDescription = null,
-                    tint = if (seeAllFocused) VegaColors.Accent else VegaColors.TextMuted,
+                    tint = if (seeAllFocused) JawColors.Accent else JawColors.TextMuted,
                     modifier = Modifier.size(10.dp)
                 )
             }
@@ -832,14 +832,14 @@ private fun UniversalSearchChannelRow(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Surface(
-            shape = VegaShapes.Small,
-            color = if (isFocused) VegaColors.SurfaceElevated else Color.Transparent,
+            shape = JawShapes.Small,
+            color = if (isFocused) JawColors.SurfaceElevated else Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
                 .dpadFocusable(
-                    shape = VegaShapes.Small,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Small,
+                    focusedBorderColor = JawColors.FocusBorder,
                     onClick = onClick,
                     onFocusStateChange = { isFocused = it }
                 )
@@ -854,8 +854,8 @@ private fun UniversalSearchChannelRow(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(VegaShapes.Small)
-                        .background(VegaColors.SurfaceVariant),
+                        .clip(JawShapes.Small)
+                        .background(JawColors.SurfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     AsyncShimmerImage(
@@ -876,16 +876,16 @@ private fun UniversalSearchChannelRow(
                         if (channel.num > 0) {
                             Text(
                                 text = "${channel.num}",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(end = 6.dp)
                             )
                         }
                         Text(
                             text = channel.name,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Body,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -896,8 +896,8 @@ private fun UniversalSearchChannelRow(
                     if (program != null) {
                         Text(
                             text = program,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -907,7 +907,7 @@ private fun UniversalSearchChannelRow(
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = "Oynat",
-                    tint = if (isFocused) VegaColors.Accent else VegaColors.TextMuted,
+                    tint = if (isFocused) JawColors.Accent else JawColors.TextMuted,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -916,7 +916,7 @@ private fun UniversalSearchChannelRow(
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(start = 66.dp, end = 16.dp),
-                color = VegaColors.Border.copy(alpha = 0.45f),
+                color = JawColors.Border.copy(alpha = 0.45f),
                 thickness = 0.5.dp
             )
         }

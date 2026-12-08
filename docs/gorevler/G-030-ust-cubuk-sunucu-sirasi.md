@@ -55,15 +55,15 @@ birebir kopyası, sadece simge/eylem farklı:
 ```kotlin
                 // Arama Butonu
                 Surface(
-                    shape = VegaShapes.Medium,
+                    shape = JawShapes.Medium,
                     color = Color.White.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, VegaColors.Border),
+                    border = BorderStroke(1.dp, JawColors.Border),
                     onClick = onSearchClick,
                     modifier = Modifier
                         .size(40.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Medium,
-                            focusedBorderColor = VegaColors.Accent,
+                            shape = JawShapes.Medium,
+                            focusedBorderColor = JawColors.Accent,
                             onClick = onSearchClick
                         )
                 ) {
@@ -71,7 +71,7 @@ birebir kopyası, sadece simge/eylem farklı:
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Ara",
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -79,7 +79,7 @@ birebir kopyası, sadece simge/eylem farklı:
 ```
 **A4.** "Sağ" `Row`'unun önüne `Spacer(modifier = Modifier.width(8.dp))` koy (rozet ile düğmeler arasında boşluk).
 
-Sonuç: `[logo][Vega IPTV][Liste adı ▾ … boşluk …][Ara][Yenile][Ayarlar]`. Uzun liste adı `Montan…` diye kısalır,
+Sonuç: `[logo][JAW IPTV][Liste adı ▾ … boşluk …][Ara][Yenile][Ayarlar]`. Uzun liste adı `Montan…` diye kısalır,
 düğmeler hep 40×40 kalır. **TV yerleşimine (TvNavigationRail) dokunma.**
 
 ---

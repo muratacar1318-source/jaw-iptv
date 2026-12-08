@@ -36,9 +36,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 
 /**
  * Canlı TV oynatıcı alt aksiyon çubuğu (TiviMate çerçevesiz yuvarlak ikon düğmeleri, anlık tepki).
@@ -89,7 +89,7 @@ fun LivePlayerActionBar(
             tooltip = prevTooltip,
             contentDescription = "Önceki kanala geri dön",
             enabled = hasPreviousChannel,
-            defaultColor = if (hasPreviousChannel) VegaColors.Gold else VegaColors.TextMuted.copy(alpha = 0.40f),
+            defaultColor = if (hasPreviousChannel) JawColors.Gold else JawColors.TextMuted.copy(alpha = 0.40f),
             onClick = {
                 if (hasPreviousChannel) {
                     onZapRecall()
@@ -143,15 +143,15 @@ private fun LiveActionButtonItem(
 
     val containerColor = when {
         !enabled -> Color.Transparent
-        isFocused -> VegaColors.Accent
-        isActive -> VegaColors.Accent.copy(alpha = 0.22f)
+        isFocused -> JawColors.Accent
+        isActive -> JawColors.Accent.copy(alpha = 0.22f)
         else -> Color.White.copy(alpha = 0.08f)
     }
 
     val tintColor = when {
         !enabled -> defaultColor.copy(alpha = 0.35f)
-        isFocused -> VegaColors.OnAccent
-        isActive -> VegaColors.Accent
+        isFocused -> JawColors.OnAccent
+        isActive -> JawColors.Accent
         else -> defaultColor.copy(alpha = 0.92f)
     }
 
@@ -159,7 +159,7 @@ private fun LiveActionButtonItem(
         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
         tooltip = {
             PlainTooltip {
-                Text(text = tooltip, fontSize = VegaText.Caption)
+                Text(text = tooltip, fontSize = JawText.Caption)
             }
         },
         state = rememberTooltipState()
@@ -174,7 +174,7 @@ private fun LiveActionButtonItem(
                 }
             },
             enabled = enabled,
-            shape = VegaShapes.Pill,
+            shape = JawShapes.Pill,
             color = containerColor,
             modifier = modifier
                 .size(40.dp)

@@ -29,9 +29,9 @@ import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -93,31 +93,31 @@ fun ShelfChannelCard(
                 .then(
                     if (isTv) {
                         Modifier.dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Medium,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Medium,
                             scale = 1.05f,
                             onClick = onChannelClick,
                             onFocusStateChange = { isFocused = it }
                         )
                     } else {
                         Modifier
-                            .clip(VegaShapes.Medium)
+                            .clip(JawShapes.Medium)
                             .combinedClickable(
                                 onClick = onChannelClick,
                                 onLongClick = { showContextMenu = true }
                             )
                     }
                 ),
-            shape = VegaShapes.Medium,
+            shape = JawShapes.Medium,
             color = when {
-                isFocused -> VegaColors.SurfaceVariant
-                isPlaying -> VegaColors.Accent.copy(alpha = 0.14f)
-                else -> VegaColors.SurfaceElevated
+                isFocused -> JawColors.SurfaceVariant
+                isPlaying -> JawColors.Accent.copy(alpha = 0.14f)
+                else -> JawColors.SurfaceElevated
             },
             border = when {
                 isFocused -> null
-                isPlaying -> BorderStroke(1.5.dp, VegaColors.Accent.copy(alpha = 0.8f))
-                else -> BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.45f))
+                isPlaying -> BorderStroke(1.5.dp, JawColors.Accent.copy(alpha = 0.8f))
+                else -> BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f))
             }
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -131,8 +131,8 @@ fun ShelfChannelCard(
                     Box(
                         modifier = Modifier
                             .size(46.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.SurfaceAccent)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.SurfaceAccent)
                             .padding(5.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -169,8 +169,8 @@ fun ShelfChannelCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(6.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.OverlayPill)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.OverlayPill)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -178,12 +178,12 @@ fun ShelfChannelCard(
                         Box(
                             modifier = Modifier
                                 .size(5.dp)
-                                .background(VegaColors.Live, CircleShape)
+                                .background(JawColors.Live, CircleShape)
                         )
                         Text(
                             text = stringResource(R.string.live_shelf_playing),
-                            color = VegaColors.Accent,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.Accent,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -194,7 +194,7 @@ fun ShelfChannelCard(
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = VegaColors.Gold,
+                        tint = JawColors.Gold,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(7.dp)
@@ -211,8 +211,8 @@ fun ShelfChannelCard(
                 ) {
                     Text(
                         text = channel.name,
-                        color = if (isPlaying) VegaColors.Accent else VegaColors.TextPrimary,
-                        fontSize = VegaText.Caption,
+                        color = if (isPlaying) JawColors.Accent else JawColors.TextPrimary,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -220,8 +220,8 @@ fun ShelfChannelCard(
                     if (programTitle != null) {
                         Text(
                             text = programTitle,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -236,8 +236,8 @@ fun ShelfChannelCard(
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .height(2.dp),
-                        color = VegaColors.Accent,
-                        trackColor = VegaColors.SurfaceVariant
+                        color = JawColors.Accent,
+                        trackColor = JawColors.SurfaceVariant
                     )
                 }
             }
@@ -255,7 +255,7 @@ fun ShelfChannelCard(
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                     contentDescription = "Favori",
-                    tint = if (isFavorite) VegaColors.Gold else VegaColors.TextMuted,
+                    tint = if (isFavorite) JawColors.Gold else JawColors.TextMuted,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -265,21 +265,21 @@ fun ShelfChannelCard(
         DropdownMenu(
             expanded = showContextMenu,
             onDismissRequest = { showContextMenu = false },
-            modifier = Modifier.background(VegaColors.SurfaceElevated)
+            modifier = Modifier.background(JawColors.SurfaceElevated)
         ) {
             DropdownMenuItem(
                 text = {
                     Text(
                         text = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.Secondary
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.StarBorder else Icons.Default.Star,
                         contentDescription = null,
-                        tint = if (isFavorite) VegaColors.TextSecondary else VegaColors.Gold
+                        tint = if (isFavorite) JawColors.TextSecondary else JawColors.Gold
                     )
                 },
                 onClick = {
@@ -291,15 +291,15 @@ fun ShelfChannelCard(
                 text = {
                     Text(
                         text = "Tam ekran oynat",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.Secondary
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
                         contentDescription = null,
-                        tint = VegaColors.Accent
+                        tint = JawColors.Accent
                     )
                 },
                 onClick = {
@@ -312,15 +312,15 @@ fun ShelfChannelCard(
                     text = {
                         Text(
                             text = "Kanalı gizle",
-                            color = VegaColors.Danger,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.Danger,
+                            fontSize = JawText.Secondary
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.VisibilityOff,
                             contentDescription = null,
-                            tint = VegaColors.Danger
+                            tint = JawColors.Danger
                         )
                     },
                     onClick = {

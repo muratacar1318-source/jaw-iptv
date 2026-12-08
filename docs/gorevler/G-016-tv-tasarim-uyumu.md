@@ -15,16 +15,16 @@ Ekranlar: TV ana ekranı, yan menü, TV oynatıcı katmanı, EPG ızgarası.
 ## Yapılacaklar
 Önce `docs/TASARIM-KURALLARI.md`'yi oku. Kapsamdaki dosyalarda:
 
-1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `VegaColors` tokenlarıyla değiştir (tema ile değişsin).
+1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `JawColors` tokenlarıyla değiştir (tema ile değişsin).
    Video üstü karartma/gradyanlar (`Color.Black.copy(alpha=…)`, `Brush.verticalGradient` siyah tonları) kalabilir.
-   Kırmızılar: canlı rozet → `VegaColors.Live`; çıkış/sil/hata → `VegaColors.Danger`.
-2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `VegaColors.Accent` dışındaki vurgu renklerini
-   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `VegaColors.Accent` yap. Altın sadece yıldız/puan/favori.
-3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`VegaShapes`) yuvarla:
+   Kırmızılar: canlı rozet → `JawColors.Live`; çıkış/sil/hata → `JawColors.Danger`.
+2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `JawColors.Accent` dışındaki vurgu renklerini
+   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `JawColors.Accent` yap. Altın sadece yıldız/puan/favori.
+3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`JawShapes`) yuvarla:
    ≤6 → Small (8), 10–14 → Medium (12), ≥16 → Large (16); yuvarlak düğmeler `CircleShape`. 1–3dp ilerleme çubukları hariç.
-4. **Odak:** `focusedBorderColor` her yerde `VegaColors.Accent` (birincil dolgu butonda beyaz serbest).
+4. **Odak:** `focusedBorderColor` her yerde `JawColors.Accent` (birincil dolgu butonda beyaz serbest).
 5. **Butonlar/seçimler:** Davranışı ve yerleşimi aynı kalacak şekilde, doğrudan karşılığı olan yerlerde
-   `VegaButton` / `VegaIconButton` / `VegaChoiceChip` / `VegaSwitchRow` / `VegaSectionCard` kullan.
+   `JawButton` / `JawIconButton` / `JawChoiceChip` / `JawSwitchRow` / `JawSectionCard` kullan.
    Karşılığı birebir değilse en azından renk/köşe/yükseklik kurallarını uygula; zorlama.
 6. **Yazı:** `fontSize` değerlerini 22/17/15/14/13/11 ölçeğine yuvarla (oynatıcıdaki büyük saat/sayılar hariç).
 7. **Metin:** Bu kapsamda gördüğün metinleri `TASARIM-KURALLARI.md` "Dil ve metin" kuralına uydur
@@ -46,23 +46,23 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 
 - **Yapılan değişiklikler:**
   - `ui/tv/TvNavigationRail.kt`:
-    - Sabit renkler (`Color(0xFF0F172A)`, `Color(0xFF1E293B)`, `OpusCyan`, vb.) `VegaColors.Background`, `VegaColors.Surface`, `VegaColors.Accent`, `VegaColors.Border` ve `VegaColors.Text*` ile değiştirildi.
-    - Şekiller `VegaShapes.Small` ve `VegaShapes.Pill` ile değiştirildi.
-    - Tipografi `VegaText.Secondary` ve `VegaText.Caption` ile güncellendi.
+    - Sabit renkler (`Color(0xFF0F172A)`, `Color(0xFF1E293B)`, `OpusCyan`, vb.) `JawColors.Background`, `JawColors.Surface`, `JawColors.Accent`, `JawColors.Border` ve `JawColors.Text*` ile değiştirildi.
+    - Şekiller `JawShapes.Small` ve `JawShapes.Pill` ile değiştirildi.
+    - Tipografi `JawText.Secondary` ve `JawText.Caption` ile güncellendi.
   - `ui/tv/TvEpgGridScreen.kt`:
-    - Sabit lacivert ve koyu arka planlar (`Color(0xFF0A0E14)`, `Color(0xFF10141D)`, `Color(0xFF161F2E)`, `Color(0xFF1E2638)`) `VegaColors.Background`, `VegaColors.Surface`, `VegaColors.Card`, `VegaColors.Border` ile değiştirildi.
-    - Canlı rozeti `VegaColors.Live`, vurgu renkleri `VegaColors.Accent` yapıldı.
-    - Köşe yuvarlaklıkları `VegaShapes.Small` ve `VegaShapes.Medium` ile hizalandı.
-    - Odak çerçeveleri `VegaColors.Accent` yapıldı.
-    - Başlıklar ve metinler ("KANALLAR" -> "Kanallar", "Canlı yayın", vb.) büyük harflerden arındırıldı, `VegaText` tokenları uygulandı.
+    - Sabit lacivert ve koyu arka planlar (`Color(0xFF0A0E14)`, `Color(0xFF10141D)`, `Color(0xFF161F2E)`, `Color(0xFF1E2638)`) `JawColors.Background`, `JawColors.Surface`, `JawColors.Card`, `JawColors.Border` ile değiştirildi.
+    - Canlı rozeti `JawColors.Live`, vurgu renkleri `JawColors.Accent` yapıldı.
+    - Köşe yuvarlaklıkları `JawShapes.Small` ve `JawShapes.Medium` ile hizalandı.
+    - Odak çerçeveleri `JawColors.Accent` yapıldı.
+    - Başlıklar ve metinler ("KANALLAR" -> "Kanallar", "Canlı yayın", vb.) büyük harflerden arındırıldı, `JawText` tokenları uygulandı.
   - `ui/tv/TvPlayerOverlay.kt`:
-    - Yarı saydam paneller `VegaColors.OverlayPanel`, pill butonları `VegaColors.OverlayPill`, kenarlıklar `VegaColors.Border`, kart arka planları `VegaColors.SurfaceVariant` ile güncellendi.
-    - Buffering indikatörü, vurgulu metinler ve odak kenarlıkları `VegaColors.Accent` yapıldı.
-    - `TechBadge` bileşeni `VegaShapes.Small`, `VegaColors.Accent` ve `VegaColors.Border` ile güncellendi.
+    - Yarı saydam paneller `JawColors.OverlayPanel`, pill butonları `JawColors.OverlayPill`, kenarlıklar `JawColors.Border`, kart arka planları `JawColors.SurfaceVariant` ile güncellendi.
+    - Buffering indikatörü, vurgulu metinler ve odak kenarlıkları `JawColors.Accent` yapıldı.
+    - `TechBadge` bileşeni `JawShapes.Small`, `JawColors.Accent` ve `JawColors.Border` ile güncellendi.
     - Başlık ve metinler düzeltildi ("TIVIMATE YARI SAYDAM REHBER" -> "Rehber", "SES & ALTYAZI AYARLARI" -> "Ses ve altyazı ayarları", "Buffer" -> "Tampon", vb.).
   - `ui/tv/TvTiviMateScreen.kt`:
-    - Kategori sütunu, kanal listesi ve sağ panel (mini player / EPG kartı) `VegaColors` (`Background`, `Surface`, `Card`, `Border`, `Accent`, `Live`), `VegaShapes` (`Small`, `Medium`) ve `VegaText` (`ScreenTitle`, `Secondary`, `Caption`) ile uyarlandı.
-    - Numaratör Zapper overlay'i `VegaColors.Accent`, `VegaColors.OnAccent`, `VegaShapes.Medium` ile uyarlandı.
+    - Kategori sütunu, kanal listesi ve sağ panel (mini player / EPG kartı) `JawColors` (`Background`, `Surface`, `Card`, `Border`, `Accent`, `Live`), `JawShapes` (`Small`, `Medium`) ve `JawText` (`ScreenTitle`, `Secondary`, `Caption`) ile uyarlandı.
+    - Numaratör Zapper overlay'i `JawColors.Accent`, `JawColors.OnAccent`, `JawShapes.Medium` ile uyarlandı.
     - Başlıklar sadeleştirildi ("CANLI TV REHBERİ" -> "Canlı TV", "SIRADAKİ PROGRAMLAR" -> "Sıradaki programlar", "CANLI ÖNİZLEME" -> "Canlı önizleme").
 - **Değiştirilen dosyalar:**
   - `app/src/main/java/com/tivimax/player/ui/tv/TvNavigationRail.kt`

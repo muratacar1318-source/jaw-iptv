@@ -14,7 +14,7 @@
     <uses-feature android:name="android.hardware.type.television" android:required="false" />
 
     <application
-        android:name=".VegaApp"
+        android:name=".JawApp"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"

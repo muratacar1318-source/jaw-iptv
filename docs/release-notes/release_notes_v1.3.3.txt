@@ -1,4 +1,4 @@
-# Vega IPTV v1.3.3 (Build 55) - Akıllı Altyazı ve Ses Dili Eşleme
+# JAW IPTV v1.3.3 (Build 55) - Akıllı Altyazı ve Ses Dili Eşleme
 
 ### 🎧 Akıllı Altyazı ve Ses Dili Uyumu:
 - Ses dili ile altyazı dili aynı olduğunda altyazı otomatik olarak kapatılır.

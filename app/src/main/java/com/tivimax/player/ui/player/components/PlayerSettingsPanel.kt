@@ -57,9 +57,9 @@ import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.StreamDiagnostics
 import com.tivimax.player.player.TrackInfo
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import java.util.Locale
 
 enum class SettingsTab(val title: String) {
@@ -130,11 +130,11 @@ fun PlayerSettingsPanel(
                 val isSelected = (selectedTab == tab)
                 var isFocused by remember { mutableStateOf(false) }
 
-                val bgColor = if (isFocused) VegaColors.SurfaceVariant else Color.Transparent
+                val bgColor = if (isFocused) JawColors.SurfaceVariant else Color.Transparent
                 val textColor = when {
-                    isSelected -> VegaColors.Accent
-                    isFocused -> VegaColors.TextPrimary
-                    else -> VegaColors.TextSecondary
+                    isSelected -> JawColors.Accent
+                    isFocused -> JawColors.TextPrimary
+                    else -> JawColors.TextSecondary
                 }
 
                 Box(
@@ -153,7 +153,7 @@ fun PlayerSettingsPanel(
                 ) {
                     Text(
                         text = tab.title,
-                        fontSize = VegaText.Secondary,
+                        fontSize = JawText.Secondary,
                         fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
                         color = textColor,
                         maxLines = 1,
@@ -167,7 +167,7 @@ fun PlayerSettingsPanel(
                                 .fillMaxWidth()
                                 .height(2.dp)
                                 .background(
-                                    if (isSelected) VegaColors.Accent else VegaColors.Accent.copy(alpha = 0.55f)
+                                    if (isSelected) JawColors.Accent else JawColors.Accent.copy(alpha = 0.55f)
                                 )
                         )
                     }
@@ -177,7 +177,7 @@ fun PlayerSettingsPanel(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.45f)
+            color = JawColors.Border.copy(alpha = 0.45f)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -235,16 +235,16 @@ private fun SettingsSelectionRow(
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
-    val rowBackground = if (isFocused) VegaColors.SurfaceVariant else Color.Transparent
+    val rowBackground = if (isFocused) JawColors.SurfaceVariant else Color.Transparent
     val showIndicator = selected || isFocused
     val iconTint = when {
-        selected || isFocused -> VegaColors.Accent
-        else -> VegaColors.TextSecondary
+        selected || isFocused -> JawColors.Accent
+        else -> JawColors.TextSecondary
     }
     val textColor = when {
-        selected -> VegaColors.Accent
-        isFocused -> VegaColors.TextPrimary
-        else -> VegaColors.TextPrimary.copy(alpha = 0.92f)
+        selected -> JawColors.Accent
+        isFocused -> JawColors.TextPrimary
+        else -> JawColors.TextPrimary.copy(alpha = 0.92f)
     }
 
     Row(
@@ -265,7 +265,7 @@ private fun SettingsSelectionRow(
             modifier = Modifier
                 .width(3.dp)
                 .fillMaxHeight()
-                .background(if (showIndicator) VegaColors.Accent else Color.Transparent)
+                .background(if (showIndicator) JawColors.Accent else Color.Transparent)
         )
 
         Spacer(modifier = Modifier.width(10.dp))
@@ -283,7 +283,7 @@ private fun SettingsSelectionRow(
             text = title,
             color = textColor,
             fontWeight = if (selected || isFocused) FontWeight.SemiBold else FontWeight.Normal,
-            fontSize = VegaText.Body,
+            fontSize = JawText.Body,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -293,7 +293,7 @@ private fun SettingsSelectionRow(
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = "Seçili",
-                tint = VegaColors.Accent,
+                tint = JawColors.Accent,
                 modifier = Modifier
                     .padding(end = 8.dp)
                     .size(18.dp)
@@ -306,7 +306,7 @@ private fun SettingsSelectionRow(
 private fun SettingsHairlineDivider() {
     HorizontalDivider(
         thickness = 0.5.dp,
-        color = VegaColors.Border.copy(alpha = 0.35f)
+        color = JawColors.Border.copy(alpha = 0.35f)
     )
 }
 
@@ -327,8 +327,8 @@ private fun AudioTabContent(
         ) {
             Text(
                 text = "Ek ses parçası bulunamadı\n(Varsayılan ses aktif)",
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 textAlign = TextAlign.Center
             )
         }
@@ -396,7 +396,7 @@ private fun SubtitleTabContent(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.50f),
+            color = JawColors.Border.copy(alpha = 0.50f),
             modifier = Modifier.padding(vertical = 6.dp)
         )
 
@@ -412,16 +412,16 @@ private fun SubtitleTabContent(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Gecikme",
-                    fontSize = VegaText.Body,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.Medium,
-                    color = if (anySubSelected) VegaColors.TextPrimary else VegaColors.TextMuted
+                    color = if (anySubSelected) JawColors.TextPrimary else JawColors.TextMuted
                 )
                 val delaySec = subtitleDelayMs / 1000f
                 Text(
                     text = String.format(Locale.getDefault(), "+%.1f sn", delaySec),
-                    fontSize = VegaText.Caption,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (anySubSelected) VegaColors.Accent else VegaColors.TextMuted
+                    color = if (anySubSelected) JawColors.Accent else JawColors.TextMuted
                 )
             }
 
@@ -469,9 +469,9 @@ private fun SubtitleTabContent(
         ) {
             Text(
                 text = "Boyut",
-                fontSize = VegaText.Body,
+                fontSize = JawText.Body,
                 fontWeight = FontWeight.Medium,
-                color = VegaColors.TextPrimary
+                color = JawColors.TextPrimary
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -496,16 +496,16 @@ private fun SubtitleTabContent(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(VegaShapes.Small)
+                            .clip(JawShapes.Small)
                             .background(
                                 when {
-                                    isSizeFocused -> VegaColors.Accent
-                                    isSelected -> VegaColors.Accent.copy(alpha = 0.22f)
+                                    isSizeFocused -> JawColors.Accent
+                                    isSelected -> JawColors.Accent.copy(alpha = 0.22f)
                                     else -> Color.White.copy(alpha = 0.06f)
                                 }
                             )
                             .dpadFocusable(
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 drawFocusBorder = false,
                                 scale = 1.0f,
                                 onClick = { onSubtitleSizeChange(sizeVal) },
@@ -515,12 +515,12 @@ private fun SubtitleTabContent(
                     ) {
                         Text(
                             text = label,
-                            fontSize = VegaText.Secondary,
+                            fontSize = JawText.Secondary,
                             fontWeight = if (isSelected || isSizeFocused) FontWeight.Bold else FontWeight.Medium,
                             color = when {
-                                isSizeFocused -> VegaColors.OnAccent
-                                isSelected -> VegaColors.Accent
-                                else -> VegaColors.TextSecondary
+                                isSizeFocused -> JawColors.OnAccent
+                                isSelected -> JawColors.Accent
+                                else -> JawColors.TextSecondary
                             }
                         )
                     }
@@ -541,17 +541,17 @@ private fun SubtitleTabContent(
         ) {
             Text(
                 text = "Renk",
-                fontSize = VegaText.Body,
+                fontSize = JawText.Body,
                 fontWeight = FontWeight.Medium,
-                color = VegaColors.TextPrimary
+                color = JawColors.TextPrimary
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val colorOptions = listOf(
                     "BEYAZ" to Color.White,
-                    "SARI" to VegaColors.Gold,
-                    "YESIL" to VegaColors.Success,
-                    "MAVI" to VegaColors.Accent
+                    "SARI" to JawColors.Gold,
+                    "YESIL" to JawColors.Success,
+                    "MAVI" to JawColors.Accent
                 )
 
                 colorOptions.forEach { (colorKey, colorVal) ->
@@ -563,13 +563,13 @@ private fun SubtitleTabContent(
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isColorFocused) VegaColors.SurfaceVariant else Color.Transparent
+                                if (isColorFocused) JawColors.SurfaceVariant else Color.Transparent
                             )
                             .then(
                                 if (isSelected || isColorFocused) {
                                     Modifier.border(
                                         width = if (isColorFocused) 2.dp else 1.5.dp,
-                                        color = VegaColors.Accent,
+                                        color = JawColors.Accent,
                                         shape = CircleShape
                                     )
                                 } else Modifier
@@ -609,18 +609,18 @@ private fun StepperIconButton(
     Box(
         modifier = Modifier
             .size(36.dp)
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(
                 when {
                     !enabled -> Color.White.copy(alpha = 0.03f)
-                    isFocused -> VegaColors.Accent
+                    isFocused -> JawColors.Accent
                     else -> Color.White.copy(alpha = 0.08f)
                 }
             )
             .then(
                 if (enabled) {
                     Modifier.dpadFocusable(
-                        shape = VegaShapes.Small,
+                        shape = JawShapes.Small,
                         drawFocusBorder = false,
                         scale = 1.0f,
                         onClick = onClick,
@@ -634,10 +634,10 @@ private fun StepperIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = when {
-                !enabled -> VegaColors.TextMuted.copy(alpha = 0.45f)
-                isFocused -> VegaColors.OnAccent
-                accentTint -> VegaColors.Accent
-                else -> VegaColors.TextPrimary
+                !enabled -> JawColors.TextMuted.copy(alpha = 0.45f)
+                isFocused -> JawColors.OnAccent
+                accentTint -> JawColors.Accent
+                else -> JawColors.TextPrimary
             },
             modifier = Modifier.size(18.dp)
         )
@@ -745,13 +745,13 @@ internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
     ) {
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.45f)
+            color = JawColors.Border.copy(alpha = 0.45f)
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .background(if (isFocused) VegaColors.SurfaceVariant else Color.Transparent)
+                .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
                 .dpadFocusable(
                     shape = RectangleShape,
                     drawFocusBorder = false,
@@ -764,7 +764,7 @@ internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
                 modifier = Modifier
                     .width(3.dp)
                     .fillMaxHeight()
-                    .background(if (isFocused) VegaColors.Accent else Color.Transparent)
+                    .background(if (isFocused) JawColors.Accent else Color.Transparent)
             )
             Column(
                 modifier = Modifier
@@ -780,29 +780,29 @@ internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = if (isFocused) VegaColors.Accent else VegaColors.TextMuted,
+                            tint = if (isFocused) JawColors.Accent else JawColors.TextMuted,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Yayın bilgisi",
-                            fontSize = VegaText.Caption,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium,
-                            color = if (isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary
+                            color = if (isFocused) JawColors.TextPrimary else JawColors.TextSecondary
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = headerText,
-                            fontSize = VegaText.Caption,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium,
-                            color = VegaColors.Accent
+                            color = JawColors.Accent
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                             contentDescription = null,
-                            tint = VegaColors.TextMuted,
+                            tint = JawColors.TextMuted,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -812,15 +812,15 @@ internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
                     if (videoText.isNotBlank()) {
                         Text(
                             text = videoText,
-                            fontSize = VegaText.Caption,
-                            color = VegaColors.TextSecondary
+                            fontSize = JawText.Caption,
+                            color = JawColors.TextSecondary
                         )
                     }
                     if (audioBufferText.isNotBlank()) {
                         Text(
                             text = audioBufferText,
-                            fontSize = VegaText.Caption,
-                            color = VegaColors.TextSecondary
+                            fontSize = JawText.Caption,
+                            color = JawColors.TextSecondary
                         )
                     }
                 }

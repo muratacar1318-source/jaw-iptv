@@ -29,7 +29,7 @@ kullanmıyor. Türkiye'de IPTV kullanıcılarının en çok aradığı özellik:
    Rehberde bu programlar küçük bir "geri sar" ikonu (`Icons.Default.History`, `TextSecondary`) ile işaretlenir;
    arşivi olmayan geçmiş programlar soluk ve tıklanamaz kalır.
 3. **Oynatma:** OK/dokunma → oynatıcı `isLive = false` gibi davranır (sarma çubuğu programın süresi kadar, ileri/geri
-   sarılabilir). Oynatıcıda üstte "Geri izleme" rozeti (`VegaColors.Accent`, "Canlı" rozeti DEĞİL) ve **"Canlıya dön"**
+   sarılabilir). Oynatıcıda üstte "Geri izleme" rozeti (`JawColors.Accent`, "Canlı" rozeti DEĞİL) ve **"Canlıya dön"**
    düğmesi → aynı kanalın canlı yayınını açar. TV'de düğme kumandayla odaklanabilir.
 4. Geri izleme içeriği "izleme ilerlemesi"ne ve "son izlenenler"e yazılmaz (geçici içerik).
 5. Takılma bekçisi (G-058) film/dizi kuralıyla çalışır (oynatıcı `isLiveStream = false` gördüğü için ek iş yok) — raporda doğrula.

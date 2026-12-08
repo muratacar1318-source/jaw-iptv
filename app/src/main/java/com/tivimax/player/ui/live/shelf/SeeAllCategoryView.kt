@@ -20,10 +20,10 @@ import com.tivimax.player.R
 import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.tv.StreamVaultSearchField
 
 /**
@@ -73,12 +73,12 @@ fun SeeAllCategoryView(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
     ) {
         // Üst Bar
         Surface(
-            color = VegaColors.Surface.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, VegaColors.Border.copy(alpha = 0.6f)),
+            color = JawColors.Surface.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, JawColors.Border.copy(alpha = 0.6f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -89,14 +89,14 @@ fun SeeAllCategoryView(
             ) {
                 var isBackFocused by remember { mutableStateOf(false) }
                 Surface(
-                    shape = VegaShapes.Small,
-                    color = if (isBackFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated,
-                    border = if (isBackFocused) null else BorderStroke(1.dp, VegaColors.Border),
+                    shape = JawShapes.Small,
+                    color = if (isBackFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated,
+                    border = if (isBackFocused) null else BorderStroke(1.dp, JawColors.Border),
                     modifier = Modifier
                         .size(40.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Small,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
                             scale = 1.04f,
                             onClick = onBack,
                             onFocusStateChange = { isBackFocused = it }
@@ -106,7 +106,7 @@ fun SeeAllCategoryView(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Geri dön",
-                            tint = VegaColors.TextPrimary,
+                            tint = JawColors.TextPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -117,14 +117,14 @@ fun SeeAllCategoryView(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = categoryTitle,
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "${filteredList.size} kanal",
-                        color = VegaColors.Accent,
-                        fontSize = VegaText.Caption
+                        color = JawColors.Accent,
+                        fontSize = JawText.Caption
                     )
                 }
             }
@@ -148,8 +148,8 @@ fun SeeAllCategoryView(
             ) {
                 Text(
                     text = stringResource(R.string.live_shelf_empty),
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Body
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Body
                 )
             }
         } else {
@@ -200,7 +200,7 @@ fun SeeAllCategoryView(
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                color = VegaColors.Accent,
+                                color = JawColors.Accent,
                                 modifier = Modifier.size(24.dp),
                                 strokeWidth = 2.dp
                             )

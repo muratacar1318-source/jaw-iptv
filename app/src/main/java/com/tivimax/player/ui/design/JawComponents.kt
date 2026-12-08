@@ -25,7 +25,7 @@ import com.tivimax.player.util.LocalIsTvDevice
 /**
  * Buton Görsel Çeşitleri
  */
-enum class VegaButtonVariant {
+enum class JawButtonVariant {
     PRIMARY,
     SECONDARY,
     DANGER,
@@ -33,48 +33,48 @@ enum class VegaButtonVariant {
 }
 
 /**
- * Vega Standart Buton Bileşeni
+ * JAW Standart Buton Bileşeni
  * TV kumandası uyumlu, tek odak hedefi (çift tıklama yok), en az 44dp dokunma alanı ve Medium (12dp) köşe yuvarlaklığı.
  */
 @Composable
-fun VegaButton(
+fun JawButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    variant: VegaButtonVariant = VegaButtonVariant.PRIMARY,
+    variant: JawButtonVariant = JawButtonVariant.PRIMARY,
     icon: ImageVector? = null,
     enabled: Boolean = true
 ) {
     val isTv = LocalIsTvDevice.current
-    val minHeight = if (isTv) VegaSizes.ButtonHeightTv else VegaSizes.ButtonHeight
+    val minHeight = if (isTv) JawSizes.ButtonHeightTv else JawSizes.ButtonHeight
     var isFocused by remember { mutableStateOf(false) }
 
     val baseContainerColor = when (variant) {
-        VegaButtonVariant.PRIMARY -> VegaColors.Accent
-        VegaButtonVariant.SECONDARY -> if (isFocused) VegaColors.SurfaceElevated else VegaColors.Surface
-        VegaButtonVariant.DANGER -> VegaColors.Danger
-        VegaButtonVariant.TEXT -> if (isFocused) VegaColors.SurfaceElevated else Color.Transparent
+        JawButtonVariant.PRIMARY -> JawColors.Accent
+        JawButtonVariant.SECONDARY -> if (isFocused) JawColors.SurfaceElevated else JawColors.Surface
+        JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.TEXT -> if (isFocused) JawColors.SurfaceElevated else Color.Transparent
     }
 
     val contentColor = when (variant) {
-        VegaButtonVariant.PRIMARY -> VegaColors.OnAccent
-        VegaButtonVariant.SECONDARY -> VegaColors.TextPrimary
-        VegaButtonVariant.DANGER -> Color.White
-        VegaButtonVariant.TEXT -> VegaColors.Accent
+        JawButtonVariant.PRIMARY -> JawColors.OnAccent
+        JawButtonVariant.SECONDARY -> JawColors.TextPrimary
+        JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.TEXT -> JawColors.Accent
     }
 
     val border = when (variant) {
-        VegaButtonVariant.SECONDARY -> if (!isFocused) BorderStroke(0.75.dp, VegaColors.Border) else null
+        JawButtonVariant.SECONDARY -> if (!isFocused) BorderStroke(0.75.dp, JawColors.Border) else null
         else -> null
     }
 
     val focusedBorder = when (variant) {
-        VegaButtonVariant.PRIMARY, VegaButtonVariant.DANGER -> Color.White
-        else -> VegaColors.FocusBorder
+        JawButtonVariant.PRIMARY, JawButtonVariant.DANGER -> Color.White
+        else -> JawColors.FocusBorder
     }
 
     Surface(
-        shape = VegaShapes.Medium,
+        shape = JawShapes.Medium,
         color = if (enabled) baseContainerColor else baseContainerColor.copy(alpha = 0.38f),
         contentColor = if (enabled) contentColor else contentColor.copy(alpha = 0.38f),
         border = border,
@@ -83,7 +83,7 @@ fun VegaButton(
             .then(
                 if (enabled) {
                     Modifier.dpadFocusable(
-                        shape = VegaShapes.Medium,
+                        shape = JawShapes.Medium,
                         focusedBorderColor = focusedBorder,
                         onClick = onClick,
                         onFocusStateChange = { isFocused = it }
@@ -109,8 +109,8 @@ fun VegaButton(
             }
             Text(
                 text = text,
-                fontSize = VegaText.Body,
-                fontWeight = if (variant == VegaButtonVariant.PRIMARY || variant == VegaButtonVariant.DANGER) FontWeight.Bold else FontWeight.SemiBold,
+                fontSize = JawText.Body,
+                fontWeight = if (variant == JawButtonVariant.PRIMARY || variant == JawButtonVariant.DANGER) FontWeight.Bold else FontWeight.SemiBold,
                 color = if (enabled) contentColor else contentColor.copy(alpha = 0.38f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -120,11 +120,11 @@ fun VegaButton(
 }
 
 /**
- * Vega Yuvarlak İkon Butonu
+ * JAW Yuvarlak İkon Butonu
  * Tek odak hedefi, 44dp dokunma alanı, 20dp ikon. onOverlay = true olduğunda video üstü yarı şeffaf koyu zemin kullanır.
  */
 @Composable
-fun VegaIconButton(
+fun JawIconButton(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
@@ -134,28 +134,28 @@ fun VegaIconButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val backgroundColor = when {
-        isFocused && onOverlay -> VegaColors.Accent.copy(alpha = 0.24f)
-        isFocused -> VegaColors.SurfaceElevated
-        onOverlay -> VegaColors.OverlayPill
-        else -> VegaColors.Surface
+        isFocused && onOverlay -> JawColors.Accent.copy(alpha = 0.24f)
+        isFocused -> JawColors.SurfaceElevated
+        onOverlay -> JawColors.OverlayPill
+        else -> JawColors.Surface
     }
     val iconTint = when {
-        isFocused -> VegaColors.Accent
+        isFocused -> JawColors.Accent
         onOverlay -> Color.White
-        else -> VegaColors.TextPrimary
+        else -> JawColors.TextPrimary
     }
 
     Surface(
-        shape = VegaShapes.Pill,
+        shape = JawShapes.Pill,
         color = if (enabled) backgroundColor else backgroundColor.copy(alpha = 0.38f),
-        border = if (!isFocused && !onOverlay) BorderStroke(0.75.dp, VegaColors.Border) else null,
+        border = if (!isFocused && !onOverlay) BorderStroke(0.75.dp, JawColors.Border) else null,
         modifier = modifier
-            .size(VegaSizes.IconButton)
+            .size(JawSizes.IconButton)
             .then(
                 if (enabled) {
                     Modifier.dpadFocusable(
-                        shape = VegaShapes.Pill,
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        shape = JawShapes.Pill,
+                        focusedBorderColor = JawColors.FocusBorder,
                         onClick = onClick,
                         onFocusStateChange = { isFocused = it }
                     )
@@ -179,11 +179,11 @@ fun VegaIconButton(
 }
 
 /**
- * Vega Seçim Çipi (Kategori, sekme ve filtreler için)
+ * JAW Seçim Çipi (Kategori, sekme ve filtreler için)
  * Tek odak hedefi; seçili olduğunda %18 vurgulu zemin ve vurgulu çerçeve/yazı.
  */
 @Composable
-fun VegaChoiceChip(
+fun JawChoiceChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -192,29 +192,29 @@ fun VegaChoiceChip(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val backgroundColor = when {
-        selected && isFocused -> VegaColors.Accent.copy(alpha = 0.24f)
-        selected -> VegaColors.Accent.copy(alpha = 0.16f)
-        isFocused -> VegaColors.SurfaceElevated
-        else -> VegaColors.Surface
+        selected && isFocused -> JawColors.Accent.copy(alpha = 0.24f)
+        selected -> JawColors.Accent.copy(alpha = 0.16f)
+        isFocused -> JawColors.SurfaceElevated
+        else -> JawColors.Surface
     }
-    val borderColor = if (selected) VegaColors.Accent.copy(alpha = 0.65f) else VegaColors.Border
+    val borderColor = if (selected) JawColors.Accent.copy(alpha = 0.65f) else JawColors.Border
     val textColor = when {
-        selected -> VegaColors.Accent
-        isFocused -> VegaColors.TextPrimary
-        else -> VegaColors.TextSecondary
+        selected -> JawColors.Accent
+        isFocused -> JawColors.TextPrimary
+        else -> JawColors.TextSecondary
     }
 
     Surface(
-        shape = VegaShapes.Small,
+        shape = JawShapes.Small,
         color = if (enabled) backgroundColor else backgroundColor.copy(alpha = 0.38f),
         border = if (!isFocused) BorderStroke(0.75.dp, borderColor) else null,
         modifier = modifier
-            .defaultMinSize(minHeight = VegaSizes.MinTouch)
+            .defaultMinSize(minHeight = JawSizes.MinTouch)
             .then(
                 if (enabled) {
                     Modifier.dpadFocusable(
-                        shape = VegaShapes.Small,
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        shape = JawShapes.Small,
+                        focusedBorderColor = JawColors.FocusBorder,
                         onClick = onClick,
                         onFocusStateChange = { isFocused = it }
                     )
@@ -230,7 +230,7 @@ fun VegaChoiceChip(
             Text(
                 text = label,
                 color = if (enabled) textColor else textColor.copy(alpha = 0.38f),
-                fontSize = VegaText.Secondary,
+                fontSize = JawText.Secondary,
                 fontWeight = if (selected || isFocused) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -240,11 +240,11 @@ fun VegaChoiceChip(
 }
 
 /**
- * Vega Ayar / Anahtar Satırı
+ * JAW Ayar / Anahtar Satırı
  * Başlık, açıklama ve Accent renkli Switch. Odak yalnızca satırdadır; tek OK basışında durum değişir.
  */
 @Composable
-fun VegaSwitchRow(
+fun JawSwitchRow(
     title: String,
     description: String? = null,
     checked: Boolean,
@@ -255,15 +255,15 @@ fun VegaSwitchRow(
     var isFocused by remember { mutableStateOf(false) }
 
     Surface(
-        shape = VegaShapes.Medium,
-        color = if (isFocused) VegaColors.SurfaceElevated else Color.Transparent,
+        shape = JawShapes.Medium,
+        color = if (isFocused) JawColors.SurfaceElevated else Color.Transparent,
         modifier = modifier
             .fillMaxWidth()
             .then(
                 if (enabled) {
                     Modifier.dpadFocusable(
-                        shape = VegaShapes.Medium,
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        shape = JawShapes.Medium,
+                        focusedBorderColor = JawColors.FocusBorder,
                         onClick = { onCheckedChange(!checked) },
                         onFocusStateChange = { isFocused = it }
                     )
@@ -282,16 +282,16 @@ fun VegaSwitchRow(
             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
                     text = title,
-                    color = if (enabled) VegaColors.TextPrimary else VegaColors.TextMuted,
-                    fontSize = VegaText.Body,
+                    color = if (enabled) JawColors.TextPrimary else JawColors.TextMuted,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.SemiBold
                 )
                 if (!description.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = description,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption
                     )
                 }
             }
@@ -301,10 +301,10 @@ fun VegaSwitchRow(
                 enabled = enabled,
                 modifier = Modifier.focusProperties { canFocus = false },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = VegaColors.OnAccent,
-                    checkedTrackColor = VegaColors.Accent,
-                    uncheckedThumbColor = VegaColors.TextSecondary,
-                    uncheckedTrackColor = VegaColors.SurfaceVariant
+                    checkedThumbColor = JawColors.OnAccent,
+                    checkedTrackColor = JawColors.Accent,
+                    uncheckedThumbColor = JawColors.TextSecondary,
+                    uncheckedTrackColor = JawColors.SurfaceVariant
                 )
             )
         }
@@ -312,18 +312,18 @@ fun VegaSwitchRow(
 }
 
 /**
- * Vega Standart Bölüm Kartı
+ * JAW Standart Bölüm Kartı
  * StreamVault yüzey derinliği + Large (16dp) köşe + 1dp Border + 16dp iç boşluk.
  */
 @Composable
-fun VegaSectionCard(
+fun JawSectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .vegaPanel(VegaShapes.Large)
+            .jawPanel(JawShapes.Large)
             .padding(16.dp),
         content = content
     )
@@ -331,41 +331,41 @@ fun VegaSectionCard(
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun VegaComponentsPreview() {
+private fun JawComponentsPreview() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        VegaButton(
+        JawButton(
             text = "Birincil Buton",
             icon = Icons.Default.PlayArrow,
             onClick = {}
         )
-        VegaButton(
+        JawButton(
             text = "İkincil Buton",
-            variant = VegaButtonVariant.SECONDARY,
+            variant = JawButtonVariant.SECONDARY,
             onClick = {}
         )
-        VegaButton(
+        JawButton(
             text = "Tehlike Butonu",
-            variant = VegaButtonVariant.DANGER,
+            variant = JawButtonVariant.DANGER,
             onClick = {}
         )
-        VegaButton(
+        JawButton(
             text = "Metin Butonu",
-            variant = VegaButtonVariant.TEXT,
+            variant = JawButtonVariant.TEXT,
             onClick = {}
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VegaChoiceChip(label = "Seçili Çip", selected = true, onClick = {})
-            VegaChoiceChip(label = "Normal Çip", selected = false, onClick = {})
-            VegaIconButton(icon = Icons.Default.PlayArrow, contentDescription = null, onClick = {})
-            VegaIconButton(icon = Icons.Default.PlayArrow, contentDescription = null, onClick = {}, onOverlay = true)
+            JawChoiceChip(label = "Seçili Çip", selected = true, onClick = {})
+            JawChoiceChip(label = "Normal Çip", selected = false, onClick = {})
+            JawIconButton(icon = Icons.Default.PlayArrow, contentDescription = null, onClick = {})
+            JawIconButton(icon = Icons.Default.PlayArrow, contentDescription = null, onClick = {}, onOverlay = true)
         }
-        VegaSectionCard {
-            VegaSwitchRow(
+        JawSectionCard {
+            JawSwitchRow(
                 title = "Şifreli bağlantı",
                 description = "Açıkken bağlantın şifrelenir.",
                 checked = true,

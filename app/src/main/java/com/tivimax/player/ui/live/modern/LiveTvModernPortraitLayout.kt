@@ -47,10 +47,10 @@ import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.GlobalSearchOptionsCard
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -178,7 +178,7 @@ fun LiveTvModernPortraitLayout(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
     ) {
         // 1. DİKEY CANLI MİNİ ÖNİZLEME (Aktifse üstte görünür)
         AnimatedVisibility(
@@ -238,8 +238,8 @@ fun LiveTvModernPortraitLayout(
                                 Box(
                                     modifier = Modifier
                                         .size(44.dp)
-                                        .clip(VegaShapes.Small)
-                                        .background(VegaColors.SurfaceElevated.copy(alpha = 0.85f))
+                                        .clip(JawShapes.Small)
+                                        .background(JawColors.SurfaceElevated.copy(alpha = 0.85f))
                                         .padding(6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -252,7 +252,7 @@ fun LiveTvModernPortraitLayout(
                                     )
                                 }
                                 CircularProgressIndicator(
-                                    color = VegaColors.Accent,
+                                    color = JawColors.Accent,
                                     strokeWidth = 2.dp,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -274,14 +274,14 @@ fun LiveTvModernPortraitLayout(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(VegaShapes.Small)
-                                    .background(VegaColors.Live)
+                                    .clip(JawShapes.Small)
+                                    .background(JawColors.Live)
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "Canlı",
                                     color = Color.White,
-                                    fontSize = VegaText.Caption,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -289,7 +289,7 @@ fun LiveTvModernPortraitLayout(
                             Text(
                                 text = channel.name,
                                 color = Color.White,
-                                fontSize = VegaText.Secondary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -304,7 +304,7 @@ fun LiveTvModernPortraitLayout(
                                 Icon(
                                     imageVector = Icons.Default.Fullscreen,
                                     contentDescription = "Tam ekran",
-                                    tint = VegaColors.Accent,
+                                    tint = JawColors.Accent,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -370,7 +370,7 @@ fun LiveTvModernPortraitLayout(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = VegaColors.Accent)
+                    CircularProgressIndicator(color = JawColors.Accent)
                 }
             } else if (filteredChannels.isEmpty()) {
                 // Boş Durum
@@ -385,7 +385,7 @@ fun LiveTvModernPortraitLayout(
                         Icon(
                             imageVector = Icons.Default.LiveTv,
                             contentDescription = null,
-                            tint = VegaColors.TextMuted,
+                            tint = JawColors.TextMuted,
                             modifier = Modifier.size(48.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -395,8 +395,8 @@ fun LiveTvModernPortraitLayout(
                             } else {
                                 "Bu kategoride henüz yayın bulunmuyor."
                             },
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Body,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.Medium
                         )
 
@@ -460,7 +460,7 @@ fun LiveTvModernPortraitLayout(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         CircularProgressIndicator(
-                                            color = VegaColors.Accent,
+                                            color = JawColors.Accent,
                                             modifier = Modifier.size(24.dp),
                                             strokeWidth = 2.dp
                                         )
@@ -528,7 +528,7 @@ fun LiveTvModernPortraitLayout(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         CircularProgressIndicator(
-                                            color = VegaColors.Accent,
+                                            color = JawColors.Accent,
                                             modifier = Modifier.size(24.dp),
                                             strokeWidth = 2.dp
                                         )
@@ -603,7 +603,7 @@ fun LiveTvModernPortraitLayout(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         CircularProgressIndicator(
-                                            color = VegaColors.Accent,
+                                            color = JawColors.Accent,
                                             modifier = Modifier.size(24.dp),
                                             strokeWidth = 2.dp
                                         )

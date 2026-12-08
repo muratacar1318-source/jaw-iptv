@@ -16,8 +16,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.tv.StreamVaultSearchField
 
 /**
@@ -38,7 +38,7 @@ fun LiveTvTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(VegaColors.Background.copy(alpha = 0.94f))
+            .background(JawColors.Background.copy(alpha = 0.94f))
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -63,28 +63,28 @@ fun LiveTvTopBar(
             TopBarActionIcon(
                 icon = modeIcon,
                 contentDescription = modeDesc,
-                tint = VegaColors.Accent,
+                tint = JawColors.Accent,
                 onClick = onViewModeToggle
             )
 
             TopBarActionIcon(
                 icon = Icons.AutoMirrored.Filled.Sort,
                 contentDescription = "Sırala",
-                tint = VegaColors.TextPrimary,
+                tint = JawColors.TextPrimary,
                 onClick = onOpenSortSheet
             )
 
             TopBarActionIcon(
                 icon = Icons.Default.Refresh,
                 contentDescription = "Kanal listesini yenile",
-                tint = VegaColors.TextSecondary,
+                tint = JawColors.TextSecondary,
                 onClick = onRefresh
             )
 
             TopBarActionIcon(
                 icon = Icons.Default.ViewCarousel,
                 contentDescription = "Raf düzenine geç",
-                tint = VegaColors.TextSecondary,
+                tint = JawColors.TextSecondary,
                 onClick = onToggleShelfLayout
             )
         }
@@ -103,11 +103,11 @@ private fun TopBarActionIcon(
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clip(VegaShapes.Pill)
-            .background(if (isFocused) VegaColors.SurfaceVariant else Color.Transparent)
+            .clip(JawShapes.Pill)
+            .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Pill,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Pill,
                 scale = 1.04f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -117,7 +117,7 @@ private fun TopBarActionIcon(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (isFocused) VegaColors.Accent else tint,
+            tint = if (isFocused) JawColors.Accent else tint,
             modifier = Modifier.size(20.dp)
         )
     }

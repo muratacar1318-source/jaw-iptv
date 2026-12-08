@@ -132,8 +132,8 @@ fun FavoritesScreen(viewModel: MainViewModel) {
             ) {
                 Text(
                     text = "Favoriler",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.ScreenTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.ScreenTitle,
                     fontWeight = FontWeight.Bold
                 )
 
@@ -147,8 +147,8 @@ fun FavoritesScreen(viewModel: MainViewModel) {
         } else {
             Text(
                 text = "Favoriler",
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.ScreenTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.ScreenTitle,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
             )
@@ -188,13 +188,13 @@ fun FavoritesScreen(viewModel: MainViewModel) {
                     Icon(
                         imageVector = Icons.Default.StarBorder,
                         contentDescription = null,
-                        tint = VegaColors.TextMuted,
+                        tint = JawColors.TextMuted,
                         modifier = Modifier.size(38.dp)
                     )
                     Text(
                         text = emptyLabel,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.BodyProminent,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.BodyProminent,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
                     )
@@ -290,13 +290,13 @@ private fun FavoriteLiveChannelRow(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Surface(
-            shape = VegaShapes.Small,
-            color = if (isFocused) VegaColors.SurfaceElevated else Color.Transparent,
+            shape = JawShapes.Small,
+            color = if (isFocused) JawColors.SurfaceElevated else Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
                 .dpadFocusable(
-                    shape = VegaShapes.Small,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Small,
+                    focusedBorderColor = JawColors.FocusBorder,
                     onClick = onClick,
                     onFocusStateChange = { isFocused = it }
                 )
@@ -311,8 +311,8 @@ private fun FavoriteLiveChannelRow(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(VegaShapes.Small)
-                        .background(VegaColors.SurfaceVariant),
+                        .clip(JawShapes.Small)
+                        .background(JawColors.SurfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     AsyncShimmerImage(
@@ -333,16 +333,16 @@ private fun FavoriteLiveChannelRow(
                         if (channel.num > 0) {
                             Text(
                                 text = "${channel.num}",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(end = 6.dp)
                             )
                         }
                         Text(
                             text = channel.name,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Body,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -353,8 +353,8 @@ private fun FavoriteLiveChannelRow(
                     if (program != null) {
                         Text(
                             text = program,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -364,14 +364,14 @@ private fun FavoriteLiveChannelRow(
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = VegaColors.Gold,
+                    tint = JawColors.Gold,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = "Oynat",
-                    tint = if (isFocused) VegaColors.Accent else VegaColors.TextMuted,
+                    tint = if (isFocused) JawColors.Accent else JawColors.TextMuted,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -380,7 +380,7 @@ private fun FavoriteLiveChannelRow(
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(start = 60.dp, end = 8.dp),
-                color = VegaColors.Border.copy(alpha = 0.45f),
+                color = JawColors.Border.copy(alpha = 0.45f),
                 thickness = 0.5.dp
             )
         }
@@ -395,9 +395,9 @@ private fun FavoritesSegmentedTabs(
     onSelectTab: (Int) -> Unit
 ) {
     Surface(
-        shape = VegaShapes.Pill,
-        color = VegaColors.Surface,
-        border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+        shape = JawShapes.Pill,
+        color = JawColors.Surface,
+        border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
         modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
     ) {
         Row(
@@ -410,18 +410,18 @@ private fun FavoritesSegmentedTabs(
                 val isSelected = selectedTab == index
                 var isFocused by remember { mutableStateOf(false) }
                 Surface(
-                    shape = VegaShapes.Pill,
+                    shape = JawShapes.Pill,
                     color = when {
-                        isSelected -> VegaColors.Accent
-                        isFocused -> VegaColors.SurfaceElevated
+                        isSelected -> JawColors.Accent
+                        isFocused -> JawColors.SurfaceElevated
                         else -> Color.Transparent
                     },
                     modifier = Modifier
                         .then(if (fillWidth) Modifier.weight(1f) else Modifier)
                         .height(36.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Pill,
-                            focusedBorderColor = if (isSelected) Color.White else VegaColors.FocusBorder,
+                            shape = JawShapes.Pill,
+                            focusedBorderColor = if (isSelected) Color.White else JawColors.FocusBorder,
                             onClick = { onSelectTab(index) },
                             onFocusStateChange = { isFocused = it }
                         )
@@ -435,18 +435,18 @@ private fun FavoritesSegmentedTabs(
                     ) {
                         Text(
                             text = title,
-                            fontSize = VegaText.Secondary,
+                            fontSize = JawText.Secondary,
                             fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) VegaColors.OnAccent else VegaColors.TextPrimary,
+                            color = if (isSelected) JawColors.OnAccent else JawColors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         if (count > 0) {
                             Text(
                                 text = "$count",
-                                fontSize = VegaText.Caption,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isSelected) VegaColors.OnAccent.copy(alpha = 0.78f) else VegaColors.TextMuted
+                                color = if (isSelected) JawColors.OnAccent.copy(alpha = 0.78f) else JawColors.TextMuted
                             )
                         }
                     }

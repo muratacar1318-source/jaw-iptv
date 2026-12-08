@@ -6,7 +6,7 @@
 - **Commit mesajı:** `feat(destek): uygulama çökmeleri kaydediliyor, Ayarlar'dan hata raporu paylaşılabiliyor`
 - **Değişecek dosyalar (SADECE bunlar):**
   1. `app/src/main/java/com/tivimax/player/util/CrashLogger.kt` (yeni)
-  2. `app/src/main/java/com/tivimax/player/VegaApp.kt` — `onCreate` içine tek kurulum satırı
+  2. `app/src/main/java/com/tivimax/player/JawApp.kt` — `onCreate` içine tek kurulum satırı
   3. `app/src/main/java/com/tivimax/player/ui/settings/SettingsScreen.kt` — sadece "Güncelleme ve Bakım"
      bölümündeki "Hakkında" kısmı (~1728. satır)
   4. `app/src/test/java/com/tivimax/player/util/CrashLoggerTest.kt` (yeni)
@@ -37,16 +37,16 @@ kayıt cihazda kalır, müşteri isterse kendisi paylaşır.
   `sanitize` edip birleştirir, en fazla ~50 KB), `fun clear(context)`.
 
 ### 2. Kurulum
-`VegaApp.onCreate()`'de `super.onCreate()`'den hemen sonra `CrashLogger.install(this)`. Mevcut CursorWindow
+`JawApp.onCreate()`'de `super.onCreate()`'den hemen sonra `CrashLogger.install(this)`. Mevcut CursorWindow
 koduna dokunma.
 
 ### 3. Ayarlar → Güncelleme ve Bakım → Hakkında
 Sürüm satırının altına, **sadece rapor varsa** görünen:
 - Metin: "Son çökmeler: N kayıt" (`TextSecondary`, 13 sp)
-- `VegaButton(variant = SECONDARY)` "Hata raporu gönder" → `Intent.ACTION_SEND`, `type = "text/plain"`,
+- `JawButton(variant = SECONDARY)` "Hata raporu gönder" → `Intent.ACTION_SEND`, `type = "text/plain"`,
   `EXTRA_TEXT = buildShareText()`, `EXTRA_SUBJECT = "${AppConfig.APP_NAME} hata raporu"`,
   `Intent.createChooser(...)`. Müşteri WhatsApp/Telegram ile destek hattına gönderebilir.
-- `VegaButton(variant = TEXT)` "Kayıtları sil" → `clear()`; liste yenilenir.
+- `JawButton(variant = TEXT)` "Kayıtları sil" → `clear()`; liste yenilenir.
 - TV'de ikisi de kumandayla odaklanabilir olmalı (`dpadFocusable`/mevcut ayarlar düzeni). TV'de paylaşım
   uygulaması olmayabilir: `resolveActivity` null ise düğmeye basınca "Bu cihazda paylaşım uygulaması yok"
   mesajı göster (çökme olmasın).
@@ -72,8 +72,8 @@ Sürüm satırının altına, **sadece rapor varsa** görünen:
 - Yeni `util/CrashLogger.kt`: `install(context)` mevcut varsayılan işleyiciyi saklar, çökmeyi `filesDir/crash/crash_<epochMillis>.txt` dosyasına **senkron** yazar (try/catch içinde, kendisi asla atmaz), ardından eski işleyiciyi çağırır. En fazla 5 dosya; fazlası en eskiden silinir. İçerik: tarih/saat, sürüm (`VERSION_NAME` + `VERSION_CODE`), cihaz (üretici, model, API), TV/telefon (`isTvDevice()`), iş parçacığı adı, `cause` zincirli tam yığın izi. `listReports`, `buildShareText` (son 5 raporu yeniden temizleyip birleştirir, en fazla 50.000 karakter), `clear`.
 - Gizlilik `sanitize()`: `https?://\S+` → `<adres>`; `username=…` / `password=…` (`=` ya da `:` ile, tırnaklı da) → `<gizli>`; ek olarak ağ hata metinlerindeki `host "x"`, `connect to x`, IPv4(:port) → `<adres>` (UnknownHostException/ConnectException mesajları sunucu adını adres olmadan da taşıyor). Hem dosyaya yazarken hem paylaşım metnini hazırlarken uygulanır. Sunucu adresi, kullanıcı adı, şifre kayda girmez.
 - Aktif listenin kullanıcı adı/şifresini tam eşleştirmek için DataStore okuması YAPILMADI (çökme işleyicisinde bloklamamak için görev dosyasındaki "okunamıyorsa ilk iki kural yeterli" maddesi uygulandı); onun yerine genel kurallar ve yukarıdaki ek kurallar kullanıldı. Kısıt: adres ve `username=/password=` biçimine uymayan, düz metin olarak geçen bir parola maskelenmez.
-- `VegaApp.onCreate()`: `super.onCreate()` hemen sonrasına `CrashLogger.install(this)` (+ import). CursorWindow koduna dokunulmadı.
-- `SettingsScreen.kt` "Güncelleme ve Bakım → Hakkında": sürüm satırının altında, yalnız kayıt varsa: "Son çökmeler: N kayıt" (13 sp, `VegaColors.TextSecondary`), `VegaButton(SECONDARY)` "Hata raporu gönder" (`ACTION_SEND` text/plain, `EXTRA_SUBJECT` = "${AppConfig.APP_NAME} hata raporu", `EXTRA_TEXT` = paylaşım metni, `createChooser`), `VegaButton(TEXT)` "Kayıtları sil" (`clear()` + sayaç yenilenir). `VegaButton` zaten `dpadFocusable` → TV kumandasından odaklanır.
+- `JawApp.onCreate()`: `super.onCreate()` hemen sonrasına `CrashLogger.install(this)` (+ import). CursorWindow koduna dokunulmadı.
+- `SettingsScreen.kt` "Güncelleme ve Bakım → Hakkında": sürüm satırının altında, yalnız kayıt varsa: "Son çökmeler: N kayıt" (13 sp, `JawColors.TextSecondary`), `JawButton(SECONDARY)` "Hata raporu gönder" (`ACTION_SEND` text/plain, `EXTRA_SUBJECT` = "${AppConfig.APP_NAME} hata raporu", `EXTRA_TEXT` = paylaşım metni, `createChooser`), `JawButton(TEXT)` "Kayıtları sil" (`clear()` + sayaç yenilenir). `JawButton` zaten `dpadFocusable` → TV kumandasından odaklanır.
 - Paylaşım uygulaması yoksa: `startActivity` try/catch içinde, hata olursa "Bu cihazda paylaşım uygulaması yok" mesajı (çökme yok). Not: görev dosyası `resolveActivity` null kontrolü istiyordu; Android 11+ paket görünürlüğü yüzünden manifest'e `<queries>` eklemeden bu kontrol yanlış "null" verebilir (ve `createChooser` sonucu hep dolu döner), manifest ise bu görevde yasak. Bu yüzden `startActivity` istisnası yakalanıyor. Yeni izin/kütüphane eklenmedi.
 - Metinlerde "log", "crash", "stack trace" yok.
 - Yeni `CrashLoggerTest.kt` (7 test): adres gizleme; `?username=ali&password=123` metinde geçmez; adressiz `username=…, password=…` alanları; ağ hatasındaki sunucu adı/IP; 7 rapor yazınca 5 dosya kalır ve en eskiler silinir; aynı milisaniyede iki rapor birbirini ezmez; paylaşım metni yeniden temizler ve 50 KB sınırını aşmaz.

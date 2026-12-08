@@ -23,8 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.preferences.UserPreferences
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
 
 /**
  * Modern ve akıcı dikey konum kategori yatay gezinme çubuğu (Chips Row).
@@ -95,11 +95,11 @@ fun MediaCategoryNavigationBar(
         // 3. "Kategoriler ▾" Butonu
         item(key = "media_cat_more_btn") {
             Surface(
-                shape = VegaShapes.Pill,
-                color = VegaColors.Accent.copy(alpha = 0.14f),
+                shape = JawShapes.Pill,
+                color = JawColors.Accent.copy(alpha = 0.14f),
                 modifier = Modifier.dpadFocusable(
-                    shape = VegaShapes.Pill,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Pill,
+                    focusedBorderColor = JawColors.FocusBorder,
                     onClick = onOpenAllCategories
                 )
             ) {
@@ -111,19 +111,19 @@ fun MediaCategoryNavigationBar(
                     Icon(
                         imageVector = Icons.Default.Folder,
                         contentDescription = "Tüm kategoriler",
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
                         text = "Kategoriler",
-                        color = VegaColors.Accent,
+                        color = JawColors.Accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -144,14 +144,14 @@ fun MediaCategoryDropdownBar(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = VegaShapes.Medium,
-        color = VegaColors.SurfaceElevated,
+        shape = JawShapes.Medium,
+        color = JawColors.SurfaceElevated,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 onClick = onOpenCategorySheet
             )
     ) {
@@ -171,26 +171,26 @@ fun MediaCategoryDropdownBar(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(VegaColors.Accent.copy(alpha = 0.15f)),
+                        .background(JawColors.Accent.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.FolderOpen,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
                 Column {
                     Text(
                         text = "Kategori",
-                        color = VegaColors.TextSecondary,
+                        color = JawColors.TextSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Normal
                     )
                     Text(
                         text = selectedCategoryName,
-                        color = VegaColors.TextPrimary,
+                        color = JawColors.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -205,12 +205,12 @@ fun MediaCategoryDropdownBar(
             ) {
                 if (selectedCategoryCount > 0) {
                     Surface(
-                        shape = VegaShapes.Pill,
-                        color = VegaColors.SurfaceVariant
+                        shape = JawShapes.Pill,
+                        color = JawColors.SurfaceVariant
                     ) {
                         Text(
                             text = "$selectedCategoryCount",
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -220,7 +220,7 @@ fun MediaCategoryDropdownBar(
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Kategoriyi değiştir",
-                    tint = VegaColors.Accent,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -239,16 +239,16 @@ private fun MediaChipItem(
     leadingIcon: ImageVector,
     onClick: () -> Unit
 ) {
-    val bgColor = if (isSelected) VegaColors.Accent else VegaColors.SurfaceElevated
-    val textColor = if (isSelected) VegaColors.OnAccent else VegaColors.TextPrimary
-    val iconColor = if (isSelected) VegaColors.OnAccent else VegaColors.Accent
+    val bgColor = if (isSelected) JawColors.Accent else JawColors.SurfaceElevated
+    val textColor = if (isSelected) JawColors.OnAccent else JawColors.TextPrimary
+    val iconColor = if (isSelected) JawColors.OnAccent else JawColors.Accent
 
     Surface(
-        shape = VegaShapes.Pill,
+        shape = JawShapes.Pill,
         color = bgColor,
         modifier = Modifier.dpadFocusable(
-            shape = VegaShapes.Pill,
-            focusedBorderColor = if (isSelected) VegaColors.TextPrimary else VegaColors.FocusBorder,
+            shape = JawShapes.Pill,
+            focusedBorderColor = if (isSelected) JawColors.TextPrimary else JawColors.FocusBorder,
             onClick = onClick
         )
     ) {
@@ -271,11 +271,11 @@ private fun MediaChipItem(
                 maxLines = 1
             )
             if (count > 0) {
-                val badgeBg = if (isSelected) VegaColors.OnAccent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant
-                val badgeText = if (isSelected) VegaColors.OnAccent else VegaColors.TextSecondary
+                val badgeBg = if (isSelected) JawColors.OnAccent.copy(alpha = 0.16f) else JawColors.SurfaceVariant
+                val badgeText = if (isSelected) JawColors.OnAccent else JawColors.TextSecondary
                 Box(
                     modifier = Modifier
-                        .clip(VegaShapes.Pill)
+                        .clip(JawShapes.Pill)
                         .background(badgeBg)
                         .padding(horizontal = 5.dp, vertical = 1.dp)
                 ) {
@@ -324,8 +324,8 @@ fun MediaCategoryBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        containerColor = VegaColors.Background,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = VegaColors.Border) }
+        containerColor = JawColors.Background,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = JawColors.Border) }
     ) {
         Column(
             modifier = Modifier
@@ -345,19 +345,19 @@ fun MediaCategoryBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Folder,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = title,
-                        color = VegaColors.TextPrimary,
+                        color = JawColors.TextPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Text(
                     text = "${safeCategories.size} kategori",
-                    color = VegaColors.TextSecondary,
+                    color = JawColors.TextSecondary,
                     fontSize = 12.sp
                 )
             }
@@ -367,12 +367,12 @@ fun MediaCategoryBottomSheet(
                 keyboardOptions = tvKeyboardOptions(),
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Kategori ara…", color = VegaColors.TextSecondary, fontSize = 13.sp) },
+                placeholder = { Text("Kategori ara…", color = JawColors.TextSecondary, fontSize = 13.sp) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Ara",
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -382,8 +382,8 @@ fun MediaCategoryBottomSheet(
                             modifier = Modifier
                                 .size(32.dp)
                                 .dpadFocusable(
-                                    shape = VegaShapes.Pill,
-                                    focusedBorderColor = VegaColors.FocusBorder,
+                                    shape = JawShapes.Pill,
+                                    focusedBorderColor = JawColors.FocusBorder,
                                     onClick = { searchQuery = "" }
                                 ),
                             contentAlignment = Alignment.Center
@@ -391,21 +391,21 @@ fun MediaCategoryBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Temizle",
-                                tint = VegaColors.TextSecondary,
+                                tint = JawColors.TextSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                     }
                 },
                 singleLine = true,
-                shape = VegaShapes.Medium,
+                shape = JawShapes.Medium,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = VegaColors.Accent,
-                    unfocusedBorderColor = VegaColors.Border,
-                    focusedContainerColor = VegaColors.Card,
-                    unfocusedContainerColor = VegaColors.Card,
-                    focusedTextColor = VegaColors.TextPrimary,
-                    unfocusedTextColor = VegaColors.TextPrimary
+                    focusedBorderColor = JawColors.Accent,
+                    unfocusedBorderColor = JawColors.Border,
+                    focusedContainerColor = JawColors.Card,
+                    unfocusedContainerColor = JawColors.Card,
+                    focusedTextColor = JawColors.TextPrimary,
+                    unfocusedTextColor = JawColors.TextPrimary
                 ),
                 modifier = Modifier
                     .tvOpenKeyboardOnOk()
@@ -466,13 +466,13 @@ private fun CategorySheetItem(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = VegaShapes.Medium,
-        color = if (isSelected) VegaColors.Accent.copy(alpha = 0.14f) else Color.Transparent,
+        shape = JawShapes.Medium,
+        color = if (isSelected) JawColors.Accent.copy(alpha = 0.14f) else Color.Transparent,
         modifier = Modifier
             .fillMaxWidth()
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 onClick = onClick
             )
     ) {
@@ -491,12 +491,12 @@ private fun CategorySheetItem(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isSelected) VegaColors.Accent else VegaColors.TextSecondary,
+                    tint = if (isSelected) JawColors.Accent else JawColors.TextSecondary,
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = name,
-                    color = if (isSelected) VegaColors.Accent else VegaColors.TextPrimary,
+                    color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
@@ -508,7 +508,7 @@ private fun CategorySheetItem(
                 if (count > 0) {
                     Text(
                         text = "$count içerik",
-                        color = VegaColors.TextSecondary,
+                        color = JawColors.TextSecondary,
                         fontSize = 12.sp
                     )
                 }
@@ -516,7 +516,7 @@ private fun CategorySheetItem(
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Seçili",
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -553,20 +553,20 @@ fun CategoryNavStyleToggleButton(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(VegaColors.Surface)
+            modifier = Modifier.background(JawColors.Surface)
         ) {
             DropdownMenuItem(
                 text = {
                     Column {
                         Text(
                             text = "Yatay Çipler (Tam Ekran)",
-                            color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_CHIPS) VegaColors.Accent else VegaColors.TextPrimary,
+                            color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_CHIPS) JawColors.Accent else JawColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "Geniş afiş ızgarası ve üstte kategori çipleri",
-                            color = VegaColors.TextSecondary,
+                            color = JawColors.TextSecondary,
                             fontSize = 11.sp
                         )
                     }
@@ -575,7 +575,7 @@ fun CategoryNavStyleToggleButton(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ViewList,
                         contentDescription = null,
-                        tint = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_CHIPS) VegaColors.Accent else VegaColors.TextSecondary,
+                        tint = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_CHIPS) JawColors.Accent else JawColors.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -590,13 +590,13 @@ fun CategoryNavStyleToggleButton(
                     Column {
                         Text(
                             text = "Klasik Sol Panel",
-                            color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR) VegaColors.Accent else VegaColors.TextPrimary,
+                            color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR) JawColors.Accent else JawColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "Solda sabit kategori sütunu ve sağda içerikler",
-                            color = VegaColors.TextSecondary,
+                            color = JawColors.TextSecondary,
                             fontSize = 11.sp
                         )
                     }
@@ -605,7 +605,7 @@ fun CategoryNavStyleToggleButton(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ViewSidebar,
                         contentDescription = null,
-                        tint = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR) VegaColors.Accent else VegaColors.TextSecondary,
+                        tint = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR) JawColors.Accent else JawColors.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -620,13 +620,13 @@ fun CategoryNavStyleToggleButton(
                     Column {
                         Text(
                             text = "Kompakt Açılır Menü",
-                            color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN) VegaColors.Accent else VegaColors.TextPrimary,
+                            color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN) JawColors.Accent else JawColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "Tek satırlık kategori seçici ve maksimum alan",
-                            color = VegaColors.TextSecondary,
+                            color = JawColors.TextSecondary,
                             fontSize = 11.sp
                         )
                     }
@@ -635,7 +635,7 @@ fun CategoryNavStyleToggleButton(
                     Icon(
                         imageVector = Icons.Default.ExpandCircleDown,
                         contentDescription = null,
-                        tint = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN) VegaColors.Accent else VegaColors.TextSecondary,
+                        tint = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN) JawColors.Accent else JawColors.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 },

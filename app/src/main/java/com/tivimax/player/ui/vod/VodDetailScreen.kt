@@ -42,11 +42,11 @@ import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaSizes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -160,7 +160,7 @@ fun VodDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(VegaColors.Background)
+                .background(JawColors.Background)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -189,9 +189,9 @@ fun VodDetailScreen(
                                         colorStops = arrayOf(
                                             0.0f to Color.Black.copy(alpha = 0.28f),
                                             0.32f to Color.Transparent,
-                                            0.64f to VegaColors.Background.copy(alpha = 0.72f),
-                                            0.90f to VegaColors.Background.copy(alpha = 0.96f),
-                                            1.0f to VegaColors.Background
+                                            0.64f to JawColors.Background.copy(alpha = 0.72f),
+                                            0.90f to JawColors.Background.copy(alpha = 0.96f),
+                                            1.0f to JawColors.Background
                                         )
                                     )
                                 )
@@ -206,7 +206,7 @@ fun VodDetailScreen(
                         ) {
                             Text(
                                 text = movieTitle,
-                                color = VegaColors.TextPrimary,
+                                color = JawColors.TextPrimary,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.4).sp,
@@ -224,8 +224,8 @@ fun VodDetailScreen(
                             if (!genreText.isNullOrBlank()) {
                                 Text(
                                     text = genreText,
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Secondary,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Secondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -246,17 +246,17 @@ fun VodDetailScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 LinearProgressIndicator(
                                     progress = { resumeFraction },
-                                    color = VegaColors.Accent,
-                                    trackColor = VegaColors.SurfaceVariant,
+                                    color = JawColors.Accent,
+                                    trackColor = JawColors.SurfaceVariant,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(3.dp)
-                                        .clip(VegaShapes.Pill)
+                                        .clip(JawShapes.Pill)
                                 )
                                 Text(
                                     text = "Kaldığın yer: ${formatDuration(watchProgress!!.positionMs)}",
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -264,14 +264,14 @@ fun VodDetailScreen(
 
                         // Tam genişlik 48.dp birincil buton ("İzle" / "Devam et")
                         Surface(
-                            shape = VegaShapes.Medium,
-                            color = VegaColors.Accent,
+                            shape = JawShapes.Medium,
+                            color = JawColors.Accent,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(VegaSizes.ButtonHeightTv)
+                                .height(JawSizes.ButtonHeightTv)
                                 .dpadFocusable(
                                     focusedBorderColor = Color.White,
-                                    shape = VegaShapes.Medium,
+                                    shape = JawShapes.Medium,
                                     scale = 1.02f,
                                     onClick = { viewModel.playVod(movie, resume = hasResume) }
                                 )
@@ -284,14 +284,14 @@ fun VodDetailScreen(
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = null,
-                                    tint = VegaColors.OnAccent,
+                                    tint = JawColors.OnAccent,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = if (hasResume) "Devam et" else "İzle",
-                                    color = VegaColors.OnAccent,
-                                    fontSize = VegaText.BodyProminent,
+                                    color = JawColors.OnAccent,
+                                    fontSize = JawText.BodyProminent,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -315,7 +315,7 @@ fun VodDetailScreen(
                                 label = if (isFavorite) "Favoride" else "Favori",
                                 icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 isHighlighted = isFavorite,
-                                highlightColor = VegaColors.Gold,
+                                highlightColor = JawColors.Gold,
                                 onClick = { viewModel.toggleFavoriteVod(movie.streamId.toString()) },
                                 modifier = Modifier.weight(1f)
                             )
@@ -336,8 +336,8 @@ fun VodDetailScreen(
                     item(key = "vod_plot_mobile") {
                         Text(
                             text = plot,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Body,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Body,
                             lineHeight = 21.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -373,7 +373,7 @@ fun VodDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .vegaBackdrop()
+                .jawBackdrop()
         ) {
             // 1. TAM GENİŞLİK SİNEMATİK ARKA PLAN
             Box(
@@ -396,9 +396,9 @@ fun VodDetailScreen(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
                                     0.0f to Color.Transparent,
-                                    0.38f to VegaColors.Background.copy(alpha = 0.28f),
-                                    0.74f to VegaColors.Background.copy(alpha = 0.88f),
-                                    1.0f to VegaColors.Background
+                                    0.38f to JawColors.Background.copy(alpha = 0.28f),
+                                    0.74f to JawColors.Background.copy(alpha = 0.88f),
+                                    1.0f to JawColors.Background
                                 )
                             )
                         )
@@ -409,9 +409,9 @@ fun VodDetailScreen(
                         .background(
                             Brush.horizontalGradient(
                                 colorStops = arrayOf(
-                                    0.0f to VegaColors.Background.copy(alpha = 0.72f),
-                                    0.48f to VegaColors.Background.copy(alpha = 0.14f),
-                                    1.0f to VegaColors.Background.copy(alpha = 0.22f)
+                                    0.0f to JawColors.Background.copy(alpha = 0.72f),
+                                    0.48f to JawColors.Background.copy(alpha = 0.14f),
+                                    1.0f to JawColors.Background.copy(alpha = 0.22f)
                                 )
                             )
                         )
@@ -445,8 +445,8 @@ fun VodDetailScreen(
                                 modifier = Modifier
                                     .width(220.dp)
                                     .aspectRatio(2f / 3f)
-                                    .clip(VegaShapes.Large)
-                                    .background(VegaColors.SurfaceElevated)
+                                    .clip(JawShapes.Large)
+                                    .background(JawColors.SurfaceElevated)
                             ) {
                                 AsyncShimmerImage(
                                     model = posterUrl,
@@ -460,12 +460,12 @@ fun VodDetailScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
                                 LinearProgressIndicator(
                                     progress = { resumeFraction },
-                                    color = VegaColors.Accent,
-                                    trackColor = VegaColors.SurfaceVariant,
+                                    color = JawColors.Accent,
+                                    trackColor = JawColors.SurfaceVariant,
                                     modifier = Modifier
                                         .width(204.dp)
                                         .height(3.5.dp)
-                                        .clip(VegaShapes.Pill)
+                                        .clip(JawShapes.Pill)
                                 )
                             }
                         }
@@ -477,7 +477,7 @@ fun VodDetailScreen(
                         ) {
                             Text(
                                 text = movieTitle,
-                                color = VegaColors.TextPrimary,
+                                color = JawColors.TextPrimary,
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.5).sp,
@@ -508,8 +508,8 @@ fun VodDetailScreen(
                             if (!plot.isNullOrBlank()) {
                                 Text(
                                     text = plot,
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Body,
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Body,
                                     lineHeight = 22.sp,
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
@@ -549,12 +549,12 @@ internal fun DetailMobileBackButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = VegaColors.OverlayPill,
+        color = JawColors.OverlayPill,
         modifier = modifier
-            .size(VegaSizes.IconButton)
+            .size(JawSizes.IconButton)
             .dpadFocusable(
                 shape = CircleShape,
-                focusedBorderColor = VegaColors.FocusBorder,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.05f,
                 onClick = onClick
             )
@@ -577,19 +577,19 @@ internal fun MobileSecondaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isHighlighted: Boolean = false,
-    highlightColor: Color = VegaColors.Accent
+    highlightColor: Color = JawColors.Accent
 ) {
-    val bgColor = if (isHighlighted) highlightColor.copy(alpha = 0.16f) else VegaColors.SurfaceVariant.copy(alpha = 0.78f)
-    val contentColor = if (isHighlighted) highlightColor else VegaColors.TextPrimary
+    val bgColor = if (isHighlighted) highlightColor.copy(alpha = 0.16f) else JawColors.SurfaceVariant.copy(alpha = 0.78f)
+    val contentColor = if (isHighlighted) highlightColor else JawColors.TextPrimary
 
     Surface(
-        shape = VegaShapes.Medium,
+        shape = JawShapes.Medium,
         color = bgColor,
         modifier = modifier
-            .height(VegaSizes.ButtonHeight)
+            .height(JawSizes.ButtonHeight)
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.02f,
                 onClick = onClick
             )
@@ -609,7 +609,7 @@ internal fun MobileSecondaryActionButton(
             Text(
                 text = label,
                 color = contentColor,
-                fontSize = VegaText.Secondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -634,8 +634,8 @@ internal fun DetailDotMetadataRow(
         items.forEachIndexed { idx, value ->
             Text(
                 text = value,
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -643,8 +643,8 @@ internal fun DetailDotMetadataRow(
             if (idx < items.lastIndex || rating != null) {
                 Text(
                     text = "·",
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Body,
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -657,13 +657,13 @@ internal fun DetailDotMetadataRow(
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = VegaColors.Gold,
+                    tint = JawColors.Gold,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = rating,
-                    color = VegaColors.Gold,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.Gold,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -683,7 +683,7 @@ internal fun DetailHairlineMetaList(
         rows.forEachIndexed { idx, (label, value) ->
             if (idx > 0) {
                 HorizontalDivider(
-                    color = VegaColors.Border.copy(alpha = 0.4f),
+                    color = JawColors.Border.copy(alpha = 0.4f),
                     thickness = 0.5.dp
                 )
             }
@@ -696,15 +696,15 @@ internal fun DetailHairlineMetaList(
             ) {
                 Text(
                     text = label,
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.width(96.dp)
                 )
                 Text(
                     text = value,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.Secondary,
                     lineHeight = 19.sp,
                     modifier = Modifier.weight(1f)
                 )
@@ -721,17 +721,17 @@ internal fun StreamVaultBackButton(
     onFocusStateChange: ((Boolean) -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val bgColor = if (isFocused) VegaColors.TextPrimary else VegaColors.OverlayPill
-    val contentColor = if (isFocused) VegaColors.Background else VegaColors.TextPrimary
+    val bgColor = if (isFocused) JawColors.TextPrimary else JawColors.OverlayPill
+    val contentColor = if (isFocused) JawColors.Background else JawColors.TextPrimary
 
     Surface(
-        shape = VegaShapes.Pill,
+        shape = JawShapes.Pill,
         color = bgColor,
         modifier = modifier
             .height(42.dp)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Pill,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Pill,
                 scale = 1.04f,
                 onClick = onClick,
                 onFocusStateChange = {
@@ -754,7 +754,7 @@ internal fun StreamVaultBackButton(
             Text(
                 text = label,
                 color = contentColor,
-                fontSize = VegaText.Secondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -774,7 +774,7 @@ private fun VodActionRow(
     onOpenTrailer: () -> Unit,
     onOtherActionFocused: () -> Unit = {}
 ) {
-    val actionShape = VegaShapes.Medium
+    val actionShape = JawShapes.Medium
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -790,9 +790,9 @@ private fun VodActionRow(
             val primaryAction = if (hasResume) onPlayResume else onPlayStart
             Surface(
                 shape = actionShape,
-                color = VegaColors.Accent,
+                color = JawColors.Accent,
                 modifier = Modifier
-                    .height(VegaSizes.ButtonHeightTv)
+                    .height(JawSizes.ButtonHeightTv)
                     .focusRequester(playButtonFocusRequester)
                     .dpadFocusable(
                         focusedBorderColor = Color.White,
@@ -806,11 +806,11 @@ private fun VodActionRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = VegaColors.OnAccent, modifier = Modifier.size(21.dp))
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = JawColors.OnAccent, modifier = Modifier.size(21.dp))
                     Text(
                         text = primaryLabel,
-                        color = VegaColors.OnAccent,
-                        fontSize = VegaText.Body,
+                        color = JawColors.OnAccent,
+                        fontSize = JawText.Body,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -822,11 +822,11 @@ private fun VodActionRow(
                 var isFocused by remember { mutableStateOf(false) }
                 Surface(
                     shape = actionShape,
-                    color = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated.copy(alpha = 0.78f),
+                    color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
                     modifier = Modifier
-                        .height(VegaSizes.ButtonHeightTv)
+                        .height(JawSizes.ButtonHeightTv)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            focusedBorderColor = JawColors.FocusBorder,
                             shape = actionShape,
                             scale = 1.04f,
                             onClick = onPlayStart,
@@ -841,8 +841,8 @@ private fun VodActionRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Default.Replay, contentDescription = null, tint = VegaColors.TextPrimary, modifier = Modifier.size(18.dp))
-                        Text("Baştan izle", color = VegaColors.TextPrimary, fontSize = VegaText.Secondary, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Default.Replay, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
+                        Text("Baştan izle", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -853,11 +853,11 @@ private fun VodActionRow(
                 var isFocused by remember { mutableStateOf(false) }
                 Surface(
                     shape = actionShape,
-                    color = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated.copy(alpha = 0.78f),
+                    color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
                     modifier = Modifier
-                        .height(VegaSizes.ButtonHeightTv)
+                        .height(JawSizes.ButtonHeightTv)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            focusedBorderColor = JawColors.FocusBorder,
                             shape = actionShape,
                             scale = 1.04f,
                             onClick = onOpenTrailer,
@@ -872,8 +872,8 @@ private fun VodActionRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = VegaColors.TextPrimary, modifier = Modifier.size(18.dp))
-                        Text("Fragman", color = VegaColors.TextPrimary, fontSize = VegaText.Secondary, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
+                        Text("Fragman", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -884,14 +884,14 @@ private fun VodActionRow(
             Surface(
                 shape = CircleShape,
                 color = when {
-                    isFavorite -> VegaColors.Gold.copy(alpha = 0.18f)
-                    isFocused -> VegaColors.SurfaceVariant
-                    else -> VegaColors.SurfaceElevated.copy(alpha = 0.78f)
+                    isFavorite -> JawColors.Gold.copy(alpha = 0.18f)
+                    isFocused -> JawColors.SurfaceVariant
+                    else -> JawColors.SurfaceElevated.copy(alpha = 0.78f)
                 },
                 modifier = Modifier
-                    .size(VegaSizes.ButtonHeightTv)
+                    .size(JawSizes.ButtonHeightTv)
                     .dpadFocusable(
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        focusedBorderColor = JawColors.FocusBorder,
                         shape = CircleShape,
                         scale = 1.06f,
                         onClick = onToggleFavorite,
@@ -905,7 +905,7 @@ private fun VodActionRow(
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                        tint = if (isFavorite) VegaColors.Gold else VegaColors.TextPrimary,
+                        tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -929,7 +929,7 @@ internal fun StreamVaultDetailInfoPanel(
 
     Column(
         modifier = modifier
-            .clip(VegaShapes.Large)
+            .clip(JawShapes.Large)
             .then(
                 if (isTv) {
                     Modifier
@@ -940,12 +940,12 @@ internal fun StreamVaultDetailInfoPanel(
                 }
             )
             .background(
-                if (isFocused) VegaColors.SurfaceVariant.copy(alpha = 0.85f)
-                else VegaColors.SurfaceElevated.copy(alpha = 0.56f)
+                if (isFocused) JawColors.SurfaceVariant.copy(alpha = 0.85f)
+                else JawColors.SurfaceElevated.copy(alpha = 0.56f)
             )
             .then(
                 if (isFocused) {
-                    Modifier.border(2.dp, VegaColors.FocusBorder, VegaShapes.Large)
+                    Modifier.border(2.dp, JawColors.FocusBorder, JawShapes.Large)
                 } else {
                     Modifier
                 }
@@ -968,15 +968,15 @@ internal fun StreamVaultFactRow(
     ) {
         Text(
             text = label,
-            color = VegaColors.TextMuted,
-            fontSize = VegaText.Secondary,
+            color = JawColors.TextMuted,
+            fontSize = JawText.Secondary,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.width(112.dp)
         )
         Text(
             text = value,
-            color = VegaColors.TextPrimary,
-            fontSize = VegaText.Secondary,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.Secondary,
             lineHeight = 19.sp,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
@@ -999,20 +999,20 @@ internal fun StreamVaultDetailHeading(
                 .width(3.dp)
                 .height(if (subtitle == null) 20.dp else 32.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(VegaColors.Accent)
+                .background(JawColors.Accent)
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.SectionTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.SectionTitle,
                 fontWeight = FontWeight.SemiBold
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption
                 )
             }
         }
@@ -1028,8 +1028,8 @@ internal fun StreamVaultMetaStrip(values: List<String>) {
         values.forEachIndexed { idx, value ->
             Text(
                 text = value,
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1037,8 +1037,8 @@ internal fun StreamVaultMetaStrip(values: List<String>) {
             if (idx < values.lastIndex) {
                 Text(
                     text = "·",
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Body,
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.Bold
                 )
             }

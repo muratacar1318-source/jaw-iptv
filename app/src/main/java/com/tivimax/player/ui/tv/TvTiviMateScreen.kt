@@ -60,10 +60,10 @@ import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaPanel
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawPanel
 import com.tivimax.player.ui.live.modern.AnimatedEqualizer
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.FlowPreview
@@ -340,13 +340,13 @@ fun TvTiviMateScreen(
                     modifier = Modifier
                         .width(238.dp)
                         .fillMaxHeight()
-                        .vegaPanel(VegaShapes.Large)
+                        .jawPanel(JawShapes.Large)
                         .padding(12.dp)
                 ) {
                     Text(
                         text = "Kategoriler",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     )
@@ -366,7 +366,7 @@ fun TvTiviMateScreen(
                     TiviCategoryItem(
                         title = "Favori Kanallar",
                         icon = Icons.Default.Star,
-                        iconTint = VegaColors.Gold,
+                        iconTint = JawColors.Gold,
                         count = favoriteIds.size,
                         isSelected = selectedCategory == "favorites",
                         focusRequester = defaultCategoryFocus,
@@ -376,7 +376,7 @@ fun TvTiviMateScreen(
                     TiviCategoryItem(
                         title = "Son İzlenenler",
                         icon = Icons.Default.History,
-                        iconTint = if (selectedCategory == "recents") VegaColors.Accent else VegaColors.TextSecondary,
+                        iconTint = if (selectedCategory == "recents") JawColors.Accent else JawColors.TextSecondary,
                         count = recentChannels.size,
                         isSelected = selectedCategory == "recents",
                         onClick = { viewModel.selectedLiveCategory.value = "recents" }
@@ -384,7 +384,7 @@ fun TvTiviMateScreen(
 
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 8.dp),
-                        color = VegaColors.Border.copy(alpha = 0.45f),
+                        color = JawColors.Border.copy(alpha = 0.45f),
                         thickness = 0.5.dp
                     )
 
@@ -403,7 +403,7 @@ fun TvTiviMateScreen(
                             TiviCategoryItem(
                                 title = category.categoryName,
                                 icon = null,
-                                iconTint = VegaColors.Accent,
+                                iconTint = JawColors.Accent,
                                 count = category.itemCount,
                                 isSelected = isSelected,
                                 onClick = { viewModel.loadLiveStreams(category.categoryId) }
@@ -457,7 +457,7 @@ fun TvTiviMateScreen(
                     modifier = Modifier
                         .weight(0.95f)
                         .fillMaxHeight()
-                        .vegaPanel(VegaShapes.Large)
+                        .jawPanel(JawShapes.Large)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -484,8 +484,8 @@ fun TvTiviMateScreen(
             // RAKAM İLE KANAL GEÇİŞİ (NUMERIC ZAPPER)
             if (isZapperActive && zapperNumber.isNotBlank()) {
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.Accent,
+                    shape = JawShapes.Medium,
+                    color = JawColors.Accent,
                     border = BorderStroke(1.5.dp, Color.White),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -493,7 +493,7 @@ fun TvTiviMateScreen(
                 ) {
                     Text(
                         text = "[ $zapperNumber ] ${zapperMatchedChannel?.name ?: ""}".trim(),
-                        color = VegaColors.OnAccent,
+                        color = JawColors.OnAccent,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -517,7 +517,7 @@ fun TvTiviMateScreen(
                     Column(
                         modifier = Modifier
                             .widthIn(min = 320.dp, max = 420.dp)
-                            .vegaPanel(VegaShapes.Large)
+                            .jawPanel(JawShapes.Large)
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -529,8 +529,8 @@ fun TvTiviMateScreen(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(VegaShapes.Small)
-                                    .background(VegaColors.SurfaceAccent)
+                                    .clip(JawShapes.Small)
+                                    .background(JawColors.SurfaceAccent)
                                     .padding(5.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -545,8 +545,8 @@ fun TvTiviMateScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = targetChannel.name,
-                                    color = VegaColors.TextPrimary,
-                                    fontSize = VegaText.SectionTitle,
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.SectionTitle,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -555,20 +555,20 @@ fun TvTiviMateScreen(
                                     text = targetEpg?.getDecodedTitle()
                                         ?: targetChannel.currentProgram
                                         ?: "Canlı yayın",
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Caption,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
 
-                        HorizontalDivider(color = VegaColors.Border.copy(alpha = 0.5f), thickness = 0.5.dp)
+                        HorizontalDivider(color = JawColors.Border.copy(alpha = 0.5f), thickness = 0.5.dp)
 
                         TvChannelQuickActionItem(
                             label = if (isTargetFav) "Favorilerden çıkar" else "Favorilere ekle",
                             icon = if (isTargetFav) Icons.Default.StarBorder else Icons.Default.Star,
-                            iconTint = VegaColors.Gold,
+                            iconTint = JawColors.Gold,
                             focusRequester = firstActionFocus,
                             onClick = {
                                 viewModel.toggleFavoriteLive(targetChannel.streamId.toString())
@@ -579,7 +579,7 @@ fun TvTiviMateScreen(
                         TvChannelQuickActionItem(
                             label = "Program rehberini aç",
                             icon = Icons.Default.Schedule,
-                            iconTint = VegaColors.Accent,
+                            iconTint = JawColors.Accent,
                             onClick = {
                                 if (activePreviewChannel?.streamId != targetChannel.streamId) {
                                     viewModel.previewChannel(targetChannel)
@@ -592,7 +592,7 @@ fun TvTiviMateScreen(
                         TvChannelQuickActionItem(
                             label = "Tam ekran izle",
                             icon = Icons.Default.PlayArrow,
-                            iconTint = VegaColors.Accent,
+                            iconTint = JawColors.Accent,
                             onClick = {
                                 if (activePreviewChannel?.streamId != targetChannel.streamId) {
                                     viewModel.previewChannel(targetChannel)
@@ -605,7 +605,7 @@ fun TvTiviMateScreen(
                         TvChannelQuickActionItem(
                             label = "Kapat",
                             icon = Icons.Default.Close,
-                            iconTint = VegaColors.TextSecondary,
+                            iconTint = JawColors.TextSecondary,
                             onClick = { quickActionChannel = null }
                         )
                     }
@@ -650,25 +650,25 @@ private fun TvChannelListPane(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = activeCategoryTitle,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${displayedChannels.size} kanal",
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Caption
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Caption
                 )
             }
 
             Surface(
-                shape = VegaShapes.Small,
-                color = if (isGuideBtnFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated,
+                shape = JawShapes.Small,
+                color = if (isGuideBtnFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated,
                 modifier = Modifier.dpadFocusable(
-                    shape = VegaShapes.Small,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Small,
+                    focusedBorderColor = JawColors.FocusBorder,
                     scale = 1.02f,
                     onClick = onOpenEpgGrid,
                     onFocusStateChange = { isGuideBtnFocused = it }
@@ -682,13 +682,13 @@ private fun TvChannelListPane(
                     Icon(
                         imageVector = Icons.Default.Schedule,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
                         text = "Tam rehber",
-                        color = VegaColors.Accent,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.Accent,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -709,7 +709,7 @@ private fun TvChannelListPane(
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     modifier = Modifier.size(32.dp),
                     strokeWidth = 2.5.dp
                 )
@@ -718,8 +718,8 @@ private fun TvChannelListPane(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = "Kanal bulunamadı",
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Secondary
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Secondary
                 )
             }
         } else {
@@ -780,8 +780,8 @@ private fun TvChannelRow(
             .height(60.dp)
             .focusRequester(focusRequester)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 scale = 1.015f,
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -790,11 +790,11 @@ private fun TvChannelRow(
                     if (focused) onFocused()
                 }
             )
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(
                 when {
-                    isRowFocused -> VegaColors.SurfaceVariant
-                    isCurrentPreview -> VegaColors.SurfaceElevated
+                    isRowFocused -> JawColors.SurfaceVariant
+                    isCurrentPreview -> JawColors.SurfaceElevated
                     else -> Color.Transparent
                 }
             )
@@ -807,8 +807,8 @@ private fun TvChannelRow(
                     .padding(start = 2.dp)
                     .width(3.dp)
                     .height(34.dp)
-                    .clip(VegaShapes.Pill)
-                    .background(VegaColors.Accent)
+                    .clip(JawShapes.Pill)
+                    .background(JawColors.Accent)
             )
         }
 
@@ -822,8 +822,8 @@ private fun TvChannelRow(
             if (channel.num > 0) {
                 Text(
                     text = channel.num.toString(),
-                    color = if (isCurrentPreview || isRowFocused) VegaColors.Accent else VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = if (isCurrentPreview || isRowFocused) JawColors.Accent else JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -835,8 +835,8 @@ private fun TvChannelRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(VegaShapes.Small)
-                    .background(VegaColors.SurfaceAccent.copy(alpha = 0.7f))
+                    .clip(JawShapes.Small)
+                    .background(JawColors.SurfaceAccent.copy(alpha = 0.7f))
                     .padding(4.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -861,8 +861,8 @@ private fun TvChannelRow(
                 ) {
                     Text(
                         text = channel.name,
-                        color = if (isCurrentPreview || isRowFocused) VegaColors.TextPrimary else VegaColors.TextPrimary.copy(alpha = 0.92f),
-                        fontSize = VegaText.Body,
+                        color = if (isCurrentPreview || isRowFocused) JawColors.TextPrimary else JawColors.TextPrimary.copy(alpha = 0.92f),
+                        fontSize = JawText.Body,
                         fontWeight = if (isCurrentPreview || isRowFocused) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -871,7 +871,7 @@ private fun TvChannelRow(
 
                     if (isCurrentPreview) {
                         AnimatedEqualizer(
-                            barColor = VegaColors.Accent,
+                            barColor = JawColors.Accent,
                             maxHeight = 10.dp,
                             barWidth = 2.dp,
                             spacing = 1.5.dp
@@ -882,7 +882,7 @@ private fun TvChannelRow(
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
-                            tint = VegaColors.Gold,
+                            tint = JawColors.Gold,
                             modifier = Modifier.size(12.dp)
                         )
                     }
@@ -896,8 +896,8 @@ private fun TvChannelRow(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = currentProgram,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -906,12 +906,12 @@ private fun TvChannelRow(
                         Spacer(modifier = Modifier.height(4.dp))
                         LinearProgressIndicator(
                             progress = { progress },
-                            color = VegaColors.Accent,
-                            trackColor = VegaColors.SurfaceAccent,
+                            color = JawColors.Accent,
+                            trackColor = JawColors.SurfaceAccent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(2.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                         )
                     }
                 }
@@ -924,7 +924,7 @@ private fun TvChannelRow(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 10.dp),
-                color = VegaColors.Border.copy(alpha = 0.28f),
+                color = JawColors.Border.copy(alpha = 0.28f),
                 thickness = 0.5.dp
             )
         }
@@ -965,8 +965,8 @@ private fun TvPreviewPlayerBox(
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.0f,
                 onClick = {
                     if (activePreviewChannel != null) {
@@ -975,7 +975,7 @@ private fun TvPreviewPlayerBox(
                 },
                 onFocusStateChange = { isPreviewFocused = it }
             )
-            .clip(VegaShapes.Medium)
+            .clip(JawShapes.Medium)
             .background(Color.Black)
     ) {
         if (!isPlayerScreen) {
@@ -1040,8 +1040,8 @@ private fun BoxScope.TvPreviewStatusOverlay(
         ) {
             Text(
                 text = previewError ?: "",
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
@@ -1063,8 +1063,8 @@ private fun BoxScope.TvPreviewStatusOverlay(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(VegaShapes.Small)
-                        .background(VegaColors.SurfaceAccent.copy(alpha = 0.85f))
+                        .clip(JawShapes.Small)
+                        .background(JawColors.SurfaceAccent.copy(alpha = 0.85f))
                         .padding(5.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1079,15 +1079,15 @@ private fun BoxScope.TvPreviewStatusOverlay(
 
                 Text(
                     text = activePreviewChannel.name,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
                 CircularProgressIndicator(
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     modifier = Modifier.size(22.dp),
                     strokeWidth = 2.dp
                 )
@@ -1095,8 +1095,8 @@ private fun BoxScope.TvPreviewStatusOverlay(
                 if (!reconnectStatus.isNullOrBlank()) {
                     Text(
                         text = reconnectStatus ?: "",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1108,8 +1108,8 @@ private fun BoxScope.TvPreviewStatusOverlay(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(8.dp)
-                .clip(VegaShapes.Small)
-                .background(VegaColors.OverlayPill)
+                .clip(JawShapes.Small)
+                .background(JawColors.OverlayPill)
                 .padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1117,13 +1117,13 @@ private fun BoxScope.TvPreviewStatusOverlay(
             Box(
                 modifier = Modifier
                     .size(6.dp)
-                    .clip(VegaShapes.Pill)
-                    .background(VegaColors.Live)
+                    .clip(JawShapes.Pill)
+                    .background(JawColors.Live)
             )
             Text(
                 text = if (isPreviewFocused) "Tam ekran (OK)" else "Canlı",
                 color = Color.White,
-                fontSize = VegaText.Caption,
+                fontSize = JawText.Caption,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -1156,8 +1156,8 @@ private fun TvPreviewChannelInfo(
         ) {
             Text(
                 text = if (channel.num > 0) "${channel.num}. ${channel.name}" else channel.name,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.SectionTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.SectionTitle,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1171,13 +1171,13 @@ private fun TvPreviewChannelInfo(
                 Box(
                     modifier = Modifier
                         .size(6.dp)
-                        .clip(VegaShapes.Pill)
-                        .background(VegaColors.Live)
+                        .clip(JawShapes.Pill)
+                        .background(JawColors.Live)
                 )
                 Text(
                     text = "Canlı",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -1189,8 +1189,8 @@ private fun TvPreviewChannelInfo(
         if (programTitle != null) {
             Text(
                 text = programTitle,
-                color = VegaColors.TextPrimary.copy(alpha = 0.92f),
-                fontSize = VegaText.BodyProminent,
+                color = JawColors.TextPrimary.copy(alpha = 0.92f),
+                fontSize = JawText.BodyProminent,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -1201,8 +1201,8 @@ private fun TvPreviewChannelInfo(
         if (!timeStr.isNullOrBlank()) {
             Text(
                 text = timeStr,
-                color = VegaColors.TextMuted,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Caption,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -1220,8 +1220,8 @@ private fun TvPreviewChannelInfo(
         if (!decodedDesc.isNullOrBlank()) {
             Text(
                 text = decodedDesc,
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 lineHeight = 18.sp,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis
@@ -1232,13 +1232,13 @@ private fun TvPreviewChannelInfo(
             val nextProg = currentEpgList[1]
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 2.dp),
-                color = VegaColors.Border.copy(alpha = 0.4f),
+                color = JawColors.Border.copy(alpha = 0.4f),
                 thickness = 0.5.dp
             )
             Text(
                 text = "Sonraki: ${nextProg.getFormattedTime()} • ${nextProg.getDecodedTitle()}",
-                color = VegaColors.TextMuted,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1248,13 +1248,13 @@ private fun TvPreviewChannelInfo(
 
         var isHintFocused by remember { mutableStateOf(false) }
         Surface(
-            shape = VegaShapes.Small,
-            color = if (isHintFocused) VegaColors.Accent.copy(alpha = 0.22f) else VegaColors.Accent.copy(alpha = 0.12f),
+            shape = JawShapes.Small,
+            color = if (isHintFocused) JawColors.Accent.copy(alpha = 0.22f) else JawColors.Accent.copy(alpha = 0.12f),
             modifier = Modifier
                 .fillMaxWidth()
                 .dpadFocusable(
-                    shape = VegaShapes.Small,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Small,
+                    focusedBorderColor = JawColors.FocusBorder,
                     scale = 1.02f,
                     onClick = onOpenFullScreen,
                     onFocusStateChange = { isHintFocused = it }
@@ -1268,13 +1268,13 @@ private fun TvPreviewChannelInfo(
                 Icon(
                     imageVector = Icons.Default.Fullscreen,
                     contentDescription = null,
-                    tint = VegaColors.Accent,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(15.dp)
                 )
                 Text(
                     text = "Tam ekran için tekrar OK'a bas",
-                    color = VegaColors.Accent,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.Accent,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1295,15 +1295,15 @@ private fun TvChannelQuickActionItem(
     var isFocused by remember { mutableStateOf(false) }
 
     Surface(
-        shape = VegaShapes.Medium,
-        color = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated,
+        shape = JawShapes.Medium,
+        color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated,
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.02f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -1324,8 +1324,8 @@ private fun TvChannelQuickActionItem(
             )
             Text(
                 text = label,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.Body,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.Body,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1409,19 +1409,19 @@ internal fun StreamVaultSearchField(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Surface(
-            shape = VegaShapes.Medium,
-            color = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated.copy(alpha = 0.85f),
+            shape = JawShapes.Medium,
+            color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.85f),
             border = if (hasContainerFocus) null else BorderStroke(
                 width = if (hasInputFocus) 2.dp else 1.dp,
-                color = if (hasInputFocus) VegaColors.FocusBorder else VegaColors.Border
+                color = if (hasInputFocus) JawColors.FocusBorder else JawColors.Border
             ),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
                 .focusRequester(shellFocusRequester)
                 .dpadFocusable(
-                    shape = VegaShapes.Medium,
-                    focusedBorderColor = VegaColors.FocusBorder,
+                    shape = JawShapes.Medium,
+                    focusedBorderColor = JawColors.FocusBorder,
                     scale = 1.02f,
                     onClick = { activateInput() },
                     onFocusStateChange = { hasContainerFocus = it }
@@ -1438,8 +1438,8 @@ internal fun StreamVaultSearchField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1450,11 +1450,11 @@ internal fun StreamVaultSearchField(
                         singleLine = true,
                         readOnly = isTv && !acceptsInput,
                         textStyle = TextStyle(
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium
                         ),
-                        cursorBrush = SolidColor(VegaColors.Accent),
+                        cursorBrush = SolidColor(JawColors.Accent),
                         keyboardOptions = tvKeyboardOptions(KeyboardOptions(imeAction = ImeAction.Search)),
                         keyboardActions = KeyboardActions(
                             onSearch = {
@@ -1508,7 +1508,7 @@ internal fun StreamVaultSearchField(
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    tint = if (isFocused) VegaColors.Accent else VegaColors.TextSecondary,
+                    tint = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -1516,14 +1516,14 @@ internal fun StreamVaultSearchField(
 
         if (value.isNotEmpty()) {
             Surface(
-                shape = VegaShapes.Medium,
-                color = VegaColors.SurfaceElevated,
-                border = BorderStroke(1.dp, VegaColors.Border),
+                shape = JawShapes.Medium,
+                color = JawColors.SurfaceElevated,
+                border = BorderStroke(1.dp, JawColors.Border),
                 modifier = Modifier
                     .size(40.dp)
                     .dpadFocusable(
-                        shape = VegaShapes.Medium,
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        shape = JawShapes.Medium,
+                        focusedBorderColor = JawColors.FocusBorder,
                         scale = 1.04f,
                         onClick = { onValueChange("") }
                     )
@@ -1532,7 +1532,7 @@ internal fun StreamVaultSearchField(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Temizle",
-                        tint = VegaColors.TextSecondary,
+                        tint = JawColors.TextSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -1555,22 +1555,22 @@ internal fun StreamVaultProgressBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)
-                .clip(VegaShapes.Pill)
-                .background(VegaColors.SurfaceAccent)
+                .clip(JawShapes.Pill)
+                .background(JawColors.SurfaceAccent)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth(clamped)
                 .height(3.dp)
-                .clip(VegaShapes.Pill)
-                .background(VegaColors.Accent)
+                .clip(JawShapes.Pill)
+                .background(JawColors.Accent)
         )
         Box(
             modifier = Modifier
                 .offset(x = (maxWidth * clamped - 3.dp).coerceIn(0.dp, (maxWidth - 6.dp).coerceAtLeast(0.dp)))
                 .size(6.dp)
                 .clip(CircleShape)
-                .background(VegaColors.FocusBorder)
+                .background(JawColors.FocusBorder)
         )
     }
 }
@@ -1592,17 +1592,17 @@ private fun TiviCategoryItem(
             .fillMaxWidth()
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 scale = 1.015f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(
                 when {
-                    isFocused -> VegaColors.SurfaceVariant
-                    isSelected -> VegaColors.SurfaceElevated
+                    isFocused -> JawColors.SurfaceVariant
+                    isSelected -> JawColors.SurfaceElevated
                     else -> Color.Transparent
                 }
             )
@@ -1614,8 +1614,8 @@ private fun TiviCategoryItem(
                     .padding(start = 2.dp)
                     .width(3.dp)
                     .height(20.dp)
-                    .clip(VegaShapes.Pill)
-                    .background(VegaColors.Accent)
+                    .clip(JawShapes.Pill)
+                    .background(JawColors.Accent)
             )
         }
 
@@ -1638,11 +1638,11 @@ private fun TiviCategoryItem(
             Text(
                 text = title,
                 color = when {
-                    isFocused -> VegaColors.TextPrimary
-                    isSelected -> VegaColors.Accent
-                    else -> VegaColors.TextPrimary.copy(alpha = 0.88f)
+                    isFocused -> JawColors.TextPrimary
+                    isSelected -> JawColors.Accent
+                    else -> JawColors.TextPrimary.copy(alpha = 0.88f)
                 },
-                fontSize = VegaText.Secondary,
+                fontSize = JawText.Secondary,
                 fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1653,8 +1653,8 @@ private fun TiviCategoryItem(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "$count",
-                    color = if (isSelected) VegaColors.Accent else VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = if (isSelected) JawColors.Accent else JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Medium
                 )
             }

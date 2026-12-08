@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.12 - Ağ Güvenliği, Failover & URL Obfuscation Güncellemesi
+# JAW IPTV v1.0.12 - Ağ Güvenliği, Failover & URL Obfuscation Güncellemesi
 
 ### 🔒 Ağ ve Güvenlik Geliştirmeleri:
 

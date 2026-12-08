@@ -164,7 +164,7 @@ class XtreamRepository(private val context: Context? = null) {
         set(value) {
             val clean = value.trimEnd('/')
             customServerUrl = clean
-            if (AppConfig.isVegaServer(clean)) {
+            if (AppConfig.isJawServer(clean)) {
                 FailoverInterceptor.setWorkingBaseUrl(clean)
             }
         }
@@ -1657,7 +1657,7 @@ class XtreamRepository(private val context: Context? = null) {
         urls.add("$serverUrl/$username/$password/$streamId")
         urls.add("$serverUrl/live/$username/$password/$streamId")
 
-        if (AppConfig.isVegaServer(serverUrl)) {
+        if (AppConfig.isJawServer(serverUrl)) {
             AppConfig.FALLBACK_DOMAINS.forEach { backup ->
                 val clean = backup.trimEnd('/')
                 if (!clean.equals(serverUrl.trimEnd('/'), ignoreCase = true)) {

@@ -15,9 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.LiveCategory
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.tv.StreamVaultSearchField
 
 /**
@@ -46,8 +46,8 @@ fun CategorySelectorBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = VegaColors.Surface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = VegaColors.Border) },
+        containerColor = JawColors.Surface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = JawColors.Border) },
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     ) {
         Column(
@@ -65,26 +65,26 @@ fun CategorySelectorBottomSheet(
                 Column {
                     Text(
                         text = "Tüm Kategoriler",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "${categories.size} kategori mevcut",
-                        color = VegaColors.Accent,
-                        fontSize = VegaText.Caption
+                        color = JawColors.Accent,
+                        fontSize = JawText.Caption
                     )
                 }
 
                 Surface(
-                    shape = VegaShapes.Small,
-                    color = VegaColors.SurfaceElevated,
-                    border = BorderStroke(1.dp, VegaColors.Border),
+                    shape = JawShapes.Small,
+                    color = JawColors.SurfaceElevated,
+                    border = BorderStroke(1.dp, JawColors.Border),
                     modifier = Modifier
                         .size(40.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Small,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
                             scale = 1.04f,
                             onClick = onDismiss
                         )
@@ -93,7 +93,7 @@ fun CategorySelectorBottomSheet(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Kapat",
-                            tint = VegaColors.TextPrimary,
+                            tint = JawColors.TextPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -126,21 +126,21 @@ fun CategorySelectorBottomSheet(
                     var isFocused by remember { mutableStateOf(false) }
 
                     Surface(
-                        shape = VegaShapes.Medium,
+                        shape = JawShapes.Medium,
                         color = when {
-                            isFocused -> VegaColors.SurfaceVariant
-                            isSelected -> VegaColors.Accent.copy(alpha = 0.16f)
-                            else -> VegaColors.SurfaceElevated
+                            isFocused -> JawColors.SurfaceVariant
+                            isSelected -> JawColors.Accent.copy(alpha = 0.16f)
+                            else -> JawColors.SurfaceElevated
                         },
                         border = if (isFocused) null else BorderStroke(
                             width = 1.dp,
-                            color = if (isSelected) VegaColors.Accent else VegaColors.Border
+                            color = if (isSelected) JawColors.Accent else JawColors.Border
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .dpadFocusable(
-                                focusedBorderColor = VegaColors.FocusBorder,
-                                shape = VegaShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
+                                shape = JawShapes.Medium,
                                 scale = 1.02f,
                                 onClick = {
                                     onCategorySelected(category.categoryId)
@@ -164,27 +164,27 @@ fun CategorySelectorBottomSheet(
                                 Icon(
                                     imageVector = if (category.categoryId == "favorites") Icons.Default.Star else Icons.Default.Folder,
                                     contentDescription = null,
-                                    tint = if (isSelected) VegaColors.Accent else if (category.categoryId == "favorites") VegaColors.Gold else VegaColors.TextSecondary,
+                                    tint = if (isSelected) JawColors.Accent else if (category.categoryId == "favorites") JawColors.Gold else JawColors.TextSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
 
                                 Text(
                                     text = category.categoryName,
-                                    color = if (isSelected) VegaColors.Accent else VegaColors.TextPrimary,
-                                    fontSize = VegaText.Body,
+                                    color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
+                                    fontSize = JawText.Body,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                 )
                             }
 
                             if (category.itemCount > 0) {
                                 Surface(
-                                    shape = VegaShapes.Small,
-                                    color = if (isSelected) VegaColors.Accent else VegaColors.SurfaceAccent
+                                    shape = JawShapes.Small,
+                                    color = if (isSelected) JawColors.Accent else JawColors.SurfaceAccent
                                 ) {
                                     Text(
                                         text = "${category.itemCount} kanal",
-                                        color = if (isSelected) VegaColors.OnAccent else VegaColors.TextSecondary,
-                                        fontSize = VegaText.Caption,
+                                        color = if (isSelected) JawColors.OnAccent else JawColors.TextSecondary,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                     )

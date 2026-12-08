@@ -171,9 +171,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.ui.BackgroundSyncStatus
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 
 /** G-029: Arka plan liste güncellemesi şeridi. HIDDEN iken hiçbir şey çizmez. */
 @Composable
@@ -199,7 +199,7 @@ fun BackgroundSyncBanner(
 
     Row(
         modifier = modifier
-            .background(VegaColors.Card, VegaShapes.Medium)
+            .background(JawColors.Card, JawShapes.Medium)
             .then(if (canRetry) Modifier.clickable { onRetry() } else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -208,16 +208,16 @@ fun BackgroundSyncBanner(
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
-                color = VegaColors.Accent
+                color = JawColors.Accent
             )
             Spacer(Modifier.width(10.dp))
         }
-        Text(text = text, fontSize = VegaText.Body, color = VegaColors.TextPrimary)
+        Text(text = text, fontSize = JawText.Body, color = JawColors.TextPrimary)
     }
 }
 ```
-> `VegaColors.Card`, `VegaColors.Accent`, `VegaColors.TextPrimary`, `VegaShapes.Medium`, `VegaText.Body` (bu bir yazı BOYUTU, `fontSize =` ile kullanılır) projede **var**.
-> Başka isim uydurma. Derleme hatası çıkarsa `ui/design/VegaDesign.kt` dosyasına bakıp **var olan** adı kullan.
+> `JawColors.Card`, `JawColors.Accent`, `JawColors.TextPrimary`, `JawShapes.Medium`, `JawText.Body` (bu bir yazı BOYUTU, `fontSize =` ile kullanılır) projede **var**.
+> Başka isim uydurma. Derleme hatası çıkarsa `ui/design/JawDesign.kt` dosyasına bakıp **var olan** adı kullan.
 > **TV'de şerit odak almaz** (clickable yok) — kumanda gezinmesi bozulmasın diye. Bunu değiştirme.
 
 ## Adım 9 — Ana ekrana yerleştir (HomeScreen.kt)

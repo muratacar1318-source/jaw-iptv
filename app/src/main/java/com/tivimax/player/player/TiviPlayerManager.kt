@@ -537,10 +537,10 @@ class TiviPlayerManager(private val context: Context) {
                     val params = window.attributes
                     params.preferredDisplayModeId = bestMode.modeId
                     window.attributes = params
-                    android.util.Log.i("VegaIPTV", "AFR: Ekran yenileme hızı $fps FPS yayına göre ${bestMode.refreshRate}Hz olarak eşlendi.")
+                    android.util.Log.i("JawIPTV", "AFR: Ekran yenileme hızı $fps FPS yayına göre ${bestMode.refreshRate}Hz olarak eşlendi.")
                 }
             } catch (e: Exception) {
-                android.util.Log.w("VegaIPTV", "AFR modu değiştirme hatası", e)
+                android.util.Log.w("JawIPTV", "AFR modu değiştirme hatası", e)
             }
         }
     }
@@ -554,10 +554,10 @@ class TiviPlayerManager(private val context: Context) {
                 if (params.preferredDisplayModeId != 0) {
                     params.preferredDisplayModeId = 0
                     window.attributes = params
-                    android.util.Log.i("VegaIPTV", "AFR: Ekran yenileme hızı varsayılana sıfırlandı.")
+                    android.util.Log.i("JawIPTV", "AFR: Ekran yenileme hızı varsayılana sıfırlandı.")
                 }
             } catch (e: Exception) {
-                android.util.Log.w("VegaIPTV", "AFR sıfırlama hatası", e)
+                android.util.Log.w("JawIPTV", "AFR sıfırlama hatası", e)
             }
         }
     }
@@ -722,7 +722,7 @@ class TiviPlayerManager(private val context: Context) {
             val state = player.playbackState
             val hasVideo = player.videoFormat != null || player.currentTracks.groups.any { it.type == C.TRACK_TYPE_VIDEO }
             if ((state == Player.STATE_READY || state == Player.STATE_BUFFERING) && player.playWhenReady && (hasVideo || state == Player.STATE_BUFFERING)) {
-                Log.w("VegaIPTV", "9 sn boyunca ilk kare çizilemedi (state=$state); TextureView yedek yüzeyine geçiliyor.")
+                Log.w("JawIPTV", "9 sn boyunca ilk kare çizilemedi (state=$state); TextureView yedek yüzeyine geçiliyor.")
                 PlaybackEventLog.add("yüzey", "9 sn ilk kare yok, TextureView'a geçildi")
                 _useTextureView.value = true
             }
@@ -775,7 +775,7 @@ class TiviPlayerManager(private val context: Context) {
 
                 liveStallRecoveries++
                 PlaybackEventLog.add("bekçi", "görüntü dondu (${sinceLastFrameMs} ms), deneme $liveStallRecoveries/3, evictAll")
-                Log.w("VegaIPTV", "STATE_READY iken görüntü ${sinceLastFrameMs}ms dondu, yeniden bağlanılıyor (Deneme $liveStallRecoveries/3)")
+                Log.w("JawIPTV", "STATE_READY iken görüntü ${sinceLastFrameMs}ms dondu, yeniden bağlanılıyor (Deneme $liveStallRecoveries/3)")
                 _reconnectStatus.value = "Yayın yeniden bağlanıyor... ($liveStallRecoveries/3)"
                 val pos = playerAtArm.currentPosition
                 playerAtArm.stop()
@@ -857,7 +857,7 @@ class TiviPlayerManager(private val context: Context) {
             liveStallRecoveries++
             PlaybackEventLog.add("bekçi", "${if (liveAtArm) "canlı" else "film/dizi"} ${timeoutMs} ms takıldı, deneme $liveStallRecoveries/3, sarmaya bağlı=$seekRelated, evictAll")
             if (liveAtArm) {
-                android.util.Log.w("VegaIPTV", "Canlı yayın ${timeoutMs}ms takıldı, yeniden bağlanılıyor (Deneme $liveStallRecoveries)")
+                android.util.Log.w("JawIPTV", "Canlı yayın ${timeoutMs}ms takıldı, yeniden bağlanılıyor (Deneme $liveStallRecoveries)")
                 _reconnectStatus.value = "Yayın yeniden bağlanıyor... ($liveStallRecoveries/3)"
                 playerAtArm.stop()
                 streamingHttpClient.evictAll()
@@ -866,7 +866,7 @@ class TiviPlayerManager(private val context: Context) {
                 // G-058: Konum, durdurmadan ÖNCE alınır; kurtarma kalınan saniyeden devam eder
                 // (izleme ilerlemesi kaydı ve altyazı gecikmesi etkilenmez).
                 val pos = playerAtArm.currentPosition
-                android.util.Log.w("VegaIPTV", "Film/dizi ${timeoutMs}ms takıldı, yeniden bağlanılıyor (Deneme $liveStallRecoveries)")
+                android.util.Log.w("JawIPTV", "Film/dizi ${timeoutMs}ms takıldı, yeniden bağlanılıyor (Deneme $liveStallRecoveries)")
                 // G-062: Sarma kaynaklı kurtarmanın ilk denemesi sessiz (normal yükleniyor yuvarlağı görünür)
                 if (!(seekRelated && liveStallRecoveries == 1)) {
                     _reconnectStatus.value = "Bağlantı yenileniyor... ($liveStallRecoveries/3)"
@@ -1105,7 +1105,7 @@ class TiviPlayerManager(private val context: Context) {
                 cancelLiveStallWatchdog() // G-044: hata akışı kendi yeniden denemesini yapar
                 cancelFrozenVideoWatchdog()
                 cancelFirstFrameFallbackTimer()
-                android.util.Log.e("VegaIPTV", "Player error: ${error.errorCodeName} (${error.errorCode})", error)
+                android.util.Log.e("JawIPTV", "Player error: ${error.errorCodeName} (${error.errorCode})", error)
 
                 val httpStatusCode = extractHttpStatusCode(error)
                 PlaybackEventLog.add("hata", "${error.errorCodeName} http=${httpStatusCode ?: "-"}")
@@ -1151,7 +1151,7 @@ class TiviPlayerManager(private val context: Context) {
                     decoderRecoveryAttempt++
                     PlaybackEventLog.add("yeniden deneme", "dekoder kurtarma $decoderRecoveryAttempt/3")
                     val currentPos = player.currentPosition
-                    android.util.Log.w("VegaIPTV", "Dekoder hatası algılandı, yayın ${currentPos}ms konumundan otomatik kurtarılıyor (Deneme $decoderRecoveryAttempt)...")
+                    android.util.Log.w("JawIPTV", "Dekoder hatası algılandı, yayın ${currentPos}ms konumundan otomatik kurtarılıyor (Deneme $decoderRecoveryAttempt)...")
                     player.stop()
                     if (isLiveStream) {
                         streamingHttpClient.evictAll()
@@ -1200,7 +1200,7 @@ class TiviPlayerManager(private val context: Context) {
                                 }
                                 return@launch
                             }
-                            android.util.Log.w("VegaIPTV", "Ağ koptu, yeniden bağlanılıyor (Deneme $networkRecoveryAttempt)...")
+                            android.util.Log.w("JawIPTV", "Ağ koptu, yeniden bağlanılıyor (Deneme $networkRecoveryAttempt)...")
                             PlaybackEventLog.add("yeniden deneme", "ağ koptu, deneme $networkRecoveryAttempt")
                             player.stop()
                             streamingHttpClient.evictAll()
@@ -1286,10 +1286,10 @@ class TiviPlayerManager(private val context: Context) {
         if (session == null) {
             try {
                 mediaSession = MediaSession.Builder(context, player)
-                    .setId("vega_${System.identityHashCode(this)}_${SystemClock.elapsedRealtime()}")
+                    .setId("jaw_${System.identityHashCode(this)}_${SystemClock.elapsedRealtime()}")
                     .build()
             } catch (e: Exception) {
-                Log.w("VegaIPTV", "MediaSession kurulamadı; oynatma devam ediyor", e)
+                Log.w("JawIPTV", "MediaSession kurulamadı; oynatma devam ediyor", e)
             }
         } else if (session.player !== player) {
             session.player = player   // yeni ExoPlayer'a bağla (kapatılmış oynatıcıda kalmasın)
@@ -1447,7 +1447,7 @@ class TiviPlayerManager(private val context: Context) {
             player.play()
             startPositionUpdates()
         } catch (e: Throwable) {
-            android.util.Log.e("VegaIPTV", "Player error during start", e)
+            android.util.Log.e("JawIPTV", "Player error during start", e)
             _errorMessage.value = "Yayın başlatılamadı. Lütfen tekrar dene."
         }
     }
@@ -2146,7 +2146,7 @@ class TiviPlayerManager(private val context: Context) {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                Log.w("VegaIPTV", "DualView ikincil oynatıcı hatası: ${error.errorCodeName} (${error.errorCode})", error)
+                Log.w("JawIPTV", "DualView ikincil oynatıcı hatası: ${error.errorCodeName} (${error.errorCode})", error)
                 _secondaryIsBuffering.value = false
                 if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                     player.seekToDefaultPosition()

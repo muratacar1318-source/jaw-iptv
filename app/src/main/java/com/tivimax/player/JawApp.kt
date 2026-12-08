@@ -6,12 +6,14 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.tivimax.player.util.CrashLogger
+import com.tivimax.player.util.LegacyFileMigration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 
-class VegaApp : Application(), ImageLoaderFactory {
+class JawApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        LegacyFileMigration.run(this)
         CrashLogger.install(this)
     }
 

@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.8 Güncelleme Notları
+# JAW IPTV v1.0.8 Güncelleme Notları
 
 ### 🚀 Canlı Yayın Senkronizasyonu & Düşük Gecikme (Low Latency)
 - **🔴 Canlıya Geç (2-3s Tampon) Tamamen Düzeltildi:**

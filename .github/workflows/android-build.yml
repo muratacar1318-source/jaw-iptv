@@ -46,9 +46,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > vega-release.jks
+            echo "$KEYSTORE_BASE64" | base64 --decode > jaw-release.jks
             {
-              echo "storeFile=vega-release.jks"
+              echo "storeFile=jaw-release.jks"
               echo "storePassword=$KEYSTORE_PASSWORD"
               echo "keyAlias=vega"
               echo "keyPassword=$KEYSTORE_PASSWORD"
@@ -85,7 +85,7 @@ jobs:
             const ok = outcome === 'success';
             const logLines = fs.existsSync('build.log') ? fs.readFileSync('build.log', 'utf8').split('\n') : [];
             const testFailed = !ok && logLines.some(l => /Test.*>.*FAILED|tests completed, \d+ failed|:testDebugUnitTest FAILED/.test(l));
-            let body = `<!-- vega-ci -->\n### ${ok ? '✅ Derleme ve testler başarılı' : '❌ Derleme başarısız' + (testFailed ? ' (birim testi)' : '')} (\`${context.sha.substring(0, 7)}\`)\n`;
+            let body = `<!-- jaw-ci -->\n### ${ok ? '✅ Derleme ve testler başarılı' : '❌ Derleme başarısız' + (testFailed ? ' (birim testi)' : '')} (\`${context.sha.substring(0, 7)}\`)\n`;
             body += `[Çalışma detayı](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})\n`;
             if (!ok && logLines.length > 0) {
               const lines = logLines;
@@ -114,11 +114,11 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: vega-iptv-debug
+          name: jaw-iptv-debug
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
 
       - name: İmza dosyalarını temizle
         if: always()
-        run: rm -f vega-release.jks keystore.properties
+        run: rm -f jaw-release.jks keystore.properties

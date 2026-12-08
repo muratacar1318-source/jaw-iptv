@@ -1,4 +1,4 @@
-# Vega IPTV v1.3.1 (Build 53) - Canlı Yayın Kartı, Teşhis İyileştirmeleri ve Kararlılık
+# JAW IPTV v1.3.1 (Build 53) - Canlı Yayın Kartı, Teşhis İyileştirmeleri ve Kararlılık
 
 ### 📺 Kompakt Canlı Yayın Bilgi Kartı (G-002):
 - Yatay modda tek satır kompakt yerleşim (hedef <= 72dp) ve dikey modda iki satır yerleşim (hedef <= 104dp).

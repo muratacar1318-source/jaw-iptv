@@ -25,9 +25,9 @@ import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 
 /**
  * Sade "Son İzlenenler" ve "Favori Kanallar" üst yatay rafları.
@@ -70,7 +70,7 @@ fun LiveShelvesSection(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.55f),
+            color = JawColors.Border.copy(alpha = 0.55f),
             modifier = Modifier.padding(top = 2.dp)
         )
     }
@@ -96,14 +96,14 @@ private fun ShelfBlock(
         ) {
             Text(
                 text = title,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.BodyProminent,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.BodyProminent,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = channels.size.toString(),
-                color = VegaColors.TextMuted,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -127,25 +127,25 @@ private fun ShelfBlock(
                 var isFocused by remember { mutableStateOf(false) }
 
                 Card(
-                    shape = VegaShapes.Medium,
+                    shape = JawShapes.Medium,
                     colors = CardDefaults.cardColors(
                         containerColor = when {
-                            isFocused -> VegaColors.SurfaceVariant
-                            isPlaying -> VegaColors.Accent.copy(alpha = 0.14f)
-                            else -> VegaColors.SurfaceElevated
+                            isFocused -> JawColors.SurfaceVariant
+                            isPlaying -> JawColors.Accent.copy(alpha = 0.14f)
+                            else -> JawColors.SurfaceElevated
                         }
                     ),
                     border = when {
                         isFocused -> null
-                        isPlaying -> BorderStroke(1.dp, VegaColors.Accent.copy(alpha = 0.7f))
-                        else -> BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.45f))
+                        isPlaying -> BorderStroke(1.dp, JawColors.Accent.copy(alpha = 0.7f))
+                        else -> BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f))
                     },
                     modifier = Modifier
                         .width(146.dp)
                         .height(82.dp)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Medium,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Medium,
                             onClick = { onChannelClick(channel) },
                             onFocusStateChange = { isFocused = it }
                         )
@@ -165,8 +165,8 @@ private fun ShelfBlock(
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
-                                        .clip(VegaShapes.Small)
-                                        .background(VegaColors.SurfaceAccent)
+                                        .clip(JawShapes.Small)
+                                        .background(JawColors.SurfaceAccent)
                                         .padding(4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -183,7 +183,7 @@ private fun ShelfBlock(
                                     Box(
                                         modifier = Modifier
                                             .size(6.dp)
-                                            .background(VegaColors.Live, CircleShape)
+                                            .background(JawColors.Live, CircleShape)
                                     )
                                 }
                             }
@@ -191,8 +191,8 @@ private fun ShelfBlock(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     text = channel.name,
-                                    color = if (isPlaying) VegaColors.Accent else VegaColors.TextPrimary,
-                                    fontSize = VegaText.Caption,
+                                    color = if (isPlaying) JawColors.Accent else JawColors.TextPrimary,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -200,8 +200,8 @@ private fun ShelfBlock(
                                 if (programTitle != null) {
                                     Text(
                                         text = programTitle,
-                                        color = VegaColors.TextMuted,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextMuted,
+                                        fontSize = JawText.Caption,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -216,8 +216,8 @@ private fun ShelfBlock(
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
                                     .height(2.dp),
-                                color = VegaColors.Accent,
-                                trackColor = VegaColors.SurfaceVariant
+                                color = JawColors.Accent,
+                                trackColor = JawColors.SurfaceVariant
                             )
                         }
                     }

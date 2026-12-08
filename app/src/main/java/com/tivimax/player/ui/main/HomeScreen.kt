@@ -51,14 +51,14 @@ import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.BackgroundSyncBanner
 import com.tivimax.player.ui.components.QuickPlaylistSwitchDialog
-import com.tivimax.player.ui.components.VegaTopNavBar
+import com.tivimax.player.ui.components.JawTopNavBar
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaSizes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.favorites.FavoritesScreen
 import com.tivimax.player.ui.live.LiveTvScreen
 import com.tivimax.player.ui.series.SeriesScreen
@@ -172,11 +172,11 @@ fun HomeScreen(viewModel: MainViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .vegaBackdrop()
+                .jawBackdrop()
                 .then(if (!isTvFullscreenLive) Modifier.padding(horizontal = 24.dp) else Modifier)
         ) {
             if (!isTvFullscreenLive) {
-                VegaTopNavBar(
+                JawTopNavBar(
                     selectedTab = selectedTab,
                     onTabSelected = { tab ->
                         if (tab != selectedTab) {
@@ -245,7 +245,7 @@ fun HomeScreen(viewModel: MainViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .vegaBackdrop()
+                .jawBackdrop()
         ) {
             Column(
                 modifier = Modifier
@@ -254,7 +254,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                     .navigationBarsPadding()
                     .displayCutoutPadding()
             ) {
-                VegaTopNavBar(
+                JawTopNavBar(
                     selectedTab = selectedTab,
                     onTabSelected = { tab ->
                         if (tab == HomeTab.LIVE_TV && selectedTab == HomeTab.LIVE_TV) {
@@ -324,7 +324,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             )
         },
         bottomBar = {
-            VegaBottomNavigationBar(
+            JawBottomNavigationBar(
                 activeTab = selectedTab,
                 onTabSelected = { tab ->
                     if (tab == HomeTab.LIVE_TV && selectedTab == HomeTab.LIVE_TV) {
@@ -345,7 +345,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             )
         },
         containerColor = Color.Transparent,
-        modifier = Modifier.vegaBackdrop()
+        modifier = Modifier.jawBackdrop()
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -373,20 +373,20 @@ fun HomeScreen(viewModel: MainViewModel) {
 
         AlertDialog(
             onDismissRequest = { viewModel.snoozeUpdate(info, hours = 24) },
-            containerColor = VegaColors.Surface,
-            shape = VegaShapes.Large,
+            containerColor = JawColors.Surface,
+            shape = JawShapes.Large,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.RocketLaunch,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Yeni güncelleme mevcut (${info.tagName})",
-                        color = VegaColors.TextPrimary,
+                        color = JawColors.TextPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -395,16 +395,16 @@ fun HomeScreen(viewModel: MainViewModel) {
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Vega IPTV'nin en son sürümü yayınlandı. Şimdi güncelleyebilir veya daha sonra güncellemek üzere erteleyebilirsin:",
-                        color = VegaColors.TextSecondary,
+                        text = "JAW IPTV'nin en son sürümü yayınlandı. Şimdi güncelleyebilir veya daha sonra güncellemek üzere erteleyebilirsin:",
+                        color = JawColors.TextSecondary,
                         fontSize = 13.sp
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Surface(
-                        shape = VegaShapes.Small,
-                        color = VegaColors.Card,
-                        border = BorderStroke(1.dp, VegaColors.Border),
+                        shape = JawShapes.Small,
+                        color = JawColors.Card,
+                        border = BorderStroke(1.dp, JawColors.Border),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 160.dp)
@@ -417,7 +417,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         ) {
                             Text(
                                 text = info.releaseNotes.ifBlank { "Performans iyileştirmeleri ve hata düzeltmeleri." },
-                                color = VegaColors.TextPrimary,
+                                color = JawColors.TextPrimary,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp
                             )
@@ -434,13 +434,13 @@ fun HomeScreen(viewModel: MainViewModel) {
                             ) {
                                 Text(
                                     text = if (downloadProgress == 100) "İndirme tamamlandı, kuruluyor…" else "Güncelleme indiriliyor…",
-                                    color = VegaColors.Accent,
+                                    color = JawColors.Accent,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = "%$downloadProgress",
-                                    color = VegaColors.TextPrimary,
+                                    color = JawColors.TextPrimary,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -451,9 +451,9 @@ fun HomeScreen(viewModel: MainViewModel) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
-                                    .clip(VegaShapes.Small),
-                                color = VegaColors.Accent,
-                                trackColor = VegaColors.Border
+                                    .clip(JawShapes.Small),
+                                color = JawColors.Accent,
+                                trackColor = JawColors.Border
                             )
                         }
                     }
@@ -462,13 +462,13 @@ fun HomeScreen(viewModel: MainViewModel) {
             confirmButton = {
                 if (downloadProgress == null) {
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.Accent,
+                        shape = JawShapes.Medium,
+                        color = JawColors.Accent,
                         modifier = Modifier
                             .defaultMinSize(minHeight = 44.dp)
                             .focusRequester(updateFocusRequester)
                             .dpadFocusable(
-                                shape = VegaShapes.Medium,
+                                shape = JawShapes.Medium,
                                 focusedBorderColor = Color.White,
                                 onClick = { viewModel.downloadAndInstallUpdate(info) }
                             )
@@ -481,12 +481,12 @@ fun HomeScreen(viewModel: MainViewModel) {
                             Icon(
                                 imageVector = Icons.Default.Download,
                                 contentDescription = null,
-                                tint = VegaColors.OnAccent,
+                                tint = JawColors.OnAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Şimdi indir ve kur",
-                                color = VegaColors.OnAccent,
+                                color = JawColors.OnAccent,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -499,14 +499,14 @@ fun HomeScreen(viewModel: MainViewModel) {
             dismissButton = {
                 if (downloadProgress == null) {
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.SurfaceVariant,
-                        border = BorderStroke(1.dp, VegaColors.Border),
+                        shape = JawShapes.Medium,
+                        color = JawColors.SurfaceVariant,
+                        border = BorderStroke(1.dp, JawColors.Border),
                         modifier = Modifier
                             .defaultMinSize(minHeight = 44.dp)
                             .dpadFocusable(
-                                shape = VegaShapes.Medium,
-                                focusedBorderColor = VegaColors.FocusBorder,
+                                shape = JawShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
                                 onClick = { viewModel.snoozeUpdate(info, hours = 24) }
                             )
                     ) {
@@ -518,14 +518,14 @@ fun HomeScreen(viewModel: MainViewModel) {
                             Icon(
                                 imageVector = Icons.Default.Schedule,
                                 contentDescription = null,
-                                tint = VegaColors.TextPrimary,
+                                tint = JawColors.TextPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Daha sonra",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
-                                color = VegaColors.TextPrimary,
+                                color = JawColors.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -548,31 +548,31 @@ fun HomeScreen(viewModel: MainViewModel) {
         }
         AlertDialog(
             onDismissRequest = { showSyncConfirmationDialog = false },
-            containerColor = VegaColors.Surface,
-            shape = VegaShapes.Large,
+            containerColor = JawColors.Surface,
+            shape = JawShapes.Large,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = VegaColors.Accent)
+                    Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = JawColors.Accent)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "İçerik güncelleme", color = VegaColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(text = "İçerik güncelleme", color = JawColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
                 Text(
                     text = "Tüm canlı kanallar, filmler, diziler ve yayın rehberi güncellenecektir. Devam etmek istiyor musun?",
-                    color = VegaColors.TextSecondary,
+                    color = JawColors.TextSecondary,
                     fontSize = 13.sp
                 )
             },
             confirmButton = {
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.Accent,
+                    shape = JawShapes.Medium,
+                    color = JawColors.Accent,
                     modifier = Modifier
                         .defaultMinSize(minHeight = 44.dp)
                         .focusRequester(syncConfirmFocusRequester)
                         .dpadFocusable(
-                            shape = VegaShapes.Medium,
+                            shape = JawShapes.Medium,
                             focusedBorderColor = Color.White,
                             onClick = {
                                 showSyncConfirmationDialog = false
@@ -584,20 +584,20 @@ fun HomeScreen(viewModel: MainViewModel) {
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "Güncelle", color = VegaColors.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "Güncelle", color = JawColors.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             },
             dismissButton = {
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.SurfaceVariant,
-                    border = BorderStroke(1.dp, VegaColors.Border),
+                    shape = JawShapes.Medium,
+                    color = JawColors.SurfaceVariant,
+                    border = BorderStroke(1.dp, JawColors.Border),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 44.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Medium,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Medium,
+                            focusedBorderColor = JawColors.FocusBorder,
                             onClick = { showSyncConfirmationDialog = false }
                         )
                 ) {
@@ -605,7 +605,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "İptal", color = VegaColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = "İptal", color = JawColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -652,13 +652,13 @@ fun HomeScreen(viewModel: MainViewModel) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 CircularProgressIndicator(
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(36.dp)
                 )
                 Text(
                     text = "Liste değiştiriliyor…",
-                    color = VegaColors.TextPrimary,
+                    color = JawColors.TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -668,14 +668,14 @@ fun HomeScreen(viewModel: MainViewModel) {
 }
 
 @Composable
-private fun VegaStarEmblem(
+private fun JawStarEmblem(
     modifier: Modifier = Modifier
 ) {
-    val accent = VegaColors.Accent
+    val accent = JawColors.Accent
     Box(
         modifier = modifier
             .size(30.dp)
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(accent.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
@@ -719,7 +719,7 @@ private fun HomeTopBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(VegaColors.Background.copy(alpha = 0.94f))
+            .background(JawColors.Background.copy(alpha = 0.94f))
     ) {
         Row(
             modifier = Modifier
@@ -729,28 +729,28 @@ private fun HomeTopBar(
                 .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Sol: Minimal Vega yıldız amblemi + sade ekran/marka başlığı
+            // Sol: Minimal JAW yıldız amblemi + sade ekran/marka başlığı
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(VegaShapes.Small)
+                    .clip(JawShapes.Small)
                     .dpadFocusable(
-                        shape = VegaShapes.Small,
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        shape = JawShapes.Small,
+                        focusedBorderColor = JawColors.FocusBorder,
                         scale = 1.02f,
                         onClick = onLogoClick
                     )
                     .padding(vertical = 4.dp)
             ) {
-                VegaStarEmblem()
+                JawStarEmblem()
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = headerTitle,
-                    fontSize = VegaText.ScreenTitle,
+                    fontSize = JawText.ScreenTitle,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.4).sp,
-                    color = VegaColors.TextPrimary,
+                    color = JawColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -763,13 +763,13 @@ private fun HomeTopBar(
             ) {
                 if (isSyncing) {
                     Surface(
-                        shape = VegaShapes.Pill,
-                        color = VegaColors.Accent.copy(alpha = 0.14f),
+                        shape = JawShapes.Pill,
+                        color = JawColors.Accent.copy(alpha = 0.14f),
                         modifier = Modifier
                             .height(32.dp)
                             .dpadFocusable(
-                                shape = VegaShapes.Pill,
-                                focusedBorderColor = VegaColors.FocusBorder,
+                                shape = JawShapes.Pill,
+                                focusedBorderColor = JawColors.FocusBorder,
                                 scale = 1.03f,
                                 onClick = onSyncClick
                             )
@@ -781,13 +781,13 @@ private fun HomeTopBar(
                         ) {
                             CircularProgressIndicator(
                                 strokeWidth = 2.dp,
-                                color = VegaColors.Accent,
+                                color = JawColors.Accent,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
                                 text = "%$syncPercentage",
-                                color = VegaColors.Accent,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.Accent,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -797,21 +797,21 @@ private fun HomeTopBar(
                 HomeTopActionIcon(
                     icon = Icons.Default.Search,
                     contentDescription = "Ara",
-                    tint = VegaColors.TextPrimary,
+                    tint = JawColors.TextPrimary,
                     onClick = onSearchClick
                 )
 
                 HomeTopActionIcon(
                     icon = if (isFavoritesActive) Icons.Default.Star else Icons.Default.StarBorder,
                     contentDescription = "Favoriler",
-                    tint = if (isFavoritesActive) VegaColors.Gold else VegaColors.TextPrimary,
+                    tint = if (isFavoritesActive) JawColors.Gold else JawColors.TextPrimary,
                     onClick = onFavoritesClick
                 )
 
                 HomeTopActionIcon(
                     icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                     contentDescription = "Liste değiştir",
-                    tint = VegaColors.TextPrimary,
+                    tint = JawColors.TextPrimary,
                     onClick = onPlaylistClick
                 )
             }
@@ -819,7 +819,7 @@ private fun HomeTopBar(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.55f)
+            color = JawColors.Border.copy(alpha = 0.55f)
         )
     }
 }
@@ -835,12 +835,12 @@ private fun HomeTopActionIcon(
 
     Box(
         modifier = Modifier
-            .size(VegaSizes.IconButton)
-            .clip(VegaShapes.Pill)
-            .background(if (isFocused) VegaColors.SurfaceVariant else Color.Transparent)
+            .size(JawSizes.IconButton)
+            .clip(JawShapes.Pill)
+            .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
             .dpadFocusable(
-                shape = VegaShapes.Pill,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Pill,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.04f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -857,7 +857,7 @@ private fun HomeTopActionIcon(
 }
 
 @Composable
-fun VegaBottomNavigationBar(
+fun JawBottomNavigationBar(
     activeTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit
 ) {
@@ -872,11 +872,11 @@ fun VegaBottomNavigationBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(VegaColors.Surface)
+            .background(JawColors.Surface)
     ) {
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border
+            color = JawColors.Border
         )
         Row(
             modifier = Modifier
@@ -893,10 +893,10 @@ fun VegaBottomNavigationBar(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .dpadFocusable(
-                            shape = VegaShapes.Small,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
                             scale = 1.02f,
                             onClick = { onTabSelected(tab) }
                         )
@@ -908,9 +908,9 @@ fun VegaBottomNavigationBar(
                         modifier = Modifier
                             .width(50.dp)
                             .height(28.dp)
-                            .clip(VegaShapes.Pill)
+                            .clip(JawShapes.Pill)
                             .background(
-                                if (isSelected) VegaColors.Accent.copy(alpha = 0.16f)
+                                if (isSelected) JawColors.Accent.copy(alpha = 0.16f)
                                 else Color.Transparent
                             ),
                         contentAlignment = Alignment.Center
@@ -918,16 +918,16 @@ fun VegaBottomNavigationBar(
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = label,
-                            tint = if (isSelected) VegaColors.Accent else VegaColors.TextMuted,
+                            tint = if (isSelected) JawColors.Accent else JawColors.TextMuted,
                             modifier = Modifier.size(21.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = label,
-                        fontSize = VegaText.Caption,
+                        fontSize = JawText.Caption,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isSelected) VegaColors.TextPrimary else VegaColors.TextMuted,
+                        color = if (isSelected) JawColors.TextPrimary else JawColors.TextMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -956,8 +956,8 @@ private fun HomeNavigationRail(
         modifier = Modifier
             .width(76.dp)
             .fillMaxHeight(),
-        color = VegaColors.Background,
-        border = BorderStroke(0.5.dp, VegaColors.Border)
+        color = JawColors.Background,
+        border = BorderStroke(0.5.dp, JawColors.Border)
     ) {
         Column(
             modifier = Modifier
@@ -975,13 +975,13 @@ private fun HomeNavigationRail(
                     Box(
                         modifier = Modifier
                             .size(54.dp)
-                            .clip(VegaShapes.Medium)
+                            .clip(JawShapes.Medium)
                             .background(
                                 if (isSelected) {
                                     Brush.verticalGradient(
                                         listOf(
-                                            VegaColors.Accent.copy(alpha = 0.20f),
-                                            VegaColors.Accent.copy(alpha = 0.05f)
+                                            JawColors.Accent.copy(alpha = 0.20f),
+                                            JawColors.Accent.copy(alpha = 0.05f)
                                         )
                                     )
                                 } else {
@@ -989,8 +989,8 @@ private fun HomeNavigationRail(
                                 }
                             )
                             .dpadFocusable(
-                                shape = VegaShapes.Medium,
-                                focusedBorderColor = VegaColors.FocusBorder,
+                                shape = JawShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
                                 onClick = { onTabSelected(tab) }
                             ),
                         contentAlignment = Alignment.Center
@@ -1002,7 +1002,7 @@ private fun HomeNavigationRail(
                                     .width(3.dp)
                                     .height(28.dp)
                                     .background(
-                                        color = VegaColors.Accent,
+                                        color = JawColors.Accent,
                                         shape = RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)
                                     )
                             )
@@ -1015,7 +1015,7 @@ private fun HomeNavigationRail(
                             Icon(
                                 imageVector = tab.icon,
                                 contentDescription = tab.title,
-                                tint = if (isSelected) VegaColors.Accent else VegaColors.TextSecondary,
+                                tint = if (isSelected) JawColors.Accent else JawColors.TextSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.height(2.dp))
@@ -1023,7 +1023,7 @@ private fun HomeNavigationRail(
                                 text = tab.title,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) VegaColors.TextPrimary else VegaColors.TextSecondary,
+                                color = if (isSelected) JawColors.TextPrimary else JawColors.TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1034,7 +1034,7 @@ private fun HomeNavigationRail(
 
             Text(
                 text = "$activeCons/$maxCons",
-                color = VegaColors.Success,
+                color = JawColors.Success,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -1079,7 +1079,7 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(VegaColors.SurfaceVariant.copy(alpha = 0.4f))
+            .background(JawColors.SurfaceVariant.copy(alpha = 0.4f))
             .padding(vertical = 6.dp)
     ) {
         // 1. ŞERİT: KALDIĞIN YERDEN DEVAM ET
@@ -1093,7 +1093,7 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
                 Icon(
                     imageVector = Icons.Default.History,
                     contentDescription = null,
-                    tint = VegaColors.Accent,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -1101,7 +1101,7 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
                     text = "Kaldığın Yerden Devam Et",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = VegaColors.TextPrimary
+                    color = JawColors.TextPrimary
                 )
             }
 
@@ -1139,14 +1139,14 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
                     modifier = Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(VegaColors.Live)
+                        .background(JawColors.Live)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Son İzlenen Canlı Kanallar",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = VegaColors.TextPrimary
+                    color = JawColors.TextPrimary
                 )
             }
 
@@ -1178,15 +1178,15 @@ fun ResumeWatchingCard(
     }
 
     Surface(
-        shape = VegaShapes.Medium,
-        color = VegaColors.Card,
-        border = BorderStroke(1.dp, VegaColors.Border),
+        shape = JawShapes.Medium,
+        color = JawColors.Card,
+        border = BorderStroke(1.dp, JawColors.Border),
         modifier = Modifier
             .width(170.dp)
             .height(64.dp)
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 onClick = onClick
             )
     ) {
@@ -1201,7 +1201,7 @@ fun ResumeWatchingCard(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .background(Color.Black),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1217,7 +1217,7 @@ fun ResumeWatchingCard(
                         Icon(
                             imageVector = Icons.Default.Movie,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1244,7 +1244,7 @@ fun ResumeWatchingCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = movie?.name ?: "İçerik #${progress.streamId}",
-                        color = VegaColors.TextPrimary,
+                        color = JawColors.TextPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -1254,7 +1254,7 @@ fun ResumeWatchingCard(
                     val mins = progress.positionMs / 60000
                     Text(
                         text = "$mins. dakikada kaldı",
-                        color = VegaColors.TextSecondary,
+                        color = JawColors.TextSecondary,
                         fontSize = 11.sp
                     )
                 }
@@ -1266,8 +1266,8 @@ fun ResumeWatchingCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(3.dp),
-                color = VegaColors.Accent,
-                trackColor = VegaColors.Border
+                color = JawColors.Accent,
+                trackColor = JawColors.Border
             )
         }
     }
@@ -1279,15 +1279,15 @@ fun RecentChannelCard(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = VegaShapes.Medium,
-        color = VegaColors.Card,
-        border = BorderStroke(1.dp, VegaColors.Border),
+        shape = JawShapes.Medium,
+        color = JawColors.Card,
+        border = BorderStroke(1.dp, JawColors.Border),
         modifier = Modifier
             .width(140.dp)
             .height(48.dp)
             .dpadFocusable(
-                shape = VegaShapes.Medium,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Medium,
+                focusedBorderColor = JawColors.FocusBorder,
                 onClick = onClick
             )
     ) {
@@ -1300,7 +1300,7 @@ fun RecentChannelCard(
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(VegaShapes.Small)
+                    .clip(JawShapes.Small)
                     .background(Color.Black),
                 contentAlignment = Alignment.Center
             ) {
@@ -1318,7 +1318,7 @@ fun RecentChannelCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = channel.name,
-                    color = VegaColors.TextPrimary,
+                    color = JawColors.TextPrimary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -1329,12 +1329,12 @@ fun RecentChannelCard(
                         modifier = Modifier
                             .size(5.dp)
                             .clip(CircleShape)
-                            .background(VegaColors.Live)
+                            .background(JawColors.Live)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Canlı",
-                        color = VegaColors.Live,
+                        color = JawColors.Live,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )

@@ -55,10 +55,10 @@ Ek kusur: hata ekranında İngilizce teknik istisna metni gösteriliyor (`e.loca
    if (session == null) {
        try {
            mediaSession = MediaSession.Builder(context, player)
-               .setId("vega_${System.identityHashCode(this)}_${SystemClock.elapsedRealtime()}")
+               .setId("jaw_${System.identityHashCode(this)}_${SystemClock.elapsedRealtime()}")
                .build()
        } catch (e: Exception) {
-           Log.w("VegaIPTV", "MediaSession kurulamadı; oynatma devam ediyor", e)
+           Log.w("JawIPTV", "MediaSession kurulamadı; oynatma devam ediyor", e)
        }
    } else if (session.player !== player) {
        session.player = player   // yeni ExoPlayer'a bağla (kapatılmış oynatıcıda kalmasın)
@@ -94,7 +94,7 @@ parça seçimi, PiP davranışı, güncelleme sistemi, imza, CI.
   - `app/src/main/java/com/tivimax/player/player/TiviPlayerManager.kt`:
     1. `release()` metoduna `mediaSession?.release()` ve `mediaSession = null` eklendi (ExoPlayer'dan önce medya oturumu doğru şekilde serbest bırakılıyor).
     2. `initializePlayer()` içindeki `MediaSession` oluşturma mantığı güvenli hale getirildi:
-       - Tekil oturum kimliği (`vega_${System.identityHashCode(this)}_${SystemClock.elapsedRealtime()}`) tanımlandı.
+       - Tekil oturum kimliği (`jaw_${System.identityHashCode(this)}_${SystemClock.elapsedRealtime()}`) tanımlandı.
        - Blok `try-catch` içine alındı, olası oturum oluşturma hataları sadece `Log.w` ile loglanarak oynatmanın engellenmesi önlendi.
        - Eğer oturum önceden varsa ve yeni bir player açılmışsa `session.player = player` ile yeni ExoPlayer örneğine bağlandı.
     3. `playInternal()` içindeki hata durumunda İngilizce teknik istisna (`e.localizedMessage`) yerine `AGENTS.md` arayüz kurallarına uygun genel Türkçe mesaj `"Yayın başlatılamadı. Lütfen tekrar dene."` atandı.

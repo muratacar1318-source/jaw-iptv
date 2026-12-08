@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.tivimax.player.ui.design.VegaColors
+import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.util.LocalIsTvDevice
 
 private class PendingClickHolder(
@@ -48,7 +48,7 @@ fun FocusRequester.requestFocusSafely(): Boolean =
 
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dpadFocusable(
-    focusedBorderColor: Color = VegaColors.FocusBorder,
+    focusedBorderColor: Color = JawColors.FocusBorder,
     shape: Shape = RoundedCornerShape(10.dp),
     scale: Float = 1.035f,
     onClick: (() -> Unit)? = null,
@@ -212,12 +212,12 @@ fun extractQualityBadges(channelName: String): List<String> {
 @Composable
 fun QualityBadge(tag: String) {
     val (bg, textColor) = when (tag) {
-        "4K" -> VegaColors.Gold to Color.Black
+        "4K" -> JawColors.Gold to Color.Black
         "FHD" -> Color(0xFF6366F1) to Color.White // G-057: karşılığı yok (rozet ayrımı için indigo korundu)
-        "HD" -> VegaColors.Success to Color.White
-        "100FPS" -> VegaColors.Accent to Color.Black
-        "50FPS" -> VegaColors.Accent.copy(alpha = 0.7f) to Color.Black
-        else -> VegaColors.SurfaceVariant to Color.White
+        "HD" -> JawColors.Success to Color.White
+        "100FPS" -> JawColors.Accent to Color.Black
+        "50FPS" -> JawColors.Accent.copy(alpha = 0.7f) to Color.Black
+        else -> JawColors.SurfaceVariant to Color.White
     }
     Box(
         modifier = Modifier

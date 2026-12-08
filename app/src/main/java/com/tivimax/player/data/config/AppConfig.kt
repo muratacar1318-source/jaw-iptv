@@ -4,7 +4,7 @@ import com.tivimax.player.data.security.SecurityUtils
 
 object AppConfig {
     // Uygulama Marka İsmi
-    const val APP_NAME = "Vega IPTV"
+    const val APP_NAME = "JAW IPTV"
     const val APP_TAGLINE = "Hızlı, Akıcı ve Kesintisiz Yayın Deneyimi"
 
     // Gömülü Sunucu Adresleri (Tersine mühendisliğe karşı XOR/Base64 ile gizlenmiştir)
@@ -17,7 +17,7 @@ object AppConfig {
     val SERVER_URL_HTTP: String by lazy { SecurityUtils.deobfuscate(OBF_SERVER_URL_HTTP) }
     val DEFAULT_SERVER_URL: String by lazy { SERVER_URL_HTTP }
 
-    fun isVegaServer(url: String?): Boolean {
+    fun isJawServer(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
         val cleanUrl = url.trim().trimEnd('/')
         val httpClean = SERVER_URL_HTTP.trim().trimEnd('/')

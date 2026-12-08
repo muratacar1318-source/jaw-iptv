@@ -36,9 +36,9 @@ import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.MediaPosterCard
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -231,7 +231,7 @@ private fun formatSpotlightRating(raw: String?, rating5Based: Double?): String? 
 }
 
 /**
- * VEGA ANA SAYFA (STREAMVAULT RAF VE CANLI VİTRİN DÜZENİ)
+ * JAW ANA SAYFA (STREAMVAULT RAF VE CANLI VİTRİN DÜZENİ)
  * Derin gece arka planı üzerinde kumanda odağına göre yumuşak Crossfade ile güncellenen vitrin kartı,
  * yatay StreamVault rafları (Kaldığın Yerden, Favori Kanallar, Son İzlenen Kanallar, Son Eklenen Filmler,
  * Popüler Diziler, Favori Filmler, Favori Diziler).
@@ -702,8 +702,8 @@ fun StreamVaultSectionHeader(
             ) {
                 Text(
                     text = title,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.2).sp,
                     maxLines = 1,
@@ -713,8 +713,8 @@ fun StreamVaultSectionHeader(
                 if (count != null && count > 0) {
                     Text(
                         text = count.toString(),
-                        color = VegaColors.TextMuted,
-                        fontSize = VegaText.Secondary,
+                        color = JawColors.TextMuted,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1
                     )
@@ -723,8 +723,8 @@ fun StreamVaultSectionHeader(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    color = VegaColors.TextMuted,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Caption,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -736,11 +736,11 @@ fun StreamVaultSectionHeader(
             var isFocused by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
-                    .clip(VegaShapes.Small)
-                    .background(if (isFocused) VegaColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
+                    .clip(JawShapes.Small)
+                    .background(if (isFocused) JawColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
                     .dpadFocusable(
-                        shape = VegaShapes.Small,
-                        focusedBorderColor = VegaColors.FocusBorder,
+                        shape = JawShapes.Small,
+                        focusedBorderColor = JawColors.FocusBorder,
                         scale = 1.03f,
                         onClick = onSeeAllClick,
                         onFocusStateChange = { isFocused = it }
@@ -753,14 +753,14 @@ fun StreamVaultSectionHeader(
                 ) {
                     Text(
                         text = "Tümü",
-                        color = if (isFocused) VegaColors.TextPrimary else VegaColors.Accent,
-                        fontSize = VegaText.Secondary,
+                        color = if (isFocused) JawColors.TextPrimary else JawColors.Accent,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.SemiBold
                     )
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = if (isFocused) VegaColors.TextPrimary else VegaColors.Accent,
+                        tint = if (isFocused) JawColors.TextPrimary else JawColors.Accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -790,7 +790,7 @@ private fun StreamVaultHeroPanel(
                 .fillMaxWidth()
                 .height(360.dp)
                 .clip(mobileShape)
-                .background(VegaColors.SurfaceElevated)
+                .background(JawColors.SurfaceElevated)
         ) {
             AsyncShimmerImage(
                 model = spotlight.mobileImageUrl ?: spotlight.imageUrl,
@@ -827,8 +827,8 @@ private fun StreamVaultHeroPanel(
                 if (spotlight.progressFraction != null) {
                     Text(
                         text = spotlight.eyebrow,
-                        color = VegaColors.Accent,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.Accent,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
@@ -837,7 +837,7 @@ private fun StreamVaultHeroPanel(
                 Text(
                     text = spotlight.title,
                     color = Color.White,
-                    fontSize = VegaText.ScreenTitle,
+                    fontSize = JawText.ScreenTitle,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.4).sp,
                     maxLines = 2,
@@ -855,12 +855,12 @@ private fun StreamVaultHeroPanel(
                 spotlight.progressFraction?.let { frac ->
                     LinearProgressIndicator(
                         progress = { frac },
-                        color = VegaColors.Accent,
+                        color = JawColors.Accent,
                         trackColor = Color.White.copy(alpha = 0.22f),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
-                            .clip(VegaShapes.Pill)
+                            .clip(JawShapes.Pill)
                     )
                 }
 
@@ -873,14 +873,14 @@ private fun StreamVaultHeroPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.Accent,
+                        shape = JawShapes.Medium,
+                        color = JawColors.Accent,
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp)
                             .dpadFocusable(
                                 focusedBorderColor = Color.White,
-                                shape = VegaShapes.Medium,
+                                shape = JawShapes.Medium,
                                 scale = 1.02f,
                                 onClick = onPlayClick
                             )
@@ -893,14 +893,14 @@ private fun StreamVaultHeroPanel(
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = null,
-                                tint = VegaColors.OnAccent,
+                                tint = JawColors.OnAccent,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = spotlight.primaryActionLabel,
-                                color = VegaColors.OnAccent,
-                                fontSize = VegaText.Body,
+                                color = JawColors.OnAccent,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
@@ -908,14 +908,14 @@ private fun StreamVaultHeroPanel(
                     }
 
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.OverlayPill,
+                        shape = JawShapes.Medium,
+                        color = JawColors.OverlayPill,
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp)
                             .dpadFocusable(
-                                focusedBorderColor = VegaColors.FocusBorder,
-                                shape = VegaShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
+                                shape = JawShapes.Medium,
                                 scale = 1.02f,
                                 onClick = onDetailClick
                             )
@@ -935,7 +935,7 @@ private fun StreamVaultHeroPanel(
                             Text(
                                 text = "Detay",
                                 color = Color.White,
-                                fontSize = VegaText.Body,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
                             )
@@ -949,9 +949,9 @@ private fun StreamVaultHeroPanel(
 
     // TV Yatay Vitrin (Crossfade yok -> hızlı D-pad kaydırmada 60fps akıcılık)
     Card(
-        shape = VegaShapes.Hero,
-        colors = CardDefaults.cardColors(containerColor = VegaColors.SurfaceElevated),
-        border = BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.6f)),
+        shape = JawShapes.Hero,
+        colors = CardDefaults.cardColors(containerColor = JawColors.SurfaceElevated),
+        border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.6f)),
         modifier = Modifier
             .fillMaxWidth()
             .height(288.dp)
@@ -972,9 +972,9 @@ private fun StreamVaultHeroPanel(
                     .background(
                         Brush.horizontalGradient(
                             colorStops = arrayOf(
-                                0.0f to VegaColors.Background.copy(alpha = 0.96f),
-                                0.42f to VegaColors.Surface.copy(alpha = 0.84f),
-                                0.72f to VegaColors.Surface.copy(alpha = 0.28f),
+                                0.0f to JawColors.Background.copy(alpha = 0.96f),
+                                0.42f to JawColors.Surface.copy(alpha = 0.84f),
+                                0.72f to JawColors.Surface.copy(alpha = 0.28f),
                                 1.0f to Color.Transparent
                             )
                         )
@@ -987,8 +987,8 @@ private fun StreamVaultHeroPanel(
                         Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                VegaColors.Background.copy(alpha = 0.52f),
-                                VegaColors.Background.copy(alpha = 0.92f)
+                                JawColors.Background.copy(alpha = 0.52f),
+                                JawColors.Background.copy(alpha = 0.92f)
                             )
                         )
                     )
@@ -1010,7 +1010,7 @@ private fun StreamVaultHeroPanel(
 
                     Text(
                         text = spotlight.title,
-                        color = VegaColors.TextPrimary,
+                        color = JawColors.TextPrimary,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.4).sp,
@@ -1023,8 +1023,8 @@ private fun StreamVaultHeroPanel(
                     spotlight.description?.let { desc ->
                         Text(
                             text = desc,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Secondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             lineHeight = 18.sp,
@@ -1035,12 +1035,12 @@ private fun StreamVaultHeroPanel(
                     spotlight.progressFraction?.let { frac ->
                         LinearProgressIndicator(
                             progress = { frac },
-                            color = VegaColors.Accent,
-                            trackColor = VegaColors.SurfaceAccent,
+                            color = JawColors.Accent,
+                            trackColor = JawColors.SurfaceAccent,
                             modifier = Modifier
                                 .fillMaxWidth(0.35f)
                                 .height(3.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                         )
                     }
                 }
@@ -1052,13 +1052,13 @@ private fun StreamVaultHeroPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.Accent,
+                        shape = JawShapes.Medium,
+                        color = JawColors.Accent,
                         modifier = Modifier
                             .height(46.dp)
                             .dpadFocusable(
                                 focusedBorderColor = Color.White,
-                                shape = VegaShapes.Medium,
+                                shape = JawShapes.Medium,
                                 scale = 1.045f,
                                 onClick = onPlayClick
                             )
@@ -1071,13 +1071,13 @@ private fun StreamVaultHeroPanel(
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = null,
-                                tint = VegaColors.OnAccent,
+                                tint = JawColors.OnAccent,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = spotlight.primaryActionLabel,
-                                color = VegaColors.OnAccent,
-                                fontSize = VegaText.Body,
+                                color = JawColors.OnAccent,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
@@ -1085,13 +1085,13 @@ private fun StreamVaultHeroPanel(
                     }
 
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.SurfaceAccent,
+                        shape = JawShapes.Medium,
+                        color = JawColors.SurfaceAccent,
                         modifier = Modifier
                             .height(46.dp)
                             .dpadFocusable(
-                                focusedBorderColor = VegaColors.FocusBorder,
-                                shape = VegaShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
+                                shape = JawShapes.Medium,
                                 scale = 1.045f,
                                 onClick = onDetailClick
                             )
@@ -1104,13 +1104,13 @@ private fun StreamVaultHeroPanel(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = VegaColors.TextPrimary,
+                                tint = JawColors.TextPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "Detay",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
                             )
@@ -1141,8 +1141,8 @@ private fun SpotlightMetadataLine(
         if (!eyebrow.isNullOrBlank()) {
             Text(
                 text = eyebrow,
-                color = VegaColors.Accent,
-                fontSize = VegaText.Secondary,
+                color = JawColors.Accent,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
@@ -1153,8 +1153,8 @@ private fun SpotlightMetadataLine(
             if (needsDot) MetadataDot()
             Text(
                 text = year,
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1
             )
@@ -1170,13 +1170,13 @@ private fun SpotlightMetadataLine(
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = VegaColors.Gold,
+                    tint = JawColors.Gold,
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
                     text = rating,
-                    color = VegaColors.Gold,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.Gold,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
@@ -1188,8 +1188,8 @@ private fun SpotlightMetadataLine(
             if (needsDot) MetadataDot()
             Text(
                 text = subtitle,
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1202,8 +1202,8 @@ private fun SpotlightMetadataLine(
 private fun MetadataDot() {
     Text(
         text = "·",
-        color = VegaColors.TextMuted,
-        fontSize = VegaText.Secondary,
+        color = JawColors.TextMuted,
+        fontSize = JawText.Secondary,
         fontWeight = FontWeight.Bold
     )
 }
@@ -1220,24 +1220,24 @@ private fun StreamVaultChannelCard(
     onClick: () -> Unit
 ) {
     val isTv = LocalIsTvDevice.current
-    val cardShape = VegaShapes.Medium
+    val cardShape = JawShapes.Medium
     var isFocused by remember { mutableStateOf(false) }
 
     Card(
         shape = cardShape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated
+            containerColor = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated
         ),
         border = if (isFocused) {
-            BorderStroke(2.dp, VegaColors.FocusBorder)
+            BorderStroke(2.dp, JawColors.FocusBorder)
         } else {
-            BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.55f))
+            BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.55f))
         },
         modifier = Modifier
             .width(if (isTv) 212.dp else 188.dp)
             .height(if (isTv) 120.dp else 112.dp)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
+                focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
                 scale = 1.045f,
                 onClick = onClick,
@@ -1251,8 +1251,8 @@ private fun StreamVaultChannelCard(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            if (isFocused) VegaColors.SurfaceVariant.copy(alpha = 0.85f) else VegaColors.SurfaceElevated,
-                            VegaColors.Surface
+                            if (isFocused) JawColors.SurfaceVariant.copy(alpha = 0.85f) else JawColors.SurfaceElevated,
+                            JawColors.Surface
                         )
                     )
                 )
@@ -1266,8 +1266,8 @@ private fun StreamVaultChannelCard(
                     .align(Alignment.TopStart)
                     .padding(10.dp)
                     .size(42.dp)
-                    .clip(VegaShapes.Small)
-                    .background(VegaColors.SurfaceAccent)
+                    .clip(JawShapes.Small)
+                    .background(JawColors.SurfaceAccent)
                     .padding(5.dp)
             )
 
@@ -1282,7 +1282,7 @@ private fun StreamVaultChannelCard(
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = VegaColors.Gold,
+                        tint = JawColors.Gold,
                         modifier = Modifier.size(13.dp)
                     )
                 }
@@ -1290,7 +1290,7 @@ private fun StreamVaultChannelCard(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(VegaColors.Live)
+                        .background(JawColors.Live)
                 )
             }
 
@@ -1303,16 +1303,16 @@ private fun StreamVaultChannelCard(
             ) {
                 Text(
                     text = channel.name,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = programTitle?.takeIf { it.isNotBlank() } ?: "Canlı",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1320,12 +1320,12 @@ private fun StreamVaultChannelCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     LinearProgressIndicator(
                         progress = { progress.coerceIn(0f, 1f) },
-                        color = VegaColors.Accent,
-                        trackColor = VegaColors.SurfaceAccent,
+                        color = JawColors.Accent,
+                        trackColor = JawColors.SurfaceAccent,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(2.dp)
-                            .clip(VegaShapes.Pill)
+                            .clip(JawShapes.Pill)
                     )
                 }
             }
@@ -1354,22 +1354,22 @@ private fun DashboardProgressCard(
         if (mins > 60) "${mins / 60} sa ${mins % 60} dk kaldı" else "$mins dk kaldı"
     } else "Kaldığın yer"
 
-    val cardShape = VegaShapes.Medium
+    val cardShape = JawShapes.Medium
     var isFocused by remember { mutableStateOf(false) }
 
     Card(
         shape = cardShape,
-        colors = CardDefaults.cardColors(containerColor = VegaColors.SurfaceElevated),
+        colors = CardDefaults.cardColors(containerColor = JawColors.SurfaceElevated),
         border = if (isFocused) {
-            BorderStroke(2.dp, VegaColors.FocusBorder)
+            BorderStroke(2.dp, JawColors.FocusBorder)
         } else {
-            BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.55f))
+            BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.55f))
         },
         modifier = Modifier
             .width(224.dp)
             .height(126.dp)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
+                focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
                 scale = 1.045f,
                 onClick = onClick,
@@ -1407,13 +1407,13 @@ private fun DashboardProgressCard(
                     .align(Alignment.Center)
                     .size(if (isFocused) 40.dp else 36.dp)
                     .clip(CircleShape)
-                    .background(VegaColors.Accent.copy(alpha = if (isFocused) 1f else 0.90f)),
+                    .background(JawColors.Accent.copy(alpha = if (isFocused) 1f else 0.90f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
-                    tint = VegaColors.OnAccent,
+                    tint = JawColors.OnAccent,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -1427,26 +1427,26 @@ private fun DashboardProgressCard(
                 Text(
                     text = title,
                     color = Color.White,
-                    fontSize = VegaText.Secondary,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = remainingText,
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
                     maxLines = 1
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 LinearProgressIndicator(
                     progress = { progressFraction },
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     trackColor = Color.White.copy(alpha = 0.22f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.5.dp)
-                        .clip(VegaShapes.Pill)
+                        .clip(JawShapes.Pill)
                 )
             }
         }

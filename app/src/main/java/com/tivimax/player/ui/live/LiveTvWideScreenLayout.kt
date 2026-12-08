@@ -46,10 +46,10 @@ import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaPanel
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawPanel
 import com.tivimax.player.ui.tv.StreamVaultProgressBar
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
@@ -131,7 +131,7 @@ fun LiveTvWideScreenLayout(
             modifier = Modifier
                 .width(232.dp)
                 .fillMaxHeight()
-                .vegaPanel(VegaShapes.Large)
+                .jawPanel(JawShapes.Large)
         ) {
             Column(
                 modifier = Modifier
@@ -153,21 +153,21 @@ fun LiveTvWideScreenLayout(
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .clip(VegaShapes.Small)
-                                .background(VegaColors.Accent.copy(alpha = 0.18f)),
+                                .clip(JawShapes.Small)
+                                .background(JawColors.Accent.copy(alpha = 0.18f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LiveTv,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         Text(
                             text = "Canlı TV",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.BodyProminent,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.BodyProminent,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -179,13 +179,13 @@ fun LiveTvWideScreenLayout(
                         WideHeaderIconAction(
                             icon = Icons.Default.ViewCarousel,
                             contentDescription = "Raf düzenine geç",
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             onClick = { viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_SHELF) }
                         )
                         WideHeaderIconAction(
                             icon = Icons.Default.Tune,
                             contentDescription = "Kategorileri düzenle",
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             onClick = onOpenCategoryManager
                         )
                     }
@@ -206,7 +206,7 @@ fun LiveTvWideScreenLayout(
                     icon = Icons.Default.Star,
                     count = favoriteIds.size,
                     isSelected = isFavSelected,
-                    accentTint = VegaColors.Gold,
+                    accentTint = JawColors.Gold,
                     focusRequester = if (isFavSelected) categoryFocusRequester else null,
                     onClick = { viewModel.selectedLiveCategory.value = "favorites" }
                 )
@@ -218,7 +218,7 @@ fun LiveTvWideScreenLayout(
                     icon = Icons.Default.History,
                     count = recentChannels.size,
                     isSelected = isRecentSelected,
-                    accentTint = VegaColors.Accent,
+                    accentTint = JawColors.Accent,
                     focusRequester = if (isRecentSelected) categoryFocusRequester else null,
                     onClick = { viewModel.selectedLiveCategory.value = "recents" }
                 )
@@ -230,13 +230,13 @@ fun LiveTvWideScreenLayout(
                     icon = Icons.Default.AllInclusive,
                     count = totalChannelsCount,
                     isSelected = isAllSelected,
-                    accentTint = VegaColors.Accent,
+                    accentTint = JawColors.Accent,
                     focusRequester = if (isAllSelected) categoryFocusRequester else null,
                     onClick = { viewModel.loadLiveStreams("all") }
                 )
 
                 HorizontalDivider(
-                    color = VegaColors.Border,
+                    color = JawColors.Border,
                     thickness = 0.5.dp,
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
@@ -271,21 +271,21 @@ fun LiveTvWideScreenLayout(
                 Spacer(modifier = Modifier.height(6.dp))
                 var isLockFocused by remember { mutableStateOf(false) }
                 Surface(
-                    shape = VegaShapes.Small,
+                    shape = JawShapes.Small,
                     color = when {
-                        isLockFocused -> VegaColors.SurfaceVariant
-                        isParentalUnlocked -> VegaColors.Danger.copy(alpha = 0.18f)
-                        else -> VegaColors.SurfaceElevated
+                        isLockFocused -> JawColors.SurfaceVariant
+                        isParentalUnlocked -> JawColors.Danger.copy(alpha = 0.18f)
+                        else -> JawColors.SurfaceElevated
                     },
                     border = if (isLockFocused) null else BorderStroke(
                         1.dp,
-                        if (isParentalUnlocked) VegaColors.Danger else VegaColors.Border
+                        if (isParentalUnlocked) JawColors.Danger else JawColors.Border
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Small,
                             scale = 1.02f,
                             onClick = {
                                 if (isParentalUnlocked) viewModel.lockParental()
@@ -302,13 +302,13 @@ fun LiveTvWideScreenLayout(
                         Icon(
                             imageVector = if (isParentalUnlocked) Icons.Default.LockOpen else Icons.Default.Lock,
                             contentDescription = null,
-                            tint = if (isParentalUnlocked) VegaColors.Danger else VegaColors.TextSecondary,
+                            tint = if (isParentalUnlocked) JawColors.Danger else JawColors.TextSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = if (isParentalUnlocked) "+18 açık (kilitle)" else "+18 korumalı",
-                            color = if (isParentalUnlocked) VegaColors.Danger else VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = if (isParentalUnlocked) JawColors.Danger else JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -323,7 +323,7 @@ fun LiveTvWideScreenLayout(
             modifier = Modifier
                 .width(300.dp)
                 .fillMaxHeight()
-                .vegaPanel(VegaShapes.Large)
+                .jawPanel(JawShapes.Large)
         ) {
             Column(
                 modifier = Modifier
@@ -354,9 +354,9 @@ fun LiveTvWideScreenLayout(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Surface(
-                                shape = VegaShapes.Small,
-                                color = VegaColors.Accent.copy(alpha = 0.16f),
-                                border = BorderStroke(1.dp, VegaColors.Accent.copy(alpha = 0.5f)),
+                                shape = JawShapes.Small,
+                                color = JawColors.Accent.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, JawColors.Accent.copy(alpha = 0.5f)),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Row(
@@ -367,13 +367,13 @@ fun LiveTvWideScreenLayout(
                                     Icon(
                                         imageVector = Icons.Default.Search,
                                         contentDescription = null,
-                                        tint = VegaColors.Accent,
+                                        tint = JawColors.Accent,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
                                         text = "\"$liveSearchQuery\" (${finalChannels.size})",
-                                        color = VegaColors.TextPrimary,
-                                        fontSize = VegaText.Secondary,
+                                        color = JawColors.TextPrimary,
+                                        fontSize = JawText.Secondary,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -383,7 +383,7 @@ fun LiveTvWideScreenLayout(
                             WideHeaderIconAction(
                                 icon = Icons.Default.Close,
                                 contentDescription = "Filtreyi temizle",
-                                tint = VegaColors.TextSecondary,
+                                tint = JawColors.TextSecondary,
                                 onClick = { viewModel.setLiveSearchQuery("") }
                             )
                         }
@@ -391,23 +391,23 @@ fun LiveTvWideScreenLayout(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = activeCategoryName,
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.BodyProminent,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.BodyProminent,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${finalChannels.size} kanal",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption
                             )
                         }
                     }
                 }
 
                 HorizontalDivider(
-                    color = VegaColors.Border,
+                    color = JawColors.Border,
                     thickness = 0.5.dp,
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
@@ -415,7 +415,7 @@ fun LiveTvWideScreenLayout(
                 if (isLoading) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             modifier = Modifier.size(28.dp),
                             strokeWidth = 2.dp
                         )
@@ -424,8 +424,8 @@ fun LiveTvWideScreenLayout(
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text = "Bu kategoride kanal bulunamadı",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Secondary
                         )
                     }
                 } else {
@@ -465,22 +465,22 @@ fun LiveTvWideScreenLayout(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Surface(
-                                    shape = VegaShapes.Medium,
+                                    shape = JawShapes.Medium,
                                     color = when {
-                                        isRowFocused -> VegaColors.SurfaceVariant
-                                        isCurrentPreview -> VegaColors.Accent.copy(alpha = 0.16f)
-                                        else -> VegaColors.SurfaceElevated
+                                        isRowFocused -> JawColors.SurfaceVariant
+                                        isCurrentPreview -> JawColors.Accent.copy(alpha = 0.16f)
+                                        else -> JawColors.SurfaceElevated
                                     },
                                     border = if (isRowFocused) null else BorderStroke(
                                         width = if (isCurrentPreview) 1.5.dp else 1.dp,
-                                        color = if (isCurrentPreview) VegaColors.Accent.copy(alpha = 0.7f) else VegaColors.Border
+                                        color = if (isCurrentPreview) JawColors.Accent.copy(alpha = 0.7f) else JawColors.Border
                                     ),
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
                                         .dpadFocusable(
-                                            focusedBorderColor = VegaColors.FocusBorder,
-                                            shape = VegaShapes.Medium,
+                                            focusedBorderColor = JawColors.FocusBorder,
+                                            shape = JawShapes.Medium,
                                             scale = 1.02f,
                                             onClick = onChannelAction,
                                             onFocusStateChange = { isRowFocused = it }
@@ -497,8 +497,8 @@ fun LiveTvWideScreenLayout(
                                         Box(
                                             modifier = Modifier
                                                 .size(38.dp)
-                                                .clip(VegaShapes.Small)
-                                                .background(VegaColors.SurfaceAccent)
+                                                .clip(JawShapes.Small)
+                                                .background(JawColors.SurfaceAccent)
                                                 .padding(4.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -523,8 +523,8 @@ fun LiveTvWideScreenLayout(
                                                 val numPrefix = if (channel.num > 0) "${channel.num} " else ""
                                                 Text(
                                                     text = "$numPrefix${channel.name}",
-                                                    color = if (isCurrentPreview) VegaColors.Accent else VegaColors.TextPrimary,
-                                                    fontSize = VegaText.Secondary,
+                                                    color = if (isCurrentPreview) JawColors.Accent else JawColors.TextPrimary,
+                                                    fontSize = JawText.Secondary,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
@@ -547,7 +547,7 @@ fun LiveTvWideScreenLayout(
                                                     Icon(
                                                         imageVector = Icons.Default.Star,
                                                         contentDescription = null,
-                                                        tint = VegaColors.Gold,
+                                                        tint = JawColors.Gold,
                                                         modifier = Modifier.size(13.dp)
                                                     )
                                                 }
@@ -557,8 +557,8 @@ fun LiveTvWideScreenLayout(
                                                 Spacer(modifier = Modifier.height(1.dp))
                                                 Text(
                                                     text = currentProgram,
-                                                    color = if (isCurrentPreview) VegaColors.TextPrimary.copy(alpha = 0.85f) else VegaColors.TextSecondary,
-                                                    fontSize = VegaText.Caption,
+                                                    color = if (isCurrentPreview) JawColors.TextPrimary.copy(alpha = 0.85f) else JawColors.TextSecondary,
+                                                    fontSize = JawText.Caption,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -570,17 +570,17 @@ fun LiveTvWideScreenLayout(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .height(2.dp)
-                                                            .clip(VegaShapes.Pill),
-                                                        color = VegaColors.Accent,
-                                                        trackColor = VegaColors.SurfaceAccent
+                                                            .clip(JawShapes.Pill),
+                                                        color = JawColors.Accent,
+                                                        trackColor = JawColors.SurfaceAccent
                                                     )
                                                 }
                                             } else {
                                                 Spacer(modifier = Modifier.height(1.dp))
                                                 Text(
                                                     text = "Program bilgisi yok",
-                                                    color = VegaColors.TextMuted,
-                                                    fontSize = VegaText.Caption,
+                                                    color = JawColors.TextMuted,
+                                                    fontSize = JawText.Caption,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -592,14 +592,14 @@ fun LiveTvWideScreenLayout(
                                 // Dokunmatik tabletlerde iç içe çakışma olmadan ayrı kardeş favori butonu
                                 if (!isTv) {
                                     Surface(
-                                        shape = VegaShapes.Small,
-                                        color = VegaColors.SurfaceElevated,
-                                        border = BorderStroke(1.dp, VegaColors.Border),
+                                        shape = JawShapes.Small,
+                                        color = JawColors.SurfaceElevated,
+                                        border = BorderStroke(1.dp, JawColors.Border),
                                         modifier = Modifier
                                             .size(36.dp)
                                             .dpadFocusable(
-                                                focusedBorderColor = VegaColors.FocusBorder,
-                                                shape = VegaShapes.Small,
+                                                focusedBorderColor = JawColors.FocusBorder,
+                                                shape = JawShapes.Small,
                                                 scale = 1.04f,
                                                 onClick = { viewModel.toggleFavoriteLive(channel.streamId.toString()) }
                                             )
@@ -608,7 +608,7 @@ fun LiveTvWideScreenLayout(
                                             Icon(
                                                 imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                                 contentDescription = "Favori",
-                                                tint = if (isFavorite) VegaColors.Gold else VegaColors.TextMuted,
+                                                tint = if (isFavorite) JawColors.Gold else JawColors.TextMuted,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -630,7 +630,7 @@ fun LiveTvWideScreenLayout(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     CircularProgressIndicator(
-                                        color = VegaColors.Accent,
+                                        color = JawColors.Accent,
                                         modifier = Modifier.size(20.dp),
                                         strokeWidth = 2.dp
                                     )
@@ -649,25 +649,25 @@ fun LiveTvWideScreenLayout(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .vegaPanel(VegaShapes.Large)
+                .jawPanel(JawShapes.Large)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = "Kanal önizleme",
-                color = VegaColors.Accent,
-                fontSize = VegaText.Body,
+                color = JawColors.Accent,
+                fontSize = JawText.Body,
                 fontWeight = FontWeight.SemiBold
             )
 
             // --- ÜST KISIM: 16:9 CANLI ÖNİZLEME PENCERESİ (TEK ODAK HEDEFİ) ---
             var isPreviewFocused by remember { mutableStateOf(false) }
             Card(
-                shape = VegaShapes.Medium,
+                shape = JawShapes.Medium,
                 colors = CardDefaults.cardColors(containerColor = Color.Black),
                 border = if (isPreviewFocused) null else BorderStroke(
                     width = 1.dp,
-                    color = if (activePreviewChannel != null) VegaColors.Accent.copy(alpha = 0.55f) else VegaColors.Border
+                    color = if (activePreviewChannel != null) JawColors.Accent.copy(alpha = 0.55f) else JawColors.Border
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -675,8 +675,8 @@ fun LiveTvWideScreenLayout(
                     .then(
                         if (activePreviewChannel != null) {
                             Modifier.dpadFocusable(
-                                focusedBorderColor = VegaColors.FocusBorder,
-                                shape = VegaShapes.Medium,
+                                focusedBorderColor = JawColors.FocusBorder,
+                                shape = JawShapes.Medium,
                                 scale = 1.02f,
                                 onClick = { viewModel.expandMiniPlayerToFullscreen() },
                                 onFocusStateChange = { isPreviewFocused = it }
@@ -735,8 +735,8 @@ fun LiveTvWideScreenLayout(
                                     Box(
                                         modifier = Modifier
                                             .size(46.dp)
-                                            .clip(VegaShapes.Small)
-                                            .background(VegaColors.SurfaceElevated.copy(alpha = 0.85f))
+                                            .clip(JawShapes.Small)
+                                            .background(JawColors.SurfaceElevated.copy(alpha = 0.85f))
                                             .padding(6.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -749,7 +749,7 @@ fun LiveTvWideScreenLayout(
                                         )
                                     }
                                     CircularProgressIndicator(
-                                        color = VegaColors.Accent,
+                                        color = JawColors.Accent,
                                         strokeWidth = 2.dp,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -768,21 +768,21 @@ fun LiveTvWideScreenLayout(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(VegaShapes.Small)
-                                    .background(VegaColors.Live)
+                                    .clip(JawShapes.Small)
+                                    .background(JawColors.Live)
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "Canlı",
                                     color = Color.White,
-                                    fontSize = VegaText.Caption,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
                                 text = activePreviewChannel.name,
                                 color = Color.White,
-                                fontSize = VegaText.Secondary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -794,8 +794,8 @@ fun LiveTvWideScreenLayout(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(8.dp)
-                                .clip(VegaShapes.Small)
-                                .background(VegaColors.OverlayPill)
+                                .clip(JawShapes.Small)
+                                .background(JawColors.OverlayPill)
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -803,13 +803,13 @@ fun LiveTvWideScreenLayout(
                             Icon(
                                 imageVector = Icons.Default.Fullscreen,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "Tam ekran",
-                                color = VegaColors.Accent,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.Accent,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -818,7 +818,7 @@ fun LiveTvWideScreenLayout(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(VegaColors.SurfaceElevated),
+                            .background(JawColors.SurfaceElevated),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -828,19 +828,19 @@ fun LiveTvWideScreenLayout(
                             Icon(
                                 imageVector = Icons.Default.Tv,
                                 contentDescription = null,
-                                tint = VegaColors.TextMuted,
+                                tint = JawColors.TextMuted,
                                 modifier = Modifier.size(36.dp)
                             )
                             Text(
                                 text = "Canlı önizleme",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "İzlemek için listeden bir kanal seç",
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption
                             )
                         }
                     }
@@ -849,9 +849,9 @@ fun LiveTvWideScreenLayout(
 
             // --- ALT KISIM: SEÇİLİ KANAL PROGRAM AKIŞI ---
             Surface(
-                shape = VegaShapes.Medium,
-                color = VegaColors.SurfaceElevated,
-                border = BorderStroke(1.dp, VegaColors.Border),
+                shape = JawShapes.Medium,
+                color = JawColors.SurfaceElevated,
+                border = BorderStroke(1.dp, JawColors.Border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -877,8 +877,8 @@ fun LiveTvWideScreenLayout(
                         ) {
                             Text(
                                 text = programTitle,
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -887,8 +887,8 @@ fun LiveTvWideScreenLayout(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = programTime,
-                                color = VegaColors.Accent,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.Accent,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -905,23 +905,23 @@ fun LiveTvWideScreenLayout(
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = description,
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
                         HorizontalDivider(
-                            color = VegaColors.Border,
+                            color = JawColors.Border,
                             thickness = 0.5.dp,
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
 
                         Text(
                             text = "Bugün sırada",
-                            color = VegaColors.Gold,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.Gold,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Bold
                         )
 
@@ -939,10 +939,10 @@ fun LiveTvWideScreenLayout(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(VegaShapes.Small)
+                                            .clip(JawShapes.Small)
                                             .dpadFocusable(
-                                                shape = VegaShapes.Small,
-                                                focusedBorderColor = VegaColors.FocusBorder,
+                                                shape = JawShapes.Small,
+                                                focusedBorderColor = JawColors.FocusBorder,
                                                 scale = 1.01f,
                                                 onClick = { onSelectProgramDetail(channel, prog) }
                                             )
@@ -952,21 +952,21 @@ fun LiveTvWideScreenLayout(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .clip(VegaShapes.Small)
-                                                .background(VegaColors.SurfaceAccent)
+                                                .clip(JawShapes.Small)
+                                                .background(JawColors.SurfaceAccent)
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
                                                 text = timeOnly,
-                                                color = VegaColors.Accent,
-                                                fontSize = VegaText.Caption,
+                                                color = JawColors.Accent,
+                                                fontSize = JawText.Caption,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
                                         Text(
                                             text = prog.getDecodedTitle(),
-                                            color = VegaColors.TextPrimary,
-                                            fontSize = VegaText.Secondary,
+                                            color = JawColors.TextPrimary,
+                                            fontSize = JawText.Secondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
@@ -977,8 +977,8 @@ fun LiveTvWideScreenLayout(
                         } else {
                             Text(
                                 text = "Bu kanal için sonraki program akışı yükleniyor...",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                         }
@@ -990,8 +990,8 @@ fun LiveTvWideScreenLayout(
                     ) {
                         Text(
                             text = "Yayın akışını görmek için bir kanal seç",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Secondary
                         )
                     }
                 }
@@ -1010,14 +1010,14 @@ private fun WideHeaderIconAction(
     var isFocused by remember { mutableStateOf(false) }
 
     Surface(
-        shape = VegaShapes.Small,
-        color = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated,
-        border = if (isFocused) null else BorderStroke(1.dp, VegaColors.Border),
+        shape = JawShapes.Small,
+        color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated,
+        border = if (isFocused) null else BorderStroke(1.dp, JawColors.Border),
         modifier = Modifier
             .size(34.dp)
             .dpadFocusable(
-                shape = VegaShapes.Small,
-                focusedBorderColor = VegaColors.FocusBorder,
+                shape = JawShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
                 scale = 1.05f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -1047,9 +1047,9 @@ private fun WideQuickCategoryRow(
     var isFocused by remember { mutableStateOf(false) }
 
     Surface(
-        shape = VegaShapes.Small,
+        shape = JawShapes.Small,
         color = when {
-            isFocused -> VegaColors.SurfaceVariant
+            isFocused -> JawColors.SurfaceVariant
             isSelected -> accentTint.copy(alpha = 0.18f)
             else -> Color.Transparent
         },
@@ -1058,8 +1058,8 @@ private fun WideQuickCategoryRow(
             .fillMaxWidth()
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 scale = 1.02f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
@@ -1073,13 +1073,13 @@ private fun WideQuickCategoryRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isSelected || accentTint == VegaColors.Gold) accentTint else VegaColors.TextSecondary,
+                tint = if (isSelected || accentTint == JawColors.Gold) accentTint else JawColors.TextSecondary,
                 modifier = Modifier.size(15.dp)
             )
             Text(
                 text = title,
-                color = if (isSelected) accentTint else VegaColors.TextPrimary,
-                fontSize = VegaText.Secondary,
+                color = if (isSelected) accentTint else JawColors.TextPrimary,
+                fontSize = JawText.Secondary,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1088,14 +1088,14 @@ private fun WideQuickCategoryRow(
             if (count > 0) {
                 Box(
                     modifier = Modifier
-                        .clip(VegaShapes.Small)
-                        .background(if (isSelected) accentTint.copy(alpha = 0.24f) else VegaColors.SurfaceAccent)
+                        .clip(JawShapes.Small)
+                        .background(if (isSelected) accentTint.copy(alpha = 0.24f) else JawColors.SurfaceAccent)
                         .padding(horizontal = 6.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = "$count",
-                        color = if (isSelected) accentTint else VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = if (isSelected) accentTint else JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

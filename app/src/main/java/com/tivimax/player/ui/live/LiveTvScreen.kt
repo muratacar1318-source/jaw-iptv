@@ -56,10 +56,10 @@ import com.tivimax.player.ui.components.GlobalSearchOptionsCard
 import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.live.modern.LiveTvModernPortraitLayout
 import com.tivimax.player.ui.live.shelf.ShelfLiveLayout
 import com.tivimax.player.util.LocalIsTvDevice
@@ -159,7 +159,7 @@ fun LiveTvScreen(viewModel: MainViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
     ) {
         if (liveLayoutMode == UserPreferences.LIVE_LAYOUT_SHELF) {
             ShelfLiveLayout(
@@ -256,8 +256,8 @@ fun LiveTvScreen(viewModel: MainViewModel) {
             val (channel, program) = selectedProgramDetail!!
             ModalBottomSheet(
                 onDismissRequest = { selectedProgramDetail = null },
-                containerColor = VegaColors.Surface,
-                dragHandle = { BottomSheetDefaults.DragHandle(color = VegaColors.Border) }
+                containerColor = JawColors.Surface,
+                dragHandle = { BottomSheetDefaults.DragHandle(color = JawColors.Border) }
             ) {
                 Column(
                     modifier = Modifier
@@ -269,8 +269,8 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(VegaShapes.Small)
-                                .background(VegaColors.SurfaceAccent)
+                                .clip(JawShapes.Small)
+                                .background(JawColors.SurfaceAccent)
                                 .padding(4.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -286,14 +286,14 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                         Column {
                             Text(
                                 text = channel.name,
-                                color = VegaColors.Accent,
+                                color = JawColors.Accent,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = VegaText.Body
+                                fontSize = JawText.Body
                             )
                             Text(
                                 text = program.getFormattedTime(),
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption
                             )
                         }
                     }
@@ -302,8 +302,8 @@ fun LiveTvScreen(viewModel: MainViewModel) {
 
                     Text(
                         text = program.getDecodedTitle(),
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -312,12 +312,12 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                         Spacer(modifier = Modifier.height(8.dp))
                         LinearProgressIndicator(
                             progress = { progress },
-                            color = VegaColors.Accent,
-                            trackColor = VegaColors.SurfaceAccent,
+                            color = JawColors.Accent,
+                            trackColor = JawColors.SurfaceAccent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(3.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                         )
                     }
 
@@ -330,8 +330,8 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                         } else {
                             "Bu program için detaylı özet bilgisi bulunmuyor."
                         },
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -342,21 +342,21 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                             viewModel.playLiveChannel(channel)
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = VegaColors.Accent,
-                            contentColor = VegaColors.OnAccent
+                            containerColor = JawColors.Accent,
+                            contentColor = JawColors.OnAccent
                         ),
-                        shape = VegaShapes.Medium,
+                        shape = JawShapes.Medium,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = VegaColors.OnAccent)
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = JawColors.OnAccent)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Bu kanalı tam ekran izle",
-                            color = VegaColors.OnAccent,
+                            color = JawColors.OnAccent,
                             fontWeight = FontWeight.Bold,
-                            fontSize = VegaText.Body
+                            fontSize = JawText.Body
                         )
                     }
                 }
@@ -420,7 +420,7 @@ fun LiveTvPortraitLayout(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
     ) {
         // DİKEY CANLI MİNİ ÖNİZLEME
         AnimatedVisibility(
@@ -480,8 +480,8 @@ fun LiveTvPortraitLayout(
                                 Box(
                                     modifier = Modifier
                                         .size(44.dp)
-                                        .clip(VegaShapes.Small)
-                                        .background(VegaColors.SurfaceElevated.copy(alpha = 0.85f))
+                                        .clip(JawShapes.Small)
+                                        .background(JawColors.SurfaceElevated.copy(alpha = 0.85f))
                                         .padding(6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -494,7 +494,7 @@ fun LiveTvPortraitLayout(
                                     )
                                 }
                                 CircularProgressIndicator(
-                                    color = VegaColors.Accent,
+                                    color = JawColors.Accent,
                                     strokeWidth = 2.dp,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -516,14 +516,14 @@ fun LiveTvPortraitLayout(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(VegaShapes.Small)
-                                    .background(VegaColors.Live)
+                                    .clip(JawShapes.Small)
+                                    .background(JawColors.Live)
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "Canlı",
                                     color = Color.White,
-                                    fontSize = VegaText.Caption,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -531,7 +531,7 @@ fun LiveTvPortraitLayout(
                             Text(
                                 text = channel.name,
                                 color = Color.White,
-                                fontSize = VegaText.Secondary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -546,7 +546,7 @@ fun LiveTvPortraitLayout(
                                 Icon(
                                     imageVector = Icons.Default.Fullscreen,
                                     contentDescription = "Tam ekran",
-                                    tint = VegaColors.Accent,
+                                    tint = JawColors.Accent,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -577,7 +577,7 @@ fun LiveTvPortraitLayout(
                 modifier = Modifier
                     .width(sidebarWidth)
                     .fillMaxHeight(),
-                color = VegaColors.Surface
+                color = JawColors.Surface
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
@@ -591,8 +591,8 @@ fun LiveTvPortraitLayout(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = "Kategoriler",
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -603,7 +603,7 @@ fun LiveTvPortraitLayout(
                                     Icon(
                                         imageVector = Icons.Default.ViewCarousel,
                                         contentDescription = "Raf düzenine geç",
-                                        tint = VegaColors.Accent,
+                                        tint = JawColors.Accent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -614,7 +614,7 @@ fun LiveTvPortraitLayout(
                                     Icon(
                                         imageVector = Icons.Default.Tune,
                                         contentDescription = "Yönetim",
-                                        tint = VegaColors.Accent,
+                                        tint = JawColors.Accent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -627,13 +627,13 @@ fun LiveTvPortraitLayout(
                             Icon(
                                 imageVector = if (isSidebarExpanded) Icons.AutoMirrored.Filled.MenuOpen else Icons.Default.Menu,
                                 contentDescription = "Aç veya kapat",
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
 
-                    HorizontalDivider(color = VegaColors.Border, thickness = 0.5.dp)
+                    HorizontalDivider(color = JawColors.Border, thickness = 0.5.dp)
 
                     LazyColumn(
                         modifier = Modifier
@@ -646,8 +646,8 @@ fun LiveTvPortraitLayout(
                             val isFavSelected = selectedCategory == "favorites"
                             Surface(
                                 onClick = { viewModel.selectedLiveCategory.value = "favorites" },
-                                shape = VegaShapes.Small,
-                                color = if (isFavSelected) VegaColors.Gold.copy(alpha = 0.18f) else Color.Transparent,
+                                shape = JawShapes.Small,
+                                color = if (isFavSelected) JawColors.Gold.copy(alpha = 0.18f) else Color.Transparent,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -659,23 +659,23 @@ fun LiveTvPortraitLayout(
                                             modifier = Modifier
                                                 .width(3.dp)
                                                 .height(18.dp)
-                                                .clip(VegaShapes.Pill)
-                                                .background(VegaColors.Gold)
+                                                .clip(JawShapes.Pill)
+                                                .background(JawColors.Gold)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                     }
                                     Icon(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = null,
-                                        tint = if (isFavSelected) VegaColors.Gold else VegaColors.TextSecondary,
+                                        tint = if (isFavSelected) JawColors.Gold else JawColors.TextSecondary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     if (isSidebarExpanded) {
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "Favoriler",
-                                            color = if (isFavSelected) VegaColors.Gold else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Secondary,
+                                            color = if (isFavSelected) JawColors.Gold else JawColors.TextPrimary,
+                                            fontSize = JawText.Secondary,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }
@@ -692,8 +692,8 @@ fun LiveTvPortraitLayout(
 
                             Surface(
                                 onClick = { viewModel.loadLiveStreams(category.categoryId) },
-                                shape = VegaShapes.Small,
-                                color = if (isSelected) VegaColors.Accent.copy(alpha = 0.16f) else Color.Transparent,
+                                shape = JawShapes.Small,
+                                color = if (isSelected) JawColors.Accent.copy(alpha = 0.16f) else Color.Transparent,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -705,15 +705,15 @@ fun LiveTvPortraitLayout(
                                             modifier = Modifier
                                                 .width(3.dp)
                                                 .height(18.dp)
-                                                .clip(VegaShapes.Pill)
-                                                .background(VegaColors.Accent)
+                                                .clip(JawShapes.Pill)
+                                                .background(JawColors.Accent)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                     }
                                     Icon(
                                         imageVector = categoryIcon,
                                         contentDescription = null,
-                                        tint = if (isSelected) VegaColors.Accent else VegaColors.TextSecondary,
+                                        tint = if (isSelected) JawColors.Accent else JawColors.TextSecondary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     if (isSidebarExpanded) {
@@ -721,8 +721,8 @@ fun LiveTvPortraitLayout(
                                         val countSuffix = if (category.itemCount > 0) " (${category.itemCount})" else ""
                                         Text(
                                             text = "${category.categoryName}$countSuffix",
-                                            color = if (isSelected) VegaColors.Accent else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Secondary,
+                                            color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
+                                            fontSize = JawText.Secondary,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
@@ -739,9 +739,9 @@ fun LiveTvPortraitLayout(
                                     if (isParentalUnlocked) viewModel.lockParental()
                                     else onOpenParentalDialog()
                                 },
-                                shape = VegaShapes.Small,
-                                color = if (isParentalUnlocked) VegaColors.Danger.copy(alpha = 0.18f) else VegaColors.SurfaceElevated,
-                                border = BorderStroke(1.dp, if (isParentalUnlocked) VegaColors.Danger else VegaColors.Border),
+                                shape = JawShapes.Small,
+                                color = if (isParentalUnlocked) JawColors.Danger.copy(alpha = 0.18f) else JawColors.SurfaceElevated,
+                                border = BorderStroke(1.dp, if (isParentalUnlocked) JawColors.Danger else JawColors.Border),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -751,15 +751,15 @@ fun LiveTvPortraitLayout(
                                     Icon(
                                         imageVector = if (isParentalUnlocked) Icons.Default.LockOpen else Icons.Default.Lock,
                                         contentDescription = null,
-                                        tint = if (isParentalUnlocked) VegaColors.Danger else VegaColors.TextSecondary,
+                                        tint = if (isParentalUnlocked) JawColors.Danger else JawColors.TextSecondary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     if (isSidebarExpanded) {
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = if (isParentalUnlocked) "+18 açık (kilitle)" else "+18 korumalı",
-                                            color = if (isParentalUnlocked) VegaColors.Danger else VegaColors.TextSecondary,
-                                            fontSize = VegaText.Caption,
+                                            color = if (isParentalUnlocked) JawColors.Danger else JawColors.TextSecondary,
+                                            fontSize = JawText.Caption,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }
@@ -770,7 +770,7 @@ fun LiveTvPortraitLayout(
                 }
             }
 
-            VerticalDivider(color = VegaColors.Border, thickness = 1.dp)
+            VerticalDivider(color = JawColors.Border, thickness = 1.dp)
 
             // SAĞ PANEL: ARAMA VE KANAL LİSTESİ
             Column(
@@ -787,9 +787,9 @@ fun LiveTvPortraitLayout(
                 ) {
                     if (searchQuery.isNotBlank()) {
                         Surface(
-                            shape = VegaShapes.Small,
-                            color = VegaColors.Accent.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, VegaColors.Accent.copy(alpha = 0.5f))
+                            shape = JawShapes.Small,
+                            color = JawColors.Accent.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, JawColors.Accent.copy(alpha = 0.5f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -798,14 +798,14 @@ fun LiveTvPortraitLayout(
                                 Icon(
                                     imageVector = Icons.Default.Search,
                                     contentDescription = null,
-                                    tint = VegaColors.Accent,
+                                    tint = JawColors.Accent,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "\"$searchQuery\" (${displayedChannels.size} kanal)",
-                                    color = VegaColors.TextPrimary,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -818,7 +818,7 @@ fun LiveTvPortraitLayout(
                                     Icon(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = "Filtreyi temizle",
-                                        tint = VegaColors.TextSecondary,
+                                        tint = JawColors.TextSecondary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -845,18 +845,18 @@ fun LiveTvPortraitLayout(
                             DropdownMenu(
                                 expanded = isSortMenuOpen,
                                 onDismissRequest = { isSortMenuOpen = false },
-                                modifier = Modifier.background(VegaColors.SurfaceElevated)
+                                modifier = Modifier.background(JawColors.SurfaceElevated)
                             ) {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
                                             text = "Varsayılan sıra",
-                                            color = if (currentSort == SortOption.DEFAULT) VegaColors.Accent else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Secondary
+                                            color = if (currentSort == SortOption.DEFAULT) JawColors.Accent else JawColors.TextPrimary,
+                                            fontSize = JawText.Secondary
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Default.Reorder, contentDescription = null, tint = VegaColors.Accent, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Reorder, contentDescription = null, tint = JawColors.Accent, modifier = Modifier.size(16.dp))
                                     },
                                     onClick = {
                                         viewModel.setLiveSort(SortOption.DEFAULT)
@@ -867,12 +867,12 @@ fun LiveTvPortraitLayout(
                                     text = {
                                         Text(
                                             text = "A - Z (isme göre)",
-                                            color = if (currentSort == SortOption.NAME_ASC) VegaColors.Accent else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Secondary
+                                            color = if (currentSort == SortOption.NAME_ASC) JawColors.Accent else JawColors.TextPrimary,
+                                            fontSize = JawText.Secondary
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Default.SortByAlpha, contentDescription = null, tint = VegaColors.TextSecondary, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.SortByAlpha, contentDescription = null, tint = JawColors.TextSecondary, modifier = Modifier.size(16.dp))
                                     },
                                     onClick = {
                                         viewModel.setLiveSort(SortOption.NAME_ASC)
@@ -883,12 +883,12 @@ fun LiveTvPortraitLayout(
                                     text = {
                                         Text(
                                             text = "Z - A (isme göre ters)",
-                                            color = if (currentSort == SortOption.NAME_DESC) VegaColors.Accent else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Secondary
+                                            color = if (currentSort == SortOption.NAME_DESC) JawColors.Accent else JawColors.TextPrimary,
+                                            fontSize = JawText.Secondary
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Default.SortByAlpha, contentDescription = null, tint = VegaColors.TextSecondary, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.SortByAlpha, contentDescription = null, tint = JawColors.TextSecondary, modifier = Modifier.size(16.dp))
                                     },
                                     onClick = {
                                         viewModel.setLiveSort(SortOption.NAME_DESC)
@@ -931,9 +931,9 @@ fun LiveTvPortraitLayout(
                         ) { _, channel ->
                             Surface(
                                 onClick = { viewModel.previewChannel(channel) },
-                                shape = VegaShapes.Small,
-                                color = VegaColors.SurfaceElevated,
-                                border = BorderStroke(1.dp, VegaColors.Border)
+                                shape = JawShapes.Small,
+                                color = JawColors.SurfaceElevated,
+                                border = BorderStroke(1.dp, JawColors.Border)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -946,14 +946,14 @@ fun LiveTvPortraitLayout(
                                         modifier = Modifier
                                             .size(20.dp)
                                             .clip(CircleShape)
-                                            .background(VegaColors.SurfaceAccent),
+                                            .background(JawColors.SurfaceAccent),
                                         placeholderIcon = Icons.Default.Tv
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = channel.name,
-                                        color = VegaColors.TextPrimary,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextPrimary,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1
                                     )
@@ -966,7 +966,7 @@ fun LiveTvPortraitLayout(
                 Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     if (isLoading) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = VegaColors.Accent)
+                            CircularProgressIndicator(color = JawColors.Accent)
                         }
                     } else if (displayedChannels.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -976,8 +976,8 @@ fun LiveTvPortraitLayout(
                             ) {
                                 Text(
                                     text = if (searchQuery.isNotEmpty()) "\"$searchQuery\" için kanal bulunamadı." else "Bu kategoride yayın yok.",
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Secondary
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Secondary
                                 )
                                 if (searchQuery.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(14.dp))
@@ -1041,7 +1041,7 @@ fun LiveTvPortraitLayout(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         CircularProgressIndicator(
-                                            color = VegaColors.Accent,
+                                            color = JawColors.Accent,
                                             modifier = Modifier.size(24.dp),
                                             strokeWidth = 2.dp
                                         )
@@ -1078,11 +1078,11 @@ fun EpgChannelCard(
     val badges = remember(channel.name) { extractQualityBadges(channel.name) }
 
     Surface(
-        color = if (isPlaying) VegaColors.Accent.copy(alpha = 0.14f) else VegaColors.SurfaceElevated,
-        shape = VegaShapes.Medium,
+        color = if (isPlaying) JawColors.Accent.copy(alpha = 0.14f) else JawColors.SurfaceElevated,
+        shape = JawShapes.Medium,
         border = BorderStroke(
             width = if (isPlaying) 1.5.dp else 1.dp,
-            color = if (isPlaying) VegaColors.Accent else VegaColors.Border
+            color = if (isPlaying) JawColors.Accent else JawColors.Border
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1094,10 +1094,10 @@ fun EpgChannelCard(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Small,
                             scale = 1.01f,
                             onClick = onChannelClick
                         )
@@ -1107,8 +1107,8 @@ fun EpgChannelCard(
                     Box(
                         modifier = Modifier
                             .size(46.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.SurfaceAccent)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.SurfaceAccent)
                             .padding(4.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1127,8 +1127,8 @@ fun EpgChannelCard(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = channel.name,
-                                color = if (isPlaying) VegaColors.Accent else VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = if (isPlaying) JawColors.Accent else JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1144,8 +1144,8 @@ fun EpgChannelCard(
 
                         Text(
                             text = programTitle,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1153,8 +1153,8 @@ fun EpgChannelCard(
 
                         Text(
                             text = programTime,
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -1166,7 +1166,7 @@ fun EpgChannelCard(
                     Icon(
                         imageVector = Icons.Default.PlayCircle,
                         contentDescription = "Tam ekran oynat",
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -1175,7 +1175,7 @@ fun EpgChannelCard(
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = "Favori",
-                        tint = if (isFavorite) VegaColors.Gold else VegaColors.TextMuted,
+                        tint = if (isFavorite) JawColors.Gold else JawColors.TextMuted,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1189,9 +1189,9 @@ fun EpgChannelCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(3.dp)
-                        .clip(VegaShapes.Pill),
-                    color = VegaColors.Accent,
-                    trackColor = VegaColors.SurfaceAccent
+                        .clip(JawShapes.Pill),
+                    color = JawColors.Accent,
+                    trackColor = JawColors.SurfaceAccent
                 )
             }
         }
@@ -1215,9 +1215,9 @@ fun EpgTimelineRow(
     }
 
     Surface(
-        color = if (isPlaying) VegaColors.Accent.copy(alpha = 0.14f) else VegaColors.SurfaceElevated,
-        border = BorderStroke(1.dp, if (isPlaying) VegaColors.Accent else VegaColors.Border),
-        shape = VegaShapes.Medium,
+        color = if (isPlaying) JawColors.Accent.copy(alpha = 0.14f) else JawColors.SurfaceElevated,
+        border = BorderStroke(1.dp, if (isPlaying) JawColors.Accent else JawColors.Border),
+        shape = JawShapes.Medium,
         modifier = Modifier
             .fillMaxWidth()
             .height(68.dp)
@@ -1227,7 +1227,7 @@ fun EpgTimelineRow(
                 modifier = Modifier
                     .width(138.dp)
                     .fillMaxHeight()
-                    .background(VegaColors.Surface.copy(alpha = 0.7f))
+                    .background(JawColors.Surface.copy(alpha = 0.7f))
                     .padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1235,10 +1235,10 @@ fun EpgTimelineRow(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Small,
                             scale = 1.02f,
                             onClick = onChannelClick
                         )
@@ -1248,8 +1248,8 @@ fun EpgTimelineRow(
                     Box(
                         modifier = Modifier
                             .size(32.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.SurfaceAccent)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.SurfaceAccent)
                             .padding(3.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1266,8 +1266,8 @@ fun EpgTimelineRow(
 
                     Text(
                         text = channel.name,
-                        color = if (isPlaying) VegaColors.Accent else VegaColors.TextPrimary,
-                        fontSize = VegaText.Caption,
+                        color = if (isPlaying) JawColors.Accent else JawColors.TextPrimary,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1278,22 +1278,22 @@ fun EpgTimelineRow(
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = "Favori",
-                        tint = if (isFavorite) VegaColors.Gold else VegaColors.TextMuted,
+                        tint = if (isFavorite) JawColors.Gold else JawColors.TextMuted,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            VerticalDivider(color = VegaColors.Border, thickness = 1.dp)
+            VerticalDivider(color = JawColors.Border, thickness = 1.dp)
 
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(VegaShapes.Small)
+                    .clip(JawShapes.Small)
                     .dpadFocusable(
-                        focusedBorderColor = VegaColors.FocusBorder,
-                        shape = VegaShapes.Small,
+                        focusedBorderColor = JawColors.FocusBorder,
+                        shape = JawShapes.Small,
                         scale = 1.01f,
                         onClick = {
                             if (epg != null) onProgramClick(epg) else onChannelClick()
@@ -1317,22 +1317,22 @@ fun EpgTimelineRow(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(VegaShapes.Small)
-                                        .background(VegaColors.Live)
+                                        .clip(JawShapes.Small)
+                                        .background(JawColors.Live)
                                         .padding(horizontal = 4.dp, vertical = 1.dp)
                                 ) {
                                     Text(
                                         text = "Canlı",
                                         color = Color.White,
-                                        fontSize = VegaText.Caption,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = epg.getDecodedTitle(),
-                                    color = VegaColors.TextPrimary,
-                                    fontSize = VegaText.Secondary,
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.Secondary,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1341,8 +1341,8 @@ fun EpgTimelineRow(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = epg.getFormattedTime(),
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1352,20 +1352,20 @@ fun EpgTimelineRow(
                         if (progFraction != null) {
                             LinearProgressIndicator(
                                 progress = { progFraction },
-                                color = VegaColors.Accent,
-                                trackColor = VegaColors.SurfaceAccent,
+                                color = JawColors.Accent,
+                                trackColor = JawColors.SurfaceAccent,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(3.dp)
-                                    .clip(VegaShapes.Pill)
+                                    .clip(JawShapes.Pill)
                             )
                         }
 
                         val desc = epg.getDecodedDescription()
                         Text(
                             text = if (desc.isNotBlank()) desc else "Detaylar için dokun...",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1374,8 +1374,8 @@ fun EpgTimelineRow(
                     Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Program rehberi yükleniyor...",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption
                         )
                     }
                 }

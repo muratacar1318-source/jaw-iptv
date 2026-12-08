@@ -186,8 +186,8 @@ G-032'de eklenen ipucu bloğunun (`if (!showActionTray) { ... "▲▼ Kanal değ
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Açılış ölçümü: $startupDebugInfo",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             maxLines = 2
                         )
                     }

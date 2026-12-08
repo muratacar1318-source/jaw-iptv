@@ -1,4 +1,4 @@
-# Vega IPTV v1.3.2 (Build 54) - Tasarım Uyumu, Kararlılık ve Medya Oturumu İyileştirmeleri
+# JAW IPTV v1.3.2 (Build 54) - Tasarım Uyumu, Kararlılık ve Medya Oturumu İyileştirmeleri
 
 ### 🔧 Medya Oturumu ve İlk Açılış Düzeltmesi (G-020):
 - Uygulamaya her girişte ilk içerik açılışında meydana gelen oturum çakışması hatası giderildi.

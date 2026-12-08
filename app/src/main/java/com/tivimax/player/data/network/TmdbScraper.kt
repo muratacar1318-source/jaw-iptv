@@ -161,7 +161,7 @@ object TmdbScraper {
             return@withContext enriched
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Log.w("VegaIPTV", "TMDb Scraper Hatası (${e.javaClass.simpleName})")
+            Log.w("JawIPTV", "TMDb Scraper Hatası (${e.javaClass.simpleName})")
             return@withContext existingInfo
         }
     }

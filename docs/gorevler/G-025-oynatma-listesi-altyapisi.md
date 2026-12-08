@@ -28,7 +28,7 @@ indirilmiş listesi, favorileri, izleme geçmişi aynen "ilk liste" olarak devam
 - `AppDatabase.getInstance(context)` → `AppDatabase.open(context, dbName)` + `AppDatabase.close()`;
   aynı anda tek veritabanı açık. (Eski `getInstance` imzası kalsın ve **aktif** veritabanını döndürsün.)
 - `XtreamRepository.database` `val` → değiştirilebilir; `switchDatabase(dbName)`; geçişte bellek önbellekleri temizlenir.
-- **İlk liste mevcut dosyayı kullanır:** `dbName = "vega_iptv.db"`. Yeni listeler: `"vega_pl_<id>.db"`.
+- **İlk liste mevcut dosyayı kullanır:** `dbName = "jaw_iptv.db"`. Yeni listeler: `"jaw_pl_<id>.db"`.
 
 ### 3) Liste başına kayıtlar (UserPreferences)
 Aşağıdaki anahtarlar listeye özel olsun: favoriler (canlı/film/dizi), izleme ilerlemesi, sabitlenen kategoriler,
@@ -42,7 +42,7 @@ son kanallar, son aramalar, son oynatılan kanal, son senkron zamanı, `isPlayli
 
 ### 4) Tek seferlik geçiş (migration)
 Açılışta: liste kaydı yoksa ve kullanıcı giriş yapmışsa (`isLoggedInFlow`) →
-`Playlist(id = "default", name = "Ana liste", serverUrl/username/password = mevcut kayıtlar, dbName = "vega_iptv.db",
+`Playlist(id = "default", name = "Ana liste", serverUrl/username/password = mevcut kayıtlar, dbName = "jaw_iptv.db",
 isSynced = isPlaylistSyncedFlow, lastSyncAt = lastSyncTimestamp)` oluştur ve aktif yap. Hiçbir dosya/anahtar taşınmaz.
 Giriş yapılmamışsa liste boş kalır (giriş ekranı ilk listeyi oluşturur — madde 6).
 
@@ -100,7 +100,7 @@ sürüm numarası. Bu görevde **arayüz eklenmez** (G-026) — sadece giriş ek
 ## 🔁 Düzeltme turu 1 (Claude incelemesi — 18 Ekim)
 
 **İyi olanlar:** `Playlist`/`PlaylistRepository`, `keyFor` (anahtar adları eskileriyle birebir aynı — kontrol edildi),
-ilk listenin `vega_iptv.db` ve eski anahtarları kullanması, `switchPlaylist`/`addPlaylist`/`removePlaylist`, birim testleri.
+ilk listenin `jaw_iptv.db` ve eski anahtarları kullanması, `switchPlaylist`/`addPlaylist`/`removePlaylist`, birim testleri.
 
 **Ama 3 hata var — ikisi çökme / yanlış veri riski:**
 

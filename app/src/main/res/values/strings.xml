@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">Vega IPTV</string>
+    <string name="app_name">JAW IPTV</string>
 
     <!-- Cihaz Modu (Device Mode) -->
     <string name="device_mode_title">Cihazını Seç</string>
-    <string name="device_mode_subtitle">Vega IPTV deneyiminizi cihazınıza göre optimize edin</string>
+    <string name="device_mode_subtitle">JAW IPTV deneyiminizi cihazınıza göre optimize edin</string>
     <string name="device_mode_phone">Telefon</string>
     <string name="device_mode_phone_desc">Dikey kullanım, içerik açılınca otomatik yatay</string>
     <string name="device_mode_tablet">Tablet</string>

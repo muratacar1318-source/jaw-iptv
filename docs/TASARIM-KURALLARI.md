@@ -1,23 +1,23 @@
-# Vega IPTV — Tasarım kuralları (tek kaynak)
+# JAW IPTV — Tasarım kuralları (tek kaynak)
 
 Bu dosya uygulamanın görsel dilidir. Yeni ekran/buton yazan veya düzelten her agent buna uyar.
-Kod karşılığı: `ui/design/VegaDesign.kt` (tokenlar) ve `ui/design/VegaComponents.kt` (hazır bileşenler) — G-014'te oluşturulur.
+Kod karşılığı: `ui/design/JawDesign.kt` (tokenlar) ve `ui/design/JawComponents.kt` (hazır bileşenler) — G-014'te oluşturulur.
 
 ## Renkler (tema ile değişir — sabit `Color(0x...)` YAZMA)
 
 | Rol | Token | Nerede |
 |---|---|---|
-| Vurgu (tek) | `VegaColors.Accent` (= `OpusCyan`) | Birincil buton, seçili durum, kaydırıcı, anahtar, odak çerçevesi, ilerleme |
-| Vurgu üstü metin | `VegaColors.OnAccent` (siyah) | Vurgu renkli buton/çip içindeki yazı/ikon |
-| Tehlike | `VegaColors.Danger` | Çıkış, sil, hata |
-| Canlı | `VegaColors.Live` (= `TiviAccentLive`) | SADECE "canlı" rozeti/noktası |
-| Puan / favori | `VegaColors.Gold` (= `TiviGold`) | SADECE yıldız, puan, favori |
-| Başarı | `VegaColors.Success` (= `TiviGreen`) | SADECE "aktif/başarılı" durumları |
-| Arka plan / yüzey / kart / çerçeve | `VegaColors.Background/Surface/SurfaceVariant/Card/Border` | Ekran, kart, liste öğesi |
-| Metin | `VegaColors.TextPrimary/TextSecondary/TextMuted` | Başlık / açıklama / pasif |
-| Video üstü panel | `VegaColors.OverlayPanel` (%95 opak koyu) | Oynatıcıdaki yan/alt paneller |
-| Video üstü hap/düğme zemini | `VegaColors.OverlayPill` (%55 opak koyu) | Oynatıcıdaki yüzen düğmeler, üst hap |
-| Video karartma | `VegaColors.Scrim` (siyah %45) ve gradyanlar için `Color.Black.copy(alpha=…)` serbest | Panel arkası, alt/üst gölge |
+| Vurgu (tek) | `JawColors.Accent` (= `OpusCyan`) | Birincil buton, seçili durum, kaydırıcı, anahtar, odak çerçevesi, ilerleme |
+| Vurgu üstü metin | `JawColors.OnAccent` (siyah) | Vurgu renkli buton/çip içindeki yazı/ikon |
+| Tehlike | `JawColors.Danger` | Çıkış, sil, hata |
+| Canlı | `JawColors.Live` (= `TiviAccentLive`) | SADECE "canlı" rozeti/noktası |
+| Puan / favori | `JawColors.Gold` (= `TiviGold`) | SADECE yıldız, puan, favori |
+| Başarı | `JawColors.Success` (= `TiviGreen`) | SADECE "aktif/başarılı" durumları |
+| Arka plan / yüzey / kart / çerçeve | `JawColors.Background/Surface/SurfaceVariant/Card/Border` | Ekran, kart, liste öğesi |
+| Metin | `JawColors.TextPrimary/TextSecondary/TextMuted` | Başlık / açıklama / pasif |
+| Video üstü panel | `JawColors.OverlayPanel` (%95 opak koyu) | Oynatıcıdaki yan/alt paneller |
+| Video üstü hap/düğme zemini | `JawColors.OverlayPill` (%55 opak koyu) | Oynatıcıdaki yüzen düğmeler, üst hap |
+| Video karartma | `JawColors.Scrim` (siyah %45) ve gradyanlar için `Color.Black.copy(alpha=…)` serbest | Panel arkası, alt/üst gölge |
 
 İndigo (`TiviPrimary`) ayrı bir vurgu rengi DEĞİLDİR; vurgu her yerde aynıdır.
 
@@ -25,10 +25,10 @@ Kod karşılığı: `ui/design/VegaDesign.kt` (tokenlar) ve `ui/design/VegaCompo
 
 | Seviye | Değer | Kullanım |
 |---|---|---|
-| `VegaShapes.Small` | 8dp | Çip, küçük buton, liste satırı, rozet |
-| `VegaShapes.Medium` | 12dp | Buton, giriş kutusu, kutucuk, afiş |
-| `VegaShapes.Large` | 16dp | Kart, panel, diyalog, alt sayfa (üst köşeler) |
-| `VegaShapes.Pill` | %50 | Hap düğme grupları, yuvarlak ikon düğmesi (`CircleShape`) |
+| `JawShapes.Small` | 8dp | Çip, küçük buton, liste satırı, rozet |
+| `JawShapes.Medium` | 12dp | Buton, giriş kutusu, kutucuk, afiş |
+| `JawShapes.Large` | 16dp | Kart, panel, diyalog, alt sayfa (üst köşeler) |
+| `JawShapes.Pill` | %50 | Hap düğme grupları, yuvarlak ikon düğmesi (`CircleShape`) |
 
 İnce ilerleme çubukları (1–3dp) bu kuralın dışındadır.
 
@@ -36,18 +36,18 @@ Kod karşılığı: `ui/design/VegaDesign.kt` (tokenlar) ve `ui/design/VegaCompo
 
 | Tür | Görünüm | Bileşen |
 |---|---|---|
-| Birincil | Dolgu `Accent`, yazı `OnAccent`, kalın | `VegaButton(variant = PRIMARY)` |
-| İkincil | Zemin `SurfaceVariant`, 1dp `Border`, yazı `TextPrimary` | `VegaButton(variant = SECONDARY)` |
-| Tehlike | Dolgu `Danger`, yazı beyaz | `VegaButton(variant = DANGER)` |
-| Metin | Zemin yok, yazı `Accent` | `VegaButton(variant = TEXT)` |
-| İkon | Yuvarlak, 44dp dokunma alanı, ikon 20–22dp | `VegaIconButton` |
+| Birincil | Dolgu `Accent`, yazı `OnAccent`, kalın | `JawButton(variant = PRIMARY)` |
+| İkincil | Zemin `SurfaceVariant`, 1dp `Border`, yazı `TextPrimary` | `JawButton(variant = SECONDARY)` |
+| Tehlike | Dolgu `Danger`, yazı beyaz | `JawButton(variant = DANGER)` |
+| Metin | Zemin yok, yazı `Accent` | `JawButton(variant = TEXT)` |
+| İkon | Yuvarlak, 44dp dokunma alanı, ikon 20–22dp | `JawIconButton` |
 
 Yükseklik: telefon 44dp, TV 48dp. Köşe `Medium`. Buton metni cümle düzeninde ("Şimdi güncelle").
 
 ## Seçim (çip / segment / radyo satırı)
 - Seçili: zemin `Accent` %18, 1dp `Accent` çerçeve, yazı `Accent` kalın.
 - Seçili değil: zemin `SurfaceVariant`, 1dp `Border`, yazı `TextSecondary`.
-- Bileşen: `VegaChoiceChip`. Anahtar (switch): `VegaSwitchRow` (başlık + açıklama + `Switch` vurgu renginde).
+- Bileşen: `JawChoiceChip`. Anahtar (switch): `JawSwitchRow` (başlık + açıklama + `Switch` vurgu renginde).
 
 ## Odak (TV kumandası)
 - Her odaklanabilir öğe: 2dp `Accent` çerçeve + 1.03–1.05 büyüme (`dpadFocusable` varsayılanı).

@@ -1,4 +1,4 @@
-# Vega IPTV — Eksikler ve geliştirme planı
+# JAW IPTV — Eksikler ve geliştirme planı
 
 _Hazırlanma: 13 Kasım 2026 · İncelenen sürüm: v1.5.1 (build 65), `main` @ e0b7f46_
 

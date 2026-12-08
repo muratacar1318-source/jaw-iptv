@@ -20,7 +20,7 @@ import com.tivimax.player.ui.Screen
 class OrientationManager(private val activity: Activity) {
 
     companion object {
-        private const val PREFS_FAST_CACHE = "vega_fast_cache"
+        private const val PREFS_FAST_CACHE = "jaw_fast_cache"
         private const val KEY_FAST_DEVICE_MODE = "fast_device_mode"
 
         /**

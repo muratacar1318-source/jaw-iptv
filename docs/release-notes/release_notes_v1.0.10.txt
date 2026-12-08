@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.10 - Media3 FFmpeg Kodek, Akıllı Tampon ve Otomatik Yeniden Bağlanma Güncellemesi
+# JAW IPTV v1.0.10 - Media3 FFmpeg Kodek, Akıllı Tampon ve Otomatik Yeniden Bağlanma Güncellemesi
 
 ### 🚀 Yenilikler ve Geliştirmeler:
 1. **FFmpeg Ses Kodek Desteği (AC3, EAC3, DTS):**

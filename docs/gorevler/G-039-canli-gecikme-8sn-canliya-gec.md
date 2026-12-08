@@ -201,7 +201,7 @@ Yorum satırını `// G-038/G-039: Canlı durum ve açılış ölçümü sıfır
                                         seekRippleMessage = "Canlıya yetişiliyor…"
                                     },
                                     isActive = liveBehindSecs > 10f,
-                                    activeColor = VegaColors.Live,
+                                    activeColor = JawColors.Live,
                                     isPortrait = false,
                                     modifier = Modifier.focusRequester(actionDockFocusRequester)
                                 )
@@ -247,7 +247,7 @@ Kanal geçişi (G-037), tampon ayarları (`createLoadControl`), VOD oynatma ve h
   - **Bölüm B (TvPlayerOverlay.kt):**
     - **B1:** `liveBehindSecs` ve `liveCatchingUp` akışları `collectAsState()` ile dinlendi.
     - **B2:** Bilgi kartı rozetlerine canlı durumu rozeti eklendi: Canlıya yetişiliyorsa "⏩ Canlıya yetişiliyor", 10 sn'den fazla gerideyse "X sn geride", 10 sn altındaysa "● CANLI".
-    - **B3:** "Canlıya geç" düğmesi Action Dock menüsünün en soluna (1. sıraya) taşındı; `actionDockFocusRequester` odak isteyicisi ona bağlandı (menü açılınca ilk bu buton seçili gelir); yayın gerideyken (`liveBehindSecs > 10f`) aktif vurgu rengi (`VegaColors.Live`) eklendi.
+    - **B3:** "Canlıya geç" düğmesi Action Dock menüsünün en soluna (1. sıraya) taşındı; `actionDockFocusRequester` odak isteyicisi ona bağlandı (menü açılınca ilk bu buton seçili gelir); yayın gerideyken (`liveBehindSecs > 10f`) aktif vurgu rengi (`JawColors.Live`) eklendi.
 - **Değiştirilen dosyalar:**
   - `app/src/main/java/com/tivimax/player/player/TiviPlayerManager.kt`
   - `app/src/main/java/com/tivimax/player/ui/tv/TvPlayerOverlay.kt`

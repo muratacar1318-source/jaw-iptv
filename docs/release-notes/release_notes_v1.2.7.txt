@@ -1,4 +1,4 @@
-# Vega IPTV v1.2.7 (Build 49) - Android TV İyileştirmeleri, TiviMate EPG Rehberi, Zapping Hata Düzeltmeleri & Dinamik Keystore
+# JAW IPTV v1.2.7 (Build 49) - Android TV İyileştirmeleri, TiviMate EPG Rehberi, Zapping Hata Düzeltmeleri & Dinamik Keystore
 
 ### 📺 Android TV ve Kumanda Deneyimi:
 1. **TiviMate Tarzı Tam Saat Çizelgeli Program Rehberi (EPG Grid):**

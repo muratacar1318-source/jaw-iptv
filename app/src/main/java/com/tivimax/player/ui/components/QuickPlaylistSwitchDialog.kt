@@ -54,9 +54,9 @@ fun QuickPlaylistSwitchDialog(
             canInteract = true
         }
         Surface(
-            shape = VegaShapes.Large,
-            color = VegaColors.SurfaceElevated,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Large,
+            color = JawColors.SurfaceElevated,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier
                 .widthIn(max = 440.dp)
                 .fillMaxWidth(0.9f)
@@ -86,11 +86,11 @@ fun QuickPlaylistSwitchDialog(
                 ) {
                     Text(
                         text = "Oynatma listeleri",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold
                     )
-                    VegaIconButton(
+                    JawIconButton(
                         icon = Icons.Default.Close,
                         contentDescription = "Kapat",
                         onClick = onDismiss
@@ -99,9 +99,9 @@ fun QuickPlaylistSwitchDialog(
 
                 // İnce çizgi ayırıcılı liste (iç içe kart yok)
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.Surface,
-                    border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                    shape = JawShapes.Medium,
+                    color = JawColors.Surface,
+                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -117,20 +117,20 @@ fun QuickPlaylistSwitchDialog(
                             if (idx > 0) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 14.dp),
-                                    color = VegaColors.Border.copy(alpha = 0.5f),
+                                    color = JawColors.Border.copy(alpha = 0.5f),
                                     thickness = 0.5.dp
                                 )
                             }
 
                             val rowBg = when {
-                                isActive && isFocused -> VegaColors.Accent.copy(alpha = 0.22f)
-                                isActive -> VegaColors.Accent.copy(alpha = 0.10f)
-                                isFocused -> VegaColors.SurfaceElevated
+                                isActive && isFocused -> JawColors.Accent.copy(alpha = 0.22f)
+                                isActive -> JawColors.Accent.copy(alpha = 0.10f)
+                                isFocused -> JawColors.SurfaceElevated
                                 else -> Color.Transparent
                             }
 
                             Surface(
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 color = rowBg,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -138,8 +138,8 @@ fun QuickPlaylistSwitchDialog(
                                         if (pl.id == focusTargetId) Modifier.focusRequester(initialFocusRequester) else Modifier
                                     )
                                     .dpadFocusable(
-                                        shape = VegaShapes.Small,
-                                        focusedBorderColor = VegaColors.FocusBorder,
+                                        shape = JawShapes.Small,
+                                        focusedBorderColor = JawColors.FocusBorder,
                                         onClick = {
                                             onSelectPlaylist(pl)
                                             onDismiss()
@@ -161,16 +161,16 @@ fun QuickPlaylistSwitchDialog(
                                     ) {
                                         Text(
                                             text = pl.name,
-                                            color = if (isActive) VegaColors.Accent else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Body,
+                                            color = if (isActive) JawColors.Accent else JawColors.TextPrimary,
+                                            fontSize = JawText.Body,
                                             fontWeight = if (isActive || isFocused) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = pl.username,
-                                            color = VegaColors.TextMuted,
-                                            fontSize = VegaText.Caption,
+                                            color = JawColors.TextMuted,
+                                            fontSize = JawText.Caption,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -180,7 +180,7 @@ fun QuickPlaylistSwitchDialog(
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = "Aktif",
-                                            tint = VegaColors.Accent,
+                                            tint = JawColors.Accent,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -190,9 +190,9 @@ fun QuickPlaylistSwitchDialog(
                     }
                 }
 
-                VegaButton(
+                JawButton(
                     text = "Listeleri yönet",
-                    variant = VegaButtonVariant.SECONDARY,
+                    variant = JawButtonVariant.SECONDARY,
                     icon = Icons.Default.Settings,
                     onClick = {
                         onDismiss()

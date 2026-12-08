@@ -1,4 +1,4 @@
-# Vega IPTV — Oynatıcı ve Kanal Değiştirme (Zapping) Detaylı Teknik Analizi
+# JAW IPTV — Oynatıcı ve Kanal Değiştirme (Zapping) Detaylı Teknik Analizi
 
 **Tarih:** 16 Ekim 2026  
 **Rol:** Kıdemli Android / Kotlin Geliştiricisi  

@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.6 - Çoklu Ekran (Dual-View / Çift Ekran) Güncellemesi 🚀
+# JAW IPTV v1.0.6 - Çoklu Ekran (Dual-View / Çift Ekran) Güncellemesi 🚀
 
 Bu sürümle birlikte, özellikle spor karşılaşmalarını ve canlı yayınları aynı anda takip etmek isteyen kullanıcılar için beklenen **Çoklu Ekran (Dual-View / Multi-Screen)** özelliği eklendi!
 
@@ -16,4 +16,4 @@ Bu sürümle birlikte, özellikle spor karşılaşmalarını ve canlı yayınlar
    - Çift ekran açıkken geri tuşuna basıldığında önce çift ekran güvenle kapatılır ve birincil yayın kesintisiz tam ekrana geçer; ikincil oynatıcı motoru RAM'den anında temizlenir.
 
 ---
-**APK Dosyası:** `Vega-IPTV-v1.0.6.apk` (Doğrudan cihazınıza kurup kullanabilirsiniz)
+**APK Dosyası:** `JAW-IPTV-v1.0.6.apk` (Doğrudan cihazınıza kurup kullanabilirsiniz)

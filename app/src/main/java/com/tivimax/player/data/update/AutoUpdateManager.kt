@@ -50,8 +50,8 @@ class AutoUpdateManager(private val context: Context) {
     val errorMessage = _errorMessage.asStateFlow()
 
     companion object {
-        const val GITHUB_REPO_URL = "https://github.com/muratacar1318-source/vega-iptv"
-        const val GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/muratacar1318-source/vega-iptv/releases/latest"
+        const val GITHUB_REPO_URL = "https://github.com/muratacar1318-source/jaw-iptv"
+        const val GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/muratacar1318-source/jaw-iptv/releases/latest"
 
         fun isNewerVersion(remoteTag: String, currentVersion: String): Boolean {
             val cleanRemote = remoteTag.trim().removePrefix("v").removePrefix("V")
@@ -82,7 +82,7 @@ class AutoUpdateManager(private val context: Context) {
                 val request = Request.Builder()
                     .url(GITHUB_LATEST_RELEASE_API)
                     .addHeader("Accept", "application/vnd.github+json")
-                    .addHeader("User-Agent", "VegaIPTV-App")
+                    .addHeader("User-Agent", "JawIPTV-App")
                     .build()
 
                 val response = client.newCall(request).execute()
@@ -105,7 +105,7 @@ class AutoUpdateManager(private val context: Context) {
                 val assets = json.optJSONArray("assets")
 
                 var apkDownloadUrl: String? = null
-                var apkName = "vega-iptv-$tagName.apk"
+                var apkName = "jaw-iptv-$tagName.apk"
                 var apkSize: Long = 0L
 
                 if (assets != null) {
@@ -167,7 +167,7 @@ class AutoUpdateManager(private val context: Context) {
             try {
                 val request = Request.Builder()
                     .url(info.apkUrl)
-                    .addHeader("User-Agent", "VegaIPTV-App")
+                    .addHeader("User-Agent", "JawIPTV-App")
                     .build()
 
                 val response = client.newCall(request).execute()
@@ -179,7 +179,7 @@ class AutoUpdateManager(private val context: Context) {
                 val contentLength = body.contentLength().let { if (it > 0) it else info.apkSize }
 
                 val downloadDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir
-                val apkFile = File(downloadDir, info.apkName.ifBlank { "vega-iptv-update.apk" })
+                val apkFile = File(downloadDir, info.apkName.ifBlank { "jaw-iptv-update.apk" })
 
                 if (apkFile.exists()) {
                     apkFile.delete()

@@ -28,7 +28,7 @@
 - **Yeni dosya:** `app/src/main/java/com/tivimax/player/ui/components/TvTextFieldSupport.kt`
 - `app/src/main/AndroidManifest.xml` (sadece `android:largeHeap="true"` satırı)
 - `data/preferences/UserPreferences.kt`, `player/TiviPlayerManager.kt`, `ui/MainViewModel.kt`
-- `ui/tv/TvPlayerOverlay.kt`, `ui/components/CategorySidebar.kt`, `ui/vod/VodScreen.kt`, `ui/catalog/VegaMediaCatalogScreen.kt`
+- `ui/tv/TvPlayerOverlay.kt`, `ui/components/CategorySidebar.kt`, `ui/vod/VodScreen.kt`, `ui/catalog/JawMediaCatalogScreen.kt`
 - `ui/settings/SettingsScreen.kt`, `ui/settings/SettingsPlaylistsSection.kt`, `ui/login/LoginScreen.kt`
 - `ui/search/UniversalSearchScreen.kt`, `ui/components/CategoryManagementDialog.kt`, `ui/components/MediaCategoryNavigationBar.kt`
 - `ui/live/LiveTvScreen.kt`, `ui/live/shelf/SeeAllCategoryView.kt`, `ui/live/shelf/ShelfLiveLayout.kt`

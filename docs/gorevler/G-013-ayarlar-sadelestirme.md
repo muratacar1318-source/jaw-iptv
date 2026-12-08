@@ -124,7 +124,7 @@ Kaldırma sonrası kullanılmayan state/import'ları temizle (derleme uyarısı 
   Anahtarın davranışı (setServerUrl + repository.serverUrl) aynen kalsın.
 - "Uygulama Önbelleğini Temizle" → **Önbelleği temizle** · "Kanal logoları ve resimler yeniden yüklenir. Listelerin silinmez."
 - "Güncellemeleri Kontrol Et" → **Güncellemeleri kontrol et** — sadece metin; güncelleme mantığına DOKUNMA.
-- "Destek ve İletişim" başlığı → **Hakkında** · tek satır: "Sürüm: Vega IPTV 1.3.x" (`BuildConfig.VERSION_NAME`, "Pro" yok).
+- "Destek ve İletişim" başlığı → **Hakkında** · tek satır: "Sürüm: JAW IPTV 1.3.x" (`BuildConfig.VERSION_NAME`, "Pro" yok).
 
 ## DOKUNMA
 
@@ -154,7 +154,7 @@ Hesap bölümü içeriği (G-012'nin işi), `UserPreferences` anahtarları, oyna
    - Hızlı Kanal Açılışı (`fastZapping`) anahtarı kaldırıldı.
    - Ayarları Yedekle / Geri Yükle kartı ve dosya mantığı kaldırıldı.
    - Telegram ve WhatsApp destek satırları kaldırıldı.
-   - Sürüm bilgisindeki "Pro" eki kaldırıldı ("Sürüm: Vega IPTV 1.3.1").
+   - Sürüm bilgisindeki "Pro" eki kaldırıldı ("Sürüm: JAW IPTV 1.3.1").
    - Görünüm sekmesindeki mükerrer "Cihaz Modu — Değiştir" satırı kaldırıldı.
    - Arka arkaya olan çift `HorizontalDivider` temizlendi.
    - Kullanılmayan importlar (`JSONObject`, `Locale`, `java.util.*`) ve state'ler (`fastZapping`, `autoSyncLive`, `streamFormat`) `SettingsScreen` ve `RenderSelectedSection` üzerinden temizlendi.

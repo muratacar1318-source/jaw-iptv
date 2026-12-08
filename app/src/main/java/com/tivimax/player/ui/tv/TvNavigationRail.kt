@@ -34,9 +34,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.main.HomeTab
 
 /**
@@ -70,8 +70,8 @@ fun TvNavigationRail(
         modifier = modifier
             .width(92.dp)
             .fillMaxHeight(),
-        color = VegaColors.Surface,
-        border = BorderStroke(1.dp, VegaColors.Border)
+        color = JawColors.Surface,
+        border = BorderStroke(1.dp, JawColors.Border)
     ) {
         Column(
             modifier = Modifier
@@ -86,11 +86,11 @@ fun TvNavigationRail(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(VegaShapes.Medium)
-                    .background(VegaColors.Accent),
+                    .clip(JawShapes.Medium)
+                    .background(JawColors.Accent),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Tv, contentDescription = null, tint = VegaColors.OnAccent, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Tv, contentDescription = null, tint = JawColors.OnAccent, modifier = Modifier.size(18.dp))
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -139,8 +139,8 @@ fun TvNavigationRail(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "$activeCons/$maxCons",
-                    color = VegaColors.Success,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.Success,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -158,11 +158,11 @@ private fun TvRailItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = VegaShapes.Medium
+    val shape = JawShapes.Medium
 
     val background = when {
-        isFocused -> VegaColors.Accent.copy(alpha = 0.25f)
-        isSelected -> VegaColors.Accent.copy(alpha = 0.15f)
+        isFocused -> JawColors.Accent.copy(alpha = 0.25f)
+        isSelected -> JawColors.Accent.copy(alpha = 0.15f)
         else -> Color.Transparent
     }
 
@@ -176,7 +176,7 @@ private fun TvRailItem(
             }
             .clip(shape)
             .background(background)
-            .then(if (isFocused) Modifier.border(2.dp, VegaColors.Accent, shape) else Modifier)
+            .then(if (isFocused) Modifier.border(2.dp, JawColors.Accent, shape) else Modifier)
             // Tek odak hedefi: kumanda ile tek basışta seçilir
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -188,7 +188,7 @@ private fun TvRailItem(
                     .width(3.dp)
                     .height(30.dp)
                     .background(
-                        color = VegaColors.Accent,
+                        color = JawColors.Accent,
                         shape = RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)
                     )
             )
@@ -198,18 +198,18 @@ private fun TvRailItem(
                 imageVector = icon,
                 contentDescription = label,
                 tint = when {
-                    isFocused -> VegaColors.TextPrimary
-                    isSelected -> VegaColors.Accent
-                    else -> VegaColors.TextSecondary
+                    isFocused -> JawColors.TextPrimary
+                    isSelected -> JawColors.Accent
+                    else -> JawColors.TextSecondary
                 },
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = label,
-                fontSize = VegaText.Caption,
+                fontSize = JawText.Caption,
                 fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected || isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
+                color = if (isSelected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center

@@ -10,21 +10,21 @@
 ## Kapsam — SADECE şu dosyalar
 ui/settings/**, ui/login/**, ui/sync/**, ui/devicemode/**
 
-Ekranlar: Ayarlar (G-013'ün metinlerine DOKUNMA, sadece görünüm), giriş ekranı, liste indirme ekranı, cihaz seçimi. Ayarlar'daki seçenek kutularını VegaChoiceChip, anahtar satırlarını VegaSwitchRow, kartları VegaSectionCard yap. Hesabım'daki Çıkış butonu VegaButton(DANGER).
+Ekranlar: Ayarlar (G-013'ün metinlerine DOKUNMA, sadece görünüm), giriş ekranı, liste indirme ekranı, cihaz seçimi. Ayarlar'daki seçenek kutularını JawChoiceChip, anahtar satırlarını JawSwitchRow, kartları JawSectionCard yap. Hesabım'daki Çıkış butonu JawButton(DANGER).
 
 ## Yapılacaklar
 Önce `docs/TASARIM-KURALLARI.md`'yi oku. Kapsamdaki dosyalarda:
 
-1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `VegaColors` tokenlarıyla değiştir (tema ile değişsin).
+1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `JawColors` tokenlarıyla değiştir (tema ile değişsin).
    Video üstü karartma/gradyanlar (`Color.Black.copy(alpha=…)`, `Brush.verticalGradient` siyah tonları) kalabilir.
-   Kırmızılar: canlı rozet → `VegaColors.Live`; çıkış/sil/hata → `VegaColors.Danger`.
-2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `VegaColors.Accent` dışındaki vurgu renklerini
-   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `VegaColors.Accent` yap. Altın sadece yıldız/puan/favori.
-3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`VegaShapes`) yuvarla:
+   Kırmızılar: canlı rozet → `JawColors.Live`; çıkış/sil/hata → `JawColors.Danger`.
+2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `JawColors.Accent` dışındaki vurgu renklerini
+   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `JawColors.Accent` yap. Altın sadece yıldız/puan/favori.
+3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`JawShapes`) yuvarla:
    ≤6 → Small (8), 10–14 → Medium (12), ≥16 → Large (16); yuvarlak düğmeler `CircleShape`. 1–3dp ilerleme çubukları hariç.
-4. **Odak:** `focusedBorderColor` her yerde `VegaColors.Accent` (birincil dolgu butonda beyaz serbest).
+4. **Odak:** `focusedBorderColor` her yerde `JawColors.Accent` (birincil dolgu butonda beyaz serbest).
 5. **Butonlar/seçimler:** Davranışı ve yerleşimi aynı kalacak şekilde, doğrudan karşılığı olan yerlerde
-   `VegaButton` / `VegaIconButton` / `VegaChoiceChip` / `VegaSwitchRow` / `VegaSectionCard` kullan.
+   `JawButton` / `JawIconButton` / `JawChoiceChip` / `JawSwitchRow` / `JawSectionCard` kullan.
    Karşılığı birebir değilse en azından renk/köşe/yükseklik kurallarını uygula; zorlama.
 6. **Yazı:** `fontSize` değerlerini 22/17/15/14/13/11 ölçeğine yuvarla (oynatıcıdaki büyük saat/sayılar hariç).
 7. **Metin:** Bu kapsamda gördüğün metinleri `TASARIM-KURALLARI.md` "Dil ve metin" kuralına uydur
@@ -46,24 +46,24 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 
 ### 1. Yapılan Değişiklikler ve Tasarım Uyumu
 - **`DeviceModeSetupScreen.kt`**:
-  - Sabit renkler `VegaColors` (`Background`, `Accent`, `OnAccent`, `TextPrimary`, `TextSecondary`, `TextMuted`, `Card`, `Border`) ile değiştirildi.
-  - Köşe yuvarlaklıkları `VegaShapes.Small`, `Medium`, `Large` ve `Pill` tokenlarına bağlandı.
-  - Odak renkleri `Color.White` / `VegaColors.Accent` olarak hizalandı, tipografi 22/17/13/11sp ölçeğine uyarlandı.
+  - Sabit renkler `JawColors` (`Background`, `Accent`, `OnAccent`, `TextPrimary`, `TextSecondary`, `TextMuted`, `Card`, `Border`) ile değiştirildi.
+  - Köşe yuvarlaklıkları `JawShapes.Small`, `Medium`, `Large` ve `Pill` tokenlarına bağlandı.
+  - Odak renkleri `Color.White` / `JawColors.Accent` olarak hizalandı, tipografi 22/17/13/11sp ölçeğine uyarlandı.
 - **`LoginScreen.kt`**:
-  - Logo kutusu ve arka plan gradyanları `VegaColors.Surface` ve `VegaColors.Background` ile temaya duyarlı hale getirildi.
-  - Hata banner'ı rengi `VegaColors.Danger` yapıldı.
-  - Metin kutuları ve butonların odak/kenar/dolgu renkleri `VegaColors` tokenlarıyla güncellendi, köşeler `VegaShapes.Medium` yapıldı.
+  - Logo kutusu ve arka plan gradyanları `JawColors.Surface` ve `JawColors.Background` ile temaya duyarlı hale getirildi.
+  - Hata banner'ı rengi `JawColors.Danger` yapıldı.
+  - Metin kutuları ve butonların odak/kenar/dolgu renkleri `JawColors` tokenlarıyla güncellendi, köşeler `JawShapes.Medium` yapıldı.
   - Buton yükseklikleri 48dp/44dp olarak ayarlandı.
 - **`PlaylistSyncScreen.kt`**:
-  - Dosya başında yer alan tüm sabit `Color(0xFF...)` tanımları temizlendi; `VegaColors` (`Background`, `Card`, `Border`, `Accent`, `Success`, `Danger`, `TextPrimary`, `TextSecondary`, `TextMuted`) tokenlarına bağlandı.
-  - Yatay ve dikey modlardaki sayaç ve ilerleme çubukları `VegaColors.Accent`, `VegaColors.Success` ve `VegaColors.Danger` kullanacak şekilde uyarlandı.
-  - Butonlar ve kart köşeleri `VegaShapes.Medium` ve `VegaShapes.Large` ile hizalandı.
+  - Dosya başında yer alan tüm sabit `Color(0xFF...)` tanımları temizlendi; `JawColors` (`Background`, `Card`, `Border`, `Accent`, `Success`, `Danger`, `TextPrimary`, `TextSecondary`, `TextMuted`) tokenlarına bağlandı.
+  - Yatay ve dikey modlardaki sayaç ve ilerleme çubukları `JawColors.Accent`, `JawColors.Success` ve `JawColors.Danger` kullanacak şekilde uyarlandı.
+  - Butonlar ve kart köşeleri `JawShapes.Medium` ve `JawShapes.Large` ile hizalandı.
 - **`SettingsAccountSection.kt`**:
-  - Çıkış diyaloğu ve butonlardaki sabit `Color(0xFFEF5350)` ve `Color(0xFFFFA000)` yerine `VegaColors.Danger` ve `VegaColors.Gold` bağlandı.
-  - Kartlar `VegaShapes.Large` ve `VegaColors.Card`/`Border` ile temaya bağlandı.
-  - Butonlar `VegaShapes.Medium` ile standartlaştırıldı.
+  - Çıkış diyaloğu ve butonlardaki sabit `Color(0xFFEF5350)` ve `Color(0xFFFFA000)` yerine `JawColors.Danger` ve `JawColors.Gold` bağlandı.
+  - Kartlar `JawShapes.Large` ve `JawColors.Card`/`Border` ile temaya bağlandı.
+  - Butonlar `JawShapes.Medium` ile standartlaştırıldı.
 - **`SettingsScreen.kt`**:
-  - Sol menü, dikey alt sayfa menüsü, cihaz modu seçimi diyaloğu ve ayar kartlarındaki renkler `VegaColors` (`Background`, `Surface`, `Card`, `Border`, `Accent`, `TextPrimary`, `TextSecondary`, `TextMuted`, `Danger`) ve `VegaShapes` (`Medium`, `Large`, `Small`) tokenlarıyla güncellendi.
+  - Sol menü, dikey alt sayfa menüsü, cihaz modu seçimi diyaloğu ve ayar kartlarındaki renkler `JawColors` (`Background`, `Surface`, `Card`, `Border`, `Accent`, `TextPrimary`, `TextSecondary`, `TextMuted`, `Danger`) ve `JawShapes` (`Medium`, `Large`, `Small`) tokenlarıyla güncellendi.
 
 ### 2. Değişen Metinler ("Sen" Dili & Cümle Düzeni)
 - `GİRİŞ YAP` -> `Giriş yap`

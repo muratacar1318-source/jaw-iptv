@@ -42,13 +42,13 @@ import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.VegaButton
-import com.tivimax.player.ui.design.VegaButtonVariant
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaSizes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawButton
+import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.vod.DetailDotMetadataRow
 import com.tivimax.player.ui.vod.DetailHairlineMetaList
 import com.tivimax.player.ui.vod.DetailMobileBackButton
@@ -203,7 +203,7 @@ fun SeriesDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(VegaColors.Background)
+                .background(JawColors.Background)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -231,9 +231,9 @@ fun SeriesDetailScreen(
                                         colorStops = arrayOf(
                                             0.0f to Color.Black.copy(alpha = 0.28f),
                                             0.32f to Color.Transparent,
-                                            0.64f to VegaColors.Background.copy(alpha = 0.72f),
-                                            0.90f to VegaColors.Background.copy(alpha = 0.96f),
-                                            1.0f to VegaColors.Background
+                                            0.64f to JawColors.Background.copy(alpha = 0.72f),
+                                            0.90f to JawColors.Background.copy(alpha = 0.96f),
+                                            1.0f to JawColors.Background
                                         )
                                     )
                                 )
@@ -248,7 +248,7 @@ fun SeriesDetailScreen(
                         ) {
                             Text(
                                 text = seriesTitle,
-                                color = VegaColors.TextPrimary,
+                                color = JawColors.TextPrimary,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.4).sp,
@@ -275,8 +275,8 @@ fun SeriesDetailScreen(
                             if (!genreText.isNullOrBlank()) {
                                 Text(
                                     text = genreText,
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Secondary,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Secondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -300,14 +300,14 @@ fun SeriesDetailScreen(
                                 "İzle · S${primaryEp.season} B${primaryEp.episodeNum}"
                             }
                             Surface(
-                                shape = VegaShapes.Medium,
-                                color = VegaColors.Accent,
+                                shape = JawShapes.Medium,
+                                color = JawColors.Accent,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(VegaSizes.ButtonHeightTv)
+                                    .height(JawSizes.ButtonHeightTv)
                                     .dpadFocusable(
                                         focusedBorderColor = Color.White,
-                                        shape = VegaShapes.Medium,
+                                        shape = JawShapes.Medium,
                                         scale = 1.02f,
                                         onClick = { viewModel.playSeriesEpisode(primaryEp, series.name, resume = hasPrimaryProg) }
                                     )
@@ -320,14 +320,14 @@ fun SeriesDetailScreen(
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
                                         contentDescription = null,
-                                        tint = VegaColors.OnAccent,
+                                        tint = JawColors.OnAccent,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = ctaLabel,
-                                        color = VegaColors.OnAccent,
-                                        fontSize = VegaText.BodyProminent,
+                                        color = JawColors.OnAccent,
+                                        fontSize = JawText.BodyProminent,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -342,7 +342,7 @@ fun SeriesDetailScreen(
                                 label = if (isFavorite) "Favoride" else "Favori",
                                 icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 isHighlighted = isFavorite,
-                                highlightColor = VegaColors.Gold,
+                                highlightColor = JawColors.Gold,
                                 onClick = { viewModel.toggleFavoriteSeries(series.seriesId.toString()) },
                                 modifier = Modifier.weight(1f)
                             )
@@ -363,8 +363,8 @@ fun SeriesDetailScreen(
                     item(key = "series_plot_mobile") {
                         Text(
                             text = plot,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Body,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Body,
                             lineHeight = 21.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -389,11 +389,11 @@ fun SeriesDetailScreen(
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = VegaSizes.MinTouch)
-                                            .clip(VegaShapes.Small)
+                                            .defaultMinSize(minHeight = JawSizes.MinTouch)
+                                            .clip(JawShapes.Small)
                                             .dpadFocusable(
-                                                shape = VegaShapes.Small,
-                                                focusedBorderColor = VegaColors.FocusBorder,
+                                                shape = JawShapes.Small,
+                                                focusedBorderColor = JawColors.FocusBorder,
                                                 scale = 1.02f,
                                                 onClick = { selectedSeason = seasonNum }
                                             )
@@ -405,15 +405,15 @@ fun SeriesDetailScreen(
                                         ) {
                                             Text(
                                                 text = "Sezon $seasonNum",
-                                                color = if (isSelected) VegaColors.TextPrimary else VegaColors.TextMuted,
-                                                fontSize = VegaText.BodyProminent,
+                                                color = if (isSelected) JawColors.TextPrimary else JawColors.TextMuted,
+                                                fontSize = JawText.BodyProminent,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                             )
                                             if (seasonEpCount > 0) {
                                                 Text(
                                                     text = "$seasonEpCount",
-                                                    color = if (isSelected) VegaColors.Accent else VegaColors.TextMuted.copy(alpha = 0.7f),
-                                                    fontSize = VegaText.Caption,
+                                                    color = if (isSelected) JawColors.Accent else JawColors.TextMuted.copy(alpha = 0.7f),
+                                                    fontSize = JawText.Caption,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
                                             }
@@ -423,14 +423,14 @@ fun SeriesDetailScreen(
                                             modifier = Modifier
                                                 .width(if (isSelected) 36.dp else 0.dp)
                                                 .height(2.5.dp)
-                                                .clip(VegaShapes.Pill)
-                                                .background(if (isSelected) VegaColors.Accent else Color.Transparent)
+                                                .clip(JawShapes.Pill)
+                                                .background(if (isSelected) JawColors.Accent else Color.Transparent)
                                         )
                                     }
                                 }
                             }
                             HorizontalDivider(
-                                color = VegaColors.Border.copy(alpha = 0.35f),
+                                color = JawColors.Border.copy(alpha = 0.35f),
                                 thickness = 0.5.dp
                             )
                         }
@@ -456,7 +456,7 @@ fun SeriesDetailScreen(
                                 .padding(vertical = 36.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = VegaColors.Accent, strokeWidth = 2.5.dp)
+                            CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
                         }
                     }
                 } else if (seriesInfoResponse == null) {
@@ -473,8 +473,8 @@ fun SeriesDetailScreen(
                     item(key = "episodes_empty_mobile") {
                         Text(
                             text = "Bu sezon için bölüm bulunamadı.",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Secondary,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
                         )
                     }
@@ -485,7 +485,7 @@ fun SeriesDetailScreen(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             if (idx > 0) {
                                 HorizontalDivider(
-                                    color = VegaColors.Border.copy(alpha = 0.3f),
+                                    color = JawColors.Border.copy(alpha = 0.3f),
                                     thickness = 0.5.dp,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
@@ -509,9 +509,9 @@ fun SeriesDetailScreen(
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                VegaButton(
+                                JawButton(
                                     text = "Daha fazla bölüm göster ($remainingCount)",
-                                    variant = VegaButtonVariant.SECONDARY,
+                                    variant = JawButtonVariant.SECONDARY,
                                     icon = Icons.Default.ExpandMore,
                                     onClick = { visibleEpisodeLimit += 60 }
                                 )
@@ -532,8 +532,8 @@ fun SeriesDetailScreen(
                         ) {
                             Text(
                                 text = "Dizi bilgileri",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.SectionTitle,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.SectionTitle,
                                 fontWeight = FontWeight.Bold
                             )
                             DetailHairlineMetaList(rows = factRows)
@@ -556,7 +556,7 @@ fun SeriesDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .vegaBackdrop()
+                .jawBackdrop()
         ) {
             // 1. TAM GENİŞLİK SİNEMATİK ARKA PLAN
             Box(
@@ -579,9 +579,9 @@ fun SeriesDetailScreen(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
                                     0.0f to Color.Transparent,
-                                    0.38f to VegaColors.Background.copy(alpha = 0.28f),
-                                    0.74f to VegaColors.Background.copy(alpha = 0.88f),
-                                    1.0f to VegaColors.Background
+                                    0.38f to JawColors.Background.copy(alpha = 0.28f),
+                                    0.74f to JawColors.Background.copy(alpha = 0.88f),
+                                    1.0f to JawColors.Background
                                 )
                             )
                         )
@@ -592,9 +592,9 @@ fun SeriesDetailScreen(
                         .background(
                             Brush.horizontalGradient(
                                 colorStops = arrayOf(
-                                    0.0f to VegaColors.Background.copy(alpha = 0.72f),
-                                    0.48f to VegaColors.Background.copy(alpha = 0.14f),
-                                    1.0f to VegaColors.Background.copy(alpha = 0.22f)
+                                    0.0f to JawColors.Background.copy(alpha = 0.72f),
+                                    0.48f to JawColors.Background.copy(alpha = 0.14f),
+                                    1.0f to JawColors.Background.copy(alpha = 0.22f)
                                 )
                             )
                         )
@@ -627,8 +627,8 @@ fun SeriesDetailScreen(
                             modifier = Modifier
                                 .width(214.dp)
                                 .aspectRatio(2f / 3f)
-                                .clip(VegaShapes.Large)
-                                .background(VegaColors.SurfaceElevated)
+                                .clip(JawShapes.Large)
+                                .background(JawColors.SurfaceElevated)
                         ) {
                             AsyncShimmerImage(
                                 model = coverUrl,
@@ -645,7 +645,7 @@ fun SeriesDetailScreen(
                         ) {
                             Text(
                                 text = seriesTitle,
-                                color = VegaColors.TextPrimary,
+                                color = JawColors.TextPrimary,
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.5).sp,
@@ -671,7 +671,7 @@ fun SeriesDetailScreen(
                             )
 
                             // Aksiyon Butonları (tek odak + tek tıklama)
-                            val actionShape = VegaShapes.Medium
+                            val actionShape = JawShapes.Medium
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -681,9 +681,9 @@ fun SeriesDetailScreen(
                                     item(key = "ser_primary") {
                                         Surface(
                                             shape = actionShape,
-                                            color = VegaColors.Accent,
+                                            color = JawColors.Accent,
                                             modifier = Modifier
-                                                .height(VegaSizes.ButtonHeightTv)
+                                                .height(JawSizes.ButtonHeightTv)
                                                 .focusRequester(playButtonFocusRequester)
                                                 .dpadFocusable(
                                                     focusedBorderColor = Color.White,
@@ -697,15 +697,15 @@ fun SeriesDetailScreen(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = VegaColors.OnAccent, modifier = Modifier.size(21.dp))
+                                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = JawColors.OnAccent, modifier = Modifier.size(21.dp))
                                                 Text(
                                                     text = if (hasPrimaryProg) {
                                                         "Devam et (S${primaryEp.season}:B${primaryEp.episodeNum})"
                                                     } else {
                                                         "İzle (S${primaryEp.season}:B${primaryEp.episodeNum})"
                                                     },
-                                                    color = VegaColors.OnAccent,
-                                                    fontSize = VegaText.Body,
+                                                    color = JawColors.OnAccent,
+                                                    fontSize = JawText.Body,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -718,11 +718,11 @@ fun SeriesDetailScreen(
                                         var isFocused by remember { mutableStateOf(false) }
                                         Surface(
                                             shape = actionShape,
-                                            color = if (isFocused) VegaColors.SurfaceVariant else VegaColors.SurfaceElevated.copy(alpha = 0.78f),
+                                            color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
                                             modifier = Modifier
-                                                .height(VegaSizes.ButtonHeightTv)
+                                                .height(JawSizes.ButtonHeightTv)
                                                 .dpadFocusable(
-                                                    focusedBorderColor = VegaColors.FocusBorder,
+                                                    focusedBorderColor = JawColors.FocusBorder,
                                                     shape = actionShape,
                                                     scale = 1.04f,
                                                     onClick = { openTrailer(context, trailerUrl) },
@@ -737,8 +737,8 @@ fun SeriesDetailScreen(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = VegaColors.TextPrimary, modifier = Modifier.size(18.dp))
-                                                Text("Fragman", color = VegaColors.TextPrimary, fontSize = VegaText.Secondary, fontWeight = FontWeight.SemiBold)
+                                                Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
+                                                Text("Fragman", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
                                             }
                                         }
                                     }
@@ -749,14 +749,14 @@ fun SeriesDetailScreen(
                                     Surface(
                                         shape = CircleShape,
                                         color = when {
-                                            isFavorite -> VegaColors.Gold.copy(alpha = 0.18f)
-                                            isFocused -> VegaColors.SurfaceVariant
-                                            else -> VegaColors.SurfaceElevated.copy(alpha = 0.78f)
+                                            isFavorite -> JawColors.Gold.copy(alpha = 0.18f)
+                                            isFocused -> JawColors.SurfaceVariant
+                                            else -> JawColors.SurfaceElevated.copy(alpha = 0.78f)
                                         },
                                         modifier = Modifier
-                                            .size(VegaSizes.ButtonHeightTv)
+                                            .size(JawSizes.ButtonHeightTv)
                                             .dpadFocusable(
-                                                focusedBorderColor = VegaColors.FocusBorder,
+                                                focusedBorderColor = JawColors.FocusBorder,
                                                 shape = CircleShape,
                                                 scale = 1.06f,
                                                 onClick = { viewModel.toggleFavoriteSeries(series.seriesId.toString()) },
@@ -770,7 +770,7 @@ fun SeriesDetailScreen(
                                             Icon(
                                                 imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                                 contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                                                tint = if (isFavorite) VegaColors.Gold else VegaColors.TextPrimary,
+                                                tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -781,8 +781,8 @@ fun SeriesDetailScreen(
                             if (plot != null) {
                                 Text(
                                     text = plot,
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Body,
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Body,
                                     lineHeight = 22.sp,
                                     maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
@@ -825,17 +825,17 @@ fun SeriesDetailScreen(
                                     var isFocused by remember { mutableStateOf(false) }
 
                                     Surface(
-                                        shape = VegaShapes.Medium,
+                                        shape = JawShapes.Medium,
                                         color = when {
-                                            isFocused -> VegaColors.SurfaceVariant
-                                            isSelected -> VegaColors.Accent.copy(alpha = 0.18f)
-                                            else -> VegaColors.SurfaceElevated.copy(alpha = 0.65f)
+                                            isFocused -> JawColors.SurfaceVariant
+                                            isSelected -> JawColors.Accent.copy(alpha = 0.18f)
+                                            else -> JawColors.SurfaceElevated.copy(alpha = 0.65f)
                                         },
                                         modifier = Modifier
                                             .height(42.dp)
                                             .dpadFocusable(
-                                                focusedBorderColor = VegaColors.FocusBorder,
-                                                shape = VegaShapes.Medium,
+                                                focusedBorderColor = JawColors.FocusBorder,
+                                                shape = JawShapes.Medium,
                                                 scale = 1.045f,
                                                 onClick = { selectedSeason = seasonNum },
                                                 onFocusStateChange = {
@@ -851,15 +851,15 @@ fun SeriesDetailScreen(
                                         ) {
                                             Text(
                                                 text = "Sezon $seasonNum",
-                                                color = if (isSelected || isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                                                fontSize = VegaText.Secondary,
+                                                color = if (isSelected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
+                                                fontSize = JawText.Secondary,
                                                 fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium
                                             )
                                             if (seasonEpCount > 0) {
                                                 Text(
                                                     text = "$seasonEpCount",
-                                                    color = if (isSelected) VegaColors.Accent else VegaColors.TextMuted,
-                                                    fontSize = VegaText.Caption,
+                                                    color = if (isSelected) JawColors.Accent else JawColors.TextMuted,
+                                                    fontSize = JawText.Caption,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
                                             }
@@ -902,7 +902,7 @@ fun SeriesDetailScreen(
                                 .padding(vertical = 36.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = VegaColors.Accent, strokeWidth = 2.5.dp)
+                            CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
                         }
                     }
                 } else if (seriesInfoResponse == null) {
@@ -918,8 +918,8 @@ fun SeriesDetailScreen(
                     item(key = "episodes_empty") {
                         Text(
                             text = "Bu sezon için bölüm bulunamadı.",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Secondary,
                             modifier = Modifier.padding(vertical = 12.dp)
                         )
                     }
@@ -945,9 +945,9 @@ fun SeriesDetailScreen(
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                VegaButton(
+                                JawButton(
                                     text = "Daha fazla bölüm göster ($remainingCount)",
-                                    variant = VegaButtonVariant.SECONDARY,
+                                    variant = JawButtonVariant.SECONDARY,
                                     icon = Icons.Default.ExpandMore,
                                     onClick = { visibleEpisodeLimit += 60 }
                                 )
@@ -975,8 +975,8 @@ private fun SeriesDetailStatusBlock(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(VegaShapes.Large)
-            .background(VegaColors.SurfaceElevated.copy(alpha = 0.6f))
+            .clip(JawShapes.Large)
+            .background(JawColors.SurfaceElevated.copy(alpha = 0.6f))
             .padding(horizontal = 24.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -985,29 +985,29 @@ private fun SeriesDetailStatusBlock(
             Icon(
                 imageVector = Icons.Default.ErrorOutline,
                 contentDescription = null,
-                tint = VegaColors.Danger,
+                tint = JawColors.Danger,
                 modifier = Modifier.size(32.dp)
             )
         }
         Text(
             text = title,
-            color = VegaColors.TextPrimary,
-            fontSize = VegaText.SectionTitle,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.SectionTitle,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 textAlign = TextAlign.Center
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
-        VegaButton(
+        JawButton(
             text = "Tekrar dene",
-            variant = VegaButtonVariant.PRIMARY,
+            variant = JawButtonVariant.PRIMARY,
             icon = Icons.Default.Refresh,
             onClick = onRetry
         )
@@ -1047,8 +1047,8 @@ private fun MobileEpisodeRow(
         modifier = Modifier
             .fillMaxWidth()
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 scale = 1.01f,
                 onClick = onClick
             )
@@ -1061,8 +1061,8 @@ private fun MobileEpisodeRow(
             modifier = Modifier
                 .width(126.dp)
                 .aspectRatio(16f / 9f)
-                .clip(VegaShapes.Small)
-                .background(VegaColors.SurfaceElevated)
+                .clip(JawShapes.Small)
+                .background(JawColors.SurfaceElevated)
         ) {
             AsyncShimmerImage(
                 model = thumbUrl,
@@ -1089,7 +1089,7 @@ private fun MobileEpisodeRow(
             if (progressFraction > 0.01f) {
                 LinearProgressIndicator(
                     progress = { progressFraction },
-                    color = if (isWatched) VegaColors.Success else VegaColors.Accent,
+                    color = if (isWatched) JawColors.Success else JawColors.Accent,
                     trackColor = Color.Black.copy(alpha = 0.5f),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -1105,8 +1105,8 @@ private fun MobileEpisodeRow(
         ) {
             Text(
                 text = if (cleanTitle != null) "$epCode · $cleanTitle" else "Bölüm ${episode.episodeNum}",
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.Body,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.Body,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1124,9 +1124,9 @@ private fun MobileEpisodeRow(
                 else -> null
             }
             val statusColor = when {
-                isWatched -> VegaColors.Success
-                hasProgress || isResumeTarget -> VegaColors.Accent
-                else -> VegaColors.TextMuted
+                isWatched -> JawColors.Success
+                hasProgress || isResumeTarget -> JawColors.Accent
+                else -> JawColors.TextMuted
             }
 
             if (duration != null || statusText != null) {
@@ -1137,19 +1137,19 @@ private fun MobileEpisodeRow(
                     if (duration != null) {
                         Text(
                             text = duration,
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium
                         )
                     }
                     if (duration != null && statusText != null) {
-                        Text(text = "·", color = VegaColors.TextMuted, fontSize = VegaText.Caption)
+                        Text(text = "·", color = JawColors.TextMuted, fontSize = JawText.Caption)
                     }
                     if (statusText != null) {
                         Text(
                             text = statusText,
                             color = statusColor,
-                            fontSize = VegaText.Caption,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1161,8 +1161,8 @@ private fun MobileEpisodeRow(
             episode.info?.plot?.takeIf { it.isNotBlank() }?.let { epPlot ->
                 Text(
                     text = epPlot,
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
                     lineHeight = 18.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -1184,7 +1184,7 @@ private fun TvEpisodeRowCard(
     isResumeTarget: Boolean,
     onClick: () -> Unit
 ) {
-    val cardShape = VegaShapes.Large
+    val cardShape = JawShapes.Large
     val thumbUrl = episode.info?.movieImage?.takeIf { it.isNotBlank() } ?: fallbackCover
     val isWatched = watchProgress?.isWatched == true
     val hasProgress = watchProgress != null && watchProgress.durationMs > 0L && watchProgress.positionMs > 10_000L && !isWatched
@@ -1199,14 +1199,14 @@ private fun TvEpisodeRowCard(
     Surface(
         shape = cardShape,
         color = when {
-            isFocused -> VegaColors.SurfaceVariant
-            isResumeTarget -> VegaColors.Accent.copy(alpha = 0.09f)
-            else -> VegaColors.SurfaceElevated.copy(alpha = 0.52f)
+            isFocused -> JawColors.SurfaceVariant
+            isResumeTarget -> JawColors.Accent.copy(alpha = 0.09f)
+            else -> JawColors.SurfaceElevated.copy(alpha = 0.52f)
         },
         modifier = Modifier
             .fillMaxWidth()
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
+                focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
                 scale = 1.02f,
                 onClick = onClick,
@@ -1224,8 +1224,8 @@ private fun TvEpisodeRowCard(
                 modifier = Modifier
                     .width(172.dp)
                     .aspectRatio(16f / 9f)
-                    .clip(VegaShapes.Medium)
-                    .background(VegaColors.SurfaceAccent)
+                    .clip(JawShapes.Medium)
+                    .background(JawColors.SurfaceAccent)
             ) {
                 AsyncShimmerImage(
                     model = thumbUrl,
@@ -1246,7 +1246,7 @@ private fun TvEpisodeRowCard(
                     Text(
                         text = "Bölüm ${episode.episodeNum}",
                         color = Color.White,
-                        fontSize = VegaText.Caption,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -1254,7 +1254,7 @@ private fun TvEpisodeRowCard(
                 if (progressFraction > 0.01f) {
                     LinearProgressIndicator(
                         progress = { progressFraction },
-                        color = if (isWatched) VegaColors.Success else VegaColors.Accent,
+                        color = if (isWatched) JawColors.Success else JawColors.Accent,
                         trackColor = Color.Black.copy(alpha = 0.55f),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -1272,8 +1272,8 @@ private fun TvEpisodeRowCard(
                 val cleanTitle = episode.title.trim().takeIf { it.isNotBlank() && !it.equals(epCode, ignoreCase = true) }
                 Text(
                     text = if (cleanTitle != null) "$epCode · $cleanTitle" else epCode,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.BodyProminent,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.BodyProminent,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1286,8 +1286,8 @@ private fun TvEpisodeRowCard(
                     episode.info?.duration?.takeIf { it.isNotBlank() }?.let { dur ->
                         Text(
                             text = dur,
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -1296,22 +1296,22 @@ private fun TvEpisodeRowCard(
                         val secs = (watchProgress.positionMs % 60000L) / 1000L
                         Text(
                             text = "Devam et · ${String.format("%02d:%02d", mins, secs)}",
-                            color = VegaColors.Accent,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.Accent,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Bold
                         )
                     } else if (isWatched) {
                         Text(
                             text = "İzlendi",
-                            color = VegaColors.Success,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.Success,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold
                         )
                     } else if (isResumeTarget) {
                         Text(
                             text = "Sıradaki",
-                            color = VegaColors.Accent,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.Accent,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1320,8 +1320,8 @@ private fun TvEpisodeRowCard(
                 episode.info?.plot?.takeIf { it.isNotBlank() }?.let { epPlot ->
                     Text(
                         text = epPlot,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary,
                         lineHeight = 19.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1335,14 +1335,14 @@ private fun TvEpisodeRowCard(
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(
-                            if (isFocused) VegaColors.Accent else VegaColors.Accent.copy(alpha = 0.20f)
+                            if (isFocused) JawColors.Accent else JawColors.Accent.copy(alpha = 0.20f)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
                         contentDescription = "Oynat",
-                        tint = if (isFocused) VegaColors.OnAccent else VegaColors.Accent,
+                        tint = if (isFocused) JawColors.OnAccent else JawColors.Accent,
                         modifier = Modifier.size(22.dp)
                     )
                 }

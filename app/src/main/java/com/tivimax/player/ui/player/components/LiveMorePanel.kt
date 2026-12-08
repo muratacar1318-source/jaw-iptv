@@ -38,8 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.player.StreamDiagnostics
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawText
 
 /**
  * Canlı TV oynatıcı "Daha fazla" TiviMate yan çekmece menüsü.
@@ -125,7 +125,7 @@ fun LiveMorePanel(
 private fun MoreHairlineDivider() {
     HorizontalDivider(
         thickness = 0.5.dp,
-        color = VegaColors.Border.copy(alpha = 0.35f)
+        color = JawColors.Border.copy(alpha = 0.35f)
     )
 }
 
@@ -140,11 +140,11 @@ private fun MoreActionRow(
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
-    val rowBackground = if (isFocused) VegaColors.SurfaceVariant else Color.Transparent
+    val rowBackground = if (isFocused) JawColors.SurfaceVariant else Color.Transparent
     val showIndicator = isFocused || isActive
     val iconTint = when {
-        isFocused || isActive -> VegaColors.Accent
-        else -> VegaColors.TextSecondary
+        isFocused || isActive -> JawColors.Accent
+        else -> JawColors.TextSecondary
     }
 
     // Tek odak + tıklama hedefi: düz TiviMate menü satırı (kart/hap/çerçeve yok)
@@ -167,7 +167,7 @@ private fun MoreActionRow(
             modifier = Modifier
                 .width(3.dp)
                 .fillMaxHeight()
-                .background(if (showIndicator) VegaColors.Accent else Color.Transparent)
+                .background(if (showIndicator) JawColors.Accent else Color.Transparent)
         )
 
         Spacer(modifier = Modifier.width(10.dp))
@@ -183,8 +183,8 @@ private fun MoreActionRow(
 
         Text(
             text = title,
-            color = if (isFocused || isActive) VegaColors.TextPrimary else VegaColors.TextPrimary.copy(alpha = 0.92f),
-            fontSize = VegaText.Body,
+            color = if (isFocused || isActive) JawColors.TextPrimary else JawColors.TextPrimary.copy(alpha = 0.92f),
+            fontSize = JawText.Body,
             fontWeight = if (isFocused || isActive) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -194,8 +194,8 @@ private fun MoreActionRow(
         if (!valueText.isNullOrBlank()) {
             Text(
                 text = valueText,
-                color = VegaColors.Accent,
-                fontSize = VegaText.Secondary,
+                color = JawColors.Accent,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 modifier = Modifier.padding(end = 6.dp)
@@ -204,7 +204,7 @@ private fun MoreActionRow(
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = if (isFocused) VegaColors.TextPrimary else VegaColors.TextMuted,
+                tint = if (isFocused) JawColors.TextPrimary else JawColors.TextMuted,
                 modifier = Modifier
                     .padding(end = 4.dp)
                     .size(18.dp)

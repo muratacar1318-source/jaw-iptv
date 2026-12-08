@@ -25,10 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.XtreamUserInfo
 import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.VegaButtonVariant
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 @Composable
@@ -56,28 +56,28 @@ fun SettingsAccountSection(
 
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            containerColor = VegaColors.SurfaceElevated,
-            shape = VegaShapes.Large,
+            containerColor = JawColors.SurfaceElevated,
+            shape = JawShapes.Large,
             title = {
                 Text(
                     text = "Bu liste kaldırılsın mı?",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "Bu listenin kanalları ve favorileri bu cihazdan silinir. Diğer listelerin etkilenmez.",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
-                    lineHeight = VegaText.SectionTitle
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
+                    lineHeight = JawText.SectionTitle
                 )
             },
             confirmButton = {
                 SettingsActionButton(
                     text = "Bu listeyi kaldır",
-                    variant = VegaButtonVariant.DANGER,
+                    variant = JawButtonVariant.DANGER,
                     onClick = {
                         showLogoutDialog = false
                         onLogoutClick()
@@ -87,7 +87,7 @@ fun SettingsAccountSection(
             dismissButton = {
                 SettingsActionButton(
                     text = "Vazgeç",
-                    variant = VegaButtonVariant.SECONDARY,
+                    variant = JawButtonVariant.SECONDARY,
                     onClick = { showLogoutDialog = false },
                     modifier = Modifier.focusRequester(cancelFocusRequester)
                 )
@@ -155,9 +155,9 @@ private fun ProfileCard(
     onRefreshClick: () -> Unit
 ) {
     Surface(
-        shape = VegaShapes.Large,
-        color = VegaColors.Surface,
-        border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+        shape = JawShapes.Large,
+        color = JawColors.Surface,
+        border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -171,13 +171,13 @@ private fun ProfileCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(VegaColors.SurfaceVariant),
+                    .background(JawColors.SurfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = avatarLetter,
-                    color = VegaColors.Accent,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.Accent,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -190,8 +190,8 @@ private fun ProfileCard(
             ) {
                 Text(
                     text = userInfo?.username?.ifBlank { "Kullanıcı" } ?: "Kullanıcı",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -199,10 +199,10 @@ private fun ProfileCard(
 
                 val statusResult = AccountInfoFormatter.accountStatus(userInfo)
                 val statusColor = when (statusResult.colorType) {
-                    AccountBadgeColor.GREEN -> VegaColors.Success
-                    AccountBadgeColor.RED -> VegaColors.Danger
-                    AccountBadgeColor.AMBER -> VegaColors.Gold
-                    AccountBadgeColor.GRAY -> VegaColors.TextMuted
+                    AccountBadgeColor.GREEN -> JawColors.Success
+                    AccountBadgeColor.RED -> JawColors.Danger
+                    AccountBadgeColor.AMBER -> JawColors.Gold
+                    AccountBadgeColor.GRAY -> JawColors.TextMuted
                 }
 
                 Row(
@@ -222,8 +222,8 @@ private fun ProfileCard(
                     }
                     Text(
                         text = metaText,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -255,10 +255,10 @@ private fun SubscriptionCard(userInfo: XtreamUserInfo?) {
         if (remainingDays != null) {
             SettingsGroupDivider()
             val remColor = when (remainingDays.colorType) {
-                AccountBadgeColor.GREEN -> VegaColors.Success
-                AccountBadgeColor.RED -> VegaColors.Danger
-                AccountBadgeColor.AMBER -> VegaColors.Gold
-                AccountBadgeColor.GRAY -> VegaColors.TextMuted
+                AccountBadgeColor.GREEN -> JawColors.Success
+                AccountBadgeColor.RED -> JawColors.Danger
+                AccountBadgeColor.AMBER -> JawColors.Gold
+                AccountBadgeColor.GRAY -> JawColors.TextMuted
             }
             SettingsInfoRow(
                 label = "Kalan süre",
@@ -279,8 +279,8 @@ private fun SubscriptionCard(userInfo: XtreamUserInfo?) {
                     .padding(horizontal = 14.dp, vertical = 8.dp)
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp)),
-                color = VegaColors.Accent,
-                trackColor = VegaColors.Border.copy(alpha = 0.6f)
+                color = JawColors.Accent,
+                trackColor = JawColors.Border.copy(alpha = 0.6f)
             )
         }
 
@@ -310,7 +310,7 @@ private fun ConnectionCard(userInfo: XtreamUserInfo?) {
             SettingsInfoRow(
                 label = "Şu an kullanımda",
                 value = activeCons,
-                valueColor = VegaColors.Accent
+                valueColor = JawColors.Accent
             )
         }
     }
@@ -336,7 +336,7 @@ private fun ContentSummaryCard(contentCounts: Triple<Int, Int, Int>?) {
                 modifier = Modifier
                     .width(0.5.dp)
                     .fillMaxHeight()
-                    .background(VegaColors.Border.copy(alpha = 0.55f))
+                    .background(JawColors.Border.copy(alpha = 0.55f))
             )
             ContentCountColumn(
                 title = "Film",
@@ -348,7 +348,7 @@ private fun ContentSummaryCard(contentCounts: Triple<Int, Int, Int>?) {
                 modifier = Modifier
                     .width(0.5.dp)
                     .fillMaxHeight()
-                    .background(VegaColors.Border.copy(alpha = 0.55f))
+                    .background(JawColors.Border.copy(alpha = 0.55f))
             )
             ContentCountColumn(
                 title = "Dizi",
@@ -375,19 +375,19 @@ private fun ContentCountColumn(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = VegaColors.TextSecondary,
+            tint = JawColors.TextSecondary,
             modifier = Modifier.size(18.dp)
         )
         Text(
             text = count,
-            color = VegaColors.TextPrimary,
-            fontSize = VegaText.BodyProminent,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.BodyProminent,
             fontWeight = FontWeight.Bold
         )
         Text(
             text = title,
-            color = VegaColors.TextMuted,
-            fontSize = VegaText.Caption
+            color = JawColors.TextMuted,
+            fontSize = JawText.Caption
         )
     }
 }
@@ -402,7 +402,7 @@ private fun SyncCard(
         SettingsInfoRow(
             label = "Son güncelleme",
             value = formattedSync,
-            valueColor = VegaColors.Accent
+            valueColor = JawColors.Accent
         )
         Box(
             modifier = Modifier
@@ -411,7 +411,7 @@ private fun SyncCard(
         ) {
             SettingsActionButton(
                 text = "Listeyi şimdi güncelle",
-                variant = VegaButtonVariant.PRIMARY,
+                variant = JawButtonVariant.PRIMARY,
                 icon = Icons.Default.Sync,
                 onClick = onSyncClick,
                 modifier = Modifier.fillMaxWidth()
@@ -427,7 +427,7 @@ private fun LogoutCard(onLogoutClick: () -> Unit) {
             title = "Bu listeyi kaldır",
             subtitle = "Kanallar ve favoriler bu cihazdan silinir",
             icon = Icons.Default.DeleteOutline,
-            accentColor = VegaColors.Danger,
+            accentColor = JawColors.Danger,
             onClick = onLogoutClick
         )
     }

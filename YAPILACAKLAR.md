@@ -1,4 +1,4 @@
-# Vega IPTV — Yapılacaklar
+# JAW IPTV — Yapılacaklar
 
 Bu dosya projenin **tek iş listesidir**. Görevleri Claude yazar, kodlayıcı agent (Antigravity,
 Android Studio agent vb.) uygular. Her görevin tam tarifi `docs/gorevler/` altındaki dosyadadır.
@@ -118,7 +118,7 @@ Görev dosyası belirsizse veya tarif edilenle kod uyuşmuyorsa: tahmin yürütm
 ## 🧑 Kullanıcının yapması gerekenler (agent'lar bunlara dokunmaz)
 
 - [ ] **Release anahtarı:** Yayınlanan tüm sürümler hâlâ derleme bilgisayarının geçici "Android Debug"
-      anahtarıyla imzalı. `vega-release.jks` ve `keystore.properties` derleme bilgisayarına konmadı.
+      anahtarıyla imzalı. `jaw-release.jks` ve `keystore.properties` derleme bilgisayarına konmadı.
 
 ## ⏸️ Ertelenenler
 

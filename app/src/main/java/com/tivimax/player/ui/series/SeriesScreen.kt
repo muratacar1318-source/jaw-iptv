@@ -16,15 +16,15 @@ import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.theme.*
 import com.tivimax.player.ui.MainViewModel
-import com.tivimax.player.ui.catalog.VegaMediaCatalogScreen
+import com.tivimax.player.ui.catalog.JawMediaCatalogScreen
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
 
 @Composable
 fun SeriesScreen(viewModel: MainViewModel) {
-    VegaMediaCatalogScreen(viewModel = viewModel)
+    JawMediaCatalogScreen(viewModel = viewModel)
 }
 
 @Composable
@@ -33,14 +33,14 @@ fun SeriesPosterCard(
     onClick: () -> Unit
 ) {
     Card(
-        shape = VegaShapes.Medium,
-        colors = CardDefaults.cardColors(containerColor = VegaColors.Card),
-        border = BorderStroke(1.dp, VegaColors.Border),
+        shape = JawShapes.Medium,
+        colors = CardDefaults.cardColors(containerColor = JawColors.Card),
+        border = BorderStroke(1.dp, JawColors.Border),
         modifier = Modifier
             .fillMaxWidth()
             .dpadFocusable(
-                focusedBorderColor = VegaColors.Accent,
-                shape = VegaShapes.Medium,
+                focusedBorderColor = JawColors.Accent,
+                shape = JawShapes.Medium,
                 onClick = onClick
             )
     ) {
@@ -49,7 +49,7 @@ fun SeriesPosterCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f)
-                    .clip(VegaShapes.Small)
+                    .clip(JawShapes.Small)
             ) {
                 AsyncShimmerImage(
                     model = series.cover,
@@ -63,7 +63,7 @@ fun SeriesPosterCard(
 
             Text(
                 text = series.name,
-                color = VegaColors.TextPrimary,
+                color = JawColors.TextPrimary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 minLines = 2,
@@ -79,7 +79,7 @@ fun SeriesPosterCard(
             val subText = if (releaseYear.isNotBlank()) "$releaseYear • $genreText" else genreText
             Text(
                 text = subText,
-                color = VegaColors.TextSecondary,
+                color = JawColors.TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,

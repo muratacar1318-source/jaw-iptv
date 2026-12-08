@@ -17,11 +17,11 @@
 ## Bölüm A — Sabit renkler
 `ui/design` ve `theme/` dışındaki 28 `Color(0x…)` kullanımı (yukarıdaki 7 dosya) ve G-050'den kalan `Color.Red`
 kullanımları `docs/TASARIM-KURALLARI.md`'deki tokenlara çevrilir:
-- Kırmızı tonları (`0xFFEF5350` vb.), `Color.Red` → `VegaColors.Danger`
-- Kart/çerçeve/yüzey grileri → `VegaColors.Card / Border / SurfaceVariant`
-- Metin grileri → `VegaColors.TextSecondary / TextMuted`
-- Vurgu (camgöbeği) → `VegaColors.Accent`
-- Tam karşılığı olmayan renk (ör. shimmer gradyanındaki ara tonlar): `VegaColors.Xxx.copy(alpha = …)` ile en yakını;
+- Kırmızı tonları (`0xFFEF5350` vb.), `Color.Red` → `JawColors.Danger`
+- Kart/çerçeve/yüzey grileri → `JawColors.Card / Border / SurfaceVariant`
+- Metin grileri → `JawColors.TextSecondary / TextMuted`
+- Vurgu (camgöbeği) → `JawColors.Accent`
+- Tam karşılığı olmayan renk (ör. shimmer gradyanındaki ara tonlar): `JawColors.Xxx.copy(alpha = …)` ile en yakını;
   hiç uymuyorsa dokunma, raporda listele.
 - `Color.Black.copy(alpha=…)` gradyan/karartma kullanımları kurala göre serbesttir; dokunma.
 Kontrol: `grep -rn "Color(0x" app/src/main/java/com/tivimax/player/ui --include=*.kt | grep -v "ui/design\|theme/"`
@@ -41,7 +41,7 @@ yeniden deneme, varsayılan değer aynen kalır.
 - Bağlantı rozeti `activeCons`/`maxConnections` boşsa `"1"` uyduruyor ("1 / 1 Hat"). Değer bilinmiyorsa rozeti
   hiç gösterme; biliniyorsa metin "N / M hat" (küçük harf).
 - "Abonelik aktif" her zaman yazıyor. `userInfo.status` gerçekten aktif değilse (ör. "Expired", "Banned",
-  "Disabled") ya da `expDate` geçmişse `VegaColors.Danger` ile "Abonelik süresi doldu" / "Abonelik aktif değil";
+  "Disabled") ya da `expDate` geçmişse `JawColors.Danger` ile "Abonelik süresi doldu" / "Abonelik aktif değil";
   durum bilinmiyorsa satırı gizle. Durum metni karşılaştırması mevcut `AccountInfoFormatter` neyi kullanıyorsa onunla
   (yeniden yazma, onu çağır).
 Commit: `fix(ana sayfa): bağlantı ve abonelik durumu sadece gerçek değerle gösteriliyor`
@@ -65,7 +65,7 @@ Commit: `fix(ebeveyn): açılışta kategoriler yüklenmeden +18 içerik görün
 - `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` (düşük öncelikle, pencere açmadan) → geçmeli.
 
 ## Agent raporu
-**A — Sabit renkler (commit 1):** `Color(0xFFEF5350)` (LiveTvScreen, LiveTvWideScreenLayout) ve `Color.Red` (SettingsScreen, G-050'den kalan 2 yer) → `VegaColors.Danger`; shimmer gradyanı (`AsyncShimmerImage`) → `Card / SurfaceVariant / Card`; `LiveTvWideScreenLayout` kanal logosu zemini `0xFF0F141F` → `VegaColors.Card`; `LoginScreen` gradyan ucu `Color(0xFF000000)` → `Color.Black`; `QualityBadge` (`TvFocusable`): 4K → `Gold`, HD → `Success`, 100FPS → `Accent`, 50FPS → `Accent.copy(alpha = 0.7f)` (en yakın), diğer → `SurfaceVariant`. (`VegaColors` importları eklendi.)
+**A — Sabit renkler (commit 1):** `Color(0xFFEF5350)` (LiveTvScreen, LiveTvWideScreenLayout) ve `Color.Red` (SettingsScreen, G-050'den kalan 2 yer) → `JawColors.Danger`; shimmer gradyanı (`AsyncShimmerImage`) → `Card / SurfaceVariant / Card`; `LiveTvWideScreenLayout` kanal logosu zemini `0xFF0F141F` → `JawColors.Card`; `LoginScreen` gradyan ucu `Color(0xFF000000)` → `Color.Black`; `QualityBadge` (`TvFocusable`): 4K → `Gold`, HD → `Success`, 100FPS → `Accent`, 50FPS → `Accent.copy(alpha = 0.7f)` (en yakın), diğer → `SurfaceVariant`. (`JawColors` importları eklendi.)
 Tokenlara çevrilmeyip KALAN `Color(0x…)` (gerekçeli):
 - `TvFocusable.kt:86` FHD rozeti `0xFF6366F1` (indigo): kalite rozetlerinin birbirinden ayrışması için karşılığı olan bir token yok (indigo vurgu rengi değil, tasarım kuralı; ama Accent/Success/Gold zaten diğer rozetlerde kullanılıyor). Karar gerekirse ayrı görev.
 - `PlayerSettingsPanel.kt:583-586` ve `SettingsScreen.kt:1225-1227` altyazı rengi seçenekleri (Beyaz/Sarı/Yeşil/Mavi): bunlar tema rengi değil, kullanıcının seçtiği ve oynatıcıda aynen kullanılan altyazı renkleridir; token'a çevirmek altyazı rengini değiştirirdi.
@@ -75,7 +75,7 @@ Tokenlara çevrilmeyip KALAN `Color(0x…)` (gerekçeli):
 Sessiz bırakılıp `// sessiz: <neden>` yorumu eklenenler (sıcak yol ya da günlük sarmalayıcı): `XtreamRepository`'de kayıt başına çalışan `jsonReader.skipValue()` catch'leri, `endArray()`/`response.close()` kapanış temizlikleri (toplam 24 satır) ve günlük yazma sarmalayıcıları; `BoundedDns/StreamingHttpClient/XtreamRepository` içindeki log fallback'leri. `XtreamRepository.clearSyncTempDir` catch'ine log eklendi. `SecurityUtils`'e dokunulmadı.
 Not (kapsam dışı, dokunulmadı): `XtreamRepository` satır ~577 ve ~769'daki mevcut `Log.w(..., e.message)` çağrıları hata metnini yazıyor; IOException mesajı sunucu adresi içerebilir. Ayrı küçük görev olabilir.
 
-**C — Ana sayfa (commit 3):** `OpusDashboardScreen`: rozet yalnızca `activeCons` ve `maxConnections` ikisi de dolu iken "N / M hat" (küçük harf) gösterilir; uydurma "1" kalktı. Abonelik satırı `AccountInfoFormatter.accountStatus(userInfo)` sonucundan: GREEN → "Abonelik aktif" (Success); RED → "Süresi doldu" ise "Abonelik süresi doldu", "Askıya alındı" ise "Abonelik aktif değil" (ikisi `VegaColors.Danger`); GRAY/AMBER (bilinmiyor) → satır gizli. Formatter'a dokunulmadı.
+**C — Ana sayfa (commit 3):** `OpusDashboardScreen`: rozet yalnızca `activeCons` ve `maxConnections` ikisi de dolu iken "N / M hat" (küçük harf) gösterilir; uydurma "1" kalktı. Abonelik satırı `AccountInfoFormatter.accountStatus(userInfo)` sonucundan: GREEN → "Abonelik aktif" (Success); RED → "Süresi doldu" ise "Abonelik süresi doldu", "Askıya alındı" ise "Abonelik aktif değil" (ikisi `JawColors.Danger`); GRAY/AMBER (bilinmiyor) → satır gizli. Formatter'a dokunulmadı.
 
 **D — Açılışta +18 (commit 4):** `MainViewModel`: üç içerik toplayıcısının her birinde `combine/collectLatest`'ten ÖNCE bir kez `withTimeoutOrNull(2_000L) { xxxCategories.first { it.isNotEmpty() } }` (kategori/arama değişiminde tekrar beklenmez). Not: `allLiveStreams` (raf düzeni, CH+/CH−) bu beklemeyi kullanmaz; o hâlâ kategoriler gelene kadar boş engel kümesiyle çalışabilir (görev yalnız üç toplayıcıyı istiyordu).
 

@@ -54,9 +54,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 // ============================================================================
@@ -107,7 +107,7 @@ fun TiviOverlayGuide(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(VegaColors.Scrim)
+                .background(JawColors.Scrim)
                 .pointerInput(onClose) {
                     detectTapGestures { onClose() }
                 } // Boşluğa dokununca kapat (D-pad odak tuzağı oluşturmaz)
@@ -116,7 +116,7 @@ fun TiviOverlayGuide(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(panelWidth)
-                    .background(VegaColors.OverlayPanel)
+                    .background(JawColors.OverlayPanel)
                     .pointerInput(Unit) {
                         detectTapGestures { /* Tıklamayı arka plana geçirme */ }
                     }
@@ -142,8 +142,8 @@ fun TiviOverlayGuide(
                         ) {
                             Text(
                                 text = "Rehber",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.BodyProminent,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.BodyProminent,
                                 fontWeight = FontWeight.SemiBold
                             )
                             var closeFocused by remember { mutableStateOf(false) }
@@ -151,7 +151,7 @@ fun TiviOverlayGuide(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(if (closeFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f))
+                                    .background(if (closeFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
                                     .dpadFocusable(
                                         shape = CircleShape,
                                         drawFocusBorder = false,
@@ -164,13 +164,13 @@ fun TiviOverlayGuide(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Kapat",
-                                    tint = if (closeFocused) VegaColors.OnAccent else VegaColors.TextSecondary,
+                                    tint = if (closeFocused) JawColors.OnAccent else JawColors.TextSecondary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
 
-                        HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border)
+                        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border)
 
                         LazyColumn(
                             modifier = Modifier.fillMaxSize()
@@ -181,7 +181,7 @@ fun TiviOverlayGuide(
                                     icon = Icons.Default.Star,
                                     count = favoriteIds.size,
                                     isSelected = selectedCategoryKey == "favorites",
-                                    iconTint = VegaColors.Gold,
+                                    iconTint = JawColors.Gold,
                                     onClick = { selectedCategoryKey = "favorites" }
                                 )
                             }
@@ -191,7 +191,7 @@ fun TiviOverlayGuide(
                                     icon = Icons.Default.History,
                                     count = recentChannels.size,
                                     isSelected = selectedCategoryKey == "recents",
-                                    iconTint = VegaColors.Accent,
+                                    iconTint = JawColors.Accent,
                                     onClick = { selectedCategoryKey = "recents" }
                                 )
                             }
@@ -201,7 +201,7 @@ fun TiviOverlayGuide(
                                     icon = Icons.Default.Tv,
                                     count = allLiveStreams.size,
                                     isSelected = selectedCategoryKey == "all",
-                                    iconTint = VegaColors.Accent,
+                                    iconTint = JawColors.Accent,
                                     onClick = { selectedCategoryKey = "all" }
                                 )
                             }
@@ -209,7 +209,7 @@ fun TiviOverlayGuide(
                             item {
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = VegaColors.Border
+                                    color = JawColors.Border
                                 )
                             }
 
@@ -220,7 +220,7 @@ fun TiviOverlayGuide(
                                     icon = null,
                                     count = cat.itemCount,
                                     isSelected = selectedCategoryKey == cat.categoryId,
-                                    iconTint = VegaColors.TextSecondary,
+                                    iconTint = JawColors.TextSecondary,
                                     onClick = { selectedCategoryKey = cat.categoryId }
                                 )
                             }
@@ -232,7 +232,7 @@ fun TiviOverlayGuide(
                         modifier = Modifier
                             .fillMaxHeight()
                             .width(0.5.dp)
-                            .background(VegaColors.Border)
+                            .background(JawColors.Border)
                     )
 
                     // SAĞ SÜTUN: YOĞUN KANAL LİSTESİ
@@ -251,18 +251,18 @@ fun TiviOverlayGuide(
                                 keyboardOptions = tvKeyboardOptions(),
                                 value = channelSearchQuery,
                                 onValueChange = { channelSearchQuery = it },
-                                placeholder = { Text("Kanal ara...", fontSize = VegaText.Caption, color = VegaColors.TextMuted) },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VegaColors.TextSecondary, modifier = Modifier.size(16.dp)) },
+                                placeholder = { Text("Kanal ara...", fontSize = JawText.Caption, color = JawColors.TextMuted) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JawColors.TextSecondary, modifier = Modifier.size(16.dp)) },
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = VegaColors.Accent,
-                                    unfocusedBorderColor = VegaColors.Border,
-                                    focusedTextColor = VegaColors.TextPrimary,
-                                    unfocusedTextColor = VegaColors.TextPrimary,
-                                    focusedContainerColor = VegaColors.SurfaceVariant,
+                                    focusedBorderColor = JawColors.Accent,
+                                    unfocusedBorderColor = JawColors.Border,
+                                    focusedTextColor = JawColors.TextPrimary,
+                                    unfocusedTextColor = JawColors.TextPrimary,
+                                    focusedContainerColor = JawColors.SurfaceVariant,
                                     unfocusedContainerColor = Color.White.copy(alpha = 0.05f)
                                 ),
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 modifier = Modifier
                                     .tvOpenKeyboardOnOk()
                                     .fillMaxWidth()
@@ -270,7 +270,7 @@ fun TiviOverlayGuide(
                             )
                         }
 
-                        HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border)
+                        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border)
 
                         val listState = rememberLazyListState()
                         val activeChannelFocusRequester = remember { FocusRequester() }
@@ -319,7 +319,7 @@ fun TiviOverlayGuide(
                                 if (index < displayedChannels.lastIndex) {
                                     HorizontalDivider(
                                         thickness = 0.5.dp,
-                                        color = VegaColors.Border.copy(alpha = 0.28f)
+                                        color = JawColors.Border.copy(alpha = 0.28f)
                                     )
                                 }
                             }
@@ -333,7 +333,7 @@ fun TiviOverlayGuide(
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
                         .width(0.5.dp)
-                        .background(VegaColors.Border)
+                        .background(JawColors.Border)
                 )
             }
         }
@@ -358,8 +358,8 @@ private fun GuideCategoryItem(
             .height(IntrinsicSize.Min)
             .background(
                 when {
-                    isFocused -> VegaColors.Accent
-                    isSelected -> VegaColors.Accent.copy(alpha = 0.14f)
+                    isFocused -> JawColors.Accent
+                    isSelected -> JawColors.Accent.copy(alpha = 0.14f)
                     else -> Color.Transparent
                 }
             )
@@ -378,8 +378,8 @@ private fun GuideCategoryItem(
                 .fillMaxHeight()
                 .background(
                     when {
-                        isSelected && isFocused -> VegaColors.OnAccent
-                        isSelected -> VegaColors.Accent
+                        isSelected && isFocused -> JawColors.OnAccent
+                        isSelected -> JawColors.Accent
                         else -> Color.Transparent
                     }
                 )
@@ -400,18 +400,18 @@ private fun GuideCategoryItem(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isFocused) VegaColors.OnAccent else iconTint,
+                        tint = if (isFocused) JawColors.OnAccent else iconTint,
                         modifier = Modifier.size(15.dp)
                     )
                 }
                 Text(
                     text = title,
                     color = when {
-                        isFocused -> VegaColors.OnAccent
-                        isSelected -> VegaColors.TextPrimary
-                        else -> VegaColors.TextSecondary
+                        isFocused -> JawColors.OnAccent
+                        isSelected -> JawColors.TextPrimary
+                        else -> JawColors.TextSecondary
                     },
-                    fontSize = VegaText.Secondary,
+                    fontSize = JawText.Secondary,
                     fontWeight = if (isFocused || isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -421,11 +421,11 @@ private fun GuideCategoryItem(
                 Text(
                     text = "$count",
                     color = when {
-                        isFocused -> VegaColors.OnAccent.copy(alpha = 0.85f)
-                        isSelected -> VegaColors.Accent
-                        else -> VegaColors.TextMuted
+                        isFocused -> JawColors.OnAccent.copy(alpha = 0.85f)
+                        isSelected -> JawColors.Accent
+                        else -> JawColors.TextMuted
                     },
-                    fontSize = VegaText.Caption,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Medium,
                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                 )
@@ -450,8 +450,8 @@ private fun GuideChannelItem(
             .height(IntrinsicSize.Min)
             .background(
                 when {
-                    isFocused -> VegaColors.Accent
-                    isPlaying -> VegaColors.Accent.copy(alpha = 0.12f)
+                    isFocused -> JawColors.Accent
+                    isPlaying -> JawColors.Accent.copy(alpha = 0.12f)
                     else -> Color.Transparent
                 }
             )
@@ -471,8 +471,8 @@ private fun GuideChannelItem(
                 .fillMaxHeight()
                 .background(
                     when {
-                        isPlaying && isFocused -> VegaColors.OnAccent
-                        isPlaying -> VegaColors.Accent
+                        isPlaying && isFocused -> JawColors.OnAccent
+                        isPlaying -> JawColors.Accent
                         else -> Color.Transparent
                     }
                 )
@@ -488,11 +488,11 @@ private fun GuideChannelItem(
             Text(
                 text = if (channel.num > 0) "${channel.num}" else "•",
                 color = when {
-                    isFocused -> VegaColors.OnAccent
-                    isPlaying -> VegaColors.Accent
-                    else -> VegaColors.TextSecondary
+                    isFocused -> JawColors.OnAccent
+                    isPlaying -> JawColors.Accent
+                    else -> JawColors.TextSecondary
                 },
-                fontSize = VegaText.Secondary,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Bold,
                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 modifier = Modifier.width(30.dp)
@@ -504,8 +504,8 @@ private fun GuideChannelItem(
                     .size(34.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(
-                        if (isFocused) VegaColors.OnAccent.copy(alpha = 0.14f)
-                        else VegaColors.SurfaceElevated
+                        if (isFocused) JawColors.OnAccent.copy(alpha = 0.14f)
+                        else JawColors.SurfaceElevated
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -522,7 +522,7 @@ private fun GuideChannelItem(
                     Icon(
                         imageVector = Icons.Default.Tv,
                         contentDescription = null,
-                        tint = if (isFocused) VegaColors.OnAccent else VegaColors.TextMuted,
+                        tint = if (isFocused) JawColors.OnAccent else JawColors.TextMuted,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -537,8 +537,8 @@ private fun GuideChannelItem(
             ) {
                 Text(
                     text = channel.name,
-                    color = if (isFocused) VegaColors.OnAccent else VegaColors.TextPrimary,
-                    fontSize = VegaText.Body,
+                    color = if (isFocused) JawColors.OnAccent else JawColors.TextPrimary,
+                    fontSize = JawText.Body,
                     fontWeight = if (isFocused || isPlaying) FontWeight.Bold else FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -549,8 +549,8 @@ private fun GuideChannelItem(
                 if (programTitle.isNotBlank()) {
                     Text(
                         text = programTitle,
-                        color = if (isFocused) VegaColors.OnAccent.copy(alpha = 0.80f) else VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = if (isFocused) JawColors.OnAccent.copy(alpha = 0.80f) else JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -566,7 +566,7 @@ private fun GuideChannelItem(
                             .fillMaxWidth()
                             .height(2.dp)
                             .background(
-                                if (isFocused) VegaColors.OnAccent.copy(alpha = 0.24f)
+                                if (isFocused) JawColors.OnAccent.copy(alpha = 0.24f)
                                 else Color.White.copy(alpha = 0.14f)
                             )
                     ) {
@@ -574,7 +574,7 @@ private fun GuideChannelItem(
                             modifier = Modifier
                                 .fillMaxWidth(progress)
                                 .fillMaxHeight()
-                                .background(if (isFocused) VegaColors.OnAccent else VegaColors.Accent)
+                                .background(if (isFocused) JawColors.OnAccent else JawColors.Accent)
                         )
                     }
                 }
@@ -633,14 +633,14 @@ fun TiviBottomInfoCard(
             // Jilet inceliğinde 0.5dp üst ayırıcı çizgi
             HorizontalDivider(
                 thickness = 0.5.dp,
-                color = VegaColors.Border
+                color = JawColors.Border
             )
 
             // Tam genişlikli sabit yayın paneli (yuvarlak baloncuk/gölge/dış çerçeve yok)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(VegaColors.OverlayPanel)
+                    .background(JawColors.OverlayPanel)
                     .padding(
                         horizontal = if (isPortrait) 12.dp else 20.dp,
                         vertical = if (isPortrait) 10.dp else 12.dp
@@ -682,7 +682,7 @@ fun TiviBottomInfoCard(
                             if (channel.num > 0) {
                                 Text(
                                     text = "${channel.num}",
-                                    color = VegaColors.Accent,
+                                    color = JawColors.Accent,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -694,7 +694,7 @@ fun TiviBottomInfoCard(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(VegaColors.SurfaceElevated),
+                                    .background(JawColors.SurfaceElevated),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (!channel.streamIcon.isNullOrBlank()) {
@@ -710,7 +710,7 @@ fun TiviBottomInfoCard(
                                     Icon(
                                         imageVector = Icons.Default.Tv,
                                         contentDescription = null,
-                                        tint = VegaColors.TextMuted,
+                                        tint = JawColors.TextMuted,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -726,14 +726,14 @@ fun TiviBottomInfoCard(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     val titleText = buildAnnotatedString {
-                                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = VegaText.BodyProminent, color = VegaColors.TextPrimary)) {
+                                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = JawText.BodyProminent, color = JawColors.TextPrimary)) {
                                             append(channel.name)
                                         }
                                         if (currentTitle.isNotBlank()) {
-                                            withStyle(SpanStyle(color = VegaColors.TextMuted, fontSize = VegaText.Secondary)) {
+                                            withStyle(SpanStyle(color = JawColors.TextMuted, fontSize = JawText.Secondary)) {
                                                 append(" · ")
                                             }
-                                            withStyle(SpanStyle(fontWeight = FontWeight.Medium, fontSize = VegaText.Secondary, color = VegaColors.TextPrimary)) {
+                                            withStyle(SpanStyle(fontWeight = FontWeight.Medium, fontSize = JawText.Secondary, color = JawColors.TextPrimary)) {
                                                 append(currentTitle)
                                             }
                                         }
@@ -748,8 +748,8 @@ fun TiviBottomInfoCard(
                                     if (qualitySummary != null) {
                                         Text(
                                             text = qualitySummary,
-                                            color = VegaColors.TextSecondary,
-                                            fontSize = VegaText.Caption,
+                                            color = JawColors.TextSecondary,
+                                            fontSize = JawText.Caption,
                                             fontWeight = FontWeight.Medium,
                                             maxLines = 1,
                                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -766,8 +766,8 @@ fun TiviBottomInfoCard(
                                         if (timeRange.isNotBlank()) {
                                             Text(
                                                 text = timeRange,
-                                                color = VegaColors.TextSecondary,
-                                                fontSize = VegaText.Caption,
+                                                color = JawColors.TextSecondary,
+                                                fontSize = JawText.Caption,
                                                 fontWeight = FontWeight.Medium,
                                                 maxLines = 1,
                                                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -776,8 +776,8 @@ fun TiviBottomInfoCard(
                                         if (nextProg.isNotBlank()) {
                                             Text(
                                                 text = "Sonraki · $nextProg",
-                                                color = VegaColors.TextMuted,
-                                                fontSize = VegaText.Caption,
+                                                color = JawColors.TextMuted,
+                                                fontSize = JawText.Caption,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
@@ -800,7 +800,7 @@ fun TiviBottomInfoCard(
                         BottomInfoIconAction(
                             icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                             contentDescription = "Favorilere ekle veya çıkar",
-                            tint = if (isFavorite) VegaColors.Gold else VegaColors.TextSecondary,
+                            tint = if (isFavorite) JawColors.Gold else JawColors.TextSecondary,
                             onClick = onToggleFavorite
                         )
 
@@ -810,7 +810,7 @@ fun TiviBottomInfoCard(
                         BottomInfoIconAction(
                             icon = if (isExpanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
                             contentDescription = if (isExpanded) "Detayları kapat" else "Detayları göster",
-                            tint = VegaColors.TextSecondary,
+                            tint = JawColors.TextSecondary,
                             onClick = { isExpanded = !isExpanded }
                         )
                     }
@@ -828,7 +828,7 @@ fun TiviBottomInfoCard(
                                 modifier = Modifier
                                     .fillMaxWidth(progress.coerceIn(0f, 1f))
                                     .fillMaxHeight()
-                                    .background(VegaColors.Accent)
+                                    .background(JawColors.Accent)
                             )
                         }
                     }
@@ -848,7 +848,7 @@ fun TiviBottomInfoCard(
                             if (channel.num > 0) {
                                 Text(
                                     text = "${channel.num}",
-                                    color = VegaColors.Accent,
+                                    color = JawColors.Accent,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -860,7 +860,7 @@ fun TiviBottomInfoCard(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(VegaColors.SurfaceElevated),
+                                    .background(JawColors.SurfaceElevated),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (!channel.streamIcon.isNullOrBlank()) {
@@ -876,7 +876,7 @@ fun TiviBottomInfoCard(
                                     Icon(
                                         imageVector = Icons.Default.Tv,
                                         contentDescription = null,
-                                        tint = VegaColors.TextMuted,
+                                        tint = JawColors.TextMuted,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -887,14 +887,14 @@ fun TiviBottomInfoCard(
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 val titleText = buildAnnotatedString {
-                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = VegaText.BodyProminent, color = VegaColors.TextPrimary)) {
+                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = JawText.BodyProminent, color = JawColors.TextPrimary)) {
                                         append(channel.name)
                                     }
                                     if (currentTitle.isNotBlank()) {
-                                        withStyle(SpanStyle(color = VegaColors.TextMuted, fontSize = VegaText.Secondary)) {
+                                        withStyle(SpanStyle(color = JawColors.TextMuted, fontSize = JawText.Secondary)) {
                                             append(" · ")
                                         }
-                                        withStyle(SpanStyle(fontWeight = FontWeight.Normal, fontSize = VegaText.Secondary, color = VegaColors.TextPrimary)) {
+                                        withStyle(SpanStyle(fontWeight = FontWeight.Normal, fontSize = JawText.Secondary, color = JawColors.TextPrimary)) {
                                             append(currentTitle)
                                         }
                                     }
@@ -911,8 +911,8 @@ fun TiviBottomInfoCard(
                                     ).joinToString(" · ")
                                     Text(
                                         text = metaLine,
-                                        color = VegaColors.TextSecondary,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextSecondary,
+                                        fontSize = JawText.Caption,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -924,7 +924,7 @@ fun TiviBottomInfoCard(
                         BottomInfoIconAction(
                             icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                             contentDescription = "Favorilere ekle veya çıkar",
-                            tint = if (isFavorite) VegaColors.Gold else VegaColors.TextSecondary,
+                            tint = if (isFavorite) JawColors.Gold else JawColors.TextSecondary,
                             onClick = onToggleFavorite
                         )
 
@@ -933,7 +933,7 @@ fun TiviBottomInfoCard(
                         BottomInfoIconAction(
                             icon = if (isExpanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
                             contentDescription = if (isExpanded) "Detayları kapat" else "Detayları göster",
-                            tint = VegaColors.TextSecondary,
+                            tint = JawColors.TextSecondary,
                             onClick = { isExpanded = !isExpanded }
                         )
                     }
@@ -951,7 +951,7 @@ fun TiviBottomInfoCard(
                                 modifier = Modifier
                                     .fillMaxWidth(progress.coerceIn(0f, 1f))
                                     .fillMaxHeight()
-                                    .background(VegaColors.Accent)
+                                    .background(JawColors.Accent)
                             )
                         }
                     }
@@ -978,7 +978,7 @@ fun TiviBottomInfoCard(
                     ) {
                         HorizontalDivider(
                             thickness = 0.5.dp,
-                            color = VegaColors.Border.copy(alpha = 0.5f)
+                            color = JawColors.Border.copy(alpha = 0.5f)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
@@ -992,8 +992,8 @@ fun TiviBottomInfoCard(
                                 if (timeRange.isNotBlank()) {
                                     Text(
                                         text = timeRange,
-                                        color = VegaColors.Accent,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.Accent,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.SemiBold,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                     )
@@ -1013,8 +1013,8 @@ fun TiviBottomInfoCard(
                         if (!desc.isNullOrBlank()) {
                             Text(
                                 text = desc,
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption,
                                 lineHeight = 16.sp,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis
@@ -1026,8 +1026,8 @@ fun TiviBottomInfoCard(
                         if (nextProg.isNotBlank()) {
                             Text(
                                 text = "Sonraki · $nextProg",
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1038,8 +1038,8 @@ fun TiviBottomInfoCard(
                         if (upcomingEpg.isNotEmpty()) {
                             Text(
                                 text = "Sonraki programlar",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
@@ -1053,16 +1053,16 @@ fun TiviBottomInfoCard(
                                 ) {
                                     Text(
                                         text = progTime,
-                                        color = VegaColors.TextSecondary,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextSecondary,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.Medium,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         modifier = Modifier.width(86.dp)
                                     )
                                     Text(
                                         text = prog.getDecodedTitle(),
-                                        color = VegaColors.TextPrimary,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextPrimary,
+                                        fontSize = JawText.Caption,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -1090,7 +1090,7 @@ private fun BottomInfoIconAction(
         modifier = Modifier
             .size(38.dp)
             .clip(CircleShape)
-            .background(if (isFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f))
+            .background(if (isFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
             .dpadFocusable(
                 shape = CircleShape,
                 drawFocusBorder = false,
@@ -1103,7 +1103,7 @@ private fun BottomInfoIconAction(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (isFocused) VegaColors.OnAccent else tint,
+            tint = if (isFocused) JawColors.OnAccent else tint,
             modifier = Modifier.size(20.dp)
         )
     }
@@ -1113,8 +1113,8 @@ private fun BottomInfoIconAction(
 fun TechBadge(text: String, isHighlight: Boolean = false) {
     Text(
         text = text,
-        color = if (isHighlight) VegaColors.TextPrimary else VegaColors.TextSecondary,
-        fontSize = VegaText.Caption,
+        color = if (isHighlight) JawColors.TextPrimary else JawColors.TextSecondary,
+        fontSize = JawText.Caption,
         fontWeight = if (isHighlight) FontWeight.SemiBold else FontWeight.Medium,
         letterSpacing = 0.3.sp,
         maxLines = 1,
@@ -1142,11 +1142,11 @@ fun TiviRecentChannelsBar(
         modifier = modifier
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border)
+            HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(VegaColors.OverlayPanel)
+                    .background(JawColors.OverlayPanel)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -1162,20 +1162,20 @@ fun TiviRecentChannelsBar(
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = "Son izlenenler (${recentChannels.size})",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                     Text(
                         text = "Geçiş yapmak için seç",
-                        color = VegaColors.TextMuted,
-                        fontSize = VegaText.Caption
+                        color = JawColors.TextMuted,
+                        fontSize = JawText.Caption
                     )
                 }
 
@@ -1194,8 +1194,8 @@ fun TiviRecentChannelsBar(
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(
                                     when {
-                                        isCardFocused -> VegaColors.Accent
-                                        isCurrent -> VegaColors.Accent.copy(alpha = 0.14f)
+                                        isCardFocused -> JawColors.Accent
+                                        isCurrent -> JawColors.Accent.copy(alpha = 0.14f)
                                         else -> Color.White.copy(alpha = 0.06f)
                                     }
                                 )
@@ -1213,7 +1213,7 @@ fun TiviRecentChannelsBar(
                                     modifier = Modifier
                                         .width(3.dp)
                                         .fillMaxHeight()
-                                        .background(if (isCardFocused) VegaColors.OnAccent else VegaColors.Accent)
+                                        .background(if (isCardFocused) JawColors.OnAccent else JawColors.Accent)
                                 )
                             }
                             Row(
@@ -1228,8 +1228,8 @@ fun TiviRecentChannelsBar(
                                         .size(32.dp)
                                         .clip(RoundedCornerShape(4.dp))
                                         .background(
-                                            if (isCardFocused) VegaColors.OnAccent.copy(alpha = 0.14f)
-                                            else VegaColors.SurfaceElevated
+                                            if (isCardFocused) JawColors.OnAccent.copy(alpha = 0.14f)
+                                            else JawColors.SurfaceElevated
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1246,7 +1246,7 @@ fun TiviRecentChannelsBar(
                                         Icon(
                                             imageVector = Icons.Default.Tv,
                                             contentDescription = null,
-                                            tint = if (isCardFocused) VegaColors.OnAccent else VegaColors.TextMuted,
+                                            tint = if (isCardFocused) JawColors.OnAccent else JawColors.TextMuted,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -1255,11 +1255,11 @@ fun TiviRecentChannelsBar(
                                     Text(
                                         text = ch.name,
                                         color = when {
-                                            isCardFocused -> VegaColors.OnAccent
-                                            isCurrent -> VegaColors.TextPrimary
-                                            else -> VegaColors.TextPrimary
+                                            isCardFocused -> JawColors.OnAccent
+                                            isCurrent -> JawColors.TextPrimary
+                                            else -> JawColors.TextPrimary
                                         },
-                                        fontSize = VegaText.Secondary,
+                                        fontSize = JawText.Secondary,
                                         fontWeight = if (isCardFocused || isCurrent) FontWeight.SemiBold else FontWeight.Medium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1267,8 +1267,8 @@ fun TiviRecentChannelsBar(
                                     if (ch.num > 0) {
                                         Text(
                                             text = "${ch.num}",
-                                            color = if (isCardFocused) VegaColors.OnAccent.copy(alpha = 0.80f) else VegaColors.TextMuted,
-                                            fontSize = VegaText.Caption,
+                                            color = if (isCardFocused) JawColors.OnAccent.copy(alpha = 0.80f) else JawColors.TextMuted,
+                                            fontSize = JawText.Caption,
                                             fontWeight = FontWeight.Medium,
                                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                         )
@@ -1279,7 +1279,7 @@ fun TiviRecentChannelsBar(
                     }
                 }
             }
-            HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border.copy(alpha = 0.5f))
+            HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.5f))
         }
     }
 }
@@ -1302,9 +1302,9 @@ fun TiviNumericZapperBox(
         modifier = modifier
     ) {
         Surface(
-            shape = VegaShapes.Small,
-            color = VegaColors.OverlayPanel,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Small,
+            color = JawColors.OverlayPanel,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier.padding(12.dp)
         ) {
             Column(
@@ -1317,7 +1317,7 @@ fun TiviNumericZapperBox(
                     // 34sp Bold Beyaz Tabular Kanal Numarası
                     Text(
                         text = zapperNumber,
-                        color = VegaColors.TextPrimary,
+                        color = JawColors.TextPrimary,
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp,
@@ -1336,7 +1336,7 @@ fun TiviNumericZapperBox(
                                 modifier = Modifier
                                     .size(24.dp)
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(VegaColors.SurfaceElevated),
+                                    .background(JawColors.SurfaceElevated),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (!matchedChannel.streamIcon.isNullOrBlank()) {
@@ -1352,15 +1352,15 @@ fun TiviNumericZapperBox(
                                     Icon(
                                         imageVector = Icons.Default.Tv,
                                         contentDescription = null,
-                                        tint = VegaColors.TextMuted,
+                                        tint = JawColors.TextMuted,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
                             }
                             Text(
                                 text = matchedChannel.name,
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1369,8 +1369,8 @@ fun TiviNumericZapperBox(
                     } else {
                         Text(
                             text = "Kanal aranıyor...",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Secondary
                         )
                     }
                 }
@@ -1379,7 +1379,7 @@ fun TiviNumericZapperBox(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp)
-                        .background(VegaColors.Accent)
+                        .background(JawColors.Accent)
                 )
             }
         }
@@ -1402,9 +1402,9 @@ fun NumericKeypadDialog(
 
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = VegaShapes.Medium,
-            color = VegaColors.OverlayPanel,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Medium,
+            color = JawColors.OverlayPanel,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier.width(260.dp)
         ) {
             Column(
@@ -1413,8 +1413,8 @@ fun NumericKeypadDialog(
             ) {
                 Text(
                     text = "Kanal numarası",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.BodyProminent,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.BodyProminent,
                     fontWeight = FontWeight.SemiBold
                 )
 
@@ -1448,13 +1448,13 @@ fun NumericKeypadDialog(
                     KeypadButton(
                         icon = Icons.Default.Close,
                         contentDescription = "Kapat",
-                        color = VegaColors.Danger
+                        color = JawColors.Danger
                     ) { onDismiss() }
                     KeypadButton(text = "0") { onDigitClicked(0) }
                     KeypadButton(
                         icon = Icons.Default.Check,
                         contentDescription = "Onayla",
-                        color = VegaColors.Accent
+                        color = JawColors.Accent
                     ) { onEnterClicked(); onDismiss() }
                 }
             }
@@ -1476,10 +1476,10 @@ private fun KeypadButton(
     Box(
         modifier = modifier
             .size(56.dp)
-            .clip(VegaShapes.Small)
-            .background(if (isFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f))
+            .clip(JawShapes.Small)
+            .background(if (isFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
             .dpadFocusable(
-                shape = VegaShapes.Small,
+                shape = JawShapes.Small,
                 drawFocusBorder = false,
                 scale = 1.0f,
                 onClick = onClick,
@@ -1491,13 +1491,13 @@ private fun KeypadButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = if (isFocused) VegaColors.OnAccent else color,
+                tint = if (isFocused) JawColors.OnAccent else color,
                 modifier = Modifier.size(22.dp)
             )
         } else {
             Text(
                 text = text,
-                color = if (isFocused) VegaColors.OnAccent else color,
+                color = if (isFocused) JawColors.OnAccent else color,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -1542,9 +1542,9 @@ fun TiviPlayerHUD(
             } else {
                 Modifier.width(360.dp)
             },
-            shape = VegaShapes.Medium,
-            color = VegaColors.OverlayPanel,
-            border = BorderStroke(0.75.dp, VegaColors.Border)
+            shape = JawShapes.Medium,
+            color = JawColors.OverlayPanel,
+            border = BorderStroke(0.75.dp, JawColors.Border)
         ) {
             Column(
                 modifier = Modifier.padding(14.dp)
@@ -1562,13 +1562,13 @@ fun TiviPlayerHUD(
                         Icon(
                             imageVector = if (selectedTab == 0) Icons.Default.Tune else Icons.Default.Info,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(17.dp)
                         )
                         Text(
                             text = if (selectedTab == 0) "Kontrol merkezi" else "Yayın bilgisi",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.BodyProminent,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.BodyProminent,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -1576,7 +1576,7 @@ fun TiviPlayerHUD(
                     BottomInfoIconAction(
                         icon = Icons.Default.Close,
                         contentDescription = "Kapat",
-                        tint = VegaColors.TextSecondary,
+                        tint = JawColors.TextSecondary,
                         onClick = onClose
                     )
                 }
@@ -1587,7 +1587,7 @@ fun TiviPlayerHUD(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .background(Color.White.copy(alpha = 0.05f))
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1601,8 +1601,8 @@ fun TiviPlayerHUD(
                             .clip(RoundedCornerShape(6.dp))
                             .background(
                                 when {
-                                    tab0Focused -> VegaColors.Accent
-                                    selectedTab == 0 -> VegaColors.Accent.copy(alpha = 0.18f)
+                                    tab0Focused -> JawColors.Accent
+                                    selectedTab == 0 -> JawColors.Accent.copy(alpha = 0.18f)
                                     else -> Color.Transparent
                                 }
                             )
@@ -1622,13 +1622,13 @@ fun TiviPlayerHUD(
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = null,
-                                tint = if (tab0Focused) VegaColors.OnAccent else if (selectedTab == 0) VegaColors.Accent else VegaColors.TextSecondary,
+                                tint = if (tab0Focused) JawColors.OnAccent else if (selectedTab == 0) JawColors.Accent else JawColors.TextSecondary,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
                                 text = "Ses ve ekran",
-                                color = if (tab0Focused) VegaColors.OnAccent else if (selectedTab == 0) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption,
+                                color = if (tab0Focused) JawColors.OnAccent else if (selectedTab == 0) JawColors.TextPrimary else JawColors.TextSecondary,
+                                fontSize = JawText.Caption,
                                 fontWeight = if (selectedTab == 0 || tab0Focused) FontWeight.SemiBold else FontWeight.Medium
                             )
                         }
@@ -1643,8 +1643,8 @@ fun TiviPlayerHUD(
                             .clip(RoundedCornerShape(6.dp))
                             .background(
                                 when {
-                                    tab1Focused -> VegaColors.Accent
-                                    selectedTab == 1 -> VegaColors.Accent.copy(alpha = 0.18f)
+                                    tab1Focused -> JawColors.Accent
+                                    selectedTab == 1 -> JawColors.Accent.copy(alpha = 0.18f)
                                     else -> Color.Transparent
                                 }
                             )
@@ -1664,13 +1664,13 @@ fun TiviPlayerHUD(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = if (tab1Focused) VegaColors.OnAccent else if (selectedTab == 1) VegaColors.Accent else VegaColors.TextSecondary,
+                                tint = if (tab1Focused) JawColors.OnAccent else if (selectedTab == 1) JawColors.Accent else JawColors.TextSecondary,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
                                 text = "Yayın bilgisi",
-                                color = if (tab1Focused) VegaColors.OnAccent else if (selectedTab == 1) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption,
+                                color = if (tab1Focused) JawColors.OnAccent else if (selectedTab == 1) JawColors.TextPrimary else JawColors.TextSecondary,
+                                fontSize = JawText.Caption,
                                 fontWeight = if (selectedTab == 1 || tab1Focused) FontWeight.SemiBold else FontWeight.Medium
                             )
                         }
@@ -1694,21 +1694,21 @@ fun TiviPlayerHUD(
                             Icon(
                                 imageVector = Icons.Default.BrightnessMedium,
                                 contentDescription = null,
-                                tint = VegaColors.Gold,
+                                tint = JawColors.Gold,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Parlaklık",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         Text(
                             text = "%$brightnessPct",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold,
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
@@ -1719,8 +1719,8 @@ fun TiviPlayerHUD(
                         onValueChange = onBrightnessChange,
                         valueRange = 0.05f..1f,
                         colors = SliderDefaults.colors(
-                            thumbColor = VegaColors.Gold,
-                            activeTrackColor = VegaColors.Gold,
+                            thumbColor = JawColors.Gold,
+                            activeTrackColor = JawColors.Gold,
                             inactiveTrackColor = Color.White.copy(alpha = 0.16f)
                         ),
                         modifier = Modifier
@@ -1737,7 +1737,7 @@ fun TiviPlayerHUD(
                             Surface(
                                 onClick = { onBrightnessChange(valF) },
                                 shape = RoundedCornerShape(6.dp),
-                                color = if (isSelected) VegaColors.Gold.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
+                                color = if (isSelected) JawColors.Gold.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(26.dp)
@@ -1745,8 +1745,8 @@ fun TiviPlayerHUD(
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = lbl,
-                                        color = if (isSelected) VegaColors.Gold else VegaColors.TextSecondary,
-                                        fontSize = VegaText.Caption,
+                                        color = if (isSelected) JawColors.Gold else JawColors.TextSecondary,
+                                        fontSize = JawText.Caption,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                     )
@@ -1773,21 +1773,21 @@ fun TiviPlayerHUD(
                             Icon(
                                 imageVector = volIcon,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Ses seviyesi",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         Text(
                             text = "%$volumePct",
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold,
                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                         )
@@ -1798,8 +1798,8 @@ fun TiviPlayerHUD(
                         onValueChange = { onVolumeChange(it.toInt().coerceIn(0, maxVolume)) },
                         valueRange = 0f..maxVolume.toFloat(),
                         colors = SliderDefaults.colors(
-                            thumbColor = VegaColors.Accent,
-                            activeTrackColor = VegaColors.Accent,
+                            thumbColor = JawColors.Accent,
+                            activeTrackColor = JawColors.Accent,
                             inactiveTrackColor = Color.White.copy(alpha = 0.16f)
                         ),
                         modifier = Modifier
@@ -1820,7 +1820,7 @@ fun TiviPlayerHUD(
                                 }
                             },
                             shape = RoundedCornerShape(6.dp),
-                            color = if (currentVolume == 0) VegaColors.Danger.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
+                            color = if (currentVolume == 0) JawColors.Danger.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
                             modifier = Modifier
                                 .weight(1.3f)
                                 .height(26.dp)
@@ -1828,8 +1828,8 @@ fun TiviPlayerHUD(
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = if (currentVolume == 0) "Sesi aç" else "Sessiz",
-                                    color = if (currentVolume == 0) VegaColors.Danger else VegaColors.TextPrimary,
-                                    fontSize = VegaText.Caption,
+                                    color = if (currentVolume == 0) JawColors.Danger else JawColors.TextPrimary,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -1841,7 +1841,7 @@ fun TiviPlayerHUD(
                             Surface(
                                 onClick = { onVolumeChange(targetVol) },
                                 shape = RoundedCornerShape(6.dp),
-                                color = if (isSelected) VegaColors.Accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
+                                color = if (isSelected) JawColors.Accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(26.dp)
@@ -1849,8 +1849,8 @@ fun TiviPlayerHUD(
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = lbl,
-                                        color = if (isSelected) VegaColors.Accent else VegaColors.TextSecondary,
-                                        fontSize = VegaText.Caption,
+                                        color = if (isSelected) JawColors.Accent else JawColors.TextSecondary,
+                                        fontSize = JawText.Caption,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                     )
@@ -1863,9 +1863,9 @@ fun TiviPlayerHUD(
 
                     // 3. EN-BOY ORANI HIZLI SEÇİCİ
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.AspectRatio, contentDescription = null, tint = VegaColors.TextSecondary, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.AspectRatio, contentDescription = null, tint = JawColors.TextSecondary, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("En-boy oranı", color = VegaColors.TextPrimary, fontSize = VegaText.Secondary, fontWeight = FontWeight.SemiBold)
+                        Text("En-boy oranı", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -1889,8 +1889,8 @@ fun TiviPlayerHUD(
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
                                         when {
-                                            isModeFocused -> VegaColors.Accent
-                                            isCurrent -> VegaColors.Accent.copy(alpha = 0.20f)
+                                            isModeFocused -> JawColors.Accent
+                                            isCurrent -> JawColors.Accent.copy(alpha = 0.20f)
                                             else -> Color.White.copy(alpha = 0.06f)
                                         }
                                     )
@@ -1905,8 +1905,8 @@ fun TiviPlayerHUD(
                             ) {
                                 Text(
                                     text = label,
-                                    color = if (isModeFocused) VegaColors.OnAccent else if (isCurrent) VegaColors.Accent else VegaColors.TextSecondary,
-                                    fontSize = VegaText.Caption,
+                                    color = if (isModeFocused) JawColors.OnAccent else if (isCurrent) JawColors.Accent else JawColors.TextSecondary,
+                                    fontSize = JawText.Caption,
                                     fontWeight = if (isCurrent || isModeFocused) FontWeight.SemiBold else FontWeight.Medium
                                 )
                             }
@@ -1920,14 +1920,14 @@ fun TiviPlayerHUD(
                                 title = "Çözünürlük",
                                 value = diagnostics.resolution,
                                 badge = diagnostics.resolutionBadge,
-                                badgeColor = VegaColors.TextSecondary,
+                                badgeColor = JawColors.TextSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                             DiagnosticMetricCard(
                                 title = "Kare hızı",
                                 value = diagnostics.frameRate,
                                 badge = diagnostics.frameRateBadge,
-                                badgeColor = VegaColors.TextSecondary,
+                                badgeColor = JawColors.TextSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1937,14 +1937,14 @@ fun TiviPlayerHUD(
                                 title = "Video biçimi",
                                 value = diagnostics.videoCodec,
                                 badge = diagnostics.videoCodecBadge,
-                                badgeColor = VegaColors.TextSecondary,
+                                badgeColor = JawColors.TextSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                             DiagnosticMetricCard(
                                 title = "Ses biçimi",
                                 value = diagnostics.audioCodec,
                                 badge = diagnostics.audioCodecBadge,
-                                badgeColor = VegaColors.TextSecondary,
+                                badgeColor = JawColors.TextSecondary,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1954,14 +1954,14 @@ fun TiviPlayerHUD(
                                 title = "Veri hızı",
                                 value = diagnostics.bitrate,
                                 badge = "Ağ",
-                                badgeColor = VegaColors.TextMuted,
+                                badgeColor = JawColors.TextMuted,
                                 modifier = Modifier.weight(1f)
                             )
                             DiagnosticMetricCard(
                                 title = "Önbellek durumu",
                                 value = diagnostics.bufferHealthSecs,
                                 badge = "Canlı",
-                                badgeColor = VegaColors.TextMuted,
+                                badgeColor = JawColors.TextMuted,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1982,12 +1982,12 @@ fun TiviPlayerHUD(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Önbellek doluluk oranı", color = VegaColors.TextSecondary, fontSize = VegaText.Caption)
+                                Text("Önbellek doluluk oranı", color = JawColors.TextSecondary, fontSize = JawText.Caption)
                                 val bufferText = if (diagnostics.bufferHealthSecs.isNotBlank()) "${diagnostics.bufferHealthSecs} / 10 sn" else "—"
                                 Text(
                                     text = bufferText,
-                                    color = VegaColors.TextPrimary,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.SemiBold,
                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                 )
@@ -2003,7 +2003,7 @@ fun TiviPlayerHUD(
                                     modifier = Modifier
                                         .fillMaxWidth(bufferProgress)
                                         .fillMaxHeight()
-                                        .background(if (bufferSecs >= 3f) VegaColors.Accent else VegaColors.Gold)
+                                        .background(if (bufferSecs >= 3f) JawColors.Accent else JawColors.Gold)
                                 )
                             }
                         }
@@ -2033,12 +2033,12 @@ private fun DiagnosticMetricCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = title, color = VegaColors.TextMuted, fontSize = VegaText.Caption)
+            Text(text = title, color = JawColors.TextMuted, fontSize = JawText.Caption)
             if (badge.isNotBlank()) {
                 Text(
                     text = badge,
                     color = badgeColor,
-                    fontSize = VegaText.Caption,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
                 )
@@ -2047,8 +2047,8 @@ private fun DiagnosticMetricCard(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value.ifBlank { "—" },
-            color = VegaColors.TextPrimary,
-            fontSize = VegaText.Secondary,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.Secondary,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -2070,7 +2070,7 @@ fun PlayerPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isActive: Boolean = false,
-    activeColor: Color = VegaColors.Accent,
+    activeColor: Color = JawColors.Accent,
     isPortrait: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -2080,16 +2080,16 @@ fun PlayerPillButton(
     var isFocused by remember { mutableStateOf(false) }
 
     val containerColor = when {
-        isFocused -> VegaColors.Accent
+        isFocused -> JawColors.Accent
         isActive -> activeColor.copy(alpha = 0.18f)
         isPressed -> Color.White.copy(alpha = 0.16f)
         else -> Color.White.copy(alpha = 0.08f)
     }
 
     val contentColor = when {
-        isFocused -> VegaColors.OnAccent
+        isFocused -> JawColors.OnAccent
         isActive -> activeColor
-        else -> VegaColors.TextPrimary
+        else -> JawColors.TextPrimary
     }
 
     Surface(
@@ -2099,7 +2099,7 @@ fun PlayerPillButton(
             onClick()
         },
         interactionSource = interactionSource,
-        shape = VegaShapes.Pill,
+        shape = JawShapes.Pill,
         color = containerColor,
         modifier = modifier
             .onFocusChanged { state ->
@@ -2127,7 +2127,7 @@ fun PlayerPillButton(
             Text(
                 text = text,
                 color = contentColor,
-                fontSize = if (isPortrait) VegaText.Caption else VegaText.Secondary,
+                fontSize = if (isPortrait) JawText.Caption else JawText.Secondary,
                 fontWeight = if (isFocused || isActive) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -2155,7 +2155,7 @@ fun BouncyIconButton(
     var isFocused by remember { mutableStateOf(false) }
 
     val resolvedBg = when {
-        isFocused -> VegaColors.Accent
+        isFocused -> JawColors.Accent
         isPressed -> if (backgroundColor == Color.Transparent) {
             Color.White.copy(alpha = 0.18f)
         } else {
@@ -2189,7 +2189,7 @@ fun BouncyIconButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (isFocused) VegaColors.OnAccent else contentColor) {
+        CompositionLocalProvider(LocalContentColor provides if (isFocused) JawColors.OnAccent else contentColor) {
             content()
         }
     }

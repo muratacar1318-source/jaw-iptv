@@ -22,26 +22,26 @@ Hedef kurallar: **`docs/TASARIM-KURALLARI.md`** — önce baştan sona oku.
 
 ## Yapılacaklar (sadece temel; ekranları G-015…G-018 düzeltecek)
 
-1. **`ui/design/VegaDesign.kt`** oluştur:
-   - `object VegaColors` — `TASARIM-KURALLARI.md`'deki her rol için `val X: Color get() = …` (getter! tema `var`'ları
+1. **`ui/design/JawDesign.kt`** oluştur:
+   - `object JawColors` — `TASARIM-KURALLARI.md`'deki her rol için `val X: Color get() = …` (getter! tema `var`'ları
      değiştikçe güncel değeri döndürsün). `Danger = Color(0xFFEF5350)`, `OnAccent = Color.Black`,
      `OverlayPanel = Color(0xF20F141C)`, `OverlayPill = Color(0x8C0A0E17)`, `Scrim = Color(0x73000000)`.
      Diğerleri mevcut tema değişkenlerine bağlansın (`Accent get() = OpusCyan`, `Card get() = TiviCard` …).
-   - `object VegaShapes { Small = RoundedCornerShape(8.dp); Medium = 12.dp; Large = 16.dp; Pill = CircleShape }`.
-   - `object VegaSizes { ButtonHeight = 44.dp; ButtonHeightTv = 48.dp; MinTouch = 44.dp; IconButton = 44.dp }`.
-   - `object VegaText` — 6 boyut sabiti (22/17/15/14/13/11 sp).
-2. **`ui/design/VegaComponents.kt`** oluştur (hepsi `dpadFocusable` ile kumanda uyumlu, ≥44dp):
-   - `VegaButton(text, onClick, modifier, variant = PRIMARY|SECONDARY|DANGER|TEXT, icon: ImageVector? = null, enabled = true)`
-   - `VegaIconButton(icon, contentDescription, onClick, modifier, onOverlay: Boolean = false)` — `onOverlay` true ise zemin `OverlayPill`.
-   - `VegaChoiceChip(label, selected, onClick, modifier)`
-   - `VegaSwitchRow(title, description, checked, onCheckedChange, modifier)`
-   - `VegaSectionCard(modifier, content)` — `Card` + `Large` köşe + 1dp `Border` + 16dp iç boşluk.
+   - `object JawShapes { Small = RoundedCornerShape(8.dp); Medium = 12.dp; Large = 16.dp; Pill = CircleShape }`.
+   - `object JawSizes { ButtonHeight = 44.dp; ButtonHeightTv = 48.dp; MinTouch = 44.dp; IconButton = 44.dp }`.
+   - `object JawText` — 6 boyut sabiti (22/17/15/14/13/11 sp).
+2. **`ui/design/JawComponents.kt`** oluştur (hepsi `dpadFocusable` ile kumanda uyumlu, ≥44dp):
+   - `JawButton(text, onClick, modifier, variant = PRIMARY|SECONDARY|DANGER|TEXT, icon: ImageVector? = null, enabled = true)`
+   - `JawIconButton(icon, contentDescription, onClick, modifier, onOverlay: Boolean = false)` — `onOverlay` true ise zemin `OverlayPill`.
+   - `JawChoiceChip(label, selected, onClick, modifier)`
+   - `JawSwitchRow(title, description, checked, onCheckedChange, modifier)`
+   - `JawSectionCard(modifier, content)` — `Card` + `Large` köşe + 1dp `Border` + 16dp iç boşluk.
    Bileşenlerin görünümü `TASARIM-KURALLARI.md`'deki tablolarla birebir aynı olsun.
 3. **Tek vurgu rengi:** `theme/Theme.kt`'de her tema için `TiviPrimary` ve `TiviPrimaryDark` = o temanın `OpusCyan`
    değeri olsun (`TiviSecondary` da). Böylece indigo kullanan 97 yer kendiliğinden camgöbeği olur.
    Ardından `TiviPrimary` **dolgu/zemin** olarak kullanılan yerleri ara (`background(TiviPrimary)`,
    `color = TiviPrimary`, `containerColor = TiviPrimary`, `selectedColor`): içindeki metin/ikon beyazsa
-   **siyaha (`VegaColors.OnAccent`)** çevir (camgöbeği üstünde beyaz okunmaz). Sadece bu metin rengi değişikliğini yap.
+   **siyaha (`JawColors.OnAccent`)** çevir (camgöbeği üstünde beyaz okunmaz). Sadece bu metin rengi değişikliğini yap.
 4. **`dpadFocusable` varsayılanı** zaten `OpusCyan`; dokunma. (Ekranlardaki farklı renkleri G-015…G-018 düzeltecek.)
 5. `docs/TASARIM-KURALLARI.md`'yi değiştirme (Claude'un dosyası); uyuşmazlık görürsen raporda yaz.
 
@@ -60,21 +60,21 @@ madde 3'teki "vurgu üstü metin rengi" değişikliği yapılır.
 ## Agent raporu
 
 - **Yapılanlar:**
-  1. `app/src/main/java/com/tivimax/player/ui/design/VegaDesign.kt` oluşturuldu:
-     - `VegaColors`: `docs/TASARIM-KURALLARI.md` ile birebir uyumlu dinamik getter'lar (`Accent`, `Danger`, `Live`, `Gold`, `Success`, `Background`, `Surface`, `SurfaceVariant`, `Card`, `Border`, `TextPrimary`, `TextSecondary`, `TextMuted`, `OverlayPanel`, `OverlayPill`, `Scrim`, `OnAccent = Color.Black`).
-     - `VegaShapes`: 3 seviye + hap (`Small = 8.dp`, `Medium = 12.dp`, `Large = 16.dp`, `Pill = CircleShape`).
-     - `VegaSizes`: `ButtonHeight = 44.dp`, `ButtonHeightTv = 48.dp`, `MinTouch = 44.dp`, `IconButton = 44.dp`.
-     - `VegaText`: 6 yazı boyutu sabiti (22, 17, 15, 14, 13, 11 sp).
-  2. `app/src/main/java/com/tivimax/player/ui/design/VegaComponents.kt` oluşturuldu:
-     - `VegaButton`: 4 varyant (`PRIMARY`, `SECONDARY`, `DANGER`, `TEXT`), `LocalIsTvDevice.current` ile TV'de 48dp / telefonda 44dp, `Medium` (12dp) köşe, `dpadFocusable` desteği.
-     - `VegaIconButton`: 44dp dokunma alanı, 20dp ikon, `Pill` şekli, `onOverlay` (video üstü yarı saydam zemin) parametresi, `dpadFocusable`.
-     - `VegaChoiceChip`: Seçili/seçili değil stilleri (%18 Accent arka plan, Accent çerçeve ve yazı), `Small` (8dp) köşe, min 44dp yükseklik, `dpadFocusable`.
-     - `VegaSwitchRow`: Başlık, açıklama ve Accent renkli Material3 Switch, TV kumandasıyla satıra basıldığında durum değiştirme (`dpadFocusable`).
-     - `VegaSectionCard`: `Card` + `Large` (16dp) köşe + 1dp `Border` + 16dp iç dolgu.
+  1. `app/src/main/java/com/tivimax/player/ui/design/JawDesign.kt` oluşturuldu:
+     - `JawColors`: `docs/TASARIM-KURALLARI.md` ile birebir uyumlu dinamik getter'lar (`Accent`, `Danger`, `Live`, `Gold`, `Success`, `Background`, `Surface`, `SurfaceVariant`, `Card`, `Border`, `TextPrimary`, `TextSecondary`, `TextMuted`, `OverlayPanel`, `OverlayPill`, `Scrim`, `OnAccent = Color.Black`).
+     - `JawShapes`: 3 seviye + hap (`Small = 8.dp`, `Medium = 12.dp`, `Large = 16.dp`, `Pill = CircleShape`).
+     - `JawSizes`: `ButtonHeight = 44.dp`, `ButtonHeightTv = 48.dp`, `MinTouch = 44.dp`, `IconButton = 44.dp`.
+     - `JawText`: 6 yazı boyutu sabiti (22, 17, 15, 14, 13, 11 sp).
+  2. `app/src/main/java/com/tivimax/player/ui/design/JawComponents.kt` oluşturuldu:
+     - `JawButton`: 4 varyant (`PRIMARY`, `SECONDARY`, `DANGER`, `TEXT`), `LocalIsTvDevice.current` ile TV'de 48dp / telefonda 44dp, `Medium` (12dp) köşe, `dpadFocusable` desteği.
+     - `JawIconButton`: 44dp dokunma alanı, 20dp ikon, `Pill` şekli, `onOverlay` (video üstü yarı saydam zemin) parametresi, `dpadFocusable`.
+     - `JawChoiceChip`: Seçili/seçili değil stilleri (%18 Accent arka plan, Accent çerçeve ve yazı), `Small` (8dp) köşe, min 44dp yükseklik, `dpadFocusable`.
+     - `JawSwitchRow`: Başlık, açıklama ve Accent renkli Material3 Switch, TV kumandasıyla satıra basıldığında durum değiştirme (`dpadFocusable`).
+     - `JawSectionCard`: `Card` + `Large` (16dp) köşe + 1dp `Border` + 16dp iç dolgu.
      - `@Preview` bileşen önizlemesi eklendi.
   3. Tek vurgu rengi birleştirildi:
      - `app/src/main/java/com/tivimax/player/theme/Color.kt` ve `Theme.kt` dosyalarında `TiviPrimary`, `TiviPrimaryDark` ve `TiviSecondary`, tüm temalarda (Ocean, Forest, Violet, Midnight) ilgili temanın cyan/vurgu rengine eşitlendi. `DarkColorScheme.onPrimary` `Color.Black` yapıldı.
-     - `TiviPrimary` zemin dolgusuyla beyaz metin kullanılan yerler (`CategoryManagementDialog.kt`, `LoginScreen.kt`, `PlayerScreen.kt`) `VegaColors.OnAccent` (siyah) olarak güncellendi.
+     - `TiviPrimary` zemin dolgusuyla beyaz metin kullanılan yerler (`CategoryManagementDialog.kt`, `LoginScreen.kt`, `PlayerScreen.kt`) `JawColors.OnAccent` (siyah) olarak güncellendi.
 - **Test durumu:**
   - `ui/design` tokenları ve bileşenleri oluşturuldu ve `@Preview` eklendi.
   - Vurgu rengi ve vurgu üstü metin renkleri statik kod analizi ve diff kontrolleriyle doğrulandı.

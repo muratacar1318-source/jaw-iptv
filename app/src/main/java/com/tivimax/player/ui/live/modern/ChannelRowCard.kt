@@ -23,9 +23,9 @@ import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -103,8 +103,8 @@ fun ChannelRowCard(
     }
 
     val rowBackground = when {
-        isFocused -> VegaColors.SurfaceVariant
-        isPlaying -> VegaColors.Accent.copy(alpha = 0.10f)
+        isFocused -> JawColors.SurfaceVariant
+        isPlaying -> JawColors.Accent.copy(alpha = 0.10f)
         else -> Color.Transparent
     }
 
@@ -116,8 +116,8 @@ fun ChannelRowCard(
                 .then(
                     if (isTv) {
                         Modifier.dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Small,
                             scale = 1.015f,
                             onClick = onChannelClick,
                             onFocusStateChange = { isFocused = it }
@@ -135,7 +135,7 @@ fun ChannelRowCard(
                         .width(3.dp)
                         .height(44.dp)
                         .background(
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             shape = RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)
                         )
                 )
@@ -168,8 +168,8 @@ fun ChannelRowCard(
                     Box(
                         modifier = Modifier
                             .size(46.dp)
-                            .clip(VegaShapes.Small)
-                            .background(VegaColors.SurfaceElevated)
+                            .clip(JawShapes.Small)
+                            .background(JawColors.SurfaceElevated)
                             .padding(5.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -194,8 +194,8 @@ fun ChannelRowCard(
                         ) {
                             Text(
                                 text = channel.name,
-                                color = if (isPlaying) VegaColors.Accent else VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = if (isPlaying) JawColors.Accent else JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -204,7 +204,7 @@ fun ChannelRowCard(
 
                             if (isPlaying) {
                                 AnimatedEqualizer(
-                                    barColor = VegaColors.Accent,
+                                    barColor = JawColors.Accent,
                                     maxHeight = 11.dp,
                                     barWidth = 2.dp
                                 )
@@ -224,8 +224,8 @@ fun ChannelRowCard(
                         ) {
                             Text(
                                 text = programTitle ?: "Canlı yayın",
-                                color = if (programTitle != null) VegaColors.TextSecondary else VegaColors.TextMuted,
-                                fontSize = VegaText.Secondary,
+                                color = if (programTitle != null) JawColors.TextSecondary else JawColors.TextMuted,
+                                fontSize = JawText.Secondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -234,8 +234,8 @@ fun ChannelRowCard(
                             if (timeMeta != null) {
                                 Text(
                                     text = timeMeta,
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Caption,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -249,9 +249,9 @@ fun ChannelRowCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(2.dp)
-                                    .clip(VegaShapes.Pill),
-                                color = VegaColors.Accent,
-                                trackColor = VegaColors.SurfaceVariant
+                                    .clip(JawShapes.Pill),
+                                color = JawColors.Accent,
+                                trackColor = JawColors.SurfaceVariant
                             )
                         }
                     }
@@ -263,7 +263,7 @@ fun ChannelRowCard(
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
-                            tint = VegaColors.Gold,
+                            tint = JawColors.Gold,
                             modifier = Modifier
                                 .padding(end = 16.dp)
                                 .size(18.dp)
@@ -279,7 +279,7 @@ fun ChannelRowCard(
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                             contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                            tint = if (isFavorite) VegaColors.Gold else VegaColors.TextMuted,
+                            tint = if (isFavorite) JawColors.Gold else JawColors.TextMuted,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -290,21 +290,21 @@ fun ChannelRowCard(
             DropdownMenu(
                 expanded = showContextMenu,
                 onDismissRequest = { showContextMenu = false },
-                modifier = Modifier.background(VegaColors.SurfaceElevated)
+                modifier = Modifier.background(JawColors.SurfaceElevated)
             ) {
                 DropdownMenuItem(
                     text = {
                         Text(
                             text = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.StarBorder else Icons.Default.Star,
                             contentDescription = null,
-                            tint = if (isFavorite) VegaColors.TextSecondary else VegaColors.Gold
+                            tint = if (isFavorite) JawColors.TextSecondary else JawColors.Gold
                         )
                     },
                     onClick = {
@@ -318,15 +318,15 @@ fun ChannelRowCard(
                         text = {
                             Text(
                                 text = "Program rehberi",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Secondary
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.CalendarViewWeek,
                                 contentDescription = null,
-                                tint = VegaColors.Accent
+                                tint = JawColors.Accent
                             )
                         },
                         onClick = {
@@ -341,15 +341,15 @@ fun ChannelRowCard(
                         text = {
                             Text(
                                 text = "Kanalı gizle",
-                                color = VegaColors.Danger,
-                                fontSize = VegaText.Secondary
+                                color = JawColors.Danger,
+                                fontSize = JawText.Secondary
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.VisibilityOff,
                                 contentDescription = null,
-                                tint = VegaColors.Danger
+                                tint = JawColors.Danger
                             )
                         },
                         onClick = {
@@ -363,7 +363,7 @@ fun ChannelRowCard(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = VegaColors.Border.copy(alpha = 0.6f),
+            color = JawColors.Border.copy(alpha = 0.6f),
             modifier = Modifier.padding(start = 74.dp)
         )
     }

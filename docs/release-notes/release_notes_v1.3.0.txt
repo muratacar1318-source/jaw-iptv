@@ -1,4 +1,4 @@
-# Vega IPTV v1.3.0 (Build 52) - Kompakt Oynatıcı Ayarları, Evrensel Arama & Oynatıcı İyileştirmeleri
+# JAW IPTV v1.3.0 (Build 52) - Kompakt Oynatıcı Ayarları, Evrensel Arama & Oynatıcı İyileştirmeleri
 
 ### 🎛️ Oynatıcı Ayarları Paneli (G-008):
 - **Tek Kompakt Panel (`PlayerSettingsPanel`):**

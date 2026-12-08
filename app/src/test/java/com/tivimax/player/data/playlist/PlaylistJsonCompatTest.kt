@@ -22,7 +22,7 @@ class PlaylistJsonCompatTest {
         // v1.5.1 mapping.txt: id=a, name=b, serverUrl=c, username=d, password=e, dbName=f,
         // createdAt=g, isSynced=h, lastSyncAt=i
         val eski = """[{"a":"p1","b":"Evim","c":"http://sunucu.example:8080","d":"kullanici","e":"sifre",
-            |"f":"vega_pl_p1","g":1700000000000,"h":true,"i":"2026-11-01 10:00"}]""".trimMargin()
+            |"f":"jaw_pl_p1","g":1700000000000,"h":true,"i":"2026-11-01 10:00"}]""".trimMargin()
         val liste: List<Playlist> = gson.fromJson(eski, playlistListType)
         assertEquals(1, liste.size)
         val p = liste[0]
@@ -31,7 +31,7 @@ class PlaylistJsonCompatTest {
         assertEquals("http://sunucu.example:8080", p.serverUrl)
         assertEquals("kullanici", p.username)
         assertEquals("sifre", p.password)
-        assertEquals("vega_pl_p1", p.dbName)
+        assertEquals("jaw_pl_p1", p.dbName)
         assertEquals(1700000000000L, p.createdAt)
         assertTrue(p.isSynced)
         assertEquals("2026-11-01 10:00", p.lastSyncAt)
@@ -39,7 +39,7 @@ class PlaylistJsonCompatTest {
 
     @Test
     fun `yeni bicim gercek anahtarlarla yazilir ve geri okunur`() {
-        val p = Playlist("p2", "Ofis", "http://s.example", "u", "pw", "vega_pl_p2", 42L, true, "dün")
+        val p = Playlist("p2", "Ofis", "http://s.example", "u", "pw", "jaw_pl_p2", 42L, true, "dün")
         val json = gson.toJson(listOf(p))
         assertTrue(json.contains("\"password\""))
         assertTrue(json.contains("\"serverUrl\""))

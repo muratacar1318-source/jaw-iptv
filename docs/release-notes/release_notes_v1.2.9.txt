@@ -1,4 +1,4 @@
-# Vega IPTV v1.2.9 (Build 51) - VOD Hızlı Açılış, Altyazı Gecikmesi & Akıllı Navigasyon
+# JAW IPTV v1.2.9 (Build 51) - VOD Hızlı Açılış, Altyazı Gecikmesi & Akıllı Navigasyon
 
 ### ⚡ VOD (Film ve Dizi) Oynatma Performansı & Hızlı Başlangıç:
 1. **Akıllı ve Emniyetli Ön Isıtma (`VodPrewarmer`):**

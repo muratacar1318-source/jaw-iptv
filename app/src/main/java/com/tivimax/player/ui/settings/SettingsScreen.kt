@@ -44,18 +44,18 @@ import com.tivimax.player.data.model.XtreamUserInfo
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.theme.AppThemes
-import com.tivimax.player.theme.VegaPalette
+import com.tivimax.player.theme.JawPalette
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.ParentalPin
 import com.tivimax.player.ui.components.CategoryManagementDialog
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
-import com.tivimax.player.ui.design.VegaButtonVariant
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
-import com.tivimax.player.ui.design.vegaBackdrop
+import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.util.CrashLogger
 import com.tivimax.player.util.DeviceMode
 import com.tivimax.player.util.LocalIsTvDevice
@@ -88,10 +88,10 @@ private enum class PlayerDialogType {
 private data class ThemeOption(
     val key: String,
     val label: String,
-    val palette: VegaPalette
+    val palette: JawPalette
 )
 
-private val VegaThemeOptions = listOf(
+private val JawThemeOptions = listOf(
     ThemeOption("MIDNIGHT", "Klasik Mavi", AppThemes.ClassicBlue),
     ThemeOption("AMOLED", "AMOLED Siyah", AppThemes.AmoledBlack),
     ThemeOption("OCEAN", "Okyanus", AppThemes.Ocean),
@@ -104,7 +104,7 @@ private val VegaThemeOptions = listOf(
 
 private fun themeDisplayLabel(themeKey: String): String {
     if (themeKey.equals("CLASSIC_BLUE", ignoreCase = true)) return "Klasik Mavi"
-    return VegaThemeOptions.firstOrNull { it.key.equals(themeKey, ignoreCase = true) }?.label ?: "Klasik Mavi"
+    return JawThemeOptions.firstOrNull { it.key.equals(themeKey, ignoreCase = true) }?.label ?: "Klasik Mavi"
 }
 
 private fun deviceModeDisplayTitle(mode: DeviceMode): String = when (mode) {
@@ -173,7 +173,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
     ) {
         if (isWideScreen) {
             // ==========================================
@@ -190,13 +190,13 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .width(260.dp)
                         .fillMaxHeight()
-                        .background(VegaColors.Surface.copy(alpha = 0.86f))
+                        .background(JawColors.Surface.copy(alpha = 0.86f))
                         .padding(horizontal = 12.dp, vertical = 18.dp)
                 ) {
                     Text(
                         text = "Ayarlar",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.ScreenTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.ScreenTitle,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
@@ -226,7 +226,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .width(0.5.dp)
                         .fillMaxHeight()
-                        .background(VegaColors.Border.copy(alpha = 0.6f))
+                        .background(JawColors.Border.copy(alpha = 0.6f))
                 )
 
                 // SAĞ İÇERİK PANELİ
@@ -316,8 +316,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     ) {
                         Text(
                             text = "Ayarlar",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.ScreenTitle,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.ScreenTitle,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                         )
@@ -471,13 +471,13 @@ fun SettingsScreen(viewModel: MainViewModel) {
         }
         AlertDialog(
             onDismissRequest = closeDialog,
-            containerColor = VegaColors.SurfaceElevated,
-            shape = VegaShapes.Large,
+            containerColor = JawColors.SurfaceElevated,
+            shape = JawShapes.Large,
             title = {
                 Text(
                     text = if (pinSet) "Ebeveyn şifresini değiştir" else "Ebeveyn şifresi belirle",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -489,8 +489,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         } else {
                             "+18 içerikler için 4 haneli şifre belirle."
                         },
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Secondary
                     )
                     if (pinSet) {
                         PinDialogField(
@@ -523,8 +523,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     pinDialogError?.let { msg ->
                         Text(
                             text = msg,
-                            color = VegaColors.Danger,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.Danger,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -533,7 +533,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
             confirmButton = {
                 SettingsActionButton(
                     text = "Kaydet",
-                    variant = VegaButtonVariant.PRIMARY,
+                    variant = JawButtonVariant.PRIMARY,
                     onClick = {
                         val hata = if (pinSet && !ParentalPin.canUnlock(storedParentalPin, currentPinInput)) {
                             "Mevcut şifre yanlış"
@@ -556,7 +556,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
             dismissButton = {
                 SettingsActionButton(
                     text = "İptal",
-                    variant = VegaButtonVariant.SECONDARY,
+                    variant = JawButtonVariant.SECONDARY,
                     onClick = closeDialog
                 )
             }
@@ -581,17 +581,17 @@ private fun PinDialogField(
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = KeyboardType.NumberPassword)),
-        shape = VegaShapes.Medium,
+        shape = JawShapes.Medium,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = VegaColors.Accent,
-            unfocusedBorderColor = VegaColors.Border,
-            errorBorderColor = VegaColors.Danger,
-            focusedLabelColor = VegaColors.Accent,
-            unfocusedLabelColor = VegaColors.TextSecondary,
-            focusedContainerColor = VegaColors.Surface,
-            unfocusedContainerColor = VegaColors.Surface,
-            focusedTextColor = VegaColors.TextPrimary,
-            unfocusedTextColor = VegaColors.TextPrimary
+            focusedBorderColor = JawColors.Accent,
+            unfocusedBorderColor = JawColors.Border,
+            errorBorderColor = JawColors.Danger,
+            focusedLabelColor = JawColors.Accent,
+            unfocusedLabelColor = JawColors.TextSecondary,
+            focusedContainerColor = JawColors.Surface,
+            unfocusedContainerColor = JawColors.Surface,
+            focusedTextColor = JawColors.TextPrimary,
+            unfocusedTextColor = JawColors.TextPrimary
         ),
         modifier = modifier
             .tvOpenKeyboardOnOk()
@@ -974,7 +974,7 @@ private fun RenderSelectedSection(
                             .padding(10.dp)
                     ) {
                         val columns = if (maxWidth >= 520.dp) 4 else 2
-                        val rows = remember(columns) { VegaThemeOptions.chunked(columns) }
+                        val rows = remember(columns) { JawThemeOptions.chunked(columns) }
 
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             rows.forEach { rowItems ->
@@ -1014,8 +1014,8 @@ private fun RenderSelectedSection(
                     ) {
                         Text(
                             text = "Canlı TV görünümü",
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Body,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.Medium
                         )
 
@@ -1075,8 +1075,8 @@ private fun RenderSelectedSection(
                     }
                     val previewSp = currentNorm.toFloatOrNull() ?: 18f
                     val previewColor = when (subtitleColor) {
-                        "SARI" -> VegaColors.Gold
-                        "YESIL" -> VegaColors.Success
+                        "SARI" -> JawColors.Gold
+                        "YESIL" -> JawColors.Success
                         "MAVI" -> AppThemes.ClassicBlue.brand
                         else -> Color.White
                     }
@@ -1088,9 +1088,9 @@ private fun RenderSelectedSection(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            shape = VegaShapes.Medium,
-                            color = VegaColors.Background,
-                            border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                            shape = JawShapes.Medium,
+                            color = JawColors.Background,
+                            border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Box(
@@ -1112,8 +1112,8 @@ private fun RenderSelectedSection(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Boyut",
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Medium
                             )
                             val sizeOptions = listOf(
@@ -1143,14 +1143,14 @@ private fun RenderSelectedSection(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Renk",
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.Medium
                             )
                             val colorOptions = listOf(
                                 Triple("BEYAZ", "Beyaz", Color.White),
-                                Triple("SARI", "Sarı", VegaColors.Gold),
-                                Triple("YESIL", "Yeşil", VegaColors.Success),
+                                Triple("SARI", "Sarı", JawColors.Gold),
+                                Triple("YESIL", "Yeşil", JawColors.Success),
                                 Triple("MAVI", "Mavi", AppThemes.ClassicBlue.brand)
                             )
                             Row(
@@ -1232,7 +1232,7 @@ private fun RenderSelectedSection(
                         title = "İlk kurulumu tekrar göster",
                         subtitle = "Sonraki açılışta cihaz türünü yeniden sorar",
                         icon = Icons.Default.RestartAlt,
-                        accentColor = VegaColors.Danger,
+                        accentColor = JawColors.Danger,
                         onClick = {
                             viewModel.resetDeviceMode()
                             Toast.makeText(context, "İlk kurulum sıfırlandı.", Toast.LENGTH_SHORT).show()
@@ -1253,13 +1253,13 @@ private fun RenderSelectedSection(
                     SettingsInfoRow(
                         label = "Kilit durumu",
                         value = if (pinSet) "Şifre belirlendi" else "Şifre belirlenmedi",
-                        valueColor = if (pinSet) VegaColors.Success else VegaColors.TextMuted
+                        valueColor = if (pinSet) JawColors.Success else JawColors.TextMuted
                     )
                     if (pinSuccessMessage != null) {
                         Text(
                             text = pinSuccessMessage,
-                            color = VegaColors.Success,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.Success,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
                         )
@@ -1269,7 +1269,7 @@ private fun RenderSelectedSection(
                         title = if (pinSet) "Şifreyi değiştir" else "Şifre belirle",
                         subtitle = "Yetişkin kategorileri 4 haneli şifreyle açılır",
                         icon = Icons.Default.Lock,
-                        accentColor = VegaColors.Success,
+                        accentColor = JawColors.Success,
                         onClick = onOpenPinDialog
                     )
                 }
@@ -1325,13 +1325,13 @@ private fun RenderSelectedSection(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 6.dp)
-                                .background(VegaColors.SurfaceVariant, VegaShapes.Small)
+                                .background(JawColors.SurfaceVariant, JawShapes.Small)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             Text(
                                 text = result,
-                                color = VegaColors.Accent,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.Accent,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -1377,7 +1377,7 @@ private fun RenderSelectedSection(
                     SettingsInfoRow(
                         label = "Sürüm",
                         value = "${AppConfig.APP_NAME} ${com.tivimax.player.BuildConfig.VERSION_NAME}",
-                        valueColor = VegaColors.Accent
+                        valueColor = JawColors.Accent
                     )
 
                     SettingsGroupDivider()
@@ -1416,7 +1416,7 @@ private fun RenderSelectedSection(
                             title = "Kayıtları sil",
                             subtitle = "Biriken çökme kayıtlarını temizler",
                             icon = Icons.Default.DeleteOutline,
-                            accentColor = VegaColors.Danger,
+                            accentColor = JawColors.Danger,
                             onClick = {
                                 scope.launch {
                                     crashCount = withContext(Dispatchers.IO) {
@@ -1447,13 +1447,13 @@ fun DeviceModeSelectionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = VegaColors.SurfaceElevated,
-        shape = VegaShapes.Large,
+        containerColor = JawColors.SurfaceElevated,
+        shape = JawShapes.Large,
         title = {
             Text(
                 text = "Cihaz türünü değiştir",
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.SectionTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.SectionTitle,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -1480,7 +1480,7 @@ fun DeviceModeSelectionDialog(
 
                 SettingsActionButton(
                     text = "İlk kurulumu tekrar göster",
-                    variant = VegaButtonVariant.TEXT,
+                    variant = JawButtonVariant.TEXT,
                     icon = Icons.Default.RestartAlt,
                     onClick = {
                         viewModel.resetDeviceMode()
@@ -1494,7 +1494,7 @@ fun DeviceModeSelectionDialog(
         confirmButton = {
             SettingsActionButton(
                 text = "Uygula",
-                variant = VegaButtonVariant.PRIMARY,
+                variant = JawButtonVariant.PRIMARY,
                 onClick = {
                     viewModel.setDeviceMode(selectedMode)
                     Toast.makeText(
@@ -1509,7 +1509,7 @@ fun DeviceModeSelectionDialog(
         dismissButton = {
             SettingsActionButton(
                 text = "İptal",
-                variant = VegaButtonVariant.SECONDARY,
+                variant = JawButtonVariant.SECONDARY,
                 onClick = onDismiss
             )
         }

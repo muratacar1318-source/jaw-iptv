@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 
 /**
@@ -56,31 +56,31 @@ fun ChannelGridCard(
                 .then(
                     if (isTv) {
                         Modifier.dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Medium,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Medium,
                             scale = 1.04f,
                             onClick = onChannelClick,
                             onFocusStateChange = { isFocused = it }
                         )
                     } else {
                         Modifier
-                            .clip(VegaShapes.Medium)
+                            .clip(JawShapes.Medium)
                             .combinedClickable(
                                 onClick = onChannelClick,
                                 onLongClick = { showContextMenu = true }
                             )
                     }
                 ),
-            shape = VegaShapes.Medium,
+            shape = JawShapes.Medium,
             color = when {
-                isFocused -> VegaColors.SurfaceVariant
-                isPlaying -> VegaColors.Accent.copy(alpha = 0.14f)
-                else -> VegaColors.SurfaceElevated
+                isFocused -> JawColors.SurfaceVariant
+                isPlaying -> JawColors.Accent.copy(alpha = 0.14f)
+                else -> JawColors.SurfaceElevated
             },
             border = when {
                 isFocused -> null
-                isPlaying -> BorderStroke(1.dp, VegaColors.Accent.copy(alpha = 0.7f))
-                else -> BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.45f))
+                isPlaying -> BorderStroke(1.dp, JawColors.Accent.copy(alpha = 0.7f))
+                else -> BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f))
             }
         ) {
             Column(
@@ -99,7 +99,7 @@ fun ChannelGridCard(
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
-                                .background(VegaColors.Live, CircleShape)
+                                .background(JawColors.Live, CircleShape)
                         )
                     } else {
                         Spacer(modifier = Modifier.size(6.dp))
@@ -109,7 +109,7 @@ fun ChannelGridCard(
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
-                            tint = VegaColors.Gold,
+                            tint = JawColors.Gold,
                             modifier = Modifier.size(14.dp)
                         )
                     } else {
@@ -120,8 +120,8 @@ fun ChannelGridCard(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(VegaShapes.Small)
-                        .background(VegaColors.SurfaceAccent)
+                        .clip(JawShapes.Small)
+                        .background(JawColors.SurfaceAccent)
                         .padding(5.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -142,7 +142,7 @@ fun ChannelGridCard(
                     if (isPlaying) {
                         AnimatedEqualizer(
                             modifier = Modifier.padding(end = 4.dp),
-                            barColor = VegaColors.Accent,
+                            barColor = JawColors.Accent,
                             maxHeight = 11.dp,
                             barWidth = 2.dp
                         )
@@ -150,8 +150,8 @@ fun ChannelGridCard(
 
                     Text(
                         text = channel.name,
-                        color = if (isPlaying) VegaColors.Accent else VegaColors.TextPrimary,
-                        fontSize = VegaText.Caption,
+                        color = if (isPlaying) JawColors.Accent else JawColors.TextPrimary,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -172,7 +172,7 @@ fun ChannelGridCard(
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                     contentDescription = "Favori",
-                    tint = if (isFavorite) VegaColors.Gold else VegaColors.TextMuted,
+                    tint = if (isFavorite) JawColors.Gold else JawColors.TextMuted,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -181,21 +181,21 @@ fun ChannelGridCard(
         DropdownMenu(
             expanded = showContextMenu,
             onDismissRequest = { showContextMenu = false },
-            modifier = Modifier.background(VegaColors.SurfaceElevated)
+            modifier = Modifier.background(JawColors.SurfaceElevated)
         ) {
             DropdownMenuItem(
                 text = {
                     Text(
                         text = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.Secondary
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.Secondary
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.StarBorder else Icons.Default.Star,
                         contentDescription = null,
-                        tint = if (isFavorite) VegaColors.TextSecondary else VegaColors.Gold
+                        tint = if (isFavorite) JawColors.TextSecondary else JawColors.Gold
                     )
                 },
                 onClick = {
@@ -208,15 +208,15 @@ fun ChannelGridCard(
                     text = {
                         Text(
                             text = "Kanalı gizle",
-                            color = VegaColors.Danger,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.Danger,
+                            fontSize = JawText.Secondary
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.VisibilityOff,
                             contentDescription = null,
-                            tint = VegaColors.Danger
+                            tint = JawColors.Danger
                         )
                     },
                     onClick = {

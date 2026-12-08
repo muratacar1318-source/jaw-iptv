@@ -20,9 +20,9 @@ import com.tivimax.player.R
 import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 
 /**
  * Tek bir yatay raf bileşeni (Shelf Row).
@@ -68,14 +68,14 @@ fun ShelfRow(
             ) {
                 Text(
                     text = title,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.SectionTitle,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "(${channels.size})",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Caption,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -84,10 +84,10 @@ fun ShelfRow(
             if (onSeeAllClick != null && channels.size > 1) {
                 Row(
                     modifier = Modifier
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .dpadFocusable(
-                            focusedBorderColor = VegaColors.FocusBorder,
-                            shape = VegaShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            shape = JawShapes.Small,
                             scale = 1.03f,
                             onClick = onSeeAllClick
                         )
@@ -97,14 +97,14 @@ fun ShelfRow(
                 ) {
                     Text(
                         text = stringResource(R.string.live_shelf_see_all),
-                        color = VegaColors.Accent,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.Accent,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                         contentDescription = "Tümünü Gör",
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(11.dp)
                     )
                 }

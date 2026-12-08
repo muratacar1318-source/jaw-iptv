@@ -53,10 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaSizes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 /** Tüm otomatik denemeler tükenince gösterilen sakin koyu yayın hata katmanı (TV kumanda odaklı). */
@@ -82,9 +82,9 @@ internal fun PlayerErrorOverlay(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = VegaShapes.Medium,
-            color = VegaColors.OverlayPanel,
-            border = BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.45f)),
+            shape = JawShapes.Medium,
+            color = JawColors.OverlayPanel,
+            border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f)),
             modifier = Modifier
                 .padding(24.dp)
                 .widthIn(max = 420.dp)
@@ -96,14 +96,14 @@ internal fun PlayerErrorOverlay(
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
-                    tint = VegaColors.Danger,
+                    tint = JawColors.Danger,
                     modifier = Modifier.size(28.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = error,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.BodyProminent,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.BodyProminent,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center
                 )
@@ -115,14 +115,14 @@ internal fun PlayerErrorOverlay(
                     var retryFocused by remember { mutableStateOf(false) }
                     Box(
                         modifier = Modifier
-                            .height(VegaSizes.ButtonHeight)
-                            .clip(VegaShapes.Small)
+                            .height(JawSizes.ButtonHeight)
+                            .clip(JawShapes.Small)
                             .background(
-                                if (retryFocused) VegaColors.Accent else VegaColors.Accent.copy(alpha = 0.88f)
+                                if (retryFocused) JawColors.Accent else JawColors.Accent.copy(alpha = 0.88f)
                             )
                             .focusRequester(retryFocus)
                             .dpadFocusable(
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 drawFocusBorder = false,
                                 scale = 1.0f,
                                 onClick = onRetry,
@@ -138,13 +138,13 @@ internal fun PlayerErrorOverlay(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = null,
-                                tint = VegaColors.OnAccent,
+                                tint = JawColors.OnAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "Tekrar dene",
-                                color = VegaColors.OnAccent,
-                                fontSize = VegaText.Body,
+                                color = JawColors.OnAccent,
+                                fontSize = JawText.Body,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -155,13 +155,13 @@ internal fun PlayerErrorOverlay(
                     var altFocused by remember { mutableStateOf(false) }
                     Box(
                         modifier = Modifier
-                            .height(VegaSizes.ButtonHeight)
-                            .clip(VegaShapes.Small)
+                            .height(JawSizes.ButtonHeight)
+                            .clip(JawShapes.Small)
                             .background(
-                                if (altFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f)
+                                if (altFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f)
                             )
                             .dpadFocusable(
-                                shape = VegaShapes.Small,
+                                shape = JawShapes.Small,
                                 drawFocusBorder = false,
                                 scale = 1.0f,
                                 onClick = onRetryFallback,
@@ -172,8 +172,8 @@ internal fun PlayerErrorOverlay(
                     ) {
                         Text(
                             text = "Alternatif akış dene",
-                            color = if (altFocused) VegaColors.OnAccent else VegaColors.TextPrimary,
-                            fontSize = VegaText.Body,
+                            color = if (altFocused) JawColors.OnAccent else JawColors.TextPrimary,
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -185,10 +185,10 @@ internal fun PlayerErrorOverlay(
                 Box(
                     modifier = Modifier
                         .height(38.dp)
-                        .clip(VegaShapes.Small)
-                        .background(if (backFocused) VegaColors.SurfaceVariant else Color.Transparent)
+                        .clip(JawShapes.Small)
+                        .background(if (backFocused) JawColors.SurfaceVariant else Color.Transparent)
                         .dpadFocusable(
-                            shape = VegaShapes.Small,
+                            shape = JawShapes.Small,
                             drawFocusBorder = false,
                             scale = 1.0f,
                             onClick = onBack,
@@ -199,8 +199,8 @@ internal fun PlayerErrorOverlay(
                 ) {
                     Text(
                         text = "Listeye geri dön",
-                        color = if (backFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary,
+                        color = if (backFocused) JawColors.TextPrimary else JawColors.TextSecondary,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -242,7 +242,7 @@ internal fun BoxScope.BrightnessFeedbackBar(brightnessFeedback: Int?) {
                     Icon(
                         imageVector = Icons.Default.BrightnessMedium,
                         contentDescription = null,
-                        tint = VegaColors.Gold,
+                        tint = JawColors.Gold,
                         modifier = Modifier.size(15.dp)
                     )
                     Box(
@@ -258,13 +258,13 @@ internal fun BoxScope.BrightnessFeedbackBar(brightnessFeedback: Int?) {
                                 .fillMaxWidth()
                                 .fillMaxHeight(fraction)
                                 .clip(CircleShape)
-                                .background(VegaColors.Gold)
+                                .background(JawColors.Gold)
                         )
                     }
                     Text(
                         text = "%$pct",
                         color = Color.White.copy(alpha = 0.90f),
-                        fontSize = VegaText.Caption,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -304,7 +304,7 @@ internal fun BoxScope.VolumeFeedbackBar(volumeFeedback: Int?) {
                     Icon(
                         imageVector = if (pct == 0) Icons.AutoMirrored.Filled.VolumeMute else Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(15.dp)
                     )
                     Box(
@@ -320,13 +320,13 @@ internal fun BoxScope.VolumeFeedbackBar(volumeFeedback: Int?) {
                                 .fillMaxWidth()
                                 .fillMaxHeight(fraction)
                                 .clip(CircleShape)
-                                .background(VegaColors.Accent)
+                                .background(JawColors.Accent)
                         )
                     }
                     Text(
                         text = "%$pct",
                         color = Color.White.copy(alpha = 0.90f),
-                        fontSize = VegaText.Caption,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -355,9 +355,9 @@ internal fun SleepTimerDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = VegaShapes.Medium,
-            color = VegaColors.OverlayPanel,
-            border = BorderStroke(0.5.dp, VegaColors.Border.copy(alpha = 0.45f)),
+            shape = JawShapes.Medium,
+            color = JawColors.OverlayPanel,
+            border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f)),
             modifier = Modifier.widthIn(min = 280.dp, max = 336.dp)
         ) {
             Column(modifier = Modifier.padding(vertical = 14.dp)) {
@@ -369,19 +369,19 @@ internal fun SleepTimerDialog(
                     Icon(
                         imageVector = Icons.Default.Bedtime,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(19.dp)
                     )
                     Text(
                         text = "Uyku zamanlayıcısı",
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border.copy(alpha = 0.45f))
+                HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.45f))
 
                 val options = listOf(15, 30, 45, 60, 90)
                 options.forEachIndexed { idx, mins ->
@@ -392,7 +392,7 @@ internal fun SleepTimerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .background(if (isFocused) VegaColors.SurfaceVariant else Color.Transparent)
+                            .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
                             .then(if (idx == 0) Modifier.focusRequester(firstOptionFocus) else Modifier)
                             .dpadFocusable(
                                 shape = RectangleShape,
@@ -410,17 +410,17 @@ internal fun SleepTimerDialog(
                             modifier = Modifier
                                 .width(3.dp)
                                 .fillMaxHeight()
-                                .background(if (isFocused || isSelected) VegaColors.Accent else Color.Transparent)
+                                .background(if (isFocused || isSelected) JawColors.Accent else Color.Transparent)
                         )
                         Spacer(modifier = Modifier.width(13.dp))
                         Text(
                             text = "$mins dakika sonra kapat",
                             color = when {
-                                isSelected -> VegaColors.Accent
-                                isFocused -> VegaColors.TextPrimary
-                                else -> VegaColors.TextPrimary.copy(alpha = 0.92f)
+                                isSelected -> JawColors.Accent
+                                isFocused -> JawColors.TextPrimary
+                                else -> JawColors.TextPrimary.copy(alpha = 0.92f)
                             },
-                            fontSize = VegaText.Body,
+                            fontSize = JawText.Body,
                             fontWeight = if (isFocused || isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f)
                         )
@@ -428,7 +428,7 @@ internal fun SleepTimerDialog(
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier
                                     .padding(end = 14.dp)
                                     .size(18.dp)
@@ -437,18 +437,18 @@ internal fun SleepTimerDialog(
                     }
 
                     if (idx < options.lastIndex) {
-                        HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border.copy(alpha = 0.35f))
+                        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.35f))
                     }
                 }
 
                 if (sleepTimerSeconds != null) {
-                    HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border.copy(alpha = 0.45f))
+                    HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.45f))
                     var cancelFocused by remember { mutableStateOf(false) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .background(if (cancelFocused) VegaColors.SurfaceVariant else Color.Transparent)
+                            .background(if (cancelFocused) JawColors.SurfaceVariant else Color.Transparent)
                             .dpadFocusable(
                                 shape = RectangleShape,
                                 drawFocusBorder = false,
@@ -465,26 +465,26 @@ internal fun SleepTimerDialog(
                             modifier = Modifier
                                 .width(3.dp)
                                 .fillMaxHeight()
-                                .background(if (cancelFocused) VegaColors.Danger else Color.Transparent)
+                                .background(if (cancelFocused) JawColors.Danger else Color.Transparent)
                         )
                         Spacer(modifier = Modifier.width(13.dp))
                         Text(
                             text = "Zamanlayıcıyı kapat",
-                            color = VegaColors.Danger,
-                            fontSize = VegaText.Body,
+                            color = JawColors.Danger,
+                            fontSize = JawText.Body,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
-                HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border.copy(alpha = 0.45f))
+                HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.45f))
 
                 var dismissFocused by remember { mutableStateOf(false) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp)
-                        .background(if (dismissFocused) VegaColors.SurfaceVariant else Color.Transparent)
+                        .background(if (dismissFocused) JawColors.SurfaceVariant else Color.Transparent)
                         .dpadFocusable(
                             shape = RectangleShape,
                             drawFocusBorder = false,
@@ -498,13 +498,13 @@ internal fun SleepTimerDialog(
                         modifier = Modifier
                             .width(3.dp)
                             .fillMaxHeight()
-                            .background(if (dismissFocused) VegaColors.Accent else Color.Transparent)
+                            .background(if (dismissFocused) JawColors.Accent else Color.Transparent)
                     )
                     Spacer(modifier = Modifier.width(13.dp))
                     Text(
                         text = "Vazgeç",
-                        color = if (dismissFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                        fontSize = VegaText.Secondary,
+                        color = if (dismissFocused) JawColors.TextPrimary else JawColors.TextSecondary,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.Medium
                     )
                 }

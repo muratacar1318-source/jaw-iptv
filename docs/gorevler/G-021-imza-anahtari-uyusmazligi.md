@@ -33,7 +33,7 @@ Aşağıdakilerin her biri için `keytool -list -v -keystore <dosya> -storepass 
 - Android Studio'nun kullandığı başka `debug.keystore` varsa (ör. `%ANDROID_SDK_HOME%`, `%ANDROID_USER_HOME%`)
 - Proje klasöründe `keystore.properties` var mı? Varsa içindeki `storeFile` hangi dosyayı gösteriyor (şifreyi rapora YAZMA)?
 - Proje klasöründe ve kullanıcı klasöründe `*.jks`, `*.keystore` dosyaları (`dir /s /b`), ayrıca daha önce
-  Claude'un verdiği `vega-release.jks` varsa.
+  Claude'un verdiği `jaw-release.jks` varsa.
 - Geri dönüşüm kutusu / yedek klasörlerde eski `debug.keystore` var mı (`*.keystore` adında, tarihi 17 Ekim'den eski)?
 
 Hangisinin `2E:5C:18:FE…6F:2D` olduğunu ve hangisinin `16:85:07:67…96:FC` olduğunu raporla. v1.3.2'nin neden farklı
@@ -47,7 +47,7 @@ anahtarla derlendiğini (dosya ne zaman oluşmuş, hangi yol kullanılmış) aç
 - `apksigner verify --print-certs app-release.apk` → SHA-256 **`2E:5C:18:FE…6F:2D`** olmalı. Değilse YÜKLEME, dur.
 - Mevcut v1.3.2 release'inin dosyasını değiştir: `gh release upload v1.3.2 <apk> --clobber`
   (release açıklamasına ve etiketine dokunma).
-- Doğru anahtar dosyasının bir kopyasını proje DIŞINDA güvenli bir yere al (ör. `%USERPROFILE%\Belgeler\Vega-imza\`)
+- Doğru anahtar dosyasının bir kopyasını proje DIŞINDA güvenli bir yere al (ör. `%USERPROFILE%\Belgeler\JAW-imza\`)
   ve raporda yerini yaz. Bu dosya kaybolursa bir daha güncelleme yayınlanamaz.
 
 ### 2b) Eski anahtar BULUNAMADIYSA
@@ -82,7 +82,7 @@ yapılan işlem, yeni APK'nın `apksigner` çıktısındaki SHA-256, anahtar yed
   - Doğru anahtarla imzalanan APK, GitHub Release'e yüklendi:
     `gh release upload v1.3.2 app/build/outputs/apk/release/app-release.apk --clobber`
 - **Anahtar yedeğinin yeri:**
-  - `%USERPROFILE%\Documents\Vega-imza\debug.keystore.2e5c18fe`
+  - `%USERPROFILE%\Documents\JAW-imza\debug.keystore.2e5c18fe`
 - **Değiştirilen dosyalar:**
   - `docs/gorevler/G-021-imza-anahtari-uyusmazligi.md`
   - `YAPILACAKLAR.md`

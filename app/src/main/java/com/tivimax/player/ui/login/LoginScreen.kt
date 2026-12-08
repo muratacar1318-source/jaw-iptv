@@ -97,29 +97,29 @@ fun LoginScreen(viewModel: MainViewModel) {
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = VegaColors.FocusBorder,
-        unfocusedBorderColor = VegaColors.Border,
-        focusedLabelColor = VegaColors.Accent,
-        unfocusedLabelColor = VegaColors.TextSecondary,
-        focusedContainerColor = VegaColors.SurfaceElevated,
-        unfocusedContainerColor = VegaColors.Surface,
-        focusedTextColor = VegaColors.TextPrimary,
-        unfocusedTextColor = VegaColors.TextPrimary
+        focusedBorderColor = JawColors.FocusBorder,
+        unfocusedBorderColor = JawColors.Border,
+        focusedLabelColor = JawColors.Accent,
+        unfocusedLabelColor = JawColors.TextSecondary,
+        focusedContainerColor = JawColors.SurfaceElevated,
+        unfocusedContainerColor = JawColors.Surface,
+        focusedTextColor = JawColors.TextPrimary,
+        unfocusedTextColor = JawColors.TextPrimary
     )
 
     val formContent: @Composable ColumnScope.() -> Unit = {
-        // Minimal Geometrik Vega Amblemi
+        // Minimal Geometrik JAW Amblemi
         Surface(
-            shape = VegaShapes.Medium,
-            color = VegaColors.SurfaceElevated,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Medium,
+            color = JawColors.SurfaceElevated,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier.size(52.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Tv,
                     contentDescription = null,
-                    tint = VegaColors.Accent,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -129,16 +129,16 @@ fun LoginScreen(viewModel: MainViewModel) {
 
         Text(
             text = AppConfig.APP_NAME,
-            fontSize = VegaText.ScreenTitle,
+            fontSize = JawText.ScreenTitle,
             fontWeight = FontWeight.Bold,
-            color = VegaColors.TextPrimary,
+            color = JawColors.TextPrimary,
             letterSpacing = 0.3.sp
         )
 
         Text(
             text = "Oynatma listesiyle giriş yap",
-            fontSize = VegaText.Secondary,
-            color = VegaColors.TextSecondary,
+            fontSize = JawText.Secondary,
+            color = JawColors.TextSecondary,
             modifier = Modifier.padding(top = 4.dp)
         )
 
@@ -147,9 +147,9 @@ fun LoginScreen(viewModel: MainViewModel) {
         AnimatedVisibility(visible = errorMessage != null) {
             errorMessage?.let { error ->
                 Surface(
-                    color = VegaColors.Danger.copy(alpha = 0.14f),
-                    border = BorderStroke(0.75.dp, VegaColors.Danger.copy(alpha = 0.4f)),
-                    shape = VegaShapes.Medium,
+                    color = JawColors.Danger.copy(alpha = 0.14f),
+                    border = BorderStroke(0.75.dp, JawColors.Danger.copy(alpha = 0.4f)),
+                    shape = JawShapes.Medium,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 14.dp)
@@ -161,14 +161,14 @@ fun LoginScreen(viewModel: MainViewModel) {
                         Icon(
                             imageVector = Icons.Default.ErrorOutline,
                             contentDescription = null,
-                            tint = VegaColors.Danger,
+                            tint = JawColors.Danger,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = error,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary
                         )
                     }
                 }
@@ -185,11 +185,11 @@ fun LoginScreen(viewModel: MainViewModel) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
                     contentDescription = null,
-                    tint = VegaColors.TextSecondary
+                    tint = JawColors.TextSecondary
                 )
             },
             colors = fieldColors,
-            shape = VegaShapes.Medium,
+            shape = JawShapes.Medium,
             modifier = Modifier
                 .tvOpenKeyboardOnOk()
                 .focusRequester(firstFieldFocusRequester)
@@ -213,21 +213,21 @@ fun LoginScreen(viewModel: MainViewModel) {
         ) {
             Text(
                 text = "Sunucu",
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Caption,
                 fontWeight = FontWeight.Medium
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                VegaChoiceChip(
-                    label = "Vega sunucusu",
+                JawChoiceChip(
+                    label = "JAW sunucusu",
                     selected = !isCustomServer,
                     onClick = { isCustomServer = false },
                     modifier = Modifier.weight(1f)
                 )
-                VegaChoiceChip(
+                JawChoiceChip(
                     label = "Başka sunucu",
                     selected = isCustomServer,
                     onClick = { isCustomServer = true },
@@ -249,11 +249,11 @@ fun LoginScreen(viewModel: MainViewModel) {
                         Icon(
                             imageVector = Icons.Default.Dns,
                             contentDescription = null,
-                            tint = VegaColors.TextSecondary
+                            tint = JawColors.TextSecondary
                         )
                     },
                     colors = fieldColors,
-                    shape = VegaShapes.Medium,
+                    shape = JawShapes.Medium,
                     modifier = Modifier
                         .tvOpenKeyboardOnOk()
                         .fillMaxWidth(),
@@ -281,11 +281,11 @@ fun LoginScreen(viewModel: MainViewModel) {
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = null,
-                    tint = VegaColors.TextSecondary
+                    tint = JawColors.TextSecondary
                 )
             },
             colors = fieldColors,
-            shape = VegaShapes.Medium,
+            shape = JawShapes.Medium,
             modifier = Modifier
                 .tvOpenKeyboardOnOk()
                 .fillMaxWidth(),
@@ -311,7 +311,7 @@ fun LoginScreen(viewModel: MainViewModel) {
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = VegaColors.TextSecondary
+                    tint = JawColors.TextSecondary
                 )
             },
             trailingIcon = {
@@ -319,8 +319,8 @@ fun LoginScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .size(36.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Pill,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Pill,
+                            focusedBorderColor = JawColors.FocusBorder,
                             onClick = { passwordVisible = !passwordVisible }
                         ),
                     contentAlignment = Alignment.Center
@@ -328,14 +328,14 @@ fun LoginScreen(viewModel: MainViewModel) {
                     Icon(
                         imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                         contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
-                        tint = VegaColors.TextSecondary,
+                        tint = JawColors.TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             },
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             colors = fieldColors,
-            shape = VegaShapes.Medium,
+            shape = JawShapes.Medium,
             modifier = Modifier
                 .tvOpenKeyboardOnOk()
                 .fillMaxWidth(),
@@ -353,17 +353,17 @@ fun LoginScreen(viewModel: MainViewModel) {
         Spacer(modifier = Modifier.height(22.dp))
 
         Surface(
-            shape = VegaShapes.Medium,
-            color = if (canSubmit) VegaColors.Accent else VegaColors.SurfaceVariant,
-            contentColor = if (canSubmit) VegaColors.OnAccent else VegaColors.TextMuted,
-            border = if (!canSubmit) BorderStroke(0.75.dp, VegaColors.Border) else null,
+            shape = JawShapes.Medium,
+            color = if (canSubmit) JawColors.Accent else JawColors.SurfaceVariant,
+            contentColor = if (canSubmit) JawColors.OnAccent else JawColors.TextMuted,
+            border = if (!canSubmit) BorderStroke(0.75.dp, JawColors.Border) else null,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(if (isWideScreen) 48.dp else 50.dp)
                 .then(
                     if (canSubmit) {
                         Modifier.dpadFocusable(
-                            shape = VegaShapes.Medium,
+                            shape = JawShapes.Medium,
                             focusedBorderColor = Color.White,
                             onClick = submitLogin
                         )
@@ -379,29 +379,29 @@ fun LoginScreen(viewModel: MainViewModel) {
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        color = VegaColors.OnAccent,
+                        color = JawColors.OnAccent,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Kontrol ediliyor…",
-                        fontSize = VegaText.BodyProminent,
+                        fontSize = JawText.BodyProminent,
                         fontWeight = FontWeight.Bold,
-                        color = VegaColors.OnAccent
+                        color = JawColors.OnAccent
                     )
                 } else {
                     Text(
                         text = "Giriş yap",
-                        fontSize = VegaText.BodyProminent,
+                        fontSize = JawText.BodyProminent,
                         fontWeight = FontWeight.Bold,
-                        color = if (canSubmit) VegaColors.OnAccent else VegaColors.TextMuted
+                        color = if (canSubmit) JawColors.OnAccent else JawColors.TextMuted
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = if (canSubmit) VegaColors.OnAccent else VegaColors.TextMuted,
+                        tint = if (canSubmit) JawColors.OnAccent else JawColors.TextMuted,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -411,9 +411,9 @@ fun LoginScreen(viewModel: MainViewModel) {
         // Demo girişi yalnızca geliştirici derlemesinde görünür (G-049)
         if (BuildConfig.DEBUG) {
             Spacer(modifier = Modifier.height(10.dp))
-            VegaButton(
+            JawButton(
                 text = "Hemen dene (canlı demo)",
-                variant = VegaButtonVariant.SECONDARY,
+                variant = JawButtonVariant.SECONDARY,
                 icon = Icons.Default.PlayCircleOutline,
                 onClick = { viewModel.loginDemo() },
                 modifier = Modifier.fillMaxWidth()
@@ -424,16 +424,16 @@ fun LoginScreen(viewModel: MainViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         if (isWideScreen) {
             Surface(
-                shape = VegaShapes.Large,
-                color = VegaColors.Surface,
-                border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.7f)),
+                shape = JawShapes.Large,
+                color = JawColors.Surface,
+                border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.7f)),
                 modifier = Modifier
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()

@@ -40,13 +40,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.tivimax.player.theme.VegaPalette
+import com.tivimax.player.theme.JawPalette
 import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.VegaButtonVariant
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaSizes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -60,11 +60,11 @@ fun SettingsSingleFocusSurface(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = VegaShapes.Medium,
+    shape: Shape = JawShapes.Medium,
     containerColor: Color = Color.Transparent,
-    focusedContainerColor: Color = VegaColors.SurfaceElevated,
+    focusedContainerColor: Color = JawColors.SurfaceElevated,
     border: BorderStroke? = null,
-    focusedBorderColor: Color = VegaColors.Accent,
+    focusedBorderColor: Color = JawColors.Accent,
     @Suppress("UNUSED_PARAMETER") focusedScale: Float = 1.03f,
     role: Role? = null,
     content: @Composable (isFocused: Boolean) -> Unit
@@ -120,7 +120,7 @@ fun SettingsSectionHeader(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = VegaColors.Accent,
+                tint = JawColors.Accent,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -130,8 +130,8 @@ fun SettingsSectionHeader(
         ) {
             Text(
                 text = title,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.ScreenTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.ScreenTitle,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -140,8 +140,8 @@ fun SettingsSectionHeader(
             if (description.isNotBlank()) {
                 Text(
                     text = description,
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -170,11 +170,11 @@ fun SettingsMobileTopBar(
         ) {
             SettingsSingleFocusSurface(
                 onClick = onBack,
-                shape = VegaShapes.Pill,
+                shape = JawShapes.Pill,
                 containerColor = Color.Transparent,
-                focusedContainerColor = VegaColors.SurfaceElevated,
+                focusedContainerColor = JawColors.SurfaceElevated,
                 role = Role.Button,
-                modifier = Modifier.size(VegaSizes.MinTouch)
+                modifier = Modifier.size(JawSizes.MinTouch)
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -183,15 +183,15 @@ fun SettingsMobileTopBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Geri",
-                        tint = VegaColors.TextPrimary,
+                        tint = JawColors.TextPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
             }
             Text(
                 text = title,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.SectionTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.SectionTitle,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -201,7 +201,7 @@ fun SettingsMobileTopBar(
             )
         }
         HorizontalDivider(
-            color = VegaColors.Border.copy(alpha = 0.55f),
+            color = JawColors.Border.copy(alpha = 0.55f),
             thickness = 0.5.dp
         )
     }
@@ -218,11 +218,11 @@ fun SettingsBackPill(
 ) {
     SettingsSingleFocusSurface(
         onClick = onClick,
-        shape = VegaShapes.Pill,
-        containerColor = VegaColors.Surface,
-        focusedContainerColor = VegaColors.SurfaceElevated,
-        border = BorderStroke(0.75.dp, VegaColors.Border),
-        focusedBorderColor = VegaColors.Accent,
+        shape = JawShapes.Pill,
+        containerColor = JawColors.Surface,
+        focusedContainerColor = JawColors.SurfaceElevated,
+        border = BorderStroke(0.75.dp, JawColors.Border),
+        focusedBorderColor = JawColors.Accent,
         role = Role.Button,
         modifier = modifier.defaultMinSize(minHeight = 40.dp)
     ) {
@@ -234,13 +234,13 @@ fun SettingsBackPill(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Geri",
-                tint = VegaColors.Accent,
+                tint = JawColors.Accent,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = label,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.Body,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.Body,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
@@ -263,11 +263,11 @@ fun SettingsRailItem(
 ) {
     SettingsSingleFocusSurface(
         onClick = onClick,
-        shape = VegaShapes.Medium,
-        containerColor = if (selected) VegaColors.Accent.copy(alpha = 0.14f) else Color.Transparent,
-        focusedContainerColor = if (selected) VegaColors.Accent.copy(alpha = 0.22f) else VegaColors.SurfaceElevated,
+        shape = JawShapes.Medium,
+        containerColor = if (selected) JawColors.Accent.copy(alpha = 0.14f) else Color.Transparent,
+        focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.22f) else JawColors.SurfaceElevated,
         border = null,
-        focusedBorderColor = VegaColors.Accent,
+        focusedBorderColor = JawColors.Accent,
         role = Role.Tab,
         modifier = modifier
             .fillMaxWidth()
@@ -284,16 +284,16 @@ fun SettingsRailItem(
                 modifier = Modifier
                     .width(3.dp)
                     .height(22.dp)
-                    .clip(VegaShapes.Pill)
-                    .background(if (selected) VegaColors.Accent else Color.Transparent)
+                    .clip(JawShapes.Pill)
+                    .background(if (selected) JawColors.Accent else Color.Transparent)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = when {
-                    selected || isFocused -> VegaColors.Accent
-                    else -> VegaColors.TextSecondary
+                    selected || isFocused -> JawColors.Accent
+                    else -> JawColors.TextSecondary
                 },
                 modifier = Modifier.size(20.dp)
             )
@@ -304,8 +304,8 @@ fun SettingsRailItem(
             ) {
                 Text(
                     text = title,
-                    color = if (selected || isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                    fontSize = VegaText.Body,
+                    color = if (selected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
+                    fontSize = JawText.Body,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -313,8 +313,8 @@ fun SettingsRailItem(
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
-                        color = VegaColors.TextMuted,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextMuted,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -339,11 +339,11 @@ fun SettingsCategoryListItem(
 ) {
     SettingsSingleFocusSurface(
         onClick = onClick,
-        shape = if (inGroup) VegaShapes.Small else VegaShapes.Large,
-        containerColor = if (inGroup) Color.Transparent else VegaColors.Surface,
-        focusedContainerColor = VegaColors.SurfaceElevated,
-        border = if (inGroup) null else BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.7f)),
-        focusedBorderColor = VegaColors.Accent,
+        shape = if (inGroup) JawShapes.Small else JawShapes.Large,
+        containerColor = if (inGroup) Color.Transparent else JawColors.Surface,
+        focusedContainerColor = JawColors.SurfaceElevated,
+        border = if (inGroup) null else BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.7f)),
+        focusedBorderColor = JawColors.Accent,
         role = Role.Button,
         modifier = modifier.fillMaxWidth()
     ) { isFocused ->
@@ -358,14 +358,14 @@ fun SettingsCategoryListItem(
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(VegaShapes.Small)
-                    .background(if (isFocused) VegaColors.Accent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant),
+                    .clip(JawShapes.Small)
+                    .background(if (isFocused) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isFocused) VegaColors.Accent else VegaColors.TextSecondary,
+                    tint = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -375,8 +375,8 @@ fun SettingsCategoryListItem(
             ) {
                 Text(
                     text = title,
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.BodyProminent,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.BodyProminent,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -384,8 +384,8 @@ fun SettingsCategoryListItem(
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
-                        color = VegaColors.TextMuted,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextMuted,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -394,8 +394,8 @@ fun SettingsCategoryListItem(
             if (valueSummary.isNotBlank()) {
                 Text(
                     text = valueSummary,
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 120.dp)
@@ -404,7 +404,7 @@ fun SettingsCategoryListItem(
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = VegaColors.TextMuted,
+                tint = JawColors.TextMuted,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -435,8 +435,8 @@ fun SettingsGroupCard(
                 if (title.isNotBlank()) {
                     Text(
                         text = title.uppercase(trLocale),
-                        color = VegaColors.TextMuted,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextMuted,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.7.sp,
                         maxLines = 1,
@@ -447,8 +447,8 @@ fun SettingsGroupCard(
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -456,9 +456,9 @@ fun SettingsGroupCard(
             }
         }
         Surface(
-            shape = VegaShapes.Large,
-            color = VegaColors.Surface,
-            border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+            shape = JawShapes.Large,
+            color = JawColors.Surface,
+            border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -478,7 +478,7 @@ fun SettingsGroupCard(
 fun SettingsGroupDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 14.dp),
-        color = VegaColors.Border.copy(alpha = 0.55f),
+        color = JawColors.Border.copy(alpha = 0.55f),
         thickness = 0.5.dp
     )
 }
@@ -501,10 +501,10 @@ fun SettingsToggleRow(
     SettingsSingleFocusSurface(
         onClick = { if (enabled) onCheckedChange(!checked) },
         enabled = enabled,
-        shape = VegaShapes.Small,
+        shape = JawShapes.Small,
         containerColor = Color.Transparent,
-        focusedContainerColor = VegaColors.SurfaceElevated,
-        focusedBorderColor = VegaColors.Accent,
+        focusedContainerColor = JawColors.SurfaceElevated,
+        focusedBorderColor = JawColors.Accent,
         role = Role.Switch,
         modifier = modifier
             .fillMaxWidth()
@@ -525,14 +525,14 @@ fun SettingsToggleRow(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(VegaShapes.Small)
-                        .background(if (isFocused) VegaColors.Accent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant),
+                        .clip(JawShapes.Small)
+                        .background(if (isFocused) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isFocused) VegaColors.Accent else VegaColors.TextSecondary,
+                        tint = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -543,8 +543,8 @@ fun SettingsToggleRow(
             ) {
                 Text(
                     text = title,
-                    color = if (enabled) VegaColors.TextPrimary else VegaColors.TextMuted,
-                    fontSize = VegaText.Body,
+                    color = if (enabled) JawColors.TextPrimary else JawColors.TextMuted,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -552,8 +552,8 @@ fun SettingsToggleRow(
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -565,11 +565,11 @@ fun SettingsToggleRow(
                 enabled = enabled,
                 modifier = Modifier.focusProperties { canFocus = false },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = VegaColors.OnAccent,
-                    checkedTrackColor = VegaColors.Accent,
-                    uncheckedThumbColor = VegaColors.TextSecondary,
-                    uncheckedTrackColor = VegaColors.SurfaceVariant,
-                    uncheckedBorderColor = VegaColors.Border
+                    checkedThumbColor = JawColors.OnAccent,
+                    checkedTrackColor = JawColors.Accent,
+                    uncheckedThumbColor = JawColors.TextSecondary,
+                    uncheckedTrackColor = JawColors.SurfaceVariant,
+                    uncheckedBorderColor = JawColors.Border
                 )
             )
         }
@@ -593,10 +593,10 @@ fun SettingsValueRow(
     SettingsSingleFocusSurface(
         onClick = onClick,
         enabled = enabled,
-        shape = VegaShapes.Small,
+        shape = JawShapes.Small,
         containerColor = Color.Transparent,
-        focusedContainerColor = VegaColors.SurfaceElevated,
-        focusedBorderColor = VegaColors.Accent,
+        focusedContainerColor = JawColors.SurfaceElevated,
+        focusedBorderColor = JawColors.Accent,
         role = Role.Button,
         modifier = modifier.fillMaxWidth()
     ) { isFocused ->
@@ -612,14 +612,14 @@ fun SettingsValueRow(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(VegaShapes.Small)
-                        .background(if (isFocused) VegaColors.Accent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant),
+                        .clip(JawShapes.Small)
+                        .background(if (isFocused) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isFocused) VegaColors.Accent else VegaColors.TextSecondary,
+                        tint = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -630,8 +630,8 @@ fun SettingsValueRow(
             ) {
                 Text(
                     text = title,
-                    color = if (enabled) VegaColors.TextPrimary else VegaColors.TextMuted,
-                    fontSize = VegaText.Body,
+                    color = if (enabled) JawColors.TextPrimary else JawColors.TextMuted,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -639,8 +639,8 @@ fun SettingsValueRow(
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -649,8 +649,8 @@ fun SettingsValueRow(
             if (valueText.isNotBlank()) {
                 Text(
                     text = valueText,
-                    color = if (isFocused) VegaColors.Accent else VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
+                    color = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -659,7 +659,7 @@ fun SettingsValueRow(
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = VegaColors.TextMuted,
+                tint = JawColors.TextMuted,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -676,19 +676,19 @@ fun SettingsActionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    accentColor: Color = VegaColors.Accent,
+    accentColor: Color = JawColors.Accent,
     isLoading: Boolean = false,
     enabled: Boolean = true,
     trailingBadge: String? = null
 ) {
-    val isCustomAccent = accentColor != VegaColors.Accent
+    val isCustomAccent = accentColor != JawColors.Accent
     SettingsSingleFocusSurface(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        shape = VegaShapes.Small,
+        shape = JawShapes.Small,
         containerColor = Color.Transparent,
-        focusedContainerColor = VegaColors.SurfaceElevated,
-        focusedBorderColor = VegaColors.Accent,
+        focusedContainerColor = JawColors.SurfaceElevated,
+        focusedBorderColor = JawColors.Accent,
         role = Role.Button,
         modifier = modifier.fillMaxWidth()
     ) { isFocused ->
@@ -704,12 +704,12 @@ fun SettingsActionRow(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(VegaShapes.Small)
+                        .clip(JawShapes.Small)
                         .background(
                             when {
                                 isCustomAccent -> accentColor.copy(alpha = 0.14f)
-                                isFocused -> VegaColors.Accent.copy(alpha = 0.16f)
-                                else -> VegaColors.SurfaceVariant
+                                isFocused -> JawColors.Accent.copy(alpha = 0.16f)
+                                else -> JawColors.SurfaceVariant
                             }
                         ),
                     contentAlignment = Alignment.Center
@@ -719,8 +719,8 @@ fun SettingsActionRow(
                         contentDescription = null,
                         tint = when {
                             isCustomAccent -> accentColor
-                            isFocused -> VegaColors.Accent
-                            else -> VegaColors.TextSecondary
+                            isFocused -> JawColors.Accent
+                            else -> JawColors.TextSecondary
                         },
                         modifier = Modifier.size(18.dp)
                     )
@@ -733,11 +733,11 @@ fun SettingsActionRow(
                 Text(
                     text = title,
                     color = when {
-                        !enabled -> VegaColors.TextMuted
-                        accentColor == VegaColors.Danger -> VegaColors.Danger
-                        else -> VegaColors.TextPrimary
+                        !enabled -> JawColors.TextMuted
+                        accentColor == JawColors.Danger -> JawColors.Danger
+                        else -> JawColors.TextPrimary
                     },
-                    fontSize = VegaText.Body,
+                    fontSize = JawText.Body,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -745,8 +745,8 @@ fun SettingsActionRow(
                 if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -756,7 +756,7 @@ fun SettingsActionRow(
                 isLoading -> {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = VegaColors.Accent,
+                        color = JawColors.Accent,
                         strokeWidth = 2.dp
                     )
                 }
@@ -764,7 +764,7 @@ fun SettingsActionRow(
                     Text(
                         text = trailingBadge,
                         color = accentColor,
-                        fontSize = VegaText.Secondary,
+                        fontSize = JawText.Secondary,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
@@ -773,7 +773,7 @@ fun SettingsActionRow(
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = VegaColors.TextMuted,
+                        tint = JawColors.TextMuted,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -790,7 +790,7 @@ fun SettingsInfoRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    valueColor: Color = VegaColors.TextPrimary
+    valueColor: Color = JawColors.TextPrimary
 ) {
     Row(
         modifier = modifier
@@ -802,14 +802,14 @@ fun SettingsInfoRow(
     ) {
         Text(
             text = label,
-            color = VegaColors.TextSecondary,
-            fontSize = VegaText.Body,
+            color = JawColors.TextSecondary,
+            fontSize = JawText.Body,
             modifier = Modifier.padding(end = 12.dp)
         )
         Text(
             text = value,
             color = valueColor,
-            fontSize = VegaText.Body,
+            fontSize = JawText.Body,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -826,46 +826,46 @@ fun SettingsActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    variant: VegaButtonVariant = VegaButtonVariant.PRIMARY,
+    variant: JawButtonVariant = JawButtonVariant.PRIMARY,
     icon: ImageVector? = null,
     enabled: Boolean = true,
     isLoading: Boolean = false
 ) {
     val isTv = LocalIsTvDevice.current
-    val minHeight = if (isTv) VegaSizes.ButtonHeightTv else VegaSizes.ButtonHeight
+    val minHeight = if (isTv) JawSizes.ButtonHeightTv else JawSizes.ButtonHeight
 
     val containerColor = when (variant) {
-        VegaButtonVariant.PRIMARY -> VegaColors.Accent
-        VegaButtonVariant.SECONDARY -> VegaColors.SurfaceVariant
-        VegaButtonVariant.DANGER -> VegaColors.Danger
-        VegaButtonVariant.TEXT -> Color.Transparent
+        JawButtonVariant.PRIMARY -> JawColors.Accent
+        JawButtonVariant.SECONDARY -> JawColors.SurfaceVariant
+        JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.TEXT -> Color.Transparent
     }
     val focusedContainer = when (variant) {
-        VegaButtonVariant.PRIMARY -> VegaColors.FocusBorder
-        VegaButtonVariant.SECONDARY -> VegaColors.SurfaceElevated
-        VegaButtonVariant.DANGER -> VegaColors.Danger
-        VegaButtonVariant.TEXT -> VegaColors.Accent.copy(alpha = 0.14f)
+        JawButtonVariant.PRIMARY -> JawColors.FocusBorder
+        JawButtonVariant.SECONDARY -> JawColors.SurfaceElevated
+        JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.TEXT -> JawColors.Accent.copy(alpha = 0.14f)
     }
     val contentColor = when (variant) {
-        VegaButtonVariant.PRIMARY -> VegaColors.OnAccent
-        VegaButtonVariant.SECONDARY -> VegaColors.TextPrimary
-        VegaButtonVariant.DANGER -> Color.White
-        VegaButtonVariant.TEXT -> VegaColors.Accent
+        JawButtonVariant.PRIMARY -> JawColors.OnAccent
+        JawButtonVariant.SECONDARY -> JawColors.TextPrimary
+        JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.TEXT -> JawColors.Accent
     }
     val restingBorder = when (variant) {
-        VegaButtonVariant.SECONDARY -> BorderStroke(0.75.dp, VegaColors.Border)
+        JawButtonVariant.SECONDARY -> BorderStroke(0.75.dp, JawColors.Border)
         else -> null
     }
     val focusedBorder = when (variant) {
-        VegaButtonVariant.PRIMARY, VegaButtonVariant.DANGER -> Color.White
-        else -> VegaColors.Accent
+        JawButtonVariant.PRIMARY, JawButtonVariant.DANGER -> Color.White
+        else -> JawColors.Accent
     }
     val effectiveEnabled = enabled && !isLoading
 
     SettingsSingleFocusSurface(
         onClick = onClick,
         enabled = effectiveEnabled,
-        shape = VegaShapes.Medium,
+        shape = JawShapes.Medium,
         containerColor = containerColor,
         focusedContainerColor = focusedContainer,
         border = restingBorder,
@@ -897,8 +897,8 @@ fun SettingsActionButton(
             Text(
                 text = text,
                 color = if (effectiveEnabled) contentColor else contentColor.copy(alpha = 0.45f),
-                fontSize = VegaText.Body,
-                fontWeight = if (variant == VegaButtonVariant.PRIMARY || variant == VegaButtonVariant.DANGER) {
+                fontSize = JawText.Body,
+                fontWeight = if (variant == JawButtonVariant.PRIMARY || variant == JawButtonVariant.DANGER) {
                     FontWeight.Bold
                 } else {
                     FontWeight.SemiBold
@@ -919,7 +919,7 @@ fun SettingsIconActionButton(
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = VegaColors.Accent,
+    tint: Color = JawColors.Accent,
     enabled: Boolean = true,
     isLoading: Boolean = false
 ) {
@@ -927,12 +927,12 @@ fun SettingsIconActionButton(
         onClick = onClick,
         enabled = enabled && !isLoading,
         shape = CircleShape,
-        containerColor = VegaColors.SurfaceVariant,
-        focusedContainerColor = VegaColors.SurfaceElevated,
-        border = BorderStroke(0.75.dp, VegaColors.Border),
-        focusedBorderColor = VegaColors.Accent,
+        containerColor = JawColors.SurfaceVariant,
+        focusedContainerColor = JawColors.SurfaceElevated,
+        border = BorderStroke(0.75.dp, JawColors.Border),
+        focusedBorderColor = JawColors.Accent,
         role = Role.Button,
-        modifier = modifier.size(VegaSizes.IconButton)
+        modifier = modifier.size(JawSizes.IconButton)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -941,14 +941,14 @@ fun SettingsIconActionButton(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     strokeWidth = 2.dp
                 )
             } else {
                 Icon(
                     imageVector = icon,
                     contentDescription = contentDescription,
-                    tint = if (enabled) tint else VegaColors.TextMuted,
+                    tint = if (enabled) tint else JawColors.TextMuted,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -971,14 +971,14 @@ fun SettingsChoiceChip(
     SettingsSingleFocusSurface(
         onClick = onClick,
         enabled = enabled,
-        shape = VegaShapes.Small,
-        containerColor = if (selected) VegaColors.Accent.copy(alpha = 0.16f) else VegaColors.SurfaceVariant,
-        focusedContainerColor = if (selected) VegaColors.Accent.copy(alpha = 0.24f) else VegaColors.SurfaceElevated,
-        border = BorderStroke(1.dp, if (selected) VegaColors.Accent else VegaColors.Border.copy(alpha = 0.7f)),
-        focusedBorderColor = VegaColors.Accent,
+        shape = JawShapes.Small,
+        containerColor = if (selected) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant,
+        focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.24f) else JawColors.SurfaceElevated,
+        border = BorderStroke(1.dp, if (selected) JawColors.Accent else JawColors.Border.copy(alpha = 0.7f)),
+        focusedBorderColor = JawColors.Accent,
         role = Role.RadioButton,
         modifier = modifier
-            .defaultMinSize(minHeight = VegaSizes.MinTouch)
+            .defaultMinSize(minHeight = JawSizes.MinTouch)
             .semantics { this.selected = selected }
     ) {
         Row(
@@ -994,14 +994,14 @@ fun SettingsChoiceChip(
                         .size(10.dp)
                         .clip(CircleShape)
                         .background(swatchColor)
-                        .border(0.5.dp, VegaColors.Border, CircleShape)
+                        .border(0.5.dp, JawColors.Border, CircleShape)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
                 text = label,
-                color = if (selected) VegaColors.Accent else VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = if (selected) JawColors.Accent else JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1026,14 +1026,14 @@ fun SettingsOptionCard(
 ) {
     SettingsSingleFocusSurface(
         onClick = onClick,
-        shape = VegaShapes.Medium,
-        containerColor = if (selected) VegaColors.Accent.copy(alpha = 0.12f) else VegaColors.SurfaceVariant.copy(alpha = 0.65f),
-        focusedContainerColor = if (selected) VegaColors.Accent.copy(alpha = 0.20f) else VegaColors.SurfaceElevated,
+        shape = JawShapes.Medium,
+        containerColor = if (selected) JawColors.Accent.copy(alpha = 0.12f) else JawColors.SurfaceVariant.copy(alpha = 0.65f),
+        focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.20f) else JawColors.SurfaceElevated,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 0.75.dp,
-            color = if (selected) VegaColors.Accent else VegaColors.Border.copy(alpha = 0.7f)
+            color = if (selected) JawColors.Accent else JawColors.Border.copy(alpha = 0.7f)
         ),
-        focusedBorderColor = VegaColors.Accent,
+        focusedBorderColor = JawColors.Accent,
         role = Role.RadioButton,
         modifier = modifier.semantics { this.selected = selected }
     ) {
@@ -1052,14 +1052,14 @@ fun SettingsOptionCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (selected) VegaColors.Accent else VegaColors.TextSecondary,
+                        tint = if (selected) JawColors.Accent else JawColors.TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                     if (selected) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1067,16 +1067,16 @@ fun SettingsOptionCard(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = title,
-                        color = if (selected) VegaColors.Accent else VegaColors.TextPrimary,
-                        fontSize = VegaText.Body,
+                        color = if (selected) JawColors.Accent else JawColors.TextPrimary,
+                        fontSize = JawText.Body,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = description,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1093,7 +1093,7 @@ fun SettingsOptionCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) VegaColors.Accent else VegaColors.TextSecondary,
+                    tint = if (selected) JawColors.Accent else JawColors.TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
                 Column(
@@ -1102,16 +1102,16 @@ fun SettingsOptionCard(
                 ) {
                     Text(
                         text = title,
-                        color = if (selected) VegaColors.Accent else VegaColors.TextPrimary,
-                        fontSize = VegaText.Body,
+                        color = if (selected) JawColors.Accent else JawColors.TextPrimary,
+                        fontSize = JawText.Body,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = description,
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1120,7 +1120,7 @@ fun SettingsOptionCard(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1135,21 +1135,21 @@ fun SettingsOptionCard(
 @Composable
 fun SettingsThemePreviewCard(
     label: String,
-    palette: VegaPalette,
+    palette: JawPalette,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     SettingsSingleFocusSurface(
         onClick = onClick,
-        shape = VegaShapes.Medium,
-        containerColor = if (selected) VegaColors.Accent.copy(alpha = 0.12f) else VegaColors.SurfaceVariant.copy(alpha = 0.6f),
-        focusedContainerColor = if (selected) VegaColors.Accent.copy(alpha = 0.20f) else VegaColors.SurfaceElevated,
+        shape = JawShapes.Medium,
+        containerColor = if (selected) JawColors.Accent.copy(alpha = 0.12f) else JawColors.SurfaceVariant.copy(alpha = 0.6f),
+        focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.20f) else JawColors.SurfaceElevated,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 0.75.dp,
-            color = if (selected) VegaColors.Accent else VegaColors.Border.copy(alpha = 0.7f)
+            color = if (selected) JawColors.Accent else JawColors.Border.copy(alpha = 0.7f)
         ),
-        focusedBorderColor = VegaColors.Accent,
+        focusedBorderColor = JawColors.Accent,
         role = Role.RadioButton,
         modifier = modifier.semantics { this.selected = selected }
     ) {
@@ -1164,9 +1164,9 @@ fun SettingsThemePreviewCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .clip(VegaShapes.Small)
+                    .clip(JawShapes.Small)
                     .background(palette.canvas)
-                    .border(0.75.dp, palette.border, VegaShapes.Small)
+                    .border(0.75.dp, palette.border, JawShapes.Small)
                     .padding(5.dp)
             ) {
                 Row(
@@ -1177,7 +1177,7 @@ fun SettingsThemePreviewCard(
                         modifier = Modifier
                             .width(16.dp)
                             .fillMaxHeight()
-                            .clip(VegaShapes.Small)
+                            .clip(JawShapes.Small)
                             .background(palette.surface)
                             .padding(3.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -1186,21 +1186,21 @@ fun SettingsThemePreviewCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(5.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                                 .background(palette.brand)
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(3.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                                 .background(palette.surfaceVariant)
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(3.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                                 .background(palette.surfaceVariant)
                         )
                     }
@@ -1214,7 +1214,7 @@ fun SettingsThemePreviewCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(9.dp)
-                                .clip(VegaShapes.Small)
+                                .clip(JawShapes.Small)
                                 .background(palette.surfaceElevated)
                                 .padding(horizontal = 4.dp, vertical = 3.dp)
                         ) {
@@ -1222,7 +1222,7 @@ fun SettingsThemePreviewCard(
                                 modifier = Modifier
                                     .fillMaxWidth(0.5f)
                                     .fillMaxHeight()
-                                    .clip(VegaShapes.Pill)
+                                    .clip(JawShapes.Pill)
                                     .background(palette.brand)
                             )
                         }
@@ -1236,14 +1236,14 @@ fun SettingsThemePreviewCard(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clip(VegaShapes.Small)
+                                    .clip(JawShapes.Small)
                                     .background(palette.surfaceElevated)
                             )
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clip(VegaShapes.Small)
+                                    .clip(JawShapes.Small)
                                     .background(palette.surfaceVariant)
                             )
                         }
@@ -1271,8 +1271,8 @@ fun SettingsThemePreviewCard(
                     )
                     Text(
                         text = label,
-                        color = if (selected) VegaColors.Accent else VegaColors.TextPrimary,
-                        fontSize = VegaText.Caption,
+                        color = if (selected) JawColors.Accent else JawColors.TextPrimary,
+                        fontSize = JawText.Caption,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1282,7 +1282,7 @@ fun SettingsThemePreviewCard(
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -1330,9 +1330,9 @@ fun <T> SettingsSelectionDialog(
             }
         }
         Surface(
-            shape = VegaShapes.Large,
-            color = VegaColors.SurfaceElevated,
-            border = BorderStroke(0.75.dp, VegaColors.Border),
+            shape = JawShapes.Large,
+            color = JawColors.SurfaceElevated,
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier
                 .widthIn(max = 440.dp)
                 .fillMaxWidth(0.9f)
@@ -1346,15 +1346,15 @@ fun <T> SettingsSelectionDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = title,
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.SectionTitle,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold
                     )
                     if (!subtitle.isNullOrBlank()) {
                         Text(
                             text = subtitle,
-                            color = VegaColors.TextSecondary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Secondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1362,9 +1362,9 @@ fun <T> SettingsSelectionDialog(
                 }
 
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = VegaColors.Surface,
-                    border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.65f)),
+                    shape = JawShapes.Medium,
+                    color = JawColors.Surface,
+                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -1378,7 +1378,7 @@ fun <T> SettingsSelectionDialog(
                             if (index > 0) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 14.dp),
-                                    color = VegaColors.Border.copy(alpha = 0.55f),
+                                    color = JawColors.Border.copy(alpha = 0.55f),
                                     thickness = 0.5.dp
                                 )
                             }
@@ -1387,11 +1387,11 @@ fun <T> SettingsSelectionDialog(
                                     onSelect(item.value)
                                     onDismiss()
                                 },
-                                shape = VegaShapes.Small,
-                                containerColor = if (isSelected) VegaColors.Accent.copy(alpha = 0.12f) else Color.Transparent,
-                                focusedContainerColor = if (isSelected) VegaColors.Accent.copy(alpha = 0.22f) else VegaColors.SurfaceElevated,
+                                shape = JawShapes.Small,
+                                containerColor = if (isSelected) JawColors.Accent.copy(alpha = 0.12f) else Color.Transparent,
+                                focusedContainerColor = if (isSelected) JawColors.Accent.copy(alpha = 0.22f) else JawColors.SurfaceElevated,
                                 border = null,
-                                focusedBorderColor = VegaColors.Accent,
+                                focusedBorderColor = JawColors.Accent,
                                 role = Role.RadioButton,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1412,15 +1412,15 @@ fun <T> SettingsSelectionDialog(
                                     ) {
                                         Text(
                                             text = item.label,
-                                            color = if (isSelected) VegaColors.Accent else VegaColors.TextPrimary,
-                                            fontSize = VegaText.Body,
+                                            color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
+                                            fontSize = JawText.Body,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         )
                                         if (!item.description.isNullOrBlank()) {
                                             Text(
                                                 text = item.description,
-                                                color = VegaColors.TextSecondary,
-                                                fontSize = VegaText.Caption,
+                                                color = JawColors.TextSecondary,
+                                                fontSize = JawText.Caption,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -1430,7 +1430,7 @@ fun <T> SettingsSelectionDialog(
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = null,
-                                            tint = VegaColors.Accent,
+                                            tint = JawColors.Accent,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -1446,7 +1446,7 @@ fun <T> SettingsSelectionDialog(
                 ) {
                     SettingsActionButton(
                         text = "Kapat",
-                        variant = VegaButtonVariant.SECONDARY,
+                        variant = JawButtonVariant.SECONDARY,
                         onClick = onDismiss
                     )
                 }

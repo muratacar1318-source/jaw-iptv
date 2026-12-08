@@ -18,8 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
 
 @Composable
 fun ActionChipButton(
@@ -32,30 +32,30 @@ fun ActionChipButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val effectiveTint = iconTint ?: when {
-        isSelected || isFocused -> VegaColors.Accent
-        else -> VegaColors.TextSecondary
+        isSelected || isFocused -> JawColors.Accent
+        else -> JawColors.TextSecondary
     }
     val containerColor = when {
-        isSelected && isFocused -> VegaColors.Accent.copy(alpha = 0.24f)
-        isSelected -> VegaColors.Accent.copy(alpha = 0.16f)
-        isFocused -> VegaColors.SurfaceElevated
-        else -> VegaColors.Surface
+        isSelected && isFocused -> JawColors.Accent.copy(alpha = 0.24f)
+        isSelected -> JawColors.Accent.copy(alpha = 0.16f)
+        isFocused -> JawColors.SurfaceElevated
+        else -> JawColors.Surface
     }
 
     Surface(
-        shape = VegaShapes.Small,
+        shape = JawShapes.Small,
         color = containerColor,
         border = if (!isFocused) {
             BorderStroke(
                 0.75.dp,
-                if (isSelected) VegaColors.Accent.copy(alpha = 0.65f) else VegaColors.Border
+                if (isSelected) JawColors.Accent.copy(alpha = 0.65f) else JawColors.Border
             )
         } else null,
         modifier = modifier
             .height(34.dp)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
@@ -75,7 +75,7 @@ fun ActionChipButton(
             }
             Text(
                 text = text,
-                color = if (isSelected || isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
+                color = if (isSelected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
                 fontSize = 12.sp,
                 fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,

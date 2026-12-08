@@ -109,11 +109,11 @@ index d144ba9..18fa672 100644
      fun zapNextChannel(currentStreamId: Int): LiveStream? {
          val list = if (liveStreams.value.any { it.streamId == currentStreamId }) {
              liveStreams.value
-diff --git a/app/src/main/java/com/tivimax/player/ui/catalog/VegaMediaCatalogScreen.kt b/app/src/main/java/com/tivimax/player/ui/catalog/VegaMediaCatalogScreen.kt
+diff --git a/app/src/main/java/com/tivimax/player/ui/catalog/JawMediaCatalogScreen.kt b/app/src/main/java/com/tivimax/player/ui/catalog/JawMediaCatalogScreen.kt
 index 3705aef..ad227a4 100644
---- a/app/src/main/java/com/tivimax/player/ui/catalog/VegaMediaCatalogScreen.kt
-+++ b/app/src/main/java/com/tivimax/player/ui/catalog/VegaMediaCatalogScreen.kt
-@@ -127,7 +127,8 @@ fun VegaMediaCatalogScreen(viewModel: MainViewModel) {
+--- a/app/src/main/java/com/tivimax/player/ui/catalog/JawMediaCatalogScreen.kt
++++ b/app/src/main/java/com/tivimax/player/ui/catalog/JawMediaCatalogScreen.kt
+@@ -127,7 +127,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                  onCategorySelected = { viewModel.loadSeriesStreams(it) },
                  title = "KATEGORİLER",
                  totalCount = totalSeriesCount,
@@ -134,16 +134,16 @@ index bdc6ee4..d494883 100644
 +                        keyboardOptions = tvKeyboardOptions(),
                          value = searchQuery,
                          onValueChange = { searchQuery = it },
-                         placeholder = { Text("Kategori ara...", fontSize = 13.sp, color = VegaColors.TextMuted) },
+                         placeholder = { Text("Kategori ara...", fontSize = 13.sp, color = JawColors.TextMuted) },
 @@ -181,7 +182,7 @@ fun CategoryManagementDialog(
-                             focusedContainerColor = VegaColors.Card,
-                             unfocusedContainerColor = VegaColors.Card
+                             focusedContainerColor = JawColors.Card,
+                             unfocusedContainerColor = JawColors.Card
                          ),
 -                        modifier = Modifier
 +                        modifier = Modifier.tvOpenKeyboardOnOk()
                              .weight(1f)
                              .height(48.dp),
-                         shape = VegaShapes.Medium
+                         shape = JawShapes.Medium
 diff --git a/app/src/main/java/com/tivimax/player/ui/components/CategorySidebar.kt b/app/src/main/java/com/tivimax/player/ui/components/CategorySidebar.kt
 index 934eb80..8f03467 100644
 --- a/app/src/main/java/com/tivimax/player/ui/components/CategorySidebar.kt
@@ -173,7 +173,7 @@ index 934eb80..8f03467 100644
 @@ -25,6 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
  import androidx.compose.ui.unit.dp
  import androidx.compose.ui.unit.sp
- import com.tivimax.player.ui.design.VegaColors
+ import com.tivimax.player.ui.design.JawColors
 +import kotlinx.coroutines.delay
 +import kotlinx.coroutines.launch
  
@@ -247,7 +247,7 @@ index 934eb80..8f03467 100644
 -                    name = allLabel,
 -                    count = effectiveTotalCount,
 -                    icon = Icons.Default.Folder,
--                    iconTint = VegaColors.Accent,
+-                    iconTint = JawColors.Accent,
 +                SelectedCategoryAnchor(
                      isSelected = isSelected,
 -                    onClick = { onCategorySelected("all") }
@@ -259,7 +259,7 @@ index 934eb80..8f03467 100644
 +                        name = allLabel,
 +                        count = effectiveTotalCount,
 +                        icon = Icons.Default.Folder,
-+                        iconTint = VegaColors.Accent,
++                        iconTint = JawColors.Accent,
 +                        isSelected = isSelected,
 +                        onClick = { selectCategory("all") }
 +                    )
@@ -544,9 +544,9 @@ index 17944ec..d99d21b 100644
  import androidx.compose.foundation.background
  import androidx.compose.foundation.layout.*
 @@ -169,11 +171,11 @@ fun LoginScreen(viewModel: MainViewModel) {
-                     unfocusedTextColor = VegaColors.TextPrimary
+                     unfocusedTextColor = JawColors.TextPrimary
                  ),
-                 shape = VegaShapes.Medium,
+                 shape = JawShapes.Medium,
 -                modifier = Modifier.fillMaxWidth(),
 -                keyboardOptions = KeyboardOptions(
 +                modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth(),
@@ -559,9 +559,9 @@ index 17944ec..d99d21b 100644
                      onNext = { focusManager.moveFocus(FocusDirection.Down) }
                  )
 @@ -234,11 +236,11 @@ fun LoginScreen(viewModel: MainViewModel) {
-                             unfocusedTextColor = VegaColors.TextPrimary
+                             unfocusedTextColor = JawColors.TextPrimary
                          ),
-                         shape = VegaShapes.Medium,
+                         shape = JawShapes.Medium,
 -                        modifier = Modifier.fillMaxWidth(),
 -                        keyboardOptions = KeyboardOptions(
 +                        modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth(),
@@ -574,9 +574,9 @@ index 17944ec..d99d21b 100644
                              onNext = { focusManager.moveFocus(FocusDirection.Down) }
                          )
 @@ -268,11 +270,11 @@ fun LoginScreen(viewModel: MainViewModel) {
-                     unfocusedTextColor = VegaColors.TextPrimary
+                     unfocusedTextColor = JawColors.TextPrimary
                  ),
-                 shape = VegaShapes.Medium,
+                 shape = JawShapes.Medium,
 -                modifier = Modifier.fillMaxWidth(),
 -                keyboardOptions = KeyboardOptions(
 +                modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth(),
@@ -589,9 +589,9 @@ index 17944ec..d99d21b 100644
                      onNext = { focusManager.moveFocus(FocusDirection.Down) }
                  )
 @@ -310,11 +312,11 @@ fun LoginScreen(viewModel: MainViewModel) {
-                     unfocusedTextColor = VegaColors.TextPrimary
+                     unfocusedTextColor = JawColors.TextPrimary
                  ),
-                 shape = VegaShapes.Medium,
+                 shape = JawShapes.Medium,
 -                modifier = Modifier.fillMaxWidth(),
 -                keyboardOptions = KeyboardOptions(
 +                modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth(),
@@ -624,9 +624,9 @@ index 7711283..42a7c62 100644
              onValueChange = { searchQuery = it },
 -            modifier = Modifier.fillMaxWidth(),
 +            modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth(),
-             placeholder = { Text("Kanal ara...", color = VegaColors.TextMuted, fontSize = VegaText.Secondary) },
+             placeholder = { Text("Kanal ara...", color = JawColors.TextMuted, fontSize = JawText.Secondary) },
              leadingIcon = {
-                 Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = VegaColors.Accent)
+                 Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = JawColors.Accent)
 diff --git a/app/src/main/java/com/tivimax/player/ui/player/components/TiviPlayerComponents.kt b/app/src/main/java/com/tivimax/player/ui/player/components/TiviPlayerComponents.kt
 index 8916db1..f637100 100644
 --- a/app/src/main/java/com/tivimax/player/ui/player/components/TiviPlayerComponents.kt
@@ -646,11 +646,11 @@ index 8916db1..f637100 100644
 +                            keyboardOptions = tvKeyboardOptions(),
                              value = channelSearchQuery,
                              onValueChange = { channelSearchQuery = it },
-                             placeholder = { Text("Kanal ara...", fontSize = VegaText.Caption, color = VegaColors.TextMuted) },
+                             placeholder = { Text("Kanal ara...", fontSize = JawText.Caption, color = JawColors.TextMuted) },
 @@ -234,7 +237,7 @@ fun TiviOverlayGuide(
-                                 unfocusedContainerColor = VegaColors.SurfaceVariant
+                                 unfocusedContainerColor = JawColors.SurfaceVariant
                              ),
-                             shape = VegaShapes.Medium,
+                             shape = JawShapes.Medium,
 -                            modifier = Modifier
 +                            modifier = Modifier.tvOpenKeyboardOnOk()
                                  .fillMaxWidth()
@@ -671,7 +671,7 @@ index aabf3e6..e662552 100644
 @@ -165,14 +167,14 @@ fun UniversalSearchScreen(
                                          fontSize = 14.sp
                                      ),
-                                     cursorBrush = SolidColor(VegaColors.Accent),
+                                     cursorBrush = SolidColor(JawColors.Accent),
 -                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
 +                                    keyboardOptions = tvKeyboardOptions(KeyboardOptions(imeAction = ImeAction.Search)),
                                      keyboardActions = KeyboardActions(
@@ -706,9 +706,9 @@ index e5c90bc..6092011 100644
                      onValueChange = { name = it },
                      label = { Text("Liste adı") },
 @@ -368,7 +371,7 @@ fun PlaylistFormDialog(
-                         unfocusedTextColor = VegaColors.TextPrimary
+                         unfocusedTextColor = JawColors.TextPrimary
                      ),
-                     shape = VegaShapes.Medium,
+                     shape = JawShapes.Medium,
 -                    modifier = Modifier.fillMaxWidth()
 +                    modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth()
                  )
@@ -723,9 +723,9 @@ index e5c90bc..6092011 100644
                          onValueChange = { customServerUrl = it },
                          label = { Text("Sunucu adresi") },
 @@ -420,12 +424,13 @@ fun PlaylistFormDialog(
-                             unfocusedTextColor = VegaColors.TextPrimary
+                             unfocusedTextColor = JawColors.TextPrimary
                          ),
-                         shape = VegaShapes.Medium,
+                         shape = JawShapes.Medium,
 -                        modifier = Modifier.fillMaxWidth()
 +                        modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth()
                      )
@@ -738,18 +738,18 @@ index e5c90bc..6092011 100644
                      onValueChange = { username = it },
                      label = { Text("Kullanıcı adı") },
 @@ -444,7 +449,7 @@ fun PlaylistFormDialog(
-                         unfocusedTextColor = VegaColors.TextPrimary
+                         unfocusedTextColor = JawColors.TextPrimary
                      ),
-                     shape = VegaShapes.Medium,
+                     shape = JawShapes.Medium,
 -                    modifier = Modifier.fillMaxWidth()
 +                    modifier = Modifier.tvOpenKeyboardOnOk().fillMaxWidth()
                  )
  
                  // Şifre
 @@ -477,8 +482,8 @@ fun PlaylistFormDialog(
-                         unfocusedTextColor = VegaColors.TextPrimary
+                         unfocusedTextColor = JawColors.TextPrimary
                      ),
-                     shape = VegaShapes.Medium,
+                     shape = JawShapes.Medium,
 -                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
 -                    modifier = Modifier.fillMaxWidth()
 +                    keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = KeyboardType.Password)),
@@ -828,8 +828,8 @@ index 373fa33..1837fc1 100644
                          showInfoCard = false
                          return@onPreviewKeyEvent true
 @@ -692,9 +699,18 @@ fun TvPlayerOverlay(
-                                         focusedBorderColor = VegaColors.Accent,
-                                         shape = VegaShapes.Small,
+                                         focusedBorderColor = JawColors.Accent,
+                                         shape = JawShapes.Small,
                                          onClick = {
 -                                            viewModel.playLiveChannel(st)
 +                                            // G-045: Kanal zaten açıldıysa OK sadece listeyi kapatır (yeniden bağlanmaz)

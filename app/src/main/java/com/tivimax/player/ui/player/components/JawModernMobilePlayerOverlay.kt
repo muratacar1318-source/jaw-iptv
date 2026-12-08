@@ -68,9 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -78,20 +78,20 @@ import java.util.Date
 import java.util.Locale
 
 // ============================================================================
-// VEGA TIVIMATE MOBİL OYNATICI KATMANI (SAF YAYIN HUD + TV KUMANDA UYUMLU)
+// JAW TIVIMATE MOBİL OYNATICI KATMANI (SAF YAYIN HUD + TV KUMANDA UYUMLU)
 // ============================================================================
 
-val NeonPurple: Color get() = VegaColors.Accent
-val NeonPink: Color get() = VegaColors.Accent
-val FrostedGlassBackground: Color get() = VegaColors.OverlayPill
-val FrostedGlassBorder: Color get() = VegaColors.Border
+val NeonPurple: Color get() = JawColors.Accent
+val NeonPink: Color get() = JawColors.Accent
+val FrostedGlassBackground: Color get() = JawColors.OverlayPill
+val FrostedGlassBorder: Color get() = JawColors.Border
 
 /**
  * Dikey ve yatay yerleşimleri destekleyen tam oynatıcı ekranı kabı.
  */
 @Composable
-fun VegaModernMobilePlayerScreen(
-    title: String = "Vega IPTV",
+fun JawModernMobilePlayerScreen(
+    title: String = "JAW IPTV",
     subtitle: String = "",
     isPlaying: Boolean,
     isBuffering: Boolean,
@@ -116,14 +116,14 @@ fun VegaModernMobilePlayerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(VegaColors.Background)
+            .background(JawColors.Background)
     ) {
         if (isLandscape) {
             Box(modifier = Modifier.fillMaxSize()) {
                 videoSurface()
 
                 if (!isLocked) {
-                    VegaPlayerControlsOverlay(
+                    JawPlayerControlsOverlay(
                         title = title,
                         subtitle = subtitle,
                         isPlaying = isPlaying,
@@ -160,7 +160,7 @@ fun VegaModernMobilePlayerScreen(
                     videoSurface()
 
                     if (!isLocked) {
-                        VegaPlayerControlsOverlay(
+                        JawPlayerControlsOverlay(
                             title = title,
                             subtitle = subtitle,
                             isPlaying = isPlaying,
@@ -187,7 +187,7 @@ fun VegaModernMobilePlayerScreen(
                     }
                 }
 
-                VegaPlayerPortraitMenuArea(
+                JawPlayerPortraitMenuArea(
                     title = title,
                     onNextEpisode = onNextEpisode,
                     modifier = Modifier
@@ -220,11 +220,11 @@ private fun UnlockOverlayPill(
     ) {
         Row(
             modifier = Modifier
-                .clip(VegaShapes.Pill)
-                .background(if (isFocused) VegaColors.Accent else Color.Black.copy(alpha = 0.68f))
+                .clip(JawShapes.Pill)
+                .background(if (isFocused) JawColors.Accent else Color.Black.copy(alpha = 0.68f))
                 .focusRequester(focusRequester)
                 .dpadFocusable(
-                    shape = VegaShapes.Pill,
+                    shape = JawShapes.Pill,
                     drawFocusBorder = false,
                     scale = 1.0f,
                     onClick = onUnlock,
@@ -237,13 +237,13 @@ private fun UnlockOverlayPill(
             Icon(
                 imageVector = Icons.Default.Lock,
                 contentDescription = label,
-                tint = if (isFocused) VegaColors.OnAccent else Color.White,
+                tint = if (isFocused) JawColors.OnAccent else Color.White,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = label,
-                color = if (isFocused) VegaColors.OnAccent else Color.White,
-                fontSize = VegaText.Secondary,
+                color = if (isFocused) JawColors.OnAccent else Color.White,
+                fontSize = JawText.Secondary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -260,7 +260,7 @@ private fun UnlockOverlayPill(
  *   (`-42 dk · Bitiş 21:36`) ve hemen altında kutusuz yatay ikon+etiket şeridi.
  */
 @Composable
-fun VegaPlayerControlsOverlay(
+fun JawPlayerControlsOverlay(
     title: String,
     subtitle: String,
     isPlaying: Boolean,
@@ -375,7 +375,7 @@ fun VegaPlayerControlsOverlay(
                     Text(
                         text = title,
                         color = Color.White,
-                        fontSize = VegaText.SectionTitle,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -392,12 +392,12 @@ fun VegaPlayerControlsOverlay(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(VegaColors.Live)
+                                        .background(JawColors.Live)
                                 )
                                 Text(
                                     text = "Canlı",
                                     color = Color.White.copy(alpha = 0.86f),
-                                    fontSize = VegaText.Caption,
+                                    fontSize = JawText.Caption,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -412,13 +412,13 @@ fun VegaPlayerControlsOverlay(
                                     Text(
                                         text = "·",
                                         color = Color.White.copy(alpha = 0.45f),
-                                        fontSize = VegaText.Caption
+                                        fontSize = JawText.Caption
                                     )
                                 }
                                 Text(
                                     text = metaParts,
                                     color = Color.White.copy(alpha = 0.70f),
-                                    fontSize = VegaText.Caption,
+                                    fontSize = JawText.Caption,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -437,7 +437,7 @@ fun VegaPlayerControlsOverlay(
                     Text(
                         text = clockText,
                         color = Color.White.copy(alpha = 0.86f),
-                        fontSize = VegaText.Body,
+                        fontSize = JawText.Body,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(end = 4.dp)
                     )
@@ -605,8 +605,8 @@ fun VegaPlayerControlsOverlay(
                                 }
                             },
                         colors = SliderDefaults.colors(
-                            thumbColor = if (isTimelineFocused) VegaColors.Accent else Color.White,
-                            activeTrackColor = VegaColors.Accent,
+                            thumbColor = if (isTimelineFocused) JawColors.Accent else Color.White,
+                            activeTrackColor = JawColors.Accent,
                             inactiveTrackColor = Color.White.copy(alpha = 0.24f)
                         )
                     )
@@ -621,13 +621,13 @@ fun VegaPlayerControlsOverlay(
                         Text(
                             text = formatDuration(currentTimeMs),
                             color = Color.White.copy(alpha = 0.92f),
-                            fontSize = VegaText.Caption,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = remainingWithFinish,
                             color = Color.White.copy(alpha = 0.72f),
-                            fontSize = VegaText.Caption,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -721,16 +721,16 @@ private fun OverlayCircleButton(
     Box(
         modifier = modifier
             .size(40.dp)
-            .clip(VegaShapes.Pill)
+            .clip(JawShapes.Pill)
             .background(
                 when {
-                    isFocused -> VegaColors.Accent
-                    isHighlighted -> VegaColors.Accent.copy(alpha = 0.22f)
+                    isFocused -> JawColors.Accent
+                    isHighlighted -> JawColors.Accent.copy(alpha = 0.22f)
                     else -> Color.White.copy(alpha = 0.08f)
                 }
             )
             .dpadFocusable(
-                shape = VegaShapes.Pill,
+                shape = JawShapes.Pill,
                 drawFocusBorder = false,
                 scale = 1.0f,
                 onClick = onClick,
@@ -741,7 +741,7 @@ private fun OverlayCircleButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (isFocused) VegaColors.OnAccent else Color.White.copy(alpha = 0.92f),
+            tint = if (isFocused) JawColors.OnAccent else Color.White.copy(alpha = 0.92f),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -768,19 +768,19 @@ private fun OverlayTransportButton(
     }
 
     val containerColor = when {
-        isFocused -> VegaColors.Accent
+        isFocused -> JawColors.Accent
         sizeType == TransportSize.PRIMARY -> Color.Black.copy(alpha = 0.44f)
         else -> Color.Black.copy(alpha = 0.28f)
     }
-    val tintColor = if (isFocused) VegaColors.OnAccent else Color.White
+    val tintColor = if (isFocused) JawColors.OnAccent else Color.White
 
     Box(
         modifier = modifier
             .size(sizeDp)
-            .clip(VegaShapes.Pill)
+            .clip(JawShapes.Pill)
             .background(containerColor)
             .dpadFocusable(
-                shape = VegaShapes.Pill,
+                shape = JawShapes.Pill,
                 drawFocusBorder = false,
                 scale = 1.0f,
                 onClick = onClick,
@@ -810,20 +810,20 @@ private fun OverlayStripAction(
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
-    val containerColor = if (isFocused) VegaColors.Accent else Color.Transparent
+    val containerColor = if (isFocused) JawColors.Accent else Color.Transparent
     val contentColor = when {
-        isFocused -> VegaColors.OnAccent
-        isActive -> VegaColors.Accent
+        isFocused -> JawColors.OnAccent
+        isActive -> JawColors.Accent
         else -> Color.White.copy(alpha = 0.88f)
     }
 
     Row(
         modifier = modifier
             .height(36.dp)
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(containerColor)
             .dpadFocusable(
-                shape = VegaShapes.Small,
+                shape = JawShapes.Small,
                 drawFocusBorder = false,
                 scale = 1.0f,
                 onClick = onClick,
@@ -842,7 +842,7 @@ private fun OverlayStripAction(
         Text(
             text = label,
             color = contentColor,
-            fontSize = VegaText.Caption,
+            fontSize = JawText.Caption,
             fontWeight = if (isFocused || isActive) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -854,7 +854,7 @@ private fun OverlayStripAction(
  * Dikey mod alt bilgi alanı (Bölümler, Detay ve konu, Ses ve altyazı).
  */
 @Composable
-fun VegaPlayerPortraitMenuArea(
+fun JawPlayerPortraitMenuArea(
     title: String,
     onNextEpisode: () -> Unit,
     modifier: Modifier = Modifier
@@ -864,13 +864,13 @@ fun VegaPlayerPortraitMenuArea(
 
     Column(
         modifier = modifier
-            .background(VegaColors.Background)
+            .background(JawColors.Background)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(
             text = title.substringBefore("-").trim(),
-            color = VegaColors.TextPrimary,
-            fontSize = VegaText.SectionTitle,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.SectionTitle,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -892,7 +892,7 @@ fun VegaPlayerPortraitMenuArea(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .background(if (isFocused) VegaColors.SurfaceVariant else Color.Transparent)
+                        .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
                         .dpadFocusable(
                             shape = RectangleShape,
                             drawFocusBorder = false,
@@ -904,11 +904,11 @@ fun VegaPlayerPortraitMenuArea(
                     Text(
                         text = tabName,
                         color = when {
-                            isSelected -> VegaColors.Accent
-                            isFocused -> VegaColors.TextPrimary
-                            else -> VegaColors.TextSecondary
+                            isSelected -> JawColors.Accent
+                            isFocused -> JawColors.TextPrimary
+                            else -> JawColors.TextSecondary
                         },
-                        fontSize = VegaText.Secondary,
+                        fontSize = JawText.Secondary,
                         fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -921,7 +921,7 @@ fun VegaPlayerPortraitMenuArea(
                                 .fillMaxWidth()
                                 .height(2.dp)
                                 .background(
-                                    if (isSelected) VegaColors.Accent else VegaColors.Accent.copy(alpha = 0.55f)
+                                    if (isSelected) JawColors.Accent else JawColors.Accent.copy(alpha = 0.55f)
                                 )
                         )
                     }
@@ -929,7 +929,7 @@ fun VegaPlayerPortraitMenuArea(
             }
         }
 
-        HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border.copy(alpha = 0.40f))
+        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.40f))
         Spacer(modifier = Modifier.height(8.dp))
 
         when (selectedTab) {
@@ -941,7 +941,7 @@ fun VegaPlayerPortraitMenuArea(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .background(if (isNextFocused) VegaColors.SurfaceVariant else Color.Transparent)
+                                .background(if (isNextFocused) JawColors.SurfaceVariant else Color.Transparent)
                                 .dpadFocusable(
                                     shape = RectangleShape,
                                     drawFocusBorder = false,
@@ -955,20 +955,20 @@ fun VegaPlayerPortraitMenuArea(
                                 modifier = Modifier
                                     .width(3.dp)
                                     .fillMaxHeight()
-                                    .background(if (isNextFocused) VegaColors.Accent else Color.Transparent)
+                                    .background(if (isNextFocused) JawColors.Accent else Color.Transparent)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Icon(
                                 imageVector = Icons.Default.SkipNext,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = "Sonraki bölüme geç",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Body,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = if (isNextFocused) FontWeight.SemiBold else FontWeight.Normal
                             )
                         }
@@ -978,16 +978,16 @@ fun VegaPlayerPortraitMenuArea(
             1 -> {
                 Text(
                     text = title,
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
                     lineHeight = 20.sp
                 )
             }
             2 -> {
                 Text(
                     text = "Ses ve altyazı ayarlarını oynatıcı çubuğundaki Ayarlar menüsünden değiştirebilirsin.",
-                    color = VegaColors.TextSecondary,
-                    fontSize = VegaText.Secondary,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
                     lineHeight = 20.sp
                 )
             }

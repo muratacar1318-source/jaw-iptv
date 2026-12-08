@@ -1,4 +1,4 @@
-# Vega IPTV — Geliştirme Kuralları
+# JAW IPTV — Geliştirme Kuralları
 ## Çalışma düzeni
 - Görev dosyasındaki "Agent dağılımı" satırına uy: paralel bölümlere ayrılmış bir görevde sadece sana verilen
   bölümü ve o bölümün dosyalarını değiştir.

@@ -67,7 +67,7 @@ fun DeviceModeSetupScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .vegaBackdrop()
+            .jawBackdrop()
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -84,15 +84,15 @@ fun DeviceModeSetupScreen(
             // Başlık ve Logo
             Surface(
                 shape = CircleShape,
-                color = VegaColors.Accent.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, VegaColors.Accent.copy(alpha = 0.36f)),
+                color = JawColors.Accent.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, JawColors.Accent.copy(alpha = 0.36f)),
                 modifier = Modifier.size(58.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Tv,
                         contentDescription = null,
-                        tint = VegaColors.Accent,
+                        tint = JawColors.Accent,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -102,8 +102,8 @@ fun DeviceModeSetupScreen(
 
             Text(
                 text = stringResource(R.string.device_mode_title),
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.ScreenTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.ScreenTitle,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.4.sp
             )
@@ -112,8 +112,8 @@ fun DeviceModeSetupScreen(
 
             Text(
                 text = stringResource(R.string.device_mode_subtitle),
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
@@ -202,10 +202,10 @@ fun DeviceModeSetupScreen(
 
             Spacer(modifier = Modifier.height(26.dp))
 
-            // DEVAM BUTONU (Tek odak hedefi — VegaButton)
-            VegaButton(
+            // DEVAM BUTONU (Tek odak hedefi — JawButton)
+            JawButton(
                 text = stringResource(R.string.device_mode_continue),
-                variant = VegaButtonVariant.PRIMARY,
+                variant = JawButtonVariant.PRIMARY,
                 onClick = {
                     val infoMsg = context.getString(R.string.device_mode_info)
                     Toast.makeText(context, infoMsg, Toast.LENGTH_LONG).show()
@@ -219,8 +219,8 @@ fun DeviceModeSetupScreen(
             // Bilgi Metni
             Text(
                 text = stringResource(R.string.device_mode_info),
-                color = VegaColors.TextMuted,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Caption,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
@@ -245,26 +245,26 @@ private fun DeviceModeCard(
     var isFocused by remember { mutableStateOf(false) }
 
     val backgroundColor = when {
-        isSelected && isFocused -> VegaColors.Accent.copy(alpha = 0.20f)
-        isSelected -> VegaColors.Accent.copy(alpha = 0.13f)
-        isFocused -> VegaColors.SurfaceElevated
-        else -> VegaColors.Surface.copy(alpha = 0.92f)
+        isSelected && isFocused -> JawColors.Accent.copy(alpha = 0.20f)
+        isSelected -> JawColors.Accent.copy(alpha = 0.13f)
+        isFocused -> JawColors.SurfaceElevated
+        else -> JawColors.Surface.copy(alpha = 0.92f)
     }
 
     Surface(
-        shape = VegaShapes.Large,
+        shape = JawShapes.Large,
         color = backgroundColor,
         border = if (!isFocused) {
             BorderStroke(
                 if (isSelected) 1.5.dp else 1.dp,
-                if (isSelected) VegaColors.Accent else VegaColors.Border
+                if (isSelected) JawColors.Accent else JawColors.Border
             )
         } else null,
         modifier = modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Large,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Large,
                 scale = 1.04f,
                 onClick = onSelect,
                 onFocusStateChange = { isFocused = it }
@@ -281,15 +281,15 @@ private fun DeviceModeCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Surface(
-                    shape = VegaShapes.Medium,
-                    color = if (isSelected) VegaColors.Accent else VegaColors.SurfaceVariant,
+                    shape = JawShapes.Medium,
+                    color = if (isSelected) JawColors.Accent else JawColors.SurfaceVariant,
                     modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isSelected) VegaColors.OnAccent else VegaColors.TextPrimary,
+                            tint = if (isSelected) JawColors.OnAccent else JawColors.TextPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -302,14 +302,14 @@ private fun DeviceModeCard(
                     if (isRecommended) {
                         Box(
                             modifier = Modifier
-                                .clip(VegaShapes.Small)
-                                .background(VegaColors.Accent)
+                                .clip(JawShapes.Small)
+                                .background(JawColors.Accent)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.device_mode_recommended),
-                                color = VegaColors.OnAccent,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.OnAccent,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.ExtraBold
                             )
                         }
@@ -320,10 +320,10 @@ private fun DeviceModeCard(
                         modifier = Modifier
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(if (isSelected) VegaColors.Accent else Color.Transparent)
+                            .background(if (isSelected) JawColors.Accent else Color.Transparent)
                             .border(
                                 1.5.dp,
-                                if (isSelected) VegaColors.Accent else VegaColors.Border,
+                                if (isSelected) JawColors.Accent else JawColors.Border,
                                 CircleShape
                             ),
                         contentAlignment = Alignment.Center
@@ -332,7 +332,7 @@ private fun DeviceModeCard(
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = VegaColors.OnAccent,
+                                tint = JawColors.OnAccent,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
@@ -344,8 +344,8 @@ private fun DeviceModeCard(
 
             Text(
                 text = title,
-                color = VegaColors.TextPrimary,
-                fontSize = VegaText.SectionTitle,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.SectionTitle,
                 fontWeight = FontWeight.Bold
             )
 
@@ -353,8 +353,8 @@ private fun DeviceModeCard(
 
             Text(
                 text = description,
-                color = VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 lineHeight = 18.sp
             )
         }

@@ -24,14 +24,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
 
 @Composable
 fun CategoryItem(
     name: String,
     count: Int,
-    iconTint: Color = VegaColors.Accent,
+    iconTint: Color = JawColors.Accent,
     icon: ImageVector = Icons.Default.Folder,
     isSelected: Boolean,
     onClick: () -> Unit
@@ -39,9 +39,9 @@ fun CategoryItem(
     var isFocused by remember { mutableStateOf(false) }
 
     val containerColor = when {
-        isSelected && isFocused -> VegaColors.Accent.copy(alpha = 0.22f)
-        isSelected -> VegaColors.Accent.copy(alpha = 0.14f)
-        isFocused -> VegaColors.SurfaceElevated
+        isSelected && isFocused -> JawColors.Accent.copy(alpha = 0.22f)
+        isSelected -> JawColors.Accent.copy(alpha = 0.14f)
+        isFocused -> JawColors.SurfaceElevated
         else -> Color.Transparent
     }
 
@@ -49,11 +49,11 @@ fun CategoryItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 2.dp)
-            .clip(VegaShapes.Small)
+            .clip(JawShapes.Small)
             .background(containerColor)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
-                shape = VegaShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                shape = JawShapes.Small,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
@@ -66,7 +66,7 @@ fun CategoryItem(
                     .width(2.5.dp)
                     .height(16.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(VegaColors.Accent)
+                    .background(JawColors.Accent)
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
@@ -74,7 +74,7 @@ fun CategoryItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (isSelected || isFocused) VegaColors.Accent else iconTint,
+            tint = if (isSelected || isFocused) JawColors.Accent else iconTint,
             modifier = Modifier.size(16.dp)
         )
 
@@ -85,7 +85,7 @@ fun CategoryItem(
             text = buildAnnotatedString {
                 withStyle(
                     style = SpanStyle(
-                        color = if (isSelected || isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
+                        color = if (isSelected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
                         fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Normal
                     )
                 ) {
@@ -94,7 +94,7 @@ fun CategoryItem(
                 if (count > 0) {
                     withStyle(
                         style = SpanStyle(
-                            color = if (isFocused) VegaColors.TextSecondary else VegaColors.TextMuted,
+                            color = if (isFocused) JawColors.TextSecondary else JawColors.TextMuted,
                             fontWeight = FontWeight.Normal
                         )
                     ) {

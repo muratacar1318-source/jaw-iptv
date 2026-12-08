@@ -64,7 +64,7 @@ class BoundedDns(
         TimeUnit.SECONDS,
         SynchronousQueue(),
         ThreadFactory { runnable ->
-            Thread(runnable, "vegaplayer-dns-${threadCounter.getAndIncrement()}").apply {
+            Thread(runnable, "jawplayer-dns-${threadCounter.getAndIncrement()}").apply {
                 isDaemon = true
             }
         }

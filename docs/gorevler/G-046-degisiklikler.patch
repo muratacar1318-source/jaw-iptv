@@ -264,9 +264,9 @@ index 1837fc1..34fb14f 100644
 +                contentAlignment = Alignment.Center
 +            ) {
 +                Surface(
-+                    shape = VegaShapes.Medium,
-+                    color = VegaColors.OverlayPanel,
-+                    border = BorderStroke(1.dp, VegaColors.Border)
++                    shape = JawShapes.Medium,
++                    color = JawColors.OverlayPanel,
++                    border = BorderStroke(1.dp, JawColors.Border)
 +                ) {
 +                    Column(
 +                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
@@ -274,15 +274,15 @@ index 1837fc1..34fb14f 100644
 +                    ) {
 +                        Text(
 +                            text = msg,
-+                            color = VegaColors.TextPrimary,
-+                            fontSize = VegaText.Secondary,
++                            color = JawColors.TextPrimary,
++                            fontSize = JawText.Secondary,
 +                            fontWeight = FontWeight.Bold
 +                        )
 +                        Spacer(modifier = Modifier.height(6.dp))
 +                        Text(
 +                            text = "OK: Tekrar dene   ▲▼: Kanal değiştir",
-+                            color = VegaColors.TextSecondary,
-+                            fontSize = VegaText.Caption
++                            color = JawColors.TextSecondary,
++                            fontSize = JawText.Caption
 +                        )
 +                    }
 +                }
@@ -320,8 +320,8 @@ index 2649147..8a6e892 100644
 +                            ) {
 +                                Text(
 +                                    text = msg,
-+                                    color = VegaColors.TextPrimary,
-+                                    fontSize = VegaText.Caption,
++                                    color = JawColors.TextPrimary,
++                                    fontSize = JawText.Caption,
 +                                    fontWeight = FontWeight.Bold,
 +                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
 +                                )

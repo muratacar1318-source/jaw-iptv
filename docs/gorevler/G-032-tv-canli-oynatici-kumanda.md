@@ -207,8 +207,8 @@ Paneldeki "Kapat" `IconButton`'ının modifier'ını şöyle yap:
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "▲▼ Kanal değiştir   ◀ Kanal listesi   ▶ Menü",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             maxLines = 1
                         )
                     }

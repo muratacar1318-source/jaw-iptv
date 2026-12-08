@@ -19,8 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawText
 
 private val PosterShape = RoundedCornerShape(10.dp)
 private val PosterBadgeShape = RoundedCornerShape(6.dp)
@@ -79,7 +79,7 @@ internal fun MediaPosterCardBox(
         modifier = modifier
             .fillMaxWidth()
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
+                focusedBorderColor = JawColors.FocusBorder,
                 shape = PosterShape,
                 scale = 1.045f,
                 drawFocusBorder = false,
@@ -95,10 +95,10 @@ internal fun MediaPosterCardBox(
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 .clip(PosterShape)
-                .background(VegaColors.Surface)
+                .background(JawColors.Surface)
                 .then(
                     if (isFocused) {
-                        Modifier.border(2.dp, VegaColors.FocusBorder, PosterShape)
+                        Modifier.border(2.dp, JawColors.FocusBorder, PosterShape)
                     } else {
                         Modifier
                     }
@@ -119,7 +119,7 @@ internal fun MediaPosterCardBox(
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
                         .clip(PosterBadgeShape)
-                        .background(VegaColors.OverlayPill)
+                        .background(JawColors.OverlayPill)
                         .padding(horizontal = 5.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -127,13 +127,13 @@ internal fun MediaPosterCardBox(
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = VegaColors.Gold,
+                        tint = JawColors.Gold,
                         modifier = Modifier.size(10.dp)
                     )
                     Text(
                         text = cleanRating,
-                        color = VegaColors.TextPrimary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
@@ -147,13 +147,13 @@ internal fun MediaPosterCardBox(
                         .align(Alignment.TopStart)
                         .padding(6.dp)
                         .clip(PosterBadgeShape)
-                        .background(VegaColors.OverlayPill)
+                        .background(JawColors.OverlayPill)
                         .padding(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = VegaColors.Gold,
+                        tint = JawColors.Gold,
                         modifier = Modifier.size(11.dp)
                     )
                 }
@@ -172,7 +172,7 @@ internal fun MediaPosterCardBox(
                         modifier = Modifier
                             .fillMaxHeight()
                             .fillMaxWidth(watchProgress.coerceIn(0f, 1f))
-                            .background(VegaColors.Accent)
+                            .background(JawColors.Accent)
                     )
                 }
             }
@@ -182,8 +182,8 @@ internal fun MediaPosterCardBox(
 
         Text(
             text = title,
-            color = if (isFocused) VegaColors.TextPrimary else VegaColors.TextPrimary.copy(alpha = 0.90f),
-            fontSize = VegaText.Secondary,
+            color = if (isFocused) JawColors.TextPrimary else JawColors.TextPrimary.copy(alpha = 0.90f),
+            fontSize = JawText.Secondary,
             fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -194,8 +194,8 @@ internal fun MediaPosterCardBox(
         if (subtitle.isNotBlank() && subtitle != "Film" && subtitle != "Dizi") {
             Text(
                 text = subtitle,
-                color = VegaColors.TextMuted,
-                fontSize = VegaText.Caption,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 lineHeight = 14.sp,

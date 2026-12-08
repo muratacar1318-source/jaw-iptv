@@ -1,4 +1,4 @@
-# Vega IPTV v1.0.7 - Mobil Arayüz & EPG Karakter İyileştirmesi 🌟
+# JAW IPTV v1.0.7 - Mobil Arayüz & EPG Karakter İyileştirmesi 🌟
 
 Bu güncelleme, gerçek cihaz testinde (Xiaomi 15) tespit edilen arayüz ergonomisi ve EPG veri şifreleme hatalarını çözmektedir:
 
@@ -12,4 +12,4 @@ Bu güncelleme, gerçek cihaz testinde (Xiaomi 15) tespit edilen arayüz ergonom
    - Çift ekran (Dual-View) modu ve canlı oynatıcı tam senkronize hale getirildi.
 
 ---
-**APK İndirme:** `Vega-IPTV-v1.0.7.apk`
+**APK İndirme:** `JAW-IPTV-v1.0.7.apk`

@@ -55,9 +55,9 @@ import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.DelayedSubtitleController
 import com.tivimax.player.ui.MainViewModel
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.player.components.LiveTimeFormatter
@@ -596,7 +596,7 @@ fun TvPlayerOverlay(
         if (isBuffering) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
-                    color = VegaColors.Accent,
+                    color = JawColors.Accent,
                     trackColor = Color.White.copy(alpha = 0.14f),
                     strokeWidth = 2.5.dp,
                     modifier = Modifier.size(48.dp)
@@ -613,9 +613,9 @@ fun TvPlayerOverlay(
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Surface(
-                    shape = VegaShapes.Pill,
-                    color = VegaColors.OverlayPanel,
-                    border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.55f))
+                    shape = JawShapes.Pill,
+                    color = JawColors.OverlayPanel,
+                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.55f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -623,14 +623,14 @@ fun TvPlayerOverlay(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator(
-                            color = VegaColors.Accent,
+                            color = JawColors.Accent,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = status,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -648,9 +648,9 @@ fun TvPlayerOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
-                        shape = VegaShapes.Medium,
-                        color = VegaColors.OverlayPanel,
-                        border = BorderStroke(0.75.dp, VegaColors.Border.copy(alpha = 0.55f))
+                        shape = JawShapes.Medium,
+                        color = JawColors.OverlayPanel,
+                        border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.55f))
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
@@ -658,15 +658,15 @@ fun TvPlayerOverlay(
                         ) {
                             Text(
                                 text = msg,
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Secondary,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "OK: Tekrar dene   ▲▼: Kanal değiştir",
-                                color = VegaColors.TextSecondary,
-                                fontSize = VegaText.Caption
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption
                             )
                         }
                     }
@@ -710,10 +710,10 @@ fun TvPlayerOverlay(
             var backFocused by remember { mutableStateOf(false) }
             Row(
                 modifier = Modifier
-                    .clip(VegaShapes.Pill)
-                    .background(if (backFocused) VegaColors.Accent else Color.Transparent)
+                    .clip(JawShapes.Pill)
+                    .background(if (backFocused) JawColors.Accent else Color.Transparent)
                     .dpadFocusable(
-                        shape = VegaShapes.Pill,
+                        shape = JawShapes.Pill,
                         drawFocusBorder = false,
                         scale = 1.0f,
                         onClick = onCloseFullScreen,
@@ -726,13 +726,13 @@ fun TvPlayerOverlay(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Geri",
-                    tint = if (backFocused) VegaColors.OnAccent else Color.White.copy(alpha = 0.80f),
+                    tint = if (backFocused) JawColors.OnAccent else Color.White.copy(alpha = 0.80f),
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "Geri",
-                    color = if (backFocused) VegaColors.OnAccent else Color.White.copy(alpha = 0.78f),
-                    fontSize = VegaText.Secondary,
+                    color = if (backFocused) JawColors.OnAccent else Color.White.copy(alpha = 0.78f),
+                    fontSize = JawText.Secondary,
                     fontWeight = if (backFocused) FontWeight.SemiBold else FontWeight.Medium
                 )
             }
@@ -749,9 +749,9 @@ fun TvPlayerOverlay(
         ) {
             seekRippleMessage?.let { rippleMsg ->
                 Surface(
-                    shape = VegaShapes.Small,
-                    color = VegaColors.OverlayPanel,
-                    border = BorderStroke(0.5.dp, VegaColors.Border)
+                    shape = JawShapes.Small,
+                    color = JawColors.OverlayPanel,
+                    border = BorderStroke(0.5.dp, JawColors.Border)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -761,13 +761,13 @@ fun TvPlayerOverlay(
                         Icon(
                             imageVector = Icons.Default.Tv,
                             contentDescription = null,
-                            tint = VegaColors.Accent,
+                            tint = JawColors.Accent,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = rippleMsg,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Secondary,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -789,7 +789,7 @@ fun TvPlayerOverlay(
                 Text(
                     text = clockText,
                     color = Color.White.copy(alpha = 0.92f),
-                    fontSize = VegaText.SectionTitle,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.SemiBold,
                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                 )
@@ -799,9 +799,9 @@ fun TvPlayerOverlay(
             if (isZapperActive && zapperNumber.isNotBlank()) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Surface(
-                    shape = VegaShapes.Small,
-                    color = VegaColors.OverlayPanel,
-                    border = BorderStroke(0.75.dp, VegaColors.Border)
+                    shape = JawShapes.Small,
+                    color = JawColors.OverlayPanel,
+                    border = BorderStroke(0.75.dp, JawColors.Border)
                 ) {
                     Column(
                         modifier = Modifier.widthIn(min = 148.dp, max = 260.dp)
@@ -812,7 +812,7 @@ fun TvPlayerOverlay(
                         ) {
                             Text(
                                 text = zapperNumber,
-                                color = VegaColors.TextPrimary,
+                                color = JawColors.TextPrimary,
                                 fontSize = 34.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 2.sp,
@@ -829,7 +829,7 @@ fun TvPlayerOverlay(
                                         modifier = Modifier
                                             .size(22.dp)
                                             .clip(RoundedCornerShape(4.dp))
-                                            .background(VegaColors.SurfaceElevated),
+                                            .background(JawColors.SurfaceElevated),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         AsyncShimmerImage(
@@ -844,8 +844,8 @@ fun TvPlayerOverlay(
                                     }
                                     Text(
                                         text = matched.name,
-                                        color = VegaColors.TextPrimary,
-                                        fontSize = VegaText.Secondary,
+                                        color = JawColors.TextPrimary,
+                                        fontSize = JawText.Secondary,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -857,7 +857,7 @@ fun TvPlayerOverlay(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(2.dp)
-                                .background(VegaColors.Accent)
+                                .background(JawColors.Accent)
                         )
                     }
                 }
@@ -907,7 +907,7 @@ fun TvPlayerOverlay(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    VegaColors.OverlayPanel.copy(alpha = 0.52f)
+                                    JawColors.OverlayPanel.copy(alpha = 0.52f)
                                 )
                             )
                         )
@@ -916,14 +916,14 @@ fun TvPlayerOverlay(
                 // Jilet inceliğinde 0.5dp üst ayırıcı çizgi
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = VegaColors.Border
+                    color = JawColors.Border
                 )
 
                 // Tam genişlikli kenara sıfır yayın bilgi bloğu
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(VegaColors.OverlayPanel)
+                        .background(JawColors.OverlayPanel)
                         .padding(horizontal = 32.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -937,7 +937,7 @@ fun TvPlayerOverlay(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(VegaColors.SurfaceElevated)
+                                .background(JawColors.SurfaceElevated)
                                 .padding(6.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -964,7 +964,7 @@ fun TvPlayerOverlay(
                                 if (activeChannel.num > 0) {
                                     Text(
                                         text = activeChannel.num.toString(),
-                                        color = VegaColors.Accent,
+                                        color = JawColors.Accent,
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -973,7 +973,7 @@ fun TvPlayerOverlay(
 
                                 Text(
                                     text = activeChannel.name,
-                                    color = VegaColors.TextPrimary,
+                                    color = JawColors.TextPrimary,
                                     fontSize = 19.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -985,14 +985,14 @@ fun TvPlayerOverlay(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(VegaColors.Live)
+                                        .background(JawColors.Live)
                                 )
 
                                 if (techSummary.isNotBlank()) {
                                     Text(
                                         text = techSummary,
-                                        color = VegaColors.TextSecondary,
-                                        fontSize = VegaText.Caption,
+                                        color = JawColors.TextSecondary,
+                                        fontSize = JawText.Caption,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -1008,7 +1008,7 @@ fun TvPlayerOverlay(
                             ) {
                                 Text(
                                     text = currentTitle,
-                                    color = VegaColors.TextPrimary,
+                                    color = JawColors.TextPrimary,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -1019,8 +1019,8 @@ fun TvPlayerOverlay(
                                 if (timeRange.isNotBlank()) {
                                     Text(
                                         text = timeRange,
-                                        color = VegaColors.TextSecondary,
-                                        fontSize = VegaText.Secondary,
+                                        color = JawColors.TextSecondary,
+                                        fontSize = JawText.Secondary,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
                                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
@@ -1041,7 +1041,7 @@ fun TvPlayerOverlay(
                                         modifier = Modifier
                                             .fillMaxWidth(clampedProgress)
                                             .fillMaxHeight()
-                                            .background(VegaColors.Accent)
+                                            .background(JawColors.Accent)
                                     )
                                 }
                             }
@@ -1055,8 +1055,8 @@ fun TvPlayerOverlay(
                                 }
                                 Text(
                                     text = nextLine,
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Secondary,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Secondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1067,8 +1067,8 @@ fun TvPlayerOverlay(
                     if (com.tivimax.player.BuildConfig.DEBUG && startupDebugInfo.isNotBlank()) {
                         Text(
                             text = "Açılış ölçümü: $startupDebugInfo",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             maxLines = 2
                         )
                     }
@@ -1076,8 +1076,8 @@ fun TvPlayerOverlay(
                     if (!showActionTray) {
                         Text(
                             text = "▲▼ Kanal değiştir   ◀ Kanal listesi   ▶ Seçenekler",
-                            color = VegaColors.TextMuted,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption,
                             maxLines = 1
                         )
                     }
@@ -1091,7 +1091,7 @@ fun TvPlayerOverlay(
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = VegaColors.Border.copy(alpha = 0.45f)
+                                color = JawColors.Border.copy(alpha = 0.45f)
                             )
 
                             // Son İzlenenler Şeridi (kompakt, çerçevesiz)
@@ -1106,7 +1106,7 @@ fun TvPlayerOverlay(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))
                                                 .background(
-                                                    if (recFocused) VegaColors.Accent else Color.White.copy(alpha = 0.07f)
+                                                    if (recFocused) JawColors.Accent else Color.White.copy(alpha = 0.07f)
                                                 )
                                                 .dpadFocusable(
                                                     shape = RoundedCornerShape(6.dp),
@@ -1123,7 +1123,7 @@ fun TvPlayerOverlay(
                                                 modifier = Modifier
                                                     .size(20.dp)
                                                     .clip(RoundedCornerShape(3.dp))
-                                                    .background(VegaColors.SurfaceElevated),
+                                                    .background(JawColors.SurfaceElevated),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 AsyncShimmerImage(
@@ -1138,8 +1138,8 @@ fun TvPlayerOverlay(
                                             }
                                             Text(
                                                 text = rec.name,
-                                                color = if (recFocused) VegaColors.OnAccent else VegaColors.TextPrimary,
-                                                fontSize = VegaText.Caption,
+                                                color = if (recFocused) JawColors.OnAccent else JawColors.TextPrimary,
+                                                fontSize = JawText.Caption,
                                                 fontWeight = if (recFocused) FontWeight.Bold else FontWeight.Medium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1205,7 +1205,7 @@ fun TvPlayerOverlay(
                                     icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                     label = "Favori",
                                     isActive = isFavorite,
-                                    activeColor = VegaColors.Gold,
+                                    activeColor = JawColors.Gold,
                                     onClick = { viewModel.toggleFavoriteLive(activeChannel.streamId.toString()) }
                                 )
                             }
@@ -1226,7 +1226,7 @@ fun TvPlayerOverlay(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(412.dp)
-                    .background(VegaColors.OverlayPanel)
+                    .background(JawColors.OverlayPanel)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
@@ -1243,28 +1243,28 @@ fun TvPlayerOverlay(
                             Icon(
                                 imageVector = Icons.Default.Tv,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "Kanallar",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.SectionTitle,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.SectionTitle,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         if (allStreams.isNotEmpty()) {
                             Text(
                                 text = "${allStreams.size}",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.Medium,
                                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                             )
                         }
                     }
 
-                    HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border)
+                    HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border)
 
                     LazyColumn(
                         state = guideListState,
@@ -1288,8 +1288,8 @@ fun TvPlayerOverlay(
                                         .height(IntrinsicSize.Min)
                                         .background(
                                             when {
-                                                isRowFocused -> VegaColors.Accent
-                                                isSel -> VegaColors.Accent.copy(alpha = 0.12f)
+                                                isRowFocused -> JawColors.Accent
+                                                isSel -> JawColors.Accent.copy(alpha = 0.12f)
                                                 else -> Color.Transparent
                                             }
                                         )
@@ -1323,8 +1323,8 @@ fun TvPlayerOverlay(
                                             .fillMaxHeight()
                                             .background(
                                                 when {
-                                                    isSel && isRowFocused -> VegaColors.OnAccent
-                                                    isSel -> VegaColors.Accent
+                                                    isSel && isRowFocused -> JawColors.OnAccent
+                                                    isSel -> JawColors.Accent
                                                     else -> Color.Transparent
                                                 }
                                             )
@@ -1339,8 +1339,8 @@ fun TvPlayerOverlay(
                                     ) {
                                         Text(
                                             text = if (st.num > 0) "${st.num}" else "•",
-                                            color = if (isRowFocused) VegaColors.OnAccent else if (isSel) VegaColors.Accent else VegaColors.TextSecondary,
-                                            fontSize = VegaText.Secondary,
+                                            color = if (isRowFocused) JawColors.OnAccent else if (isSel) JawColors.Accent else JawColors.TextSecondary,
+                                            fontSize = JawText.Secondary,
                                             fontWeight = FontWeight.Bold,
                                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                             modifier = Modifier.width(32.dp)
@@ -1350,8 +1350,8 @@ fun TvPlayerOverlay(
                                                 .size(32.dp)
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(
-                                                    if (isRowFocused) VegaColors.OnAccent.copy(alpha = 0.14f)
-                                                    else VegaColors.SurfaceElevated
+                                                    if (isRowFocused) JawColors.OnAccent.copy(alpha = 0.14f)
+                                                    else JawColors.SurfaceElevated
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -1371,8 +1371,8 @@ fun TvPlayerOverlay(
                                         ) {
                                             Text(
                                                 text = st.name,
-                                                color = if (isRowFocused) VegaColors.OnAccent else VegaColors.TextPrimary,
-                                                fontSize = VegaText.Body,
+                                                color = if (isRowFocused) JawColors.OnAccent else JawColors.TextPrimary,
+                                                fontSize = JawText.Body,
                                                 fontWeight = if (isRowFocused || isSel) FontWeight.SemiBold else FontWeight.Medium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1380,8 +1380,8 @@ fun TvPlayerOverlay(
                                             if (rowProgram.isNotBlank()) {
                                                 Text(
                                                     text = rowProgram,
-                                                    color = if (isRowFocused) VegaColors.OnAccent.copy(alpha = 0.78f) else VegaColors.TextSecondary,
-                                                    fontSize = VegaText.Caption,
+                                                    color = if (isRowFocused) JawColors.OnAccent.copy(alpha = 0.78f) else JawColors.TextSecondary,
+                                                    fontSize = JawText.Caption,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -1393,7 +1393,7 @@ fun TvPlayerOverlay(
                                                         .fillMaxWidth()
                                                         .height(2.dp)
                                                         .background(
-                                                            if (isRowFocused) VegaColors.OnAccent.copy(alpha = 0.24f)
+                                                            if (isRowFocused) JawColors.OnAccent.copy(alpha = 0.24f)
                                                             else Color.White.copy(alpha = 0.14f)
                                                         )
                                                 ) {
@@ -1401,7 +1401,7 @@ fun TvPlayerOverlay(
                                                         modifier = Modifier
                                                             .fillMaxWidth(rowProgress.coerceIn(0f, 1f))
                                                             .fillMaxHeight()
-                                                            .background(if (isRowFocused) VegaColors.OnAccent else VegaColors.Accent)
+                                                            .background(if (isRowFocused) JawColors.OnAccent else JawColors.Accent)
                                                     )
                                                 }
                                             }
@@ -1411,7 +1411,7 @@ fun TvPlayerOverlay(
                                 if (index < allStreams.lastIndex) {
                                     HorizontalDivider(
                                         thickness = 0.5.dp,
-                                        color = VegaColors.Border.copy(alpha = 0.28f)
+                                        color = JawColors.Border.copy(alpha = 0.28f)
                                     )
                                 }
                             }
@@ -1425,7 +1425,7 @@ fun TvPlayerOverlay(
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
                         .width(0.5.dp)
-                        .background(VegaColors.Border)
+                        .background(JawColors.Border)
                 )
             }
         }
@@ -1441,7 +1441,7 @@ fun TvPlayerOverlay(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(380.dp)
-                    .background(VegaColors.OverlayPanel)
+                    .background(JawColors.OverlayPanel)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
@@ -1458,13 +1458,13 @@ fun TvPlayerOverlay(
                             Icon(
                                 imageVector = Icons.Default.Subtitles,
                                 contentDescription = null,
-                                tint = VegaColors.Accent,
+                                tint = JawColors.Accent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "Ses ve altyazı",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.SectionTitle,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.SectionTitle,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -1473,7 +1473,7 @@ fun TvPlayerOverlay(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(if (closeFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f))
+                                .background(if (closeFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
                                 .dpadFocusable(
                                     shape = CircleShape,
                                     drawFocusBorder = false,
@@ -1486,21 +1486,21 @@ fun TvPlayerOverlay(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Kapat",
-                                tint = if (closeFocused) VegaColors.OnAccent else VegaColors.TextSecondary,
+                                tint = if (closeFocused) JawColors.OnAccent else JawColors.TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                     }
 
-                    HorizontalDivider(thickness = 0.5.dp, color = VegaColors.Border)
+                    HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border)
 
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         // 1. SES DİLİ
                         item {
                             Text(
                                 text = "Ses dili",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp)
                             )
@@ -1510,8 +1510,8 @@ fun TvPlayerOverlay(
                             item {
                                 Text(
                                     text = "Ek ses parçası bulunamadı",
-                                    color = VegaColors.TextSecondary,
-                                    fontSize = VegaText.Secondary,
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Secondary,
                                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
                                 )
                             }
@@ -1527,7 +1527,7 @@ fun TvPlayerOverlay(
                                 if (idx < audioTracks.lastIndex) {
                                     HorizontalDivider(
                                         thickness = 0.5.dp,
-                                        color = VegaColors.Border.copy(alpha = 0.28f)
+                                        color = JawColors.Border.copy(alpha = 0.28f)
                                     )
                                 }
                             }
@@ -1536,7 +1536,7 @@ fun TvPlayerOverlay(
                         item {
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = VegaColors.Border.copy(alpha = 0.45f),
+                                color = JawColors.Border.copy(alpha = 0.45f),
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                         }
@@ -1545,8 +1545,8 @@ fun TvPlayerOverlay(
                         item {
                             Text(
                                 text = "Altyazı",
-                                color = VegaColors.TextMuted,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp)
                             )
@@ -1566,7 +1566,7 @@ fun TvPlayerOverlay(
                         itemsIndexed(subtitleTracks, key = { idx, track -> "sub_${track.groupIndex}_${track.formatIndex}_$idx" }) { _, track ->
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = VegaColors.Border.copy(alpha = 0.28f)
+                                color = JawColors.Border.copy(alpha = 0.28f)
                             )
                             TvTrackSelectionRow(
                                 title = track.name,
@@ -1580,7 +1580,7 @@ fun TvPlayerOverlay(
                         item {
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = VegaColors.Border.copy(alpha = 0.45f),
+                                color = JawColors.Border.copy(alpha = 0.45f),
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                         }
@@ -1588,8 +1588,8 @@ fun TvPlayerOverlay(
                         item {
                             Text(
                                 text = "Altyazı gecikmesi",
-                                color = if (anySubSelected) VegaColors.TextMuted else VegaColors.TextMuted.copy(alpha = 0.6f),
-                                fontSize = VegaText.Caption,
+                                color = if (anySubSelected) JawColors.TextMuted else JawColors.TextMuted.copy(alpha = 0.6f),
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp)
                             )
@@ -1599,8 +1599,8 @@ fun TvPlayerOverlay(
                             item {
                                 Text(
                                     text = "Gecikme ayarı için önce bir altyazı seç.",
-                                    color = VegaColors.TextMuted,
-                                    fontSize = VegaText.Caption,
+                                    color = JawColors.TextMuted,
+                                    fontSize = JawText.Caption,
                                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
                                 )
                             }
@@ -1626,13 +1626,13 @@ fun TvPlayerOverlay(
                                             .weight(1f)
                                             .height(38.dp)
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(VegaColors.Accent.copy(alpha = 0.14f)),
+                                            .background(JawColors.Accent.copy(alpha = 0.14f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = formattedDelay,
-                                            color = VegaColors.Accent,
-                                            fontSize = VegaText.Secondary,
+                                            color = JawColors.Accent,
+                                            fontSize = JawText.Secondary,
                                             fontWeight = FontWeight.Bold,
                                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                         )
@@ -1662,7 +1662,7 @@ fun TvPlayerOverlay(
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
                         .width(0.5.dp)
-                        .background(VegaColors.Border)
+                        .background(JawColors.Border)
                 )
             }
         }
@@ -1680,14 +1680,14 @@ private fun TvTrackSelectionRow(
     var isFocused by remember { mutableStateOf(false) }
 
     val containerColor = when {
-        isFocused -> VegaColors.Accent
-        selected -> VegaColors.Accent.copy(alpha = 0.12f)
+        isFocused -> JawColors.Accent
+        selected -> JawColors.Accent.copy(alpha = 0.12f)
         else -> Color.Transparent
     }
     val contentColor = when {
-        isFocused -> VegaColors.OnAccent
-        selected -> VegaColors.TextPrimary
-        else -> VegaColors.TextPrimary
+        isFocused -> JawColors.OnAccent
+        selected -> JawColors.TextPrimary
+        else -> JawColors.TextPrimary
     }
 
     Row(
@@ -1712,8 +1712,8 @@ private fun TvTrackSelectionRow(
                 .fillMaxHeight()
                 .background(
                     when {
-                        selected && isFocused -> VegaColors.OnAccent
-                        selected -> VegaColors.Accent
+                        selected && isFocused -> JawColors.OnAccent
+                        selected -> JawColors.Accent
                         else -> Color.Transparent
                     }
                 )
@@ -1729,13 +1729,13 @@ private fun TvTrackSelectionRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isFocused) VegaColors.OnAccent else if (selected) VegaColors.Accent else VegaColors.TextSecondary,
+                tint = if (isFocused) JawColors.OnAccent else if (selected) JawColors.Accent else JawColors.TextSecondary,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = title,
                 color = contentColor,
-                fontSize = VegaText.Body,
+                fontSize = JawText.Body,
                 fontWeight = if (selected || isFocused) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1745,7 +1745,7 @@ private fun TvTrackSelectionRow(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = "Seçili",
-                    tint = if (isFocused) VegaColors.OnAccent else VegaColors.Accent,
+                    tint = if (isFocused) JawColors.OnAccent else JawColors.Accent,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1766,7 +1766,7 @@ private fun TvDelayActionButton(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(if (isFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f))
+            .background(if (isFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
             .dpadFocusable(
                 shape = RoundedCornerShape(6.dp),
                 drawFocusBorder = false,
@@ -1779,11 +1779,11 @@ private fun TvDelayActionButton(
         Text(
             text = label,
             color = when {
-                isFocused -> VegaColors.OnAccent
-                isNeutral -> VegaColors.TextSecondary
-                else -> VegaColors.TextPrimary
+                isFocused -> JawColors.OnAccent
+                isNeutral -> JawColors.TextSecondary
+                else -> JawColors.TextPrimary
             },
-            fontSize = VegaText.Caption,
+            fontSize = JawText.Caption,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -1796,31 +1796,31 @@ private fun TvCircularActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isActive: Boolean = false,
-    activeColor: Color = VegaColors.Accent
+    activeColor: Color = JawColors.Accent
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
     val circleBg = when {
-        isFocused -> VegaColors.Accent
+        isFocused -> JawColors.Accent
         isActive -> activeColor.copy(alpha = 0.18f)
         else -> Color.White.copy(alpha = 0.08f)
     }
     val iconTint = when {
-        isFocused -> VegaColors.OnAccent
+        isFocused -> JawColors.OnAccent
         isActive -> activeColor
-        else -> VegaColors.TextPrimary
+        else -> JawColors.TextPrimary
     }
     val labelColor = when {
-        isFocused -> VegaColors.TextPrimary
+        isFocused -> JawColors.TextPrimary
         isActive -> activeColor
-        else -> VegaColors.TextSecondary
+        else -> JawColors.TextSecondary
     }
 
     Column(
         modifier = modifier
             .widthIn(min = 56.dp)
             .dpadFocusable(
-                shape = VegaShapes.Small,
+                shape = JawShapes.Small,
                 drawFocusBorder = false,
                 scale = 1.0f,
                 onClick = onClick,
@@ -1846,7 +1846,7 @@ private fun TvCircularActionButton(
         Text(
             text = label,
             color = labelColor,
-            fontSize = VegaText.Caption,
+            fontSize = JawText.Caption,
             fontWeight = if (isFocused || isActive) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

@@ -52,9 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.ui.components.dpadFocusable
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 /**
@@ -104,7 +104,7 @@ fun PlayerSidePanel(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(VegaColors.Scrim)
+                .background(JawColors.Scrim)
                 .pointerInput(onClose) {
                     detectTapGestures { onClose() }
                 }
@@ -143,7 +143,7 @@ fun PlayerSidePanel(
                 } else {
                     RectangleShape
                 },
-                color = VegaColors.OverlayPanel
+                color = JawColors.OverlayPanel
             ) {
                 if (isPortrait) {
                     Column(
@@ -157,7 +157,7 @@ fun PlayerSidePanel(
                                 .padding(bottom = 10.dp)
                                 .width(36.dp)
                                 .height(3.dp)
-                                .clip(VegaShapes.Pill)
+                                .clip(JawShapes.Pill)
                                 .background(Color.White.copy(alpha = 0.22f))
                         )
 
@@ -173,7 +173,7 @@ fun PlayerSidePanel(
                         Spacer(modifier = Modifier.height(10.dp))
                         HorizontalDivider(
                             thickness = 0.5.dp,
-                            color = VegaColors.Border.copy(alpha = 0.45f)
+                            color = JawColors.Border.copy(alpha = 0.45f)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
@@ -186,7 +186,7 @@ fun PlayerSidePanel(
                             modifier = Modifier
                                 .width(0.5.dp)
                                 .fillMaxHeight()
-                                .background(VegaColors.Border.copy(alpha = 0.50f))
+                                .background(JawColors.Border.copy(alpha = 0.50f))
                         )
 
                         Column(
@@ -208,7 +208,7 @@ fun PlayerSidePanel(
                             Spacer(modifier = Modifier.height(10.dp))
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = VegaColors.Border.copy(alpha = 0.45f)
+                                color = JawColors.Border.copy(alpha = 0.45f)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
 
@@ -244,15 +244,15 @@ private fun PanelHeaderBar(
                 Icon(
                     imageVector = headerIcon,
                     contentDescription = null,
-                    tint = VegaColors.Accent,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(19.dp)
                 )
             }
             Text(
                 text = title,
-                fontSize = VegaText.SectionTitle,
+                fontSize = JawText.SectionTitle,
                 fontWeight = FontWeight.SemiBold,
-                color = VegaColors.TextPrimary,
+                color = JawColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -270,9 +270,9 @@ private fun PanelHeaderBar(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(VegaShapes.Pill)
+                    .clip(JawShapes.Pill)
                     .background(
-                        if (isCloseFocused) VegaColors.Accent else Color.White.copy(alpha = 0.08f)
+                        if (isCloseFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f)
                     )
                     .then(
                         if (firstFocusRequester == null) {
@@ -280,7 +280,7 @@ private fun PanelHeaderBar(
                         } else Modifier
                     )
                     .dpadFocusable(
-                        shape = VegaShapes.Pill,
+                        shape = JawShapes.Pill,
                         drawFocusBorder = false,
                         scale = 1.0f,
                         onClick = onClose,
@@ -291,7 +291,7 @@ private fun PanelHeaderBar(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Kapat",
-                    tint = if (isCloseFocused) VegaColors.OnAccent else VegaColors.TextSecondary,
+                    tint = if (isCloseFocused) JawColors.OnAccent else JawColors.TextSecondary,
                     modifier = Modifier.size(18.dp)
                 )
             }

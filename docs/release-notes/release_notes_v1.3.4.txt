@@ -1,4 +1,4 @@
-# Vega IPTV v1.3.4 (Build 56) - Akıllı Altyazı Düzeltmesi
+# JAW IPTV v1.3.4 (Build 56) - Akıllı Altyazı Düzeltmesi
 
 ### 🎬 Akıllı Altyazı ve Tercih İyileştirmesi (G-022):
 - Akıllı altyazı kuralı artık sadece video ilk açıldığında uygulanır, kullanıcının sonradan yaptığı manuel seçimler korunur.

@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /**
- * Vega IPTV Renk Paleti (Sinematik derinlik ve anlık reaktif tema desteği)
+ * JAW IPTV Renk Paleti (Sinematik derinlik ve anlık reaktif tema desteği)
  */
-data class VegaPalette(
+data class JawPalette(
     val id: String,
     val canvas: Color,
     val canvasElevated: Color,
@@ -32,7 +32,7 @@ data class VegaPalette(
 
 object AppThemes {
     // 1. KLASİK MAVİ (Varsayılan — rafine sinematik obsidiyen arduvaz + buz mavisi vurgu)
-    val ClassicBlue = VegaPalette(
+    val ClassicBlue = JawPalette(
         id = "MIDNIGHT",
         canvas = Color(0xFF090C11),
         canvasElevated = Color(0xFF0D1118),
@@ -55,7 +55,7 @@ object AppThemes {
     )
 
     // 2. AMOLED SİYAH (Saf OLED siyah + camgöbeği)
-    val AmoledBlack = VegaPalette(
+    val AmoledBlack = JawPalette(
         id = "AMOLED",
         canvas = Color(0xFF000000),
         canvasElevated = Color(0xFF05080D),
@@ -78,7 +78,7 @@ object AppThemes {
     )
 
     // 3. OKYANUS (Derin petrol + turkuaz)
-    val Ocean = VegaPalette(
+    val Ocean = JawPalette(
         id = "OCEAN",
         canvas = Color(0xFF041014),
         canvasElevated = Color(0xFF07181E),
@@ -101,7 +101,7 @@ object AppThemes {
     )
 
     // 4. ORMAN (Derin zümrüt yeşili)
-    val Forest = VegaPalette(
+    val Forest = JawPalette(
         id = "FOREST",
         canvas = Color(0xFF050F0B),
         canvasElevated = Color(0xFF081711),
@@ -124,7 +124,7 @@ object AppThemes {
     )
 
     // 5. MOR (M3 Koyu Grafit + Lavanta)
-    val Violet = VegaPalette(
+    val Violet = JawPalette(
         id = "VIOLET",
         canvas = Color(0xFF08080C),
         canvasElevated = Color(0xFF0D0D13),
@@ -147,7 +147,7 @@ object AppThemes {
     )
 
     // 6. GÜN BATIMI (Sıcak kestane + şeftali)
-    val Sunset = VegaPalette(
+    val Sunset = JawPalette(
         id = "SUNSET",
         canvas = Color(0xFF130B0A),
         canvasElevated = Color(0xFF1B100E),
@@ -170,7 +170,7 @@ object AppThemes {
     )
 
     // 7. GÜL (Derin mürdüm + gül pembesi)
-    val Rose = VegaPalette(
+    val Rose = JawPalette(
         id = "ROSE",
         canvas = Color(0xFF120A11),
         canvasElevated = Color(0xFF1A0F19),
@@ -193,7 +193,7 @@ object AppThemes {
     )
 
     // 8. VİNTAGE (Koyu kahve + sıcak altın)
-    val Vintage = VegaPalette(
+    val Vintage = JawPalette(
         id = "VINTAGE",
         canvas = Color(0xFF100D0A),
         canvasElevated = Color(0xFF17130E),
@@ -215,7 +215,7 @@ object AppThemes {
         overlayPill = Color(0xC21A1510)
     )
 
-    fun forName(themeName: String?): VegaPalette = when (themeName?.trim()?.uppercase()) {
+    fun forName(themeName: String?): JawPalette = when (themeName?.trim()?.uppercase()) {
         "AMOLED" -> AmoledBlack
         "OCEAN" -> Ocean
         "FOREST" -> Forest
@@ -238,8 +238,8 @@ object AppThemes {
 }
 
 object ActivePaletteHolder {
-    private val state: MutableState<VegaPalette> = mutableStateOf(AppThemes.ClassicBlue)
-    var current: VegaPalette
+    private val state: MutableState<JawPalette> = mutableStateOf(AppThemes.ClassicBlue)
+    var current: JawPalette
         get() = state.value
         set(value) {
             state.value = value

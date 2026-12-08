@@ -15,16 +15,16 @@ Ekranlar: Ses/Altyazı paneli, alt kart, üst hap, piller, bölüm çekmecesi, u
 ## Yapılacaklar
 Önce `docs/TASARIM-KURALLARI.md`'yi oku. Kapsamdaki dosyalarda:
 
-1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `VegaColors` tokenlarıyla değiştir (tema ile değişsin).
+1. **Renk:** Sabit `Color(0xFF…)` / `Color(0x…)` değerlerini `JawColors` tokenlarıyla değiştir (tema ile değişsin).
    Video üstü karartma/gradyanlar (`Color.Black.copy(alpha=…)`, `Brush.verticalGradient` siyah tonları) kalabilir.
-   Kırmızılar: canlı rozet → `VegaColors.Live`; çıkış/sil/hata → `VegaColors.Danger`.
-2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `VegaColors.Accent` dışındaki vurgu renklerini
-   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `VegaColors.Accent` yap. Altın sadece yıldız/puan/favori.
-3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`VegaShapes`) yuvarla:
+   Kırmızılar: canlı rozet → `JawColors.Live`; çıkış/sil/hata → `JawColors.Danger`.
+2. **Vurgu:** Seçili/aktif/birincil öğelerde `OpusCyan` veya `JawColors.Accent` dışındaki vurgu renklerini
+   (indigo, mor `0xFFA855F7`, `NeonCyan`, sabit `0xFF00E5FF`) `JawColors.Accent` yap. Altın sadece yıldız/puan/favori.
+3. **Köşe:** `RoundedCornerShape(x.dp)` değerlerini 8/12/16 ölçeğine (`JawShapes`) yuvarla:
    ≤6 → Small (8), 10–14 → Medium (12), ≥16 → Large (16); yuvarlak düğmeler `CircleShape`. 1–3dp ilerleme çubukları hariç.
-4. **Odak:** `focusedBorderColor` her yerde `VegaColors.Accent` (birincil dolgu butonda beyaz serbest).
+4. **Odak:** `focusedBorderColor` her yerde `JawColors.Accent` (birincil dolgu butonda beyaz serbest).
 5. **Butonlar/seçimler:** Davranışı ve yerleşimi aynı kalacak şekilde, doğrudan karşılığı olan yerlerde
-   `VegaButton` / `VegaIconButton` / `VegaChoiceChip` / `VegaSwitchRow` / `VegaSectionCard` kullan.
+   `JawButton` / `JawIconButton` / `JawChoiceChip` / `JawSwitchRow` / `JawSectionCard` kullan.
    Karşılığı birebir değilse en azından renk/köşe/yükseklik kurallarını uygula; zorlama.
 6. **Yazı:** `fontSize` değerlerini 22/17/15/14/13/11 ölçeğine yuvarla (oynatıcıdaki büyük saat/sayılar hariç).
 7. **Metin:** Bu kapsamda gördüğün metinleri `TASARIM-KURALLARI.md` "Dil ve metin" kuralına uydur
@@ -46,17 +46,17 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 
 ### Yapılan Değişiklikler
 1. **Renk ve Tema Uyumu:**
-   - Kapsamdaki tüm oynatıcı dosyalarındaki (`LivePlayerActionBar.kt`, `LivePlayerMoreSheet.kt`, `PlayerSettingsPanel.kt`, `VegaModernMobilePlayerOverlay.kt`, `TiviPlayerComponents.kt`, `PlayerScreen.kt`) sabit `Color(0x...)` ve `Color(0xFF...)` kodları temizlendi.
-   - Tüm yarı saydam zeminler, paneller ve kartlar `VegaColors.OverlayPanel`, `VegaColors.OverlayPill`, `VegaColors.Surface`, `VegaColors.SurfaceVariant`, `VegaColors.Border` ve `VegaColors.Background` tokenlarına bağlandı.
-   - Vurgu rengi olarak kullanılan eski pembe (`0xFFFF2A6D`), mor, neon pembe/mor vb. tonlar tek birincil vurgu olan `VegaColors.Accent` ile değiştirildi.
-   - Altın/sarı renkler yalnızca IMDb puanı ve favori yıldızında `VegaColors.Gold` olarak tutuldu.
-   - Kapatma, sessiz ve hata durumları `VegaColors.Danger` yapıldı.
+   - Kapsamdaki tüm oynatıcı dosyalarındaki (`LivePlayerActionBar.kt`, `LivePlayerMoreSheet.kt`, `PlayerSettingsPanel.kt`, `JawModernMobilePlayerOverlay.kt`, `TiviPlayerComponents.kt`, `PlayerScreen.kt`) sabit `Color(0x...)` ve `Color(0xFF...)` kodları temizlendi.
+   - Tüm yarı saydam zeminler, paneller ve kartlar `JawColors.OverlayPanel`, `JawColors.OverlayPill`, `JawColors.Surface`, `JawColors.SurfaceVariant`, `JawColors.Border` ve `JawColors.Background` tokenlarına bağlandı.
+   - Vurgu rengi olarak kullanılan eski pembe (`0xFFFF2A6D`), mor, neon pembe/mor vb. tonlar tek birincil vurgu olan `JawColors.Accent` ile değiştirildi.
+   - Altın/sarı renkler yalnızca IMDb puanı ve favori yıldızında `JawColors.Gold` olarak tutuldu.
+   - Kapatma, sessiz ve hata durumları `JawColors.Danger` yapıldı.
 
 2. **Köşe ve Şekil Uyumu:**
-   - Sabit `RoundedCornerShape(x.dp)` değerleri `VegaShapes.Small` (8dp), `VegaShapes.Medium` (12dp), `VegaShapes.Large` (16dp) ve `VegaShapes.Pill` (CircleShape) standartlarına yuvarlandı.
+   - Sabit `RoundedCornerShape(x.dp)` değerleri `JawShapes.Small` (8dp), `JawShapes.Medium` (12dp), `JawShapes.Large` (16dp) ve `JawShapes.Pill` (CircleShape) standartlarına yuvarlandı.
 
 3. **Tipografi ve Metin Ölçeği:**
-   - Başlık, gövde ve alt metinler `VegaText` token ölçeğine (`HeadlineSmall`, `BodyMedium`, `BodySmall`, `Caption`) uyarlandı.
+   - Başlık, gövde ve alt metinler `JawText` token ölçeğine (`HeadlineSmall`, `BodyMedium`, `BodySmall`, `Caption`) uyarlandı.
 
 4. **Metin ve Dil Düzeltmeleri:**
    - "Siz" dili "sen" diline çevrildi:
@@ -75,7 +75,7 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 - `app/src/main/java/com/tivimax/player/ui/player/components/LivePlayerActionBar.kt`
 - `app/src/main/java/com/tivimax/player/ui/player/components/LivePlayerMoreSheet.kt`
 - `app/src/main/java/com/tivimax/player/ui/player/components/PlayerSettingsPanel.kt`
-- `app/src/main/java/com/tivimax/player/ui/player/components/VegaModernMobilePlayerOverlay.kt`
+- `app/src/main/java/com/tivimax/player/ui/player/components/JawModernMobilePlayerOverlay.kt`
 - `app/src/main/java/com/tivimax/player/ui/player/components/TiviPlayerComponents.kt`
 - `app/src/main/java/com/tivimax/player/ui/player/PlayerScreen.kt`
 
@@ -94,19 +94,19 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 **AYNI BRANCH'te devam et:** `git checkout ui/oynatici-tasarim-uyumu && git pull && git merge origin/main`
 (`YAPILACAKLAR.md`'de çakışma çıkarsa main'deki hali al.)
 
-`VegaText`'te sadece şunlar var: `ScreenTitle` (22) · `SectionTitle` (17) · `BodyProminent` (15) · `Body` (14) ·
-`Secondary` (13) · `Caption` (11). `VegaSpacing` diye bir nesne/alan YOK. Değiştir:
+`JawText`'te sadece şunlar var: `ScreenTitle` (22) · `SectionTitle` (17) · `BodyProminent` (15) · `Body` (14) ·
+`Secondary` (13) · `Caption` (11). `JawSpacing` diye bir nesne/alan YOK. Değiştir:
 
 | Hatalı | Doğrusu |
 |---|---|
-| `VegaText.HeadlineSmall` (5 yer) | `VegaText.BodyProminent` |
-| `VegaText.BodyMedium` (7 yer) | `VegaText.Body` |
-| `VegaText.BodySmall` (22 yer) | `VegaText.Secondary` |
+| `JawText.HeadlineSmall` (5 yer) | `JawText.BodyProminent` |
+| `JawText.BodyMedium` (7 yer) | `JawText.Body` |
+| `JawText.BodySmall` (22 yer) | `JawText.Secondary` |
 | `…SpacingXs` / `SpacingSm` / `SpacingMd` | sırasıyla `4.dp` / `8.dp` / `12.dp` (düz değer) |
 | `PlayerSettingsPanel.kt:891` `Info` | `Icons.Default.Info` için `import androidx.compose.material.icons.filled.Info` ekle |
 
 `ui/design/*` dosyalarına DOKUNMA (yeni token ekleme). Başka uydurma ad kalmadığından emin ol:
-kullandığın her `VegaColors.X`, `VegaShapes.X`, `VegaSizes.X`, `VegaText.X` adını `ui/design/VegaDesign.kt`'de ara.
+kullandığın her `JawColors.X`, `JawShapes.X`, `JawSizes.X`, `JawText.X` adını `ui/design/JawDesign.kt`'de ara.
 
 Yerelde **sadece** `./gradlew compileDebugKotlin` çalıştırabilirsin (APK üretmez) — bu sefer çalıştır ve
 "BUILD SUCCESSFUL" görmeden push etme.
@@ -117,32 +117,32 @@ Raporu aşağıya "Düzeltme turu 1 — Agent raporu" olarak ekle, `YAPILACAKLAR
 
 1. **Token ve Import Düzeltmeleri:**
    - `PlayerSettingsPanel.kt`: `Icons.Default.Info` için `import androidx.compose.material.icons.filled.Info` eklendi.
-   - `VegaModernMobilePlayerOverlay.kt`:
-     * `VegaSizes.SpacingMd` -> `12.dp`
-     * `VegaSizes.SpacingSm` -> `8.dp`
-     * `VegaSizes.SpacingXs` -> `4.dp`
-     * `VegaText.HeadlineSmall` -> `VegaText.BodyProminent`
-     * `VegaText.BodyMedium` -> `VegaText.Body`
-     * `VegaText.BodySmall` -> `VegaText.Secondary`
-     * Kullanılmayan `VegaSizes` importu kaldırıldı.
+   - `JawModernMobilePlayerOverlay.kt`:
+     * `JawSizes.SpacingMd` -> `12.dp`
+     * `JawSizes.SpacingSm` -> `8.dp`
+     * `JawSizes.SpacingXs` -> `4.dp`
+     * `JawText.HeadlineSmall` -> `JawText.BodyProminent`
+     * `JawText.BodyMedium` -> `JawText.Body`
+     * `JawText.BodySmall` -> `JawText.Secondary`
+     * Kullanılmayan `JawSizes` importu kaldırıldı.
    - `TiviPlayerComponents.kt`:
-     * `VegaText.HeadlineSmall` (3 yer) -> `VegaText.BodyProminent`
-     * `VegaText.BodyMedium` (4 yer) -> `VegaText.Body`
-     * `VegaText.BodySmall` (12 yer) -> `VegaText.Secondary`
+     * `JawText.HeadlineSmall` (3 yer) -> `JawText.BodyProminent`
+     * `JawText.BodyMedium` (4 yer) -> `JawText.Body`
+     * `JawText.BodySmall` (12 yer) -> `JawText.Secondary`
      * "REHBER" başlığı "Rehber"e, "Geçiş yapmak için dokunun" metni "Geçiş yapmak için dokun"a güncellendi.
    - `PlayerScreen.kt`:
-     * `VegaText.HeadlineSmall` (1 yer) -> `VegaText.BodyProminent`
-     * `VegaText.BodyMedium` (1 yer) -> `VegaText.Body`
-     * `VegaText.BodySmall` (7 yer) -> `VegaText.Secondary`
+     * `JawText.HeadlineSmall` (1 yer) -> `JawText.BodyProminent`
+     * `JawText.BodyMedium` (1 yer) -> `JawText.Body`
+     * `JawText.BodySmall` (7 yer) -> `JawText.Secondary`
 
 2. **Dokunulan Dosyalar:**
    - `app/src/main/java/com/tivimax/player/ui/player/components/PlayerSettingsPanel.kt`
-   - `app/src/main/java/com/tivimax/player/ui/player/components/VegaModernMobilePlayerOverlay.kt`
+   - `app/src/main/java/com/tivimax/player/ui/player/components/JawModernMobilePlayerOverlay.kt`
    - `app/src/main/java/com/tivimax/player/ui/player/components/TiviPlayerComponents.kt`
    - `app/src/main/java/com/tivimax/player/ui/player/PlayerScreen.kt`
 
 3. **Derleme ve Doğrulama:**
    - `ui/player/**` dışındaki hiçbir kod dosyasına (özellikle `ui/design/*` ve `theme/*`) dokunulmadı.
-   - Tüm `VegaColors`, `VegaShapes`, `VegaSizes`, `VegaText` token adları kontrol edildi, tamamının `VegaDesign.kt` ile tam uyumlu olduğu doğrulandı.
+   - Tüm `JawColors`, `JawShapes`, `JawSizes`, `JawText` token adları kontrol edildi, tamamının `JawDesign.kt` ile tam uyumlu olduğu doğrulandı.
    - `./gradlew compileDebugKotlin` çalıştırıldı ve **BUILD SUCCESSFUL** ile derleme doğrulandı.
 

@@ -22,13 +22,26 @@ class PlaylistRepository(private val context: Context) {
         val KEY_ACTIVE_PLAYLIST_ID = stringPreferencesKey("active_playlist_id")
 
         const val DEFAULT_PLAYLIST_ID = "default"
-        const val DEFAULT_DB_NAME = "vega_iptv.db"
+        const val DEFAULT_DB_NAME = "jaw_iptv.db"
+
+        /** Uygulamanın eski adından kalan dosya öneki. Yalnızca eski kayıtları yeni ada taşımak için. */
+        const val LEGACY_FILE_PREFIX = "vega_"
+        const val FILE_PREFIX = "jaw_"
+
+        /** Eski adla kaydedilmiş veritabanı adını yeni öneke çevirir; diğer adları olduğu gibi bırakır. */
+        fun migrateLegacyDbName(dbName: String): String {
+            return if (dbName.startsWith(LEGACY_FILE_PREFIX)) {
+                FILE_PREFIX + dbName.removePrefix(LEGACY_FILE_PREFIX)
+            } else {
+                dbName
+            }
+        }
 
         fun dbNameFor(playlistId: String): String {
             return if (playlistId == DEFAULT_PLAYLIST_ID) {
                 DEFAULT_DB_NAME
             } else {
-                "vega_pl_${playlistId}.db"
+                "jaw_pl_${playlistId}.db"
             }
         }
 
@@ -116,7 +129,12 @@ class PlaylistRepository(private val context: Context) {
         if (json.isNullOrBlank()) return emptyList()
         val type = object : TypeToken<List<Playlist>>() {}.type
         return try {
-            gson.fromJson(json, type) ?: emptyList()
+            val list: List<Playlist> = gson.fromJson(json, type) ?: emptyList()
+            list.map { p ->
+                // Gson eksik alanı null bırakabilir; bu yüzden null kontrolü gerekli.
+                val name: String? = p.dbName
+                if (name == null) p else p.copy(dbName = migrateLegacyDbName(name))
+            }
         } catch (e: Exception) {
             logSilentFailure("Kayıtlı liste verisi okunamadı", e)
             emptyList()

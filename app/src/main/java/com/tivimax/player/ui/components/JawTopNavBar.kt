@@ -35,19 +35,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tivimax.player.ui.design.VegaColors
-import com.tivimax.player.ui.design.VegaShapes
-import com.tivimax.player.ui.design.VegaText
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.main.HomeTab
 import com.tivimax.player.util.LocalIsTvDevice
 
 /**
- * Sade ve özgün Vega üst gezinme çubuğu (Android TV ve geniş ekranlar için).
- * Sol: 4 köşeli geometrik Vega yıldız amblemi + VEGA | Orta: Çerçevesiz sekmeler | Sağ: Liste, yenileme ve hat bilgisi.
+ * Sade ve özgün JAW üst gezinme çubuğu (Android TV ve geniş ekranlar için).
+ * Sol: 4 köşeli geometrik JAW yıldız amblemi + JAW | Orta: Çerçevesiz sekmeler | Sağ: Liste, yenileme ve hat bilgisi.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun VegaTopNavBar(
+fun JawTopNavBar(
     selectedTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit,
     onSearchClick: () -> Unit,
@@ -98,26 +98,26 @@ fun VegaTopNavBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // SOL: Özgün 4 köşeli Vega yıldız amblemi + VEGA kelime markası
+            // SOL: Özgün 4 köşeli JAW yıldız amblemi + JAW kelime markası
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(VegaShapes.Small)
+                    .clip(JawShapes.Small)
                     .then(
                         if (!isTv) Modifier.clickable { onTabSelected(HomeTab.DASHBOARD) } else Modifier
                     )
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
-                VegaStarEmblem(
-                    accentColor = VegaColors.Accent,
-                    highlightColor = VegaColors.FocusBorder,
+                JawStarEmblem(
+                    accentColor = JawColors.Accent,
+                    highlightColor = JawColors.FocusBorder,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "VEGA",
-                    color = VegaColors.TextPrimary,
-                    fontSize = VegaText.BodyProminent,
+                    text = "JAW",
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.BodyProminent,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp,
                     maxLines = 1
@@ -187,15 +187,15 @@ fun VegaTopNavBar(
             ) {
                 // Aktif Liste Seçici
                 Surface(
-                    shape = VegaShapes.Pill,
-                    color = if (playlistFocused) VegaColors.SurfaceElevated else VegaColors.Surface,
-                    border = if (!playlistFocused) BorderStroke(0.75.dp, VegaColors.Border) else null,
+                    shape = JawShapes.Pill,
+                    color = if (playlistFocused) JawColors.SurfaceElevated else JawColors.Surface,
+                    border = if (!playlistFocused) BorderStroke(0.75.dp, JawColors.Border) else null,
                     modifier = Modifier
                         .height(34.dp)
                         .widthIn(max = 152.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Pill,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Pill,
+                            focusedBorderColor = JawColors.FocusBorder,
                             scale = 1.035f,
                             onClick = onPlaylistsClick,
                             onFocusStateChange = { playlistFocused = it }
@@ -211,13 +211,13 @@ fun VegaTopNavBar(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
                             contentDescription = null,
-                            tint = if (playlistFocused) VegaColors.Accent else VegaColors.TextSecondary,
+                            tint = if (playlistFocused) JawColors.Accent else JawColors.TextSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = activePlaylistName,
-                            color = VegaColors.TextPrimary,
-                            fontSize = VegaText.Caption,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Caption,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -226,7 +226,7 @@ fun VegaTopNavBar(
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,
                             contentDescription = null,
-                            tint = if (playlistFocused) VegaColors.Accent else VegaColors.TextMuted,
+                            tint = if (playlistFocused) JawColors.Accent else JawColors.TextMuted,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -234,17 +234,17 @@ fun VegaTopNavBar(
 
                 // Yenileme / Senkronizasyon Düğmesi
                 Surface(
-                    shape = VegaShapes.Pill,
+                    shape = JawShapes.Pill,
                     color = when {
-                        syncFocused -> VegaColors.SurfaceElevated
-                        isSyncing -> VegaColors.Accent.copy(alpha = 0.14f)
+                        syncFocused -> JawColors.SurfaceElevated
+                        isSyncing -> JawColors.Accent.copy(alpha = 0.14f)
                         else -> Color.Transparent
                     },
                     modifier = Modifier
                         .height(34.dp)
                         .dpadFocusable(
-                            shape = VegaShapes.Pill,
-                            focusedBorderColor = VegaColors.FocusBorder,
+                            shape = JawShapes.Pill,
+                            focusedBorderColor = JawColors.FocusBorder,
                             scale = 1.035f,
                             onClick = onSyncClick,
                             onFocusStateChange = { syncFocused = it }
@@ -260,20 +260,20 @@ fun VegaTopNavBar(
                         if (isSyncing) {
                             CircularProgressIndicator(
                                 strokeWidth = 2.dp,
-                                color = VegaColors.Accent,
+                                color = JawColors.Accent,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "%$syncPercentage",
-                                color = VegaColors.TextPrimary,
-                                fontSize = VegaText.Caption,
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Caption,
                                 fontWeight = FontWeight.SemiBold
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "İçeriği güncelle",
-                                tint = if (syncFocused) VegaColors.Accent else VegaColors.TextSecondary,
+                                tint = if (syncFocused) JawColors.Accent else JawColors.TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -284,8 +284,8 @@ fun VegaTopNavBar(
                 Row(
                     modifier = Modifier
                         .height(30.dp)
-                        .clip(VegaShapes.Pill)
-                        .background(VegaColors.Surface)
+                        .clip(JawShapes.Pill)
+                        .background(JawColors.Surface)
                         .padding(horizontal = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -294,12 +294,12 @@ fun VegaTopNavBar(
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(VegaColors.Success)
+                            .background(JawColors.Success)
                     )
                     Text(
                         text = "$activeCons/$maxCons",
-                        color = VegaColors.TextSecondary,
-                        fontSize = VegaText.Caption,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -312,16 +312,16 @@ fun VegaTopNavBar(
                 .fillMaxWidth()
                 .padding(top = 6.dp)
                 .height(0.75.dp)
-                .background(VegaColors.Border)
+                .background(JawColors.Border)
         )
     }
 }
 
 /**
- * 4 köşeli geometrik Vega yıldız / prizma amblemi (saf Canvas vektör matematiği).
+ * 4 köşeli geometrik JAW yıldız / prizma amblemi (saf Canvas vektör matematiği).
  */
 @Composable
-private fun VegaStarEmblem(
+private fun JawStarEmblem(
     accentColor: Color,
     highlightColor: Color,
     modifier: Modifier = Modifier
@@ -356,11 +356,11 @@ private fun TopNavPillItem(
     modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val shape = VegaShapes.Pill
+    val shape = JawShapes.Pill
 
     val containerColor = when {
-        isFocused -> VegaColors.SurfaceElevated
-        selected -> VegaColors.SurfaceElevated.copy(alpha = 0.65f)
+        isFocused -> JawColors.SurfaceElevated
+        selected -> JawColors.SurfaceElevated.copy(alpha = 0.65f)
         else -> Color.Transparent
     }
 
@@ -370,7 +370,7 @@ private fun TopNavPillItem(
             .clip(shape)
             .background(containerColor)
             .dpadFocusable(
-                focusedBorderColor = VegaColors.FocusBorder,
+                focusedBorderColor = JawColors.FocusBorder,
                 shape = shape,
                 scale = 1.035f,
                 onClick = onClick,
@@ -387,15 +387,15 @@ private fun TopNavPillItem(
                 imageVector = icon,
                 contentDescription = label,
                 tint = when {
-                    selected || isFocused -> VegaColors.Accent
-                    else -> VegaColors.TextMuted
+                    selected || isFocused -> JawColors.Accent
+                    else -> JawColors.TextMuted
                 },
                 modifier = Modifier.size(15.dp)
             )
             Text(
                 text = label,
-                color = if (selected || isFocused) VegaColors.TextPrimary else VegaColors.TextSecondary,
-                fontSize = VegaText.Secondary,
+                color = if (selected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
+                fontSize = JawText.Secondary,
                 fontWeight = if (selected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false
@@ -410,7 +410,7 @@ private fun TopNavPillItem(
                     .width(18.dp)
                     .height(2.dp)
                     .clip(CircleShape)
-                    .background(VegaColors.Accent)
+                    .background(JawColors.Accent)
             )
         }
     }

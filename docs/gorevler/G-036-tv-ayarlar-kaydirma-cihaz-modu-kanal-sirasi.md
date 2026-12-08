@@ -36,7 +36,7 @@ Yorum `// SOL MENÜ: Kategori Sekmeleri (D-Pad Odaklanabilir)` altındaki `Colum
                     modifier = Modifier
                         .width(260.dp)
                         .fillMaxHeight()
-                        .background(VegaColors.Surface)
+                        .background(JawColors.Surface)
                         .padding(horizontal = 12.dp, vertical = 16.dp)
                 ) {
 ```
@@ -46,7 +46,7 @@ Yorum `// SOL MENÜ: Kategori Sekmeleri (D-Pad Odaklanabilir)` altındaki `Colum
                     modifier = Modifier
                         .width(260.dp)
                         .fillMaxHeight()
-                        .background(VegaColors.Surface)
+                        .background(JawColors.Surface)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 16.dp)
                 ) {
