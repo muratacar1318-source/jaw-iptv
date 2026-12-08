@@ -23,7 +23,7 @@ object JawColors {
     val OnAccent: Color get() = ActivePaletteHolder.current.onAccent
 
     // Durum renkleri
-    val Danger: Color = Color(0xFFEF5350)
+    val Danger: Color = Color(0xFFFF4B4B)
     val Live: Color get() = ActivePaletteHolder.current.live
     val Gold: Color get() = ActivePaletteHolder.current.gold
     val Success: Color get() = ActivePaletteHolder.current.success

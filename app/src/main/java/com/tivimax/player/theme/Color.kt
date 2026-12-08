@@ -31,40 +31,40 @@ data class JawPalette(
 )
 
 object AppThemes {
-    // 1. STANDART (varsayılan)
+    // 1. STANDART — Grafit (varsayılan; bkz. DESIGN.md)
     val ClassicBlue = JawPalette(
         id = "MIDNIGHT",
-        canvas = Color(0xFF090C11),
-        canvasElevated = Color(0xFF0D1118),
-        surface = Color(0xFF121720),
-        surfaceElevated = Color(0xFF181F2B),
-        surfaceVariant = Color(0xFF212B3B),
-        surfaceAccent = Color(0xFF283447),
+        canvas = Color(0xFF0E0E10),
+        canvasElevated = Color(0xFF141416),
+        surface = Color(0xFF18181B),
+        surfaceElevated = Color(0xFF1F1F23),
+        surfaceVariant = Color(0xFF27272C),
+        surfaceAccent = Color(0xFF303036),
         border = Color(0x1FFFFFFF),
-        brand = Color(0xFF4DA3FF),
-        brandStrong = Color(0xFF8AC4FF),
-        onAccent = Color(0xFF041120),
-        live = Color(0xFFFF5C61),
-        success = Color(0xFF4FD39A),
-        gold = Color(0xFFFFC766),
-        textPrimary = Color(0xFFF4F6FA),
-        textSecondary = Color(0xFFA8B3C5),
-        textMuted = Color(0xFF6B778C),
-        overlayPanel = Color(0xEB0B0F16),
-        overlayPill = Color(0xC20E141D)
+        brand = Color(0xFFF2F1EE),
+        brandStrong = Color(0xFFFFFFFF),
+        onAccent = Color(0xFF0E0E10),
+        live = Color(0xFFFF4B4B),
+        success = Color(0xFF4CC38A),
+        gold = Color(0xFFF2C14E),
+        textPrimary = Color(0xFFF4F4F2),
+        textSecondary = Color(0xFFA9A9A6),
+        textMuted = Color(0xFF717170),
+        overlayPanel = Color(0xEB0E0E10),
+        overlayPill = Color(0xC214141A)
     )
 
     // 2. AMOLED SİYAH: aynı tema, saf siyah zemin (OLED ekranlarda ve karanlık odada)
     val AmoledBlack = ClassicBlue.copy(
         id = "AMOLED",
         canvas = Color(0xFF000000),
-        canvasElevated = Color(0xFF05080D),
-        surface = Color(0xFF0B1018),
-        surfaceElevated = Color(0xFF121924),
-        surfaceVariant = Color(0xFF192231),
-        surfaceAccent = Color(0xFF212C3E),
-        overlayPanel = Color(0xEB080C12),
-        overlayPill = Color(0xC2080C12)
+        canvasElevated = Color(0xFF0A0A0B),
+        surface = Color(0xFF0F0F11),
+        surfaceElevated = Color(0xFF161618),
+        surfaceVariant = Color(0xFF1E1E21),
+        surfaceAccent = Color(0xFF27272B),
+        overlayPanel = Color(0xEB000000),
+        overlayPill = Color(0xC20A0A0B)
     )
 
     fun forName(themeName: String?): JawPalette = when (themeName?.trim()?.uppercase()) {
