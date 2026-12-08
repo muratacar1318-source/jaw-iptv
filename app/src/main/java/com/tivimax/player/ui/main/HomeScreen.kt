@@ -1077,7 +1077,7 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(activeProgressList, key = { "progress_${it.streamId}" }) { progress ->
+                items(activeProgressList.distinctBy { it.streamId }, key = { "progress_${it.streamId}" }) { progress ->
                     val movie = remember(vodMovies, progress.streamId) {
                         vodMovies.firstOrNull { it.streamId == progress.streamId }
                     }
@@ -1122,7 +1122,7 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(recentChannels, key = { "recent_${it.streamId}" }) { channel ->
+                items(recentChannels.distinctBy { it.streamId }, key = { "recent_${it.streamId}" }) { channel ->
                     RecentChannelCard(
                         channel = channel,
                         onClick = { viewModel.playLiveChannel(channel) }

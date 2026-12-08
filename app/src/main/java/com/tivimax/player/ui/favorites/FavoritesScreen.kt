@@ -170,35 +170,15 @@ fun FavoritesScreen(viewModel: MainViewModel) {
         }
 
         if (isEmpty) {
-            val emptyLabel = when (selectedTab) {
-                0 -> "Favori canlı kanal yok"
-                1 -> "Favori film yok"
-                else -> "Favori dizi yok"
-            }
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 32.dp),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.StarBorder,
-                        contentDescription = null,
-                        tint = JawColors.TextMuted,
-                        modifier = Modifier.size(38.dp)
-                    )
-                    Text(
-                        text = emptyLabel,
-                        color = JawColors.TextSecondary,
-                        fontSize = JawText.BodyProminent,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                JawEmptyState(
+                    icon = Icons.Default.StarBorder,
+                    title = "Henüz favorin yok",
+                    message = if (isTvDevice) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                )
             }
         } else if (selectedTab == 0) {
             // CANLI KANALLAR: İnce çizgi ayırıcılı temiz liste satırları

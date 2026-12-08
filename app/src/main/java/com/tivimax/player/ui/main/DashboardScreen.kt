@@ -480,7 +480,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         modifier = Modifier.fillMaxWidth().focusRestorer()
                     ) {
-                        items(favoriteChannels, key = { "fav_ch_${it.streamId}" }) { channel ->
+                        items(favoriteChannels.distinctBy { it.streamId }, key = { "fav_ch_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
                             DashboardChannelCard(
                                 channel = channel,
@@ -509,7 +509,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         modifier = Modifier.fillMaxWidth().focusRestorer()
                     ) {
-                        items(recentChannelsLimited, key = { "recent_${it.streamId}" }) { channel ->
+                        items(recentChannelsLimited.distinctBy { it.streamId }, key = { "recent_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
                             DashboardChannelCard(
                                 channel = channel,

@@ -1,5 +1,9 @@
 package com.tivimax.player.ui.live.modern
 
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.SearchOff
+import com.tivimax.player.ui.design.JawEmptyState
 import androidx.activity.compose.BackHandler
 import com.tivimax.player.R
 import com.tivimax.player.util.LocalIsTvDevice
@@ -382,23 +386,24 @@ fun LiveTvModernPortraitLayout(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(24.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.LiveTv,
-                            contentDescription = null,
-                            tint = JawColors.TextMuted,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = if (searchQuery.isNotEmpty()) {
-                                "\"$searchQuery\" ile eşleşen kanal bulunamadı."
-                            } else {
-                                "Bu kategoride henüz yayın bulunmuyor."
-                            },
-                            color = JawColors.TextSecondary,
-                            fontSize = JawText.Body,
-                            fontWeight = FontWeight.Medium
-                        )
+                        if (searchQuery.isNotEmpty()) {
+                            JawEmptyState(
+                                icon = Icons.Default.SearchOff,
+                                title = "\"$searchQuery\" için sonuç yok",
+                                message = "Başka bir kelime dene."
+                            )
+                        } else if (selectedCategory == "favorites") {
+                            JawEmptyState(
+                                icon = Icons.Default.StarBorder,
+                                title = "Henüz favorin yok",
+                                message = if (isTvDevice) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                            )
+                        } else {
+                            JawEmptyState(
+                                icon = Icons.Default.FolderOpen,
+                                title = "Bu kategoride içerik yok"
+                            )
+                        }
 
                         if (searchQuery.isNotBlank()) {
                             Spacer(modifier = Modifier.height(16.dp))

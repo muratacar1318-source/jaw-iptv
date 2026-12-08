@@ -1,5 +1,8 @@
 package com.tivimax.player.ui.tv
 
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.StarBorder
+import com.tivimax.player.ui.design.JawEmptyState
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -569,11 +572,18 @@ fun TvEpgGridScreen(
         // ==========================================
         if (displayedChannels.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "Bu kategoride kanal bulunamadı",
-                    color = JawColors.TextMuted,
-                    fontSize = JawText.Body
-                )
+                if (selectedCategory == "favorites") {
+                    JawEmptyState(
+                        icon = Icons.Default.StarBorder,
+                        title = "Henüz favorin yok",
+                        message = "Bir kanalda ya da filmde ☆ simgesini seç."
+                    )
+                } else {
+                    JawEmptyState(
+                        icon = Icons.Default.FolderOpen,
+                        title = "Bu kategoride içerik yok"
+                    )
+                }
             }
         } else {
             LazyColumn(
@@ -686,7 +696,7 @@ fun TvEpgGridScreen(
                             result.add(
                                 PositionedGuideProgram(
                                     program = null,
-                                    title = "Bu saat aralığı için program bilgisi yok",
+                                    title = "Bu kanal için program bilgisi yok",
                                     timeText = windowRangeLabel,
                                     isCurrent = false,
                                     offsetX = 0.dp,

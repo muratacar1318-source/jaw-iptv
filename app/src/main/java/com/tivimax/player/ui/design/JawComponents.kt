@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -327,6 +328,61 @@ fun JawSectionCard(
             .padding(16.dp),
         content = content
     )
+}
+
+/**
+ * JAW Ortak Boş Durum
+ * Ortalanmış ikon + başlık + kısa açıklama; isteğe bağlı tek düğme (TV'de kumandayla odaklanır).
+ * Üstteki kutu boyutunu vermez: çağıran Box/Column içinde ortalar.
+ */
+@Composable
+fun JawEmptyState(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = JawColors.TextMuted,
+            modifier = Modifier.size(48.dp)
+        )
+        Text(
+            text = title,
+            fontSize = JawText.SectionTitle,
+            fontWeight = FontWeight.SemiBold,
+            color = JawColors.TextPrimary,
+            textAlign = TextAlign.Center
+        )
+        if (message != null) {
+            Text(
+                text = message,
+                fontSize = JawText.Body,
+                color = JawColors.TextSecondary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            JawButton(
+                text = actionLabel,
+                onClick = onAction,
+                variant = JawButtonVariant.SECONDARY
+            )
+        }
+    }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)

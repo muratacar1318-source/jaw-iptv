@@ -1,5 +1,7 @@
 package com.tivimax.player.ui.live.shelf
 
+import androidx.compose.material.icons.filled.SearchOff
+import com.tivimax.player.ui.design.JawEmptyState
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -196,10 +198,10 @@ fun ShelfLiveLayout(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Aramanla eşleşen canlı kanal bulunamadı.",
-                        color = JawColors.TextSecondary,
-                        fontSize = JawText.Body
+                    JawEmptyState(
+                        icon = Icons.Default.SearchOff,
+                        title = "Aramanla eşleşen kanal yok",
+                        message = "Başka bir kelime dene."
                     )
                 }
             } else {

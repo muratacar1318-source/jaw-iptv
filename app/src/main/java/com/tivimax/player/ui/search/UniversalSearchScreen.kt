@@ -310,29 +310,14 @@ fun UniversalSearchScreen(
                 // Durum 3: Sonuç yok
                 totalCount == 0 && !isSearching -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 32.dp),
+                        modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SearchOff,
-                                contentDescription = null,
-                                tint = JawColors.TextMuted,
-                                modifier = Modifier.size(38.dp)
-                            )
-                            Text(
-                                text = "'$searchQuery' için sonuç bulunamadı",
-                                color = JawColors.TextSecondary,
-                                fontSize = JawText.BodyProminent,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        JawEmptyState(
+                            icon = Icons.Default.SearchOff,
+                            title = "\"$searchQuery\" için sonuç yok",
+                            message = "Başka bir kelime dene."
+                        )
                     }
                 }
 

@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.live
 
+import com.tivimax.player.ui.design.JawEmptyState
 import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -977,11 +978,24 @@ fun LiveTvPortraitLayout(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier.padding(16.dp)
                             ) {
-                                Text(
-                                    text = if (searchQuery.isNotEmpty()) "\"$searchQuery\" için kanal bulunamadı." else "Bu kategoride yayın yok.",
-                                    color = JawColors.TextSecondary,
-                                    fontSize = JawText.Secondary
-                                )
+                                if (searchQuery.isNotEmpty()) {
+                                    JawEmptyState(
+                                        icon = Icons.Default.SearchOff,
+                                        title = "\"$searchQuery\" için sonuç yok",
+                                        message = "Başka bir kelime dene."
+                                    )
+                                } else if (selectedCategory == "favorites") {
+                                    JawEmptyState(
+                                        icon = Icons.Default.StarBorder,
+                                        title = "Henüz favorin yok",
+                                        message = if (LocalIsTvDevice.current) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                                    )
+                                } else {
+                                    JawEmptyState(
+                                        icon = Icons.Default.FolderOpen,
+                                        title = "Bu kategoride içerik yok"
+                                    )
+                                }
                                 if (searchQuery.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(14.dp))
                                     GlobalSearchOptionsCard(

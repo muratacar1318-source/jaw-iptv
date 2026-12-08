@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.tv
 
+import com.tivimax.player.ui.design.JawEmptyState
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -635,6 +636,7 @@ private fun TvChannelListPane(
     onChannelFocused: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
     val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
     var isGuideBtnFocused by remember { mutableStateOf(false) }
 
@@ -716,11 +718,18 @@ private fun TvChannelListPane(
             }
         } else if (displayedChannels.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "Kanal bulunamadı",
-                    color = JawColors.TextMuted,
-                    fontSize = JawText.Secondary
-                )
+                if (selectedCategory == "favorites") {
+                    JawEmptyState(
+                        icon = Icons.Default.StarBorder,
+                        title = "Henüz favorin yok",
+                        message = "Bir kanalda ya da filmde ☆ simgesini seç."
+                    )
+                } else {
+                    JawEmptyState(
+                        icon = Icons.Default.FolderOpen,
+                        title = "Bu kategoride içerik yok"
+                    )
+                }
             }
         } else {
             LazyColumn(

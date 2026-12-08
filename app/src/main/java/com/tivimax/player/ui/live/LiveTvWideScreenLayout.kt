@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.live
 
+import com.tivimax.player.ui.design.JawEmptyState
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -425,11 +426,18 @@ fun LiveTvWideScreenLayout(
                     }
                 } else if (finalChannels.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Bu kategoride kanal bulunamadı",
-                            color = JawColors.TextMuted,
-                            fontSize = JawText.Secondary
-                        )
+                        if (selectedCategory == "favorites") {
+                            JawEmptyState(
+                                icon = Icons.Default.StarBorder,
+                                title = "Henüz favorin yok",
+                                message = if (isTv) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                            )
+                        } else {
+                            JawEmptyState(
+                                icon = Icons.Default.FolderOpen,
+                                title = "Bu kategoride içerik yok"
+                            )
+                        }
                     }
                 } else {
                     LazyColumn(
