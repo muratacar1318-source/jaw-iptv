@@ -13,6 +13,25 @@ istenirse Faz 1'deki bölme işleri buna zemin hazırlar.
 
 ---
 
+## Durum (9 Aralık gecesi, Claude — kullanıcı "soru sorma, bitir" dedi)
+
+| Görev | Durum | Commit |
+|---|---|---|
+| Plan | ✅ | acfefc8 |
+| G-068 Tasarım yönü "Grafit" + DESIGN.md (yön kullanıcıya sorulmadan seçildi; değiştirmek yalnız palet) | ✅ cihazda bakılmadı | 515ee9b |
+| G-069 Logo (J + kırmızı nokta), uygulama simgesi, TV afişi | ✅ cihazda bakılmadı | 515ee9b |
+| G-075/G-076 Profiller | ✅ derleme + 9 birim testi; cihazda denenmedi | 8a39eb0 |
+| G-077 Chromecast | ✅ derleme + 4 birim testi; gerçek Chromecast ile denenmedi | dc0e90c |
+| G-066 Liste performansı | ✅ anahtarlar zaten vardı; ana sayfa listelerine çökme koruması | 537e48d |
+| G-073 Boş durumlar | ✅ (ağ hatası ekranı gerekmedi: listeler yerel veritabanından) | 537e48d |
+| Önceden: geri tuşu Android 13+, 48dp, Snackbar, kanal düğmeleri | ✅ | 67d0cb9, 171099c, 85a3a2f |
+| G-054, G-055, G-058, G-065, G-067 (Faz 1) | ⏳ bilerek yapılmadı: büyük bölme/yükseltme işleri cihazda test edilmeden riskli | — |
+| G-070, G-071, G-072, G-074 (Faz 2 kalanı) | ⏳ | — |
+| Faz 5, Faz 6 | ⏳ | — |
+| K-1 Release imza anahtarı | ❗ kullanıcıda: bu bilgisayarda yok | — |
+
+---
+
 ## Faz 0 — Ön koşullar (kullanıcı)
 
 | # | İş | Neden |
