@@ -412,7 +412,7 @@ fun SettingsCategoryListItem(
 }
 
 /**
- * iOS / Infuse tarzı gruplanmış ayar kartı:
+ * gruplanmış ayar kartı:
  * Üstte sakin büyük harfli bölüm etiketi + altında temiz yüzey kartı (iç satırlar çerçevesiz, 0.5dp ince ayırıcıyla bölünür).
  */
 @Composable

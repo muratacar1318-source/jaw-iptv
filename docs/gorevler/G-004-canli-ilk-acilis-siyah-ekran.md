@@ -17,7 +17,7 @@ Aynı tek ExoPlayer örneği (`TiviPlayerManager.player`) uygulamada **6 ayrı P
 - `ui/live/LiveTvScreen.kt` (~479) — mini/önizleme oynatıcı
 - `ui/live/modern/LiveTvModernPortraitLayout.kt` (~165) — dikey mini oynatıcı
 - `ui/live/LiveTvWideScreenLayout.kt` (~672) — yatay/tablet önizleme
-- `ui/tv/TvTiviMateScreen.kt` (~532), `ui/tv/TvPlayerOverlay.kt` (~249) — TV
+- `ui/tv/TvLiveScreen.kt` (~532), `ui/tv/TvPlayerOverlay.kt` (~249) — TV
 
 Bir ExoPlayer aynı anda tek bir video yüzeyine çizer; `playerView.player = p` diyen SON görünüm yüzeyi alır.
 
@@ -103,7 +103,7 @@ Her senaryoda `VideoTarget` logunu rapora ekle.
 - **Tüm PlayerView Kullanımları Güncellendi:**
   - `PlayerScreen.kt` (`VideoPlayerSurface`): `attachView(view, isPrimary = true)` ve `detachView(view)` kullanıldı. Ayrıca `LaunchedEffect(playerViewRef)` ile 350 ms sonra garanti re-attach eklendi.
   - `PlayerScreen.kt` (`DualViewSingleWindow`): Birincil oynatıcı için `attachView/detachView` kullanıldı, ikincil oynatıcı ayrı ExoPlayer olarak korundu.
-  - `LiveTvScreen.kt`, `LiveTvModernPortraitLayout.kt`, `LiveTvWideScreenLayout.kt`, `TvTiviMateScreen.kt`: `attachView(view, isPrimary = false)` ve `detachView(view)` kullanıldı; `currentScreen is Screen.Player` iken preview `AndroidView`'lerinin compose edilmesi engellendi (Crossfade sırasında yüzey çekişmesi tamamen önlendi).
+  - `LiveTvScreen.kt`, `LiveTvModernPortraitLayout.kt`, `LiveTvWideScreenLayout.kt`, `TvLiveScreen.kt`: `attachView(view, isPrimary = false)` ve `detachView(view)` kullanıldı; `currentScreen is Screen.Player` iken preview `AndroidView`'lerinin compose edilmesi engellendi (Crossfade sırasında yüzey çekişmesi tamamen önlendi).
   - `TvPlayerOverlay.kt`: `attachView(view, isPrimary = true)` ve `detachView(view)` kullanıldı.
 
 ### 3. Değiştirilen Dosyalar
@@ -113,7 +113,7 @@ Her senaryoda `VideoTarget` logunu rapora ekle.
 4. `app/src/main/java/com/tivimax/player/ui/live/LiveTvWideScreenLayout.kt`
 5. `app/src/main/java/com/tivimax/player/ui/live/modern/LiveTvModernPortraitLayout.kt`
 6. `app/src/main/java/com/tivimax/player/ui/tv/TvPlayerOverlay.kt`
-7. `app/src/main/java/com/tivimax/player/ui/tv/TvTiviMateScreen.kt`
+7. `app/src/main/java/com/tivimax/player/ui/tv/TvLiveScreen.kt`
 8. `docs/gorevler/G-004-canli-ilk-acilis-siyah-ekran.md`
 9. `YAPILACAKLAR.md`
 
@@ -139,7 +139,7 @@ Senaryo (telefon): Canlı TV → kanal → tam ekran → geri.
 3. Ardından tam ekran görünüm `onRelease` → `detachView` → yüzey temizleniyor, sahip = null.
 4. Önizlemenin `update` bloğu hiçbir state okumadığı için **tekrar çalışmıyor** → önizleme bir daha yüzey istemiyor → **siyah**.
 
-Aynısı TV'de: `TvTiviMateScreen` içinde `TvPlayerOverlay` (primary) kapanıp önizleme yeniden oluşturulduğunda.
+Aynısı TV'de: `TvLiveScreen` içinde `TvPlayerOverlay` (primary) kapanıp önizleme yeniden oluşturulduğunda.
 
 ### Yapılacak düzeltme (`TiviPlayerManager`)
 - Reddedilen önizleme görünümünü hatırla: `private var pendingSecondaryView: WeakReference<PlayerView>?`
@@ -181,7 +181,7 @@ Bitince raporu bu bölümün altına "Düzeltme turu 1 — Agent raporu" başlı
   5. Önizleme/mini oynatıcı siyah kalmadan kesintisiz olarak görüntüyü gösterir.
 - **G) TV: kanal → tam ekran (`TvPlayerOverlay`) → geri:**
   - `TvPlayerOverlay` (primary) kapandığında `onRelease` çağrılır ve `detachView` tetiklenir.
-  - Rehberdeki TV önizleme görünümü `TvTiviMateScreen` pending listesinden alınarak yüzeyi hemen devralır, TV önizlemesi siyah kalmaz.
+  - Rehberdeki TV önizleme görünümü `TvLiveScreen` pending listesinden alınarak yüzeyi hemen devralır, TV önizlemesi siyah kalmaz.
 - **A) ve B):**
   - Tam ekrana geçişlerde tam ekran oynatıcı `isPrimary = true` ile doğrudan yüzeyi alır; `attachView` başarılı olduğunda varsa bekleyen pending'i de temizler. İlk açılış ve kanal değiştirme akışı bozulmadan çalışmaya devam eder.
 

@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
-import com.tivimax.player.ui.tv.StreamVaultSearchField
+import com.tivimax.player.ui.tv.JawSearchField
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -167,7 +167,7 @@ fun CategorySidebar(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        StreamVaultSearchField(
+        JawSearchField(
             value = categorySearchQuery,
             onValueChange = { categorySearchQuery = it },
             placeholder = "Kategori ara…"
@@ -262,7 +262,7 @@ fun CategorySidebar(
 }
 
 /**
- * TiviMate / Infuse tarzı çerçevesiz tonal kategori satırı:
+ * çerçevesiz tonal kategori satırı:
  * - Seçili satırda ince tonal vurgu + sol kenarda 3.dp vurgu çubuğu
  * - Odaklanmamış satırlarda ağır çerçeve yok
  */

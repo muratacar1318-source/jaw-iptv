@@ -427,7 +427,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun removeRecentSearch(query: String) = universalSearch.removeRecentSearch(query)
     fun clearRecentSearches() = universalSearch.clearRecentSearches()
 
-    // Mini-Player Canlı Önizleme (TiviMate Tarzı Dikey Önizleme)
+    // Mini-Player Canlı Önizleme (Dikey Önizleme)
     val activePreviewChannel = MutableStateFlow<LiveStream?>(null)
     val isMiniPlayerActive = MutableStateFlow(false)
 

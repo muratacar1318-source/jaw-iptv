@@ -1,22 +1,19 @@
-# JAW IPTV - Yeni Nesil Mobil IPTV Oynatıcı
+# JAW IPTV
 
-TiviMate'in Android TV'deki efsanevi hız ve akıcılık standartlarını **akıllı telefon ve tabletlere özel mobil dokunmatik deneyim (Touch UX)** ile birleştiren, kendi IPTV servisiniz için özelleştirilmiş (White-Label) yerel Android uygulaması.
+Telefon, tablet ve Android TV için IPTV oynatıcı. Kullanıcı yalnızca kullanıcı adı ve şifresiyle giriş yapar;
+sunucu adresi uygulamaya gömülüdür, istenirse başka bir sunucu girilebilir.
 
 ---
 
-## 🚀 TiviMate'den Daha İyi Yapan Mobil Özellikler
+## Özellikler
 
-| Özellik | TiviMate | JAW IPTV (Bu Uygulama) |
-|---|:---:|:---:|
-| **Platform Odağı** | Android TV / Kumanda | **Telefon & Tablet Öncelikli Dokunmatik UX** |
-| **Ekran Hareketleri** | ❌ (Kumanda odaklı) | ✅ **Sol taraf dikey kaydırma: Parlaklık**<br>✅ **Sağ taraf dikey kaydırma: Ses Seviyesi**<br>✅ **Çift tık: 10s İleri/Geri & En-Boy Oranı Değiştirme** |
-| **Hızlı Zapping Çekmecesi** | Kısmi | ✅ **Yayın durmadan yandan açılan yarı saydam kanal listesiyle anında kanal geçişi** |
-| **Netflix Tarzı VOD & Dizi** | Basit liste | ✅ **TMDb/IMDb puanları, afişler, konu özeti, oyuncu kadrosu, sezon/bölüm seçici** |
-| **Kaldığın Yerden Devam Et** | Sınırlı | ✅ **Film ve dizi bölümlerinde saniyesine kadar otomatik kayıt ve tek tıkla devam etme** |
-| **Dahili Sunucu Hız Testi** | ❌ Yok | ✅ **"Yayın donuyor" şikayetlerini çözmek için dahili ping ve sunucu bağlantı testi** |
-| **Markalama (White-Label)** | ❌ Genel oynatıcı | ✅ **Sunucu/DNS adresi gömülü; müşteriler sadece Kullanıcı Adı ve Şifre girer** |
-| **Ekran Dokunma Kilidi** | ❌ Yok | ✅ **Yatakta veya elde izlerken yanlışlıkla dokunmaları engelleyen kilit butonu** |
-| **Resim İçinde Resim (PiP)** | Temel | ✅ **Arka planda veya WhatsApp'tayken yayını kayan pencerede izleme** |
+- **Dokunmatik ve kumanda:** Telefonda hareketlerle, TV'de kumandayla tam kullanım.
+- **Oynatıcı hareketleri:** Sol tarafta dikey kaydırma parlaklık, sağ tarafta ses; çift dokunuşla 10 sn ileri/geri.
+- **Hızlı kanal değiştirme:** Yayın durmadan yandan açılan kanal listesi.
+- **Film ve dizi:** Puan, afiş, konu özeti, oyuncular, sezon ve bölüm seçici.
+- **Kaldığın yerden devam:** Film ve bölümlerde izleme konumu otomatik kaydedilir.
+- **Bağlantı testi:** Yayın donduğunda sunucu bağlantısını ölçen dahili test.
+- **Dokunma kilidi ve resim içinde resim:** Yanlışlıkla dokunmayı engelleyen kilit; başka uygulamadayken kayan pencerede izleme.
 
 ---
 

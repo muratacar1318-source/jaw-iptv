@@ -60,7 +60,7 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
     - Buffering indikatörü, vurgulu metinler ve odak kenarlıkları `JawColors.Accent` yapıldı.
     - `TechBadge` bileşeni `JawShapes.Small`, `JawColors.Accent` ve `JawColors.Border` ile güncellendi.
     - Başlık ve metinler düzeltildi ("TIVIMATE YARI SAYDAM REHBER" -> "Rehber", "SES & ALTYAZI AYARLARI" -> "Ses ve altyazı ayarları", "Buffer" -> "Tampon", vb.).
-  - `ui/tv/TvTiviMateScreen.kt`:
+  - `ui/tv/TvLiveScreen.kt`:
     - Kategori sütunu, kanal listesi ve sağ panel (mini player / EPG kartı) `JawColors` (`Background`, `Surface`, `Card`, `Border`, `Accent`, `Live`), `JawShapes` (`Small`, `Medium`) ve `JawText` (`ScreenTitle`, `Secondary`, `Caption`) ile uyarlandı.
     - Numaratör Zapper overlay'i `JawColors.Accent`, `JawColors.OnAccent`, `JawShapes.Medium` ile uyarlandı.
     - Başlıklar sadeleştirildi ("CANLI TV REHBERİ" -> "Canlı TV", "SIRADAKİ PROGRAMLAR" -> "Sıradaki programlar", "CANLI ÖNİZLEME" -> "Canlı önizleme").
@@ -68,7 +68,7 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
   - `app/src/main/java/com/tivimax/player/ui/tv/TvNavigationRail.kt`
   - `app/src/main/java/com/tivimax/player/ui/tv/TvEpgGridScreen.kt`
   - `app/src/main/java/com/tivimax/player/ui/tv/TvPlayerOverlay.kt`
-  - `app/src/main/java/com/tivimax/player/ui/tv/TvTiviMateScreen.kt`
+  - `app/src/main/java/com/tivimax/player/ui/tv/TvLiveScreen.kt`
   - `docs/gorevler/G-016-tv-tasarim-uyumu.md`
   - `YAPILACAKLAR.md`
 - **Test ve doğrulama:**

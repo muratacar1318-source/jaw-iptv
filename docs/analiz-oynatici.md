@@ -6,7 +6,7 @@
 **İncelenen Dosyalar:**
 - `app/src/main/java/com/tivimax/player/player/TiviPlayerManager.kt`
 - `app/src/main/java/com/tivimax/player/ui/player/PlayerScreen.kt`
-- `app/src/main/java/com/tivimax/player/ui/tv/TvTiviMateScreen.kt`
+- `app/src/main/java/com/tivimax/player/ui/tv/TvLiveScreen.kt`
 - `app/src/main/java/com/tivimax/player/ui/tv/TvPlayerOverlay.kt`
 - `app/src/main/java/com/tivimax/player/ui/MainViewModel.kt`
 - `app/src/main/java/com/tivimax/player/Navigation.kt`
@@ -139,12 +139,12 @@ TvPlayerOverlay.kt (Satır: 221-241) [AndroidView]
   (NOT: channel parametresi güncellenmediği için art arda basışlarda streamId senkronizasyonu kopar!)
 ```
 
-#### Durum 2: 3-Bölmeli TV Rehber Ekranı (`TvTiviMateScreen.kt`)
+#### Durum 2: 3-Bölmeli TV Rehber Ekranı (`TvLiveScreen.kt`)
 ```text
 [Orta Sütun Kanal Listesinde D-pad ile Kanal Seçimi]
        │
        ▼
-TvTiviMateScreen.kt (Satır: 319-331) [dpadFocusable onClick]
+TvLiveScreen.kt (Satır: 319-331) [dpadFocusable onClick]
   ├─ 1. OK Tıklaması (isCurrentPreview == false):
   │    └─ viewModel.previewChannel(channel)
   │         └─ Sağ üst köşedeki 16:9 önizleme kutusunda oynatma başlar (playerManager.playWithFallbacks)
@@ -276,7 +276,7 @@ Projede kanal değiştirme, oynatma hazırlığı ve zapping akışının tek bi
    kontrolü tekrarlanmıştır. `previewChannel` ile `playLiveChannel` arasındaki yan etkiler (Son izlenen kanal kaydı, Preferences kaydı, Navigation tetiklemesi) eşitlenmemiştir.
 
 4. **PlayerView / Surface Tanımları:**
-   `PlayerScreen.kt` (`VideoPlayerSurface`), `TvPlayerOverlay.kt` ve `TvTiviMateScreen.kt` dosyalarında `AndroidView` içinde `PlayerView` oluşturma, `setKeepContentOnPlayerReset(true)` ve `useController = false` gibi konfigürasyonlar 3 ayrı yerde tekrarlanmıştır.
+   `PlayerScreen.kt` (`VideoPlayerSurface`), `TvPlayerOverlay.kt` ve `TvLiveScreen.kt` dosyalarında `AndroidView` içinde `PlayerView` oluşturma, `setKeepContentOnPlayerReset(true)` ve `useController = false` gibi konfigürasyonlar 3 ayrı yerde tekrarlanmıştır.
 
 ---
 

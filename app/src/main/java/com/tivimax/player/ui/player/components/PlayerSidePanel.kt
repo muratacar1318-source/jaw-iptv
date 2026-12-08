@@ -58,10 +58,10 @@ import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 /**
- * Oynatıcı içi ortak TiviMate yan çekmece / dikey alt panel kabı.
+ * Oynatıcı içi ortak yan çekmece / dikey alt panel kabı.
  *
  * - Yatayda / TV'de: Sağ kenara tam yaslı (`RectangleShape`, `fillMaxHeight()`),
- *   sol kenarında 0.5dp ince çizgi bulunan koyu yarı saydam TiviMate çekmecesi.
+ * sol kenarında 0.5dp ince çizgi bulunan koyu yarı saydam çekmecesi.
  * - Dikeyde: Üst köşeleri yuvarlatılmış, maksimum %58 yüksekliğinde alt sayfa.
  * - Karartma (scrim): Dokunulduğunda paneli kapatır; `.pointerInput` ile D-pad odak tuzağı oluşturmaz.
  * - BackHandler ile geri tuşu paneli kapatır.
@@ -110,7 +110,7 @@ fun PlayerSidePanel(
                 }
         )
 
-        // TiviMate Çekmece / Alt Sayfa Gövdesi
+        // Çekmece / Alt Sayfa Gövdesi
         AnimatedVisibility(
             visible = visible,
             enter = if (isPortrait) {

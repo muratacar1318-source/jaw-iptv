@@ -24,7 +24,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
-import com.tivimax.player.ui.tv.StreamVaultSearchField
+import com.tivimax.player.ui.tv.JawSearchField
 
 /**
  * "Tümünü Gör" tıklandığında açılan tam kategori ızgara/liste görünümü.
@@ -131,7 +131,7 @@ fun SeeAllCategoryView(
         }
 
         // TV-güvenli Kategori İçi Arama Çubuğu
-        StreamVaultSearchField(
+        JawSearchField(
             value = localQuery,
             onValueChange = { localQuery = it },
             placeholder = "$categoryTitle içinde ara...",

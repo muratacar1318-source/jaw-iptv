@@ -92,19 +92,13 @@ private data class ThemeOption(
 )
 
 private val JawThemeOptions = listOf(
-    ThemeOption("MIDNIGHT", "Klasik Mavi", AppThemes.ClassicBlue),
-    ThemeOption("AMOLED", "AMOLED Siyah", AppThemes.AmoledBlack),
-    ThemeOption("OCEAN", "Okyanus", AppThemes.Ocean),
-    ThemeOption("FOREST", "Orman", AppThemes.Forest),
-    ThemeOption("VIOLET", "Mor", AppThemes.Violet),
-    ThemeOption("SUNSET", "Gün Batımı", AppThemes.Sunset),
-    ThemeOption("ROSE", "Gül", AppThemes.Rose),
-    ThemeOption("VINTAGE", "Vintage", AppThemes.Vintage)
+    ThemeOption("MIDNIGHT", "Standart", AppThemes.ClassicBlue),
+    ThemeOption("AMOLED", "Saf siyah (AMOLED)", AppThemes.AmoledBlack)
 )
 
 private fun themeDisplayLabel(themeKey: String): String {
-    if (themeKey.equals("CLASSIC_BLUE", ignoreCase = true)) return "Klasik Mavi"
-    return JawThemeOptions.firstOrNull { it.key.equals(themeKey, ignoreCase = true) }?.label ?: "Klasik Mavi"
+    if (themeKey.equals("CLASSIC_BLUE", ignoreCase = true)) return "Standart"
+    return JawThemeOptions.firstOrNull { it.key.equals(themeKey, ignoreCase = true) }?.label ?: "Standart"
 }
 
 private fun deviceModeDisplayTitle(mode: DeviceMode): String = when (mode) {
@@ -967,7 +961,7 @@ private fun RenderSelectedSection(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                SettingsGroupCard(title = "Renk teması") {
+                SettingsGroupCard(title = "Tema") {
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -983,15 +977,14 @@ private fun RenderSelectedSection(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     rowItems.forEach { option ->
-                                        val isSelected = appTheme == option.key ||
-                                            (option.key == "MIDNIGHT" && appTheme.equals("CLASSIC_BLUE", ignoreCase = true))
+                                        val isSelected = AppThemes.forName(appTheme).id == option.key
                                         SettingsThemePreviewCard(
                                             label = option.label,
                                             palette = option.palette,
                                             selected = isSelected,
                                             onClick = {
                                                 scope.launch { viewModel.preferences.setAppTheme(option.key) }
-                                                Toast.makeText(context, "Renk teması: ${option.label}", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, "Tema: ${option.label}", Toast.LENGTH_SHORT).show()
                                             },
                                             modifier = Modifier.weight(1f)
                                         )

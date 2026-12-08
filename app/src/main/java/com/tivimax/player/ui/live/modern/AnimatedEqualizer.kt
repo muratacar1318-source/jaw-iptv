@@ -12,7 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.tivimax.player.theme.OpusCyan
+import com.tivimax.player.ui.design.JawColors
 
 /**
  * Şu an oynatılan kanalı göstermek için modern, ritmik ekolayzer animasyonu.
@@ -21,7 +21,7 @@ import com.tivimax.player.theme.OpusCyan
 @Composable
 fun AnimatedEqualizer(
     modifier: Modifier = Modifier,
-    barColor: Color = OpusCyan,
+    barColor: Color = JawColors.Accent,
     maxHeight: Dp = 14.dp,
     barWidth: Dp = 2.5.dp,
     spacing: Dp = 2.dp

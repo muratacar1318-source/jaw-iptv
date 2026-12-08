@@ -135,7 +135,7 @@ data class SeriesStream(
     @SerializedName("last_modified") val lastModified: String? = null
 )
 
-// --- Sıralama Seçenekleri (TiviMate Tarzı) ---
+// --- Sıralama Seçenekleri ---
 enum class SortOption(val displayName: String) {
     DEFAULT("Varsayılan Sıra"),
     ADDED_DESC("Eklenme Tarihi"),

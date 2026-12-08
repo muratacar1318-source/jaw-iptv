@@ -18,7 +18,7 @@ import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
-import com.tivimax.player.ui.tv.StreamVaultSearchField
+import com.tivimax.player.ui.tv.JawSearchField
 
 /**
  * Sade Canlı TV üst çubuğu: arama alanı + çerçevesiz hızlı eylem ikonları.
@@ -43,7 +43,7 @@ fun LiveTvTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        StreamVaultSearchField(
+        JawSearchField(
             value = searchQuery,
             onValueChange = onSearchQueryChange,
             placeholder = "Kanal veya program ara…",

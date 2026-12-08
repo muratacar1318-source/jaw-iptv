@@ -53,10 +53,10 @@ import com.tivimax.player.ui.vod.DetailDotMetadataRow
 import com.tivimax.player.ui.vod.DetailHairlineMetaList
 import com.tivimax.player.ui.vod.DetailMobileBackButton
 import com.tivimax.player.ui.vod.MobileSecondaryActionButton
-import com.tivimax.player.ui.vod.StreamVaultBackButton
-import com.tivimax.player.ui.vod.StreamVaultDetailHeading
-import com.tivimax.player.ui.vod.StreamVaultDetailInfoPanel
-import com.tivimax.player.ui.vod.StreamVaultFactRow
+import com.tivimax.player.ui.vod.JawBackButton
+import com.tivimax.player.ui.vod.DetailHeading
+import com.tivimax.player.ui.vod.DetailInfoPanel
+import com.tivimax.player.ui.vod.DetailFactRow
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -552,7 +552,7 @@ fun SeriesDetailScreen(
             )
         }
     } else {
-        // TV / GENİŞ EKRAN SİNEMA DÜZENİ (Infuse / Apple TV+ dingin editoryal kompozisyon)
+        // TV / GENİŞ EKRAN SİNEMA DÜZENİ (dingin editoryal kompozisyon)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -610,7 +610,7 @@ fun SeriesDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(22.dp)
             ) {
                 item(key = "series_back") {
-                    StreamVaultBackButton(
+                    JawBackButton(
                         onClick = onBack,
                         onFocusStateChange = { if (it) userMovedFocus = true }
                     )
@@ -795,13 +795,13 @@ fun SeriesDetailScreen(
                 // Yumuşak tonal bilgi paneli
                 if (factRows.isNotEmpty()) {
                     item(key = "series_facts_panel") {
-                        StreamVaultDetailInfoPanel(
+                        DetailInfoPanel(
                             modifier = Modifier.fillMaxWidth(),
                             spacing = 10.dp
                         ) {
-                            StreamVaultDetailHeading(title = "Dizi bilgileri")
+                            DetailHeading(title = "Dizi bilgileri")
                             factRows.forEach { (label, value) ->
-                                StreamVaultFactRow(label = label, value = value)
+                                DetailFactRow(label = label, value = value)
                             }
                         }
                     }
@@ -811,7 +811,7 @@ fun SeriesDetailScreen(
                 if (seasonKeys.isNotEmpty()) {
                     item(key = "seasons_section") {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            StreamVaultDetailHeading(title = "Sezonlar")
+                            DetailHeading(title = "Sezonlar")
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 contentPadding = PaddingValues(vertical = 4.dp),
@@ -879,7 +879,7 @@ fun SeriesDetailScreen(
                     } else {
                         "Sezon $selectedSeason"
                     }
-                    StreamVaultDetailHeading(
+                    DetailHeading(
                         title = "Bölümler (${episodesForSeason.size})",
                         subtitle = sub
                     )

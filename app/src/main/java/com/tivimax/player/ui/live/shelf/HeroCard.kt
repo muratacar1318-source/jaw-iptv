@@ -30,7 +30,7 @@ import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
-import com.tivimax.player.ui.tv.StreamVaultProgressBar
+import com.tivimax.player.ui.tv.JawProgressBar
 import com.tivimax.player.util.LocalIsTvDevice
 
 /**
@@ -230,7 +230,7 @@ fun HeroCard(
                     // Alt kısım: İlerleme çubuğu + İzle butonu
                     Column(modifier = Modifier.fillMaxWidth()) {
                         if (progress != null) {
-                            StreamVaultProgressBar(
+                            JawProgressBar(
                                 progress = progress,
                                 modifier = Modifier.fillMaxWidth()
                             )

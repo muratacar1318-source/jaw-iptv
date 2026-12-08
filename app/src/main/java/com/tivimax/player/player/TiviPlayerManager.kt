@@ -443,7 +443,7 @@ class TiviPlayerManager(private val context: Context) {
     private val _subtitleTracks = MutableStateFlow<List<TrackInfo>>(emptyList())
     val subtitleTracks: StateFlow<List<TrackInfo>> = _subtitleTracks.asStateFlow()
 
-    // Stream Diagnostics HUD (TiviMate Bilgi Paneli)
+    // Stream Diagnostics HUD
     private val _streamDiagnostics = MutableStateFlow(StreamDiagnostics())
     val streamDiagnostics: StateFlow<StreamDiagnostics> = _streamDiagnostics.asStateFlow()
 

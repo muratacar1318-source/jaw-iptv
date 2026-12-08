@@ -45,7 +45,7 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawPanel
-import com.tivimax.player.ui.main.StreamVaultSectionHeader
+import com.tivimax.player.ui.main.ShelfSectionHeader
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -604,7 +604,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 itemsIndexed(visibleShelfCategories, key = { idx, pair -> "ser_shelf_${pair.first.id}_$idx" }) { _, (cat, catSeries) ->
                     val catTotalCount = cat.count.takeIf { it > 0 } ?: shelfData.countsByCat[cat.id]
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StreamVaultSectionHeader(
+                        ShelfSectionHeader(
                             title = cat.name,
                             count = catTotalCount,
                             onSeeAllClick = { viewModel.loadSeriesStreams(cat.id) }

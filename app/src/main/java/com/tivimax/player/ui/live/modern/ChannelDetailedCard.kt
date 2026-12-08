@@ -28,7 +28,7 @@ import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
 /**
- * TiviMate / Infuse esintili tam genişlikli detaylı canlı kanal satırı.
+ * tam genişlikli detaylı canlı kanal satırı.
  * Şimdiki program, 2dp ilerleme çubuğu ve sıradaki program bilgisini 0.5dp ince ayraçlarla sunar.
  */
 @OptIn(ExperimentalFoundationApi::class)

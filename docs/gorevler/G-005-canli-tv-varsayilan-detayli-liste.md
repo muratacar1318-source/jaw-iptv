@@ -90,7 +90,7 @@ dolaylı faydalanır), oynatma mantığı, güncelleme sistemi, imza, CI.
   - `MainViewModel.kt`: `loadEpgSummary` içinde karşılaştırmalı `Log.d("G005_EPG", ...)` eklendi.
 - **Sahte İlerleme ve Dolgu Metinlerinin Temizlenmesi:**
   - `EpgProgram.getProgressFraction()`: Dönüş tipi `Float?` yapıldı. Geçerli EPG yoksa veya yayın aralığında değilse `null` döndürüyor (`0.4f` uydurma değeri kaldırıldı).
-  - Projedeki tüm `getProgressFraction()` çağrıları (`ChannelDetailedCard`, `LiveTvScreen`, `LiveTvWideScreenLayout`, `ChannelRowCard`, `LiveShelvesSection`, `HeroCard`, `ShelfChannelCard`, `TvPlayerOverlay`, `TvTiviMateScreen`) null-safe hale getirildi ve yalnızca geçerli veri varken çubuk çizilecek şekilde güncellendi.
+  - Projedeki tüm `getProgressFraction()` çağrıları (`ChannelDetailedCard`, `LiveTvScreen`, `LiveTvWideScreenLayout`, `ChannelRowCard`, `LiveShelvesSection`, `HeroCard`, `ShelfChannelCard`, `TvPlayerOverlay`, `TvLiveScreen`) null-safe hale getirildi ve yalnızca geçerli veri varken çubuk çizilecek şekilde güncellendi.
 - **ChannelDetailedCard İyileştirmeleri:**
   - `nextEpg: EpgProgram? = null` parametresi eklendi ve `LiveTvModernPortraitLayout` tarafından sonraki program hesaplanarak aktarıldı.
   - EPG yoksa "Canlı Yayın" yerine soluk "Program bilgisi yok" gösteriliyor.
@@ -122,7 +122,7 @@ dolaylı faydalanır), oynatma mantığı, güncelleme sistemi, imza, CI.
 - `app/src/main/java/com/tivimax/player/ui/live/shelf/ShelfChannelCard.kt`
 - `app/src/main/java/com/tivimax/player/ui/main/HomeScreen.kt`
 - `app/src/main/java/com/tivimax/player/ui/tv/TvPlayerOverlay.kt`
-- `app/src/main/java/com/tivimax/player/ui/tv/TvTiviMateScreen.kt`
+- `app/src/main/java/com/tivimax/player/ui/tv/TvLiveScreen.kt`
 
 ### 4. Test Sonuçları (A–H)
 - **Derleme:** `./gradlew assembleDebug` başarıyla tamamlandı (BUILD SUCCESSFUL).

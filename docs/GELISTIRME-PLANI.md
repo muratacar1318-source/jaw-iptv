@@ -134,7 +134,7 @@ Sıra: 1. tur G-052, G-053, G-056 (dosyaları ayrık) → birleştir → 2. tur 
 - G-058: Film/dizide takılma bekçisi (G-044'ün VOD karşılığı) — Faz 2 1. turdan sonra.
 - G-034: Detaydan/oynatıcıdan dönünce aynı afiş ve kaydırma (TV odağı dahil) — G-054'ten sonra.
 - G-035 (TV ana sayfa yeni düzen): telefondaki yeni ana sayfa (#58, #63) TV'de kullanılmıyor; TV'de Ana Sayfa sekmesi
-  aynı `OpusDashboardScreen`'i kumandayla gösteriyor. G-034 ve G-055'ten sonra TV için ayrı değerlendirilecek.
+  aynı `DashboardScreen`'i kumandayla gösteriyor. G-034 ve G-055'ten sonra TV için ayrı değerlendirilecek.
 - G-059 (TV ana ekran "İzlemeye devam et" kanalı + 320×180 banner): ertelendi — Google TV yan yüklenen uygulamaların
   satırlarını göstermeyebilir, banner için logo/ad belli değil.
 

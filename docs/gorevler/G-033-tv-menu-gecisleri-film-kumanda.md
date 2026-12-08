@@ -7,7 +7,7 @@
 - **Commit mesajı:** `fix(tv): menüden içeriğe dönüşte odak hafızası, ▲▼ ile menüye kaçma engeli, film oynatıcıda zaman çubuğu odağı`
 - **Değişecek dosyalar (SADECE bunlar):**
   1. `app/src/main/java/com/tivimax/player/ui/main/HomeScreen.kt` (sadece TV dalındaki içerik `Box`'ı + import/OptIn)
-  2. `app/src/main/java/com/tivimax/player/ui/tv/TvTiviMateScreen.kt` (2 `LazyColumn` + import/OptIn)
+  2. `app/src/main/java/com/tivimax/player/ui/tv/TvLiveScreen.kt` (2 `LazyColumn` + import/OptIn)
   3. `app/src/main/java/com/tivimax/player/ui/components/CategorySidebar.kt` (1 `LazyColumn` + import/OptIn)
   4. `app/src/main/java/com/tivimax/player/ui/player/PlayerScreen.kt` (2 küçük yer, **sadece TV'de çalışır**)
   5. Bu görev dosyası (Agent raporu) ve `YAPILACAKLAR.md` (durum satırı)
@@ -91,8 +91,8 @@ import androidx.compose.ui.focus.focusRestorer
 
 **Telefon/tablet dalına (`} else Scaffold(`) dokunma.**
 
-## Adım 2 — TvTiviMateScreen.kt: sütunlar son öğeyi hatırlasın
-**2a.** `fun TvTiviMateScreen` üstündeki `@OptIn(UnstableApi::class)` satırını
+## Adım 2 — TvLiveScreen.kt: sütunlar son öğeyi hatırlasın
+**2a.** `fun TvLiveScreen` üstündeki `@OptIn(UnstableApi::class)` satırını
 `@OptIn(UnstableApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)` yap.
 
 **2b.** `// Dinamik Kategoriler` yorumunun altındaki `LazyColumn`'un modifier'ı:
@@ -191,12 +191,12 @@ Import: `androidx.compose.ui.focus.focusRestorer`. (Dokunmatik ekranda odak olma
 
 - **Yapılan değişiklikler:**
   - **Adım 1:** `HomeScreen.kt`'de `HomeScreen` bileşenine `@OptIn(..., ExperimentalComposeUiApi::class)` eklendi. TV içerik alanındaki `Box`'a `.focusProperties { onExit = { ... } }` ile ▲/▼ basıldığında menüye kaçma engellendi, `.focusRestorer()` ve `.focusGroup()` ile menüden dönüldüğünde en son odaklanan öğeye gelinmesi sağlandı (Adım 1'de yeni `onExit`/`requestedFocusDirection`/`cancelFocusChange` API'si kullanıldı).
-  - **Adım 2:** `TvTiviMateScreen.kt`'de `@OptIn` güncellendi, hem dinamik kategoriler hem de kanal listesi `LazyColumn`'larına `.focusRestorer()` eklendi.
+  - **Adım 2:** `TvLiveScreen.kt`'de `@OptIn` güncellendi, hem dinamik kategoriler hem de kanal listesi `LazyColumn`'larına `.focusRestorer()` eklendi.
   - **Adım 3:** `CategorySidebar.kt`'de `@OptIn` eklendi ve kategori listesi `LazyColumn`'una `.focusRestorer()` eklendi.
   - **Adım 4:** `PlayerScreen.kt`'de TV modunda (`isTvDevice && !isLive`) HUD açıldığında odak `sliderFocusRequester`'a verildi; HUD kapalıyken ▲ ve ▼ tuşlarının kontrolleri açması sağlandı.
 - **Değiştirilen dosyalar:**
   - `app/src/main/java/com/tivimax/player/ui/main/HomeScreen.kt`
-  - `app/src/main/java/com/tivimax/player/ui/tv/TvTiviMateScreen.kt`
+  - `app/src/main/java/com/tivimax/player/ui/tv/TvLiveScreen.kt`
   - `app/src/main/java/com/tivimax/player/ui/components/CategorySidebar.kt`
   - `app/src/main/java/com/tivimax/player/ui/player/PlayerScreen.kt`
   - `docs/gorevler/G-033-tv-menu-gecisleri-film-kumanda.md`

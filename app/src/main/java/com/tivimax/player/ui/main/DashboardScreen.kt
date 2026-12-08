@@ -233,11 +233,11 @@ private fun formatSpotlightRating(raw: String?, rating5Based: Double?): String? 
 /**
  * JAW ANA SAYFA (STREAMVAULT RAF VE CANLI VİTRİN DÜZENİ)
  * Derin gece arka planı üzerinde kumanda odağına göre yumuşak Crossfade ile güncellenen vitrin kartı,
- * yatay StreamVault rafları (Kaldığın Yerden, Favori Kanallar, Son İzlenen Kanallar, Son Eklenen Filmler,
+ * yatay rafları (Kaldığın Yerden, Favori Kanallar, Son İzlenen Kanallar, Son Eklenen Filmler,
  * Popüler Diziler, Favori Filmler, Favori Diziler).
  */
 @Composable
-fun OpusDashboardScreen(viewModel: MainViewModel) {
+fun DashboardScreen(viewModel: MainViewModel) {
     val isTvDevice = LocalIsTvDevice.current
     val continueWatchingMovies by viewModel.continueWatchingMovies.collectAsState()
     val currentPlayingEpisode by viewModel.currentPlayingEpisode.collectAsState()
@@ -381,7 +381,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
         // 1. STREAMVAULT CANLI VİTRİN PANELİ (Alt raflardaki odakla Crossfade senkronlu)
         if (activeSpotlight != null) {
             item(key = "hero", contentType = "hero") {
-                StreamVaultHeroPanel(
+                HeroPanel(
                     spotlight = activeSpotlight,
                     onPlayClick = {
                         when (activeSpotlight) {
@@ -417,7 +417,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
         if (continueWatchingItems.isNotEmpty()) {
             item(key = "continue_watching", contentType = "progress_shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StreamVaultSectionHeader(
+                    ShelfSectionHeader(
                         title = "Kaldığın Yerden Devam Et",
                         count = continueWatchingItems.size
                     )
@@ -463,11 +463,11 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
             }
         }
 
-        // 3. FAVORİ KANALLAR RAFI (StreamVault DashboardChannelCard)
+        // 3. FAVORİ KANALLAR RAFI (DashboardChannelCard)
         if (favoriteChannels.isNotEmpty()) {
             item(key = "favorite_channels", contentType = "channel_shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StreamVaultSectionHeader(
+                    ShelfSectionHeader(
                         title = "Favori Kanallar",
                         count = favoriteChannelsAll.size,
                         onSeeAllClick = {
@@ -482,7 +482,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
                     ) {
                         items(favoriteChannels, key = { "fav_ch_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
-                            StreamVaultChannelCard(
+                            DashboardChannelCard(
                                 channel = channel,
                                 programTitle = epg?.getDecodedTitle() ?: channel.currentProgram,
                                 progress = epgProgressAt(epg, clockNowSec),
@@ -499,7 +499,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
         if (recentChannelsLimited.isNotEmpty()) {
             item(key = "recent_channels", contentType = "channel_shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StreamVaultSectionHeader(
+                    ShelfSectionHeader(
                         title = "Son İzlenen Canlı Kanallar",
                         count = recentChannels.size,
                         onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.LIVE_TV) }
@@ -511,7 +511,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
                     ) {
                         items(recentChannelsLimited, key = { "recent_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
-                            StreamVaultChannelCard(
+                            DashboardChannelCard(
                                 channel = channel,
                                 programTitle = epg?.getDecodedTitle() ?: channel.currentProgram,
                                 progress = epgProgressAt(epg, clockNowSec),
@@ -528,7 +528,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
         if (newlyAddedVodList.isNotEmpty()) {
             item(key = "recent_vod", contentType = "poster_shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StreamVaultSectionHeader(
+                    ShelfSectionHeader(
                         title = "Son Eklenen Filmler",
                         count = totalVodCount,
                         onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.MOVIES) }
@@ -567,7 +567,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
         if (newlyAddedSeriesList.isNotEmpty()) {
             item(key = "recent_series", contentType = "poster_shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StreamVaultSectionHeader(
+                    ShelfSectionHeader(
                         title = "Popüler ve Yeni Diziler",
                         count = totalSeriesCount,
                         onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.SERIES) }
@@ -601,7 +601,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
         if (favoriteVodList.isNotEmpty()) {
             item(key = "favorite_vod", contentType = "poster_shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StreamVaultSectionHeader(
+                    ShelfSectionHeader(
                         title = "Favori Filmler",
                         count = favoriteVodList.size,
                         onSeeAllClick = {
@@ -643,7 +643,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
         if (favoriteSeriesList.isNotEmpty()) {
             item(key = "favorite_series", contentType = "poster_shelf") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StreamVaultSectionHeader(
+                    ShelfSectionHeader(
                         title = "Favori Diziler",
                         count = favoriteSeriesList.size,
                         onSeeAllClick = {
@@ -682,7 +682,7 @@ fun OpusDashboardScreen(viewModel: MainViewModel) {
  * Editorial raf başlığı: temiz tipografi, sade sayaç ve "Tümü ›" eylemi.
  */
 @Composable
-fun StreamVaultSectionHeader(
+fun ShelfSectionHeader(
     title: String,
     subtitle: String? = null,
     count: Int? = null,
@@ -771,12 +771,12 @@ fun StreamVaultSectionHeader(
 
 /**
  * Vitrin paneli:
- * - Mobil (!isTv): Apple TV+ / Infuse tarzı uzun sinematik Hero kartı (360.dp, 18.dp köşe,
+ * - Mobil (!isTv): uzun sinematik Hero kartı (360.dp, 18.dp köşe,
  *   tam boy afiş, yumuşak alt gradyan, nokta ayrımlı üst veri ve yan yana İzle / Detay butonları).
  * - TV (isTv): Crossfade olmadan 60fps keskin geçişli yatay sinematik vitrin.
  */
 @Composable
-private fun StreamVaultHeroPanel(
+private fun HeroPanel(
     spotlight: SpotlightContent,
     onPlayClick: () -> Unit,
     onDetailClick: () -> Unit
@@ -824,15 +824,6 @@ private fun StreamVaultHeroPanel(
                     .padding(horizontal = 18.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (spotlight.progressFraction != null) {
-                    Text(
-                        text = spotlight.eyebrow,
-                        color = JawColors.Accent,
-                        fontSize = JawText.Caption,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                }
 
                 Text(
                     text = spotlight.title,
@@ -849,7 +840,7 @@ private fun StreamVaultHeroPanel(
                 SpotlightMetadataLine(
                     year = spotlight.year,
                     rating = spotlight.rating,
-                    subtitle = spotlight.categorySubtitle ?: spotlight.eyebrow.takeIf { spotlight.progressFraction == null }
+                    subtitle = spotlight.categorySubtitle ?: spotlight.eyebrow
                 )
 
                 spotlight.progressFraction?.let { frac ->
@@ -1212,7 +1203,7 @@ private fun MetadataDot() {
  * KANAL KARTI (Logo + Canlı göstergesi + Program + İlerleme çubuğu)
  */
 @Composable
-private fun StreamVaultChannelCard(
+private fun DashboardChannelCard(
     channel: LiveStream,
     programTitle: String?,
     progress: Float?,

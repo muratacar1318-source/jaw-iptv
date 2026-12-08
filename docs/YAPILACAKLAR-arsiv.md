@@ -12,11 +12,11 @@ Kodun güncel hali yeniden incelenerek hazırlandı. Derleme ve birim testleri �
 
 - [x] **Rakam tuşları her ekranda kanal değiştiriyor ve yazı alanlarına rakam girilemiyor**
   `MainActivity.dispatchKeyEvent` içindeki genel 0-9 yakalama kaldırıldı, sadece mobil `PlayerScreen` için sınırlandırıldı.
-  Giriş ekranı, Arama kutusu ve Ayarlar PIN alanına artık klavye ve kumandayla normal rakam yazılabilir. TV rehberinde ise `TvTiviMateScreen` ve `TvPlayerOverlay` kendi `onPreviewKeyEvent` dinleyicileriyle numaratörü hatasız açar.
+  Giriş ekranı, Arama kutusu ve Ayarlar PIN alanına artık klavye ve kumandayla normal rakam yazılabilir. TV rehberinde ise `TvLiveScreen` ve `TvPlayerOverlay` kendi `onPreviewKeyEvent` dinleyicileriyle numaratörü hatasız açar.
 - [x] **TV'de yayınlar arka planda sesli başlıyor**
   `checkAndAutoStartLastChannel` ve `executeZapperSwitch` TV modunda tetiklendiğinde `selectedHomeTab` otomatik olarak `HomeTab.LIVE_TV` sekmesine geçirilir. Ayrıca `MainActivity` içindeki CH+/CH- tuşları TV'de yalnızca Canlı TV sekmesi açıkken çalışacak şekilde kısıtlandı.
 - [x] **TV'de program bilgisi (EPG) görünmüyor**
-  `TvTiviMateScreen` ve `TvEpgGridScreen` listelerindeki kanallar için `LaunchedEffect(channel.streamId) { viewModel.loadEpgSummary(channel.streamId) }` eklendi. Görünen her kanalın o anki program bilgisi ve ilerleme yüzdesi otomatik olarak yüklenir.
+  `TvLiveScreen` ve `TvEpgGridScreen` listelerindeki kanallar için `LaunchedEffect(channel.streamId) { viewModel.loadEpgSummary(channel.streamId) }` eklendi. Görünen her kanalın o anki program bilgisi ve ilerleme yüzdesi otomatik olarak yüklenir.
 
 ## 🟠 2. Yarım kalan işler (önceki listede tamamlandı olarak işaretlenmişti)
 

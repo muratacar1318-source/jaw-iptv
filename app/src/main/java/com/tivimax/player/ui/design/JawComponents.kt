@@ -313,7 +313,7 @@ fun JawSwitchRow(
 
 /**
  * JAW Standart Bölüm Kartı
- * StreamVault yüzey derinliği + Large (16dp) köşe + 1dp Border + 16dp iç boşluk.
+ * yüzey derinliği + Large (16dp) köşe + 1dp Border + 16dp iç boşluk.
  */
 @Composable
 fun JawSectionCard(

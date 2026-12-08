@@ -72,13 +72,13 @@ private data class PositionedGuideProgram(
 )
 
 /**
- * Android TV Tam Program Rehberi (StreamVault Guide.png uyarlaması)
+ * Android TV Tam Program Rehberi
  * - Üst hero kartı: solda 16:9 canlı mini video önizleme + sağda kanal logosu, no, ad, aktif program,
  *   saat aralığı, ilerleme çubuğu ve 2 satır özet.
  * - Aksiyon çubuğu: [ Aktif Kategori ], [ -3 saat ], [ Şimdi ], [ +3 saat ], [ Geri ] hap butonları.
  * - Senkronize zaman cetveli: tek yatay kaydırma durumu (timelineScrollState) üzerinde 30'ar dakikalık
  *   saat dilimleri ve gerçek zaman ofsetli dikey mavi şimdiki zaman çizgisi.
- * - Kanal ve program ızgarası: zaman damgalarına oranlı konumlanan StreamVault hücreleri ve detay diyaloğu.
+ * - Kanal ve program ızgarası: zaman damgalarına oranlı konumlanan hücreleri ve detay diyaloğu.
  */
 @OptIn(UnstableApi::class, FlowPreview::class)
 @Composable
@@ -378,7 +378,7 @@ fun TvEpgGridScreen(
 
                         if (heroEpg != null) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            StreamVaultProgressBar(
+                            JawProgressBar(
                                 progress = heroEpg.getProgressFraction() ?: 0f,
                                 modifier = Modifier.fillMaxWidth(0.75f)
                             )
@@ -879,7 +879,7 @@ fun TvEpgGridScreen(
         }
     }
 
-    // Program Detay Diyaloğu (StreamVault tarzı)
+    // Program Detay Diyaloğu
     selectedProgramDetail?.let { (channel, program) ->
         val watchButtonFocus = remember(channel.streamId, program.startTimestamp, program.title) { FocusRequester() }
         val isCurrentPreview = activePreviewChannel?.streamId == channel.streamId
@@ -976,7 +976,7 @@ fun TvEpgGridScreen(
                 )
 
                 if (progProgress != null) {
-                    StreamVaultProgressBar(
+                    JawProgressBar(
                         progress = progProgress,
                         modifier = Modifier.fillMaxWidth()
                     )

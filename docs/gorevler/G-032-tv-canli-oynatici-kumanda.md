@@ -225,7 +225,7 @@ Yorum satırını `// 4. KATMAN A & B: RECENT CHANNELS & ACTION CHIPS (▶ TUŞU
 5. `YAPILACAKLAR.md`'de G-032 durumunu `🔍 İncelemede (branch: fix/tv-canli-kumanda)` yap.
 
 ## DOKUNMA
-`PlayerScreen.kt`, `MainActivity.kt`, `TvTiviMateScreen.kt`, `MainViewModel.kt`, `TiviPlayerManager`, telefon/tablet
+`PlayerScreen.kt`, `MainActivity.kt`, `TvLiveScreen.kt`, `MainViewModel.kt`, `TiviPlayerManager`, telefon/tablet
 ekranları, rakamla kanal seçme (zapper), güncelleme sistemi (AutoUpdateManager), imza, CI, sürüm numarası.
 
 ## Test (TV/emülatör varsa — yoksa "test edilemedi" yaz)

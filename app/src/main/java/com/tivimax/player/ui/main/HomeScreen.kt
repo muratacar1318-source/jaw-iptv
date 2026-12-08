@@ -64,7 +64,7 @@ import com.tivimax.player.ui.live.LiveTvScreen
 import com.tivimax.player.ui.series.SeriesScreen
 import com.tivimax.player.ui.settings.SettingsScreen
 import com.tivimax.player.ui.tv.TvNavigationRail
-import com.tivimax.player.ui.tv.TvTiviMateScreen
+import com.tivimax.player.ui.tv.TvLiveScreen
 import com.tivimax.player.ui.vod.VodScreen
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
@@ -166,7 +166,7 @@ fun HomeScreen(viewModel: MainViewModel) {
     val maxCons = userInfo?.maxConnections?.ifEmpty { "1" } ?: "1"
 
     if (isTvDevice) {
-        // ANDROID TV: StreamVault tarzı yüzen üst gezinme çubuğu + derin gece arka planı.
+        // ANDROID TV: yüzen üst gezinme çubuğu + derin gece arka planı.
         // Canlı TV tam ekran oynatılırken üst çubuk ve overscan kenar boşluğu tamamen gizlenir.
         val isTvFullscreenLive = selectedTab == HomeTab.LIVE_TV && tvLiveFullScreen
         Column(
@@ -216,7 +216,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         .focusGroup()
                 ) {
                     if (selectedTab == HomeTab.LIVE_TV) {
-                        TvTiviMateScreen(
+                        TvLiveScreen(
                             viewModel = viewModel,
                             onFullScreenChange = {
                                 tvLiveFullScreen = it
@@ -241,7 +241,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             }
         }
     } else if (isWideScreen) {
-        // TABLET / YATAY MOD: StreamVault tarzı yüzen üst gezinme çubuğu ile tam genişlikli deneyim
+        // TABLET / YATAY MOD: yüzen üst gezinme çubuğu ile tam genişlikli deneyim
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -668,40 +668,6 @@ fun HomeScreen(viewModel: MainViewModel) {
 }
 
 @Composable
-private fun JawStarEmblem(
-    modifier: Modifier = Modifier
-) {
-    val accent = JawColors.Accent
-    Box(
-        modifier = modifier
-            .size(30.dp)
-            .clip(JawShapes.Small)
-            .background(accent.copy(alpha = 0.14f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(18.dp)) {
-            val w = size.width
-            val h = size.height
-            val cx = w / 2f
-            val cy = h / 2f
-            val inner = w * 0.14f
-            val path = Path().apply {
-                moveTo(cx, 0f)
-                lineTo(cx + inner, cy - inner)
-                lineTo(w, cy)
-                lineTo(cx + inner, cy + inner)
-                lineTo(cx, h)
-                lineTo(cx - inner, cy + inner)
-                lineTo(0f, cy)
-                lineTo(cx - inner, cy - inner)
-                close()
-            }
-            drawPath(path = path, color = accent)
-        }
-    }
-}
-
-@Composable
 private fun HomeTopBar(
     appName: String,
     selectedTab: HomeTab,
@@ -743,8 +709,6 @@ private fun HomeTopBar(
                     )
                     .padding(vertical = 4.dp)
             ) {
-                JawStarEmblem()
-                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = headerTitle,
                     fontSize = JawText.ScreenTitle,
@@ -1049,7 +1013,7 @@ private fun HomeContentBody(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         when (selectedTab) {
-            HomeTab.DASHBOARD -> OpusDashboardScreen(viewModel = viewModel)
+            HomeTab.DASHBOARD -> DashboardScreen(viewModel = viewModel)
             HomeTab.LIVE_TV -> LiveTvScreen(viewModel = viewModel)
             HomeTab.MOVIES -> VodScreen(viewModel = viewModel)
             HomeTab.SERIES -> SeriesScreen(viewModel = viewModel)

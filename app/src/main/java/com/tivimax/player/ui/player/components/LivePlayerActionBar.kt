@@ -41,7 +41,7 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 
 /**
- * Canlı TV oynatıcı alt aksiyon çubuğu (TiviMate çerçevesiz yuvarlak ikon düğmeleri, anlık tepki).
+ * Canlı TV oynatıcı alt aksiyon çubuğu (çerçevesiz yuvarlak ikon düğmeleri, anlık tepki).
  *
  * Sıralama: Rehber, Önceki kanal, Son kanallar, Ses ve altyazı, Daha fazla.
  */
@@ -164,7 +164,7 @@ private fun LiveActionButtonItem(
         },
         state = rememberTooltipState()
     ) {
-        // Tek odak + tıklama hedefi: çerçevesiz 40dp TiviMate yuvarlak ikon düğmesi
+        // Tek odak + tıklama hedefi: çerçevesiz 40dp yuvarlak ikon düğmesi
         Surface(
             onClick = {
                 if (enabled) {

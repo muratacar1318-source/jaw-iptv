@@ -50,7 +50,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawPanel
-import com.tivimax.player.ui.tv.StreamVaultProgressBar
+import com.tivimax.player.ui.tv.JawProgressBar
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -493,7 +493,7 @@ fun LiveTvWideScreenLayout(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        // StreamVault kare logo kutusu
+                                        // kare logo kutusu
                                         Box(
                                             modifier = Modifier
                                                 .size(38.dp)
@@ -895,7 +895,7 @@ fun LiveTvWideScreenLayout(
 
                         if (progress != null) {
                             Spacer(modifier = Modifier.height(6.dp))
-                            StreamVaultProgressBar(
+                            JawProgressBar(
                                 progress = progress,
                                 modifier = Modifier.fillMaxWidth()
                             )

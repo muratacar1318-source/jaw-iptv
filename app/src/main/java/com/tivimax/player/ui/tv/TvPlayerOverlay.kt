@@ -224,7 +224,7 @@ fun TvPlayerOverlay(
         }
     }
 
-    // Alt kontrol çubuğu (StreamVault karoları) açılınca odağı ilk karoya taşı
+    // Alt kontrol çubuğu (karoları) açılınca odağı ilk karoya taşı
     LaunchedEffect(showActionTray) {
         if (showActionTray && !showTrackSheet && !showOverlayGuide) {
             repeat(5) {
@@ -795,7 +795,7 @@ fun TvPlayerOverlay(
                 )
             }
 
-            // RAKAM İLE KANAL GEÇİŞİ (TiviMate Broadcast Tabular Zapper)
+            // RAKAM İLE KANAL GEÇİŞİ (Broadcast Tabular Zapper)
             if (isZapperActive && zapperNumber.isNotBlank()) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Surface(
@@ -1149,7 +1149,7 @@ fun TvPlayerOverlay(
                                 }
                             }
 
-                            // TiviMate Yuvarlak İkon + Alt Etiket Aksiyon Şeridi
+                            // Yuvarlak İkon + Alt Etiket Aksiyon Şeridi
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

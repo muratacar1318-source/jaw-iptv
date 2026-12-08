@@ -37,7 +37,7 @@ yeniden deneme, varsayılan değer aynen kalır.
   sadece `e.javaClass.simpleName` yaz ya da G-051'deki `CrashLogger.sanitize(...)` ile temizle).
 
 ## Bölüm C — Ana sayfada uydurma değer (PR #63'ten kalan)
-`ui/main/OpusDashboardScreen.kt` (değişecek dosyalara eklenmiştir), üstteki kullanıcı kartı:
+`ui/main/DashboardScreen.kt` (değişecek dosyalara eklenmiştir), üstteki kullanıcı kartı:
 - Bağlantı rozeti `activeCons`/`maxConnections` boşsa `"1"` uyduruyor ("1 / 1 Hat"). Değer bilinmiyorsa rozeti
   hiç gösterme; biliniyorsa metin "N / M hat" (küçük harf).
 - "Abonelik aktif" her zaman yazıyor. `userInfo.status` gerçekten aktif değilse (ör. "Expired", "Banned",
@@ -75,7 +75,7 @@ Tokenlara çevrilmeyip KALAN `Color(0x…)` (gerekçeli):
 Sessiz bırakılıp `// sessiz: <neden>` yorumu eklenenler (sıcak yol ya da günlük sarmalayıcı): `XtreamRepository`'de kayıt başına çalışan `jsonReader.skipValue()` catch'leri, `endArray()`/`response.close()` kapanış temizlikleri (toplam 24 satır) ve günlük yazma sarmalayıcıları; `BoundedDns/StreamingHttpClient/XtreamRepository` içindeki log fallback'leri. `XtreamRepository.clearSyncTempDir` catch'ine log eklendi. `SecurityUtils`'e dokunulmadı.
 Not (kapsam dışı, dokunulmadı): `XtreamRepository` satır ~577 ve ~769'daki mevcut `Log.w(..., e.message)` çağrıları hata metnini yazıyor; IOException mesajı sunucu adresi içerebilir. Ayrı küçük görev olabilir.
 
-**C — Ana sayfa (commit 3):** `OpusDashboardScreen`: rozet yalnızca `activeCons` ve `maxConnections` ikisi de dolu iken "N / M hat" (küçük harf) gösterilir; uydurma "1" kalktı. Abonelik satırı `AccountInfoFormatter.accountStatus(userInfo)` sonucundan: GREEN → "Abonelik aktif" (Success); RED → "Süresi doldu" ise "Abonelik süresi doldu", "Askıya alındı" ise "Abonelik aktif değil" (ikisi `JawColors.Danger`); GRAY/AMBER (bilinmiyor) → satır gizli. Formatter'a dokunulmadı.
+**C — Ana sayfa (commit 3):** `DashboardScreen`: rozet yalnızca `activeCons` ve `maxConnections` ikisi de dolu iken "N / M hat" (küçük harf) gösterilir; uydurma "1" kalktı. Abonelik satırı `AccountInfoFormatter.accountStatus(userInfo)` sonucundan: GREEN → "Abonelik aktif" (Success); RED → "Süresi doldu" ise "Abonelik süresi doldu", "Askıya alındı" ise "Abonelik aktif değil" (ikisi `JawColors.Danger`); GRAY/AMBER (bilinmiyor) → satır gizli. Formatter'a dokunulmadı.
 
 **D — Açılışta +18 (commit 4):** `MainViewModel`: üç içerik toplayıcısının her birinde `combine/collectLatest`'ten ÖNCE bir kez `withTimeoutOrNull(2_000L) { xxxCategories.first { it.isNotEmpty() } }` (kategori/arama değişiminde tekrar beklenmez). Not: `allLiveStreams` (raf düzeni, CH+/CH−) bu beklemeyi kullanmaz; o hâlâ kategoriler gelene kadar boş engel kümesiyle çalışabilir (görev yalnız üç toplayıcıyı istiyordu).
 

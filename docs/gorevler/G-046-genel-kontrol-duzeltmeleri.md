@@ -28,7 +28,7 @@
 - `app/src/main/java/com/tivimax/player/data/repository/XtreamRepository.kt` (sadece giriş hatası mesajı)
 - `app/src/main/java/com/tivimax/player/ui/MainViewModel.kt`
 - `app/src/main/java/com/tivimax/player/ui/tv/TvPlayerOverlay.kt`
-- `app/src/main/java/com/tivimax/player/ui/tv/TvTiviMateScreen.kt`
+- `app/src/main/java/com/tivimax/player/ui/tv/TvLiveScreen.kt`
 - `app/src/main/java/com/tivimax/player/ui/series/SeriesDetailScreen.kt`
 - `app/src/main/java/com/tivimax/player/ui/search/UniversalSearchScreen.kt`
 - (+ `YAPILACAKLAR.md` — sadece G-046 satırı)

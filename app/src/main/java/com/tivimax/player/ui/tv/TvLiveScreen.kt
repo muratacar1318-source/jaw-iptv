@@ -79,7 +79,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 @OptIn(UnstableApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class, FlowPreview::class)
 @Composable
-fun TvTiviMateScreen(
+fun TvLiveScreen(
     viewModel: MainViewModel,
     onFullScreenChange: (Boolean) -> Unit = {}
 ) {
@@ -353,7 +353,7 @@ fun TvTiviMateScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    StreamVaultSearchField(
+                    JawSearchField(
                         value = categoryQuery,
                         onValueChange = { categoryQuery = it },
                         placeholder = "Kategori ara...",
@@ -362,7 +362,7 @@ fun TvTiviMateScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Hızlı erişim satırları (çerçevesiz, sade TiviMate/Infuse tarzı)
+                    // Hızlı erişim satırları (çerçevesiz, sade)
                     TiviCategoryItem(
                         title = "Favori Kanallar",
                         icon = Icons.Default.Star,
@@ -697,7 +697,7 @@ private fun TvChannelListPane(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        StreamVaultSearchField(
+        JawSearchField(
             value = channelQuery,
             onValueChange = onChannelQueryChange,
             placeholder = "Kanal ara...",
@@ -956,7 +956,7 @@ private fun TvPreviewPlayerBox(
     ) {
         val view = previewPlayerView ?: return@LaunchedEffect
         if (!isPlayerScreen && !isFullScreenPlayer && !showEpgGrid) {
-            viewModel.playerManager.attachView(view, isPrimary = false, tag = "TvTiviMateScreen-preview")
+            viewModel.playerManager.attachView(view, isPrimary = false, tag = "TvLiveScreen-preview")
         }
     }
 
@@ -996,7 +996,7 @@ private fun TvPreviewPlayerBox(
                         )
                         previewPlayerView = this
                         if (!isFullScreenPlayer && !showEpgGrid) {
-                            viewModel.playerManager.attachView(this, isPrimary = false, tag = "TvTiviMateScreen-preview")
+                            viewModel.playerManager.attachView(this, isPrimary = false, tag = "TvLiveScreen-preview")
                         }
                     }
                 },
@@ -1005,7 +1005,7 @@ private fun TvPreviewPlayerBox(
                     if (previewPlayerView === playerView) {
                         previewPlayerView = null
                     }
-                    viewModel.playerManager.detachView(playerView, tag = "TvTiviMateScreen-preview")
+                    viewModel.playerManager.detachView(playerView, tag = "TvLiveScreen-preview")
                 },
                 modifier = Modifier.fillMaxSize()
             )
@@ -1208,7 +1208,7 @@ private fun TvPreviewChannelInfo(
         }
 
         if (activeEpg != null) {
-            StreamVaultProgressBar(
+            JawProgressBar(
                 progress = progress,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1335,7 +1335,7 @@ private fun TvChannelQuickActionItem(
 }
 
 @Composable
-internal fun StreamVaultSearchField(
+internal fun JawSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
@@ -1542,7 +1542,7 @@ internal fun StreamVaultSearchField(
 }
 
 @Composable
-internal fun StreamVaultProgressBar(
+internal fun JawProgressBar(
     progress: Float,
     modifier: Modifier = Modifier
 ) {

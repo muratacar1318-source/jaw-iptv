@@ -229,7 +229,7 @@ fun DeviceModeSetupScreen(
 }
 
 /**
- * Cihaz Seçim Kartı (Tek odaklı, StreamVault yüzey derinliği, seçili vurgu ve önerilen rozeti).
+ * Cihaz Seçim Kartı (Tek odaklı, yüzey derinliği, seçili vurgu ve önerilen rozeti).
  */
 @Composable
 private fun DeviceModeCard(

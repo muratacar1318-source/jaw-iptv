@@ -30,7 +30,7 @@ import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
 /**
- * TiviMate / Infuse esintili sakin, hızlı tam genişlikli canlı kanal satırı.
+ * sakin, hızlı tam genişlikli canlı kanal satırı.
  * Ağır kutulu kartlar yerine 0.5dp ince ayraçlarla ayrılır; aktif kanalda
  * yumuşak tonal zemin ve 3dp sol vurgu çubuğu bulunur.
  */

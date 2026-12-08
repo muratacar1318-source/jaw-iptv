@@ -43,7 +43,7 @@ import com.tivimax.player.util.LocalIsTvDevice
 
 /**
  * Sade ve özgün JAW üst gezinme çubuğu (Android TV ve geniş ekranlar için).
- * Sol: 4 köşeli geometrik JAW yıldız amblemi + JAW | Orta: Çerçevesiz sekmeler | Sağ: Liste, yenileme ve hat bilgisi.
+ * Sol: JAW kelime markası | Orta: Çerçevesiz sekmeler | Sağ: Liste, yenileme ve hat bilgisi.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -98,7 +98,7 @@ fun JawTopNavBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // SOL: Özgün 4 köşeli JAW yıldız amblemi + JAW kelime markası
+            // SOL: JAW kelime markası (logo gelene kadar yalnız yazı)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -108,12 +108,6 @@ fun JawTopNavBar(
                     )
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
-                JawStarEmblem(
-                    accentColor = JawColors.Accent,
-                    highlightColor = JawColors.FocusBorder,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "JAW",
                     color = JawColors.TextPrimary,
@@ -314,36 +308,6 @@ fun JawTopNavBar(
                 .height(0.75.dp)
                 .background(JawColors.Border)
         )
-    }
-}
-
-/**
- * 4 köşeli geometrik JAW yıldız / prizma amblemi (saf Canvas vektör matematiği).
- */
-@Composable
-private fun JawStarEmblem(
-    accentColor: Color,
-    highlightColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val starPath = remember { Path() }
-    Canvas(modifier = modifier) {
-        val cx = size.width * 0.5f
-        val cy = size.height * 0.5f
-        val r = size.minDimension * 0.48f
-        val inner = r * 0.28f
-        starPath.reset()
-        starPath.moveTo(cx, cy - r)
-        starPath.lineTo(cx + inner, cy - inner)
-        starPath.lineTo(cx + r, cy)
-        starPath.lineTo(cx + inner, cy + inner)
-        starPath.lineTo(cx, cy + r)
-        starPath.lineTo(cx - inner, cy + inner)
-        starPath.lineTo(cx - r, cy)
-        starPath.lineTo(cx - inner, cy - inner)
-        starPath.close()
-        drawPath(path = starPath, color = accentColor)
-        drawCircle(color = highlightColor, radius = r * 0.14f, center = Offset(cx, cy))
     }
 }
 

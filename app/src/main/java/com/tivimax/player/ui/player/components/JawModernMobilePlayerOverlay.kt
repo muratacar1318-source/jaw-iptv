@@ -251,7 +251,7 @@ private fun UnlockOverlayPill(
 }
 
 /**
- * TiviMate yayın diline uyumlu temiz mobil oynatıcı katmanı:
+ * temiz mobil oynatıcı katmanı:
  *
  * - Üst gradyan karartma (`0.72f -> Transparent`): çerçevesiz geri düğmesi, tek satır başlık,
  *   sade canlı/bölüm alt satırı ve sağda kompakt çerçevesiz ikonlar (Küçük pencere, Oran, Ses/Altyazı, Ayarlar).
@@ -798,7 +798,7 @@ private fun OverlayTransportButton(
 }
 
 /**
- * Kutusuz, çerçevesiz, sade TiviMate alt aksiyon şeridi öğesi (ikon + tek satır etiket).
+ * Kutusuz, çerçevesiz, sade alt aksiyon şeridi öğesi (ikon + tek satır etiket).
  */
 @Composable
 private fun OverlayStripAction(

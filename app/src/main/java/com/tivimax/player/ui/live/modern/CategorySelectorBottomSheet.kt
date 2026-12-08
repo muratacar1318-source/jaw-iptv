@@ -18,7 +18,7 @@ import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
-import com.tivimax.player.ui.tv.StreamVaultSearchField
+import com.tivimax.player.ui.tv.JawSearchField
 
 /**
  * "Tümü ▾" tıklandığında açılan tam kategori seçim BottomSheet'i.
@@ -103,7 +103,7 @@ fun CategorySelectorBottomSheet(
             Spacer(modifier = Modifier.height(12.dp))
 
             // TV-güvenli Kategori İçi Arama Çubuğu
-            StreamVaultSearchField(
+            JawSearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 placeholder = "Kategori ara..."

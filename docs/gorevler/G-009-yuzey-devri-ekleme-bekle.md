@@ -8,7 +8,7 @@
 ## Sorun
 
 G-004'te `TiviPlayerManager.detachView` içinde, ayrılan primary görünümden bekleyen önizlemeye yüzey devri
-sadece `pending.isAttachedToWindow == true` ise yapılıyor. TV'de `TvTiviMateScreen` içinde tam ekran
+sadece `pending.isAttachedToWindow == true` ise yapılıyor. TV'de `TvLiveScreen` içinde tam ekran
 (`TvPlayerOverlay`) ile önizleme `if/else` ile yer değiştiriyor; yeni önizleme görünümü, eski overlay'in
 `onRelease`'i çalıştığı anda henüz pencereye eklenmemiş olabilir. Bu durumda devir atlanır ve önizleme siyah kalabilir.
 

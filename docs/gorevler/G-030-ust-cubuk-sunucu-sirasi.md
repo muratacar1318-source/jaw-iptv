@@ -10,7 +10,7 @@
   3. `app/src/main/java/com/tivimax/player/ui/MainViewModel.kt`
   4. `app/src/main/java/com/tivimax/player/data/preferences/UserPreferences.kt` (2 satır)
   5. `app/src/main/java/com/tivimax/player/ui/components/CategoryManagementDialog.kt` (1 satır)
-  6. `app/src/main/java/com/tivimax/player/ui/main/OpusDashboardScreen.kt`
+  6. `app/src/main/java/com/tivimax/player/ui/main/DashboardScreen.kt`
   7. Bu görev dosyası (Agent raporu) ve `YAPILACAKLAR.md` (durum satırı)
 
 ## Kullanıcının gördüğü sorunlar (ekran görüntüsü — telefon)
@@ -162,7 +162,7 @@ filtreli, liste değişince farklı) arıyor; bulamazsa kart çizmiyor ama başl
 (`kotlinx.coroutines.flow.*` zaten import edilmiş. `WatchProgress` import'u yoksa
 `import com.tivimax.player.data.preferences.WatchProgress` ekle.)
 
-**C2. `OpusDashboardScreen.kt`:**
+**C2. `DashboardScreen.kt`:**
 1. `val activeVodProgressList = remember(watchProgressMap) { ... }` bloğunu **sil**; yerine:
    ```kotlin
    val continueWatching by viewModel.continueWatchingMovies.collectAsState()
@@ -183,7 +183,7 @@ filtreli, liste değişince farklı) arıyor; bulamazsa kart çizmiyor ama başl
 
 ---
 
-## Bölüm D — Son eklenenlerde tekrar eden içerik (OpusDashboardScreen.kt)
+## Bölüm D — Son eklenenlerde tekrar eden içerik (DashboardScreen.kt)
 
 `newlyAddedVodList` ve `newlyAddedSeriesList` içinde `.take(12)` satırının **hemen ÜSTÜNE** ekle:
 ```kotlin
@@ -224,9 +224,9 @@ oynatma listesi mantığı, güncelleme sistemi (AutoUpdateManager), imza, CI, s
     - `CategoryManagementDialog.kt`: `filteredCategories` içindeki `.thenBy { it.second }` kaldırıldı.
   - **Bölüm C ("Kaldığın Yerden Devam Et" Boş Başlık Düzeltmesi):**
     - `MainViewModel.kt`: `continueWatchingMovies` Flow'u eklendi; izleme geçmişindeki `streamId`'ler veritabanından doğrudan sorgulanarak sadece aktif veritabanında gerçekten mevcut olan VOD içerikleri ve izleme süreleri filtrelendi.
-    - `OpusDashboardScreen.kt`: Eski `activeVodProgressList` kaldırılıp `viewModel.continueWatchingMovies` bağlandı. Başlık metni `"Kaldığın Yerden Devam Et"` olarak sadeleştirildi; içerik yoksa başlık dahil bölüm çizilmiyor.
+    - `DashboardScreen.kt`: Eski `activeVodProgressList` kaldırılıp `viewModel.continueWatchingMovies` bağlandı. Başlık metni `"Kaldığın Yerden Devam Et"` olarak sadeleştirildi; içerik yoksa başlık dahil bölüm çizilmiyor.
   - **Bölüm D (Son Eklenenlerde Tekrar Eden İçerikler):**
-    - `OpusDashboardScreen.kt`: `newlyAddedVodList` ve `newlyAddedSeriesList` listelerine `.distinctBy { (it.name ?: "").trim().lowercase() }` filtresi eklenerek aynı isimli içeriklerin tekrarlanması engellendi.
+    - `DashboardScreen.kt`: `newlyAddedVodList` ve `newlyAddedSeriesList` listelerine `.distinctBy { (it.name ?: "").trim().lowercase() }` filtresi eklenerek aynı isimli içeriklerin tekrarlanması engellendi.
 - **Doğrulama:**
   - `./gradlew compileDebugKotlin` başarıyla tamamlandı.
   - `./gradlew testDebugUnitTest` başarıyla tamamlandı (60 test geçti, 0 hata).

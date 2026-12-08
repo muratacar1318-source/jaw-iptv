@@ -56,7 +56,7 @@ güncelleme sistemi, imza, CI. `ui/design/*` ve `theme/*` dosyalarını değişt
 
 ### Değiştirilen Dosyalar
 1. `app/src/main/java/com/tivimax/player/ui/main/HomeScreen.kt`
-2. `app/src/main/java/com/tivimax/player/ui/main/OpusDashboardScreen.kt`
+2. `app/src/main/java/com/tivimax/player/ui/main/DashboardScreen.kt`
 3. `app/src/main/java/com/tivimax/player/ui/vod/VodScreen.kt`
 4. `app/src/main/java/com/tivimax/player/ui/vod/VodDetailScreen.kt`
 5. `app/src/main/java/com/tivimax/player/ui/series/SeriesScreen.kt`

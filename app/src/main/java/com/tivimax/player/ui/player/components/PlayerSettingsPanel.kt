@@ -223,7 +223,7 @@ fun PlayerSettingsPanel(
 }
 
 /**
- * TiviMate düz seçim satırı: 48dp yükseklik, sol 3dp vurgu şeridi, odaklanınca anlık `SurfaceVariant`.
+ * düz seçim satırı: 48dp yükseklik, sol 3dp vurgu şeridi, odaklanınca anlık `SurfaceVariant`.
  */
 @Composable
 private fun SettingsSelectionRow(

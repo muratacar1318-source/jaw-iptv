@@ -130,7 +130,7 @@ fun DualViewSplitScreen(
                     }
                 }
 
-                // 1dp ince TiviMate bölme çizgisi
+                // 1dp ince bölme çizgisi
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -182,7 +182,7 @@ fun DualViewSplitScreen(
                     }
                 }
 
-                // 1dp ince TiviMate bölme çizgisi
+                // 1dp ince bölme çizgisi
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -213,7 +213,7 @@ fun DualViewSplitScreen(
             }
         }
 
-        // Üst Orta Minimal Çift Ekran Kontrol Şeridi (Sakin TiviMate yayın çubuğu)
+        // Üst Orta Minimal Çift Ekran Kontrol Şeridi (Sakin yayın çubuğu)
         Surface(
             shape = JawShapes.Small,
             color = JawColors.OverlayPanel.copy(alpha = 0.88f),
@@ -519,7 +519,7 @@ fun DualViewChannelPicker(
                     }
             )
 
-            // Sağ kenara yaslı tam yükseklik TiviMate kanal seçici çekmecesi
+            // Sağ kenara yaslı tam yükseklik kanal seçici çekmecesi
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -658,7 +658,7 @@ fun DualViewChannelPicker(
                         color = JawColors.Border.copy(alpha = 0.45f)
                     )
 
-                    // İnce 0.5dp çizgiyle ayrılmış TiviMate Kanal Satırları
+                    // İnce 0.5dp çizgiyle ayrılmış Kanal Satırları
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)

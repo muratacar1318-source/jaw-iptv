@@ -42,7 +42,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawText
 
 /**
- * Canlı TV oynatıcı "Daha fazla" TiviMate yan çekmece menüsü.
+ * Canlı TV oynatıcı "Daha fazla" yan çekmece menüsü.
  * Düz 48dp satırlar, 0.5dp ayırıcılar, odaklanınca anlık `SurfaceVariant` vurgusu ve sol 3dp vurgu şeridi.
  */
 @Composable
@@ -147,7 +147,7 @@ private fun MoreActionRow(
         else -> JawColors.TextSecondary
     }
 
-    // Tek odak + tıklama hedefi: düz TiviMate menü satırı (kart/hap/çerçeve yok)
+    // Tek odak + tıklama hedefi: düz menü satırı (kart/hap/çerçeve yok)
     Row(
         modifier = modifier
             .fillMaxWidth()

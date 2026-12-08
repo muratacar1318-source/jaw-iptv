@@ -335,7 +335,7 @@ internal fun BoxScope.VolumeFeedbackBar(volumeFeedback: Int?) {
     }
 }
 
-/** TiviMate tarzı uyku zamanlayıcısı seçim menüsü (düz 48dp satırlar, 0.5dp ayırıcı, sol 3dp şerit). */
+/** uyku zamanlayıcısı seçim menüsü (düz 48dp satırlar, 0.5dp ayırıcı, sol 3dp şerit). */
 @Composable
 internal fun SleepTimerDialog(
     sleepTimerSeconds: Int?,

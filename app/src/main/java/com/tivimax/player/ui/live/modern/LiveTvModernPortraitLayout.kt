@@ -55,13 +55,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * Modern ve Akıcı Canlı TV Dikey Telefon Düzeni (Netflix / Spotify / TiviMate Deneyimi).
+ * Modern ve Akıcı Canlı TV Dikey Telefon Düzeni.
  *
  * Özellikler:
  * 1. Sol dikey kategori sütunu kaldırılmıştır; tam ekran kanal listesine ayrılmıştır.
  * 2. Üstte modern arama, görünüm modu, sıralama ve yenileme çubuğu.
  * 3. Yapışkan (sticky) yatay kategori çipleri ("Tümü", "Favoriler", kategoriler ve "Tümü ▾" açılır listesi).
- * 4. "Tümü" seçiliyken Netflix tarzı üst raflar ("Devam Et", "Favoriler").
+ * 4. "Tümü" seçiliyken üst raflar ("Devam Et", "Favoriler").
  * 5. 3 farklı görünüm modu (Kompakt Liste ~74dp, 3 Sütunlu Izgara, Detaylı Liste).
  * 6. Doğrudan karta dokunarak oynatma (gereksiz play butonu yok).
  * 7. Canlı TV sekmesine tekrar dokunulduğunda en üste kaydırma desteği.

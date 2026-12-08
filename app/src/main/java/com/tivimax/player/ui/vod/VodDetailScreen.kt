@@ -156,7 +156,7 @@ fun VodDetailScreen(
     }
 
     if (isMobilePortrait) {
-        // MOBİL SİNEMA DETAYI (Apple TV / Infuse tarzı tam genişlik üst görsel + temiz başparmak aksiyonları + çerçevesiz tipografi)
+        // MOBİL SİNEMA DETAYI (tam genişlik üst görsel + temiz başparmak aksiyonları + çerçevesiz tipografi)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -369,7 +369,7 @@ fun VodDetailScreen(
             )
         }
     } else {
-        // TV / GENİŞ EKRAN SİNEMA DÜZENİ (Infuse / Apple TV+ dingin editoryal kompozisyon)
+        // TV / GENİŞ EKRAN SİNEMA DÜZENİ (dingin editoryal kompozisyon)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -427,7 +427,7 @@ fun VodDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
                 item(key = "vod_back") {
-                    StreamVaultBackButton(
+                    JawBackButton(
                         onClick = onBack,
                         onFocusStateChange = { if (it) userMovedFocus = true }
                     )
@@ -521,14 +521,14 @@ fun VodDetailScreen(
 
                 if (factRows.isNotEmpty()) {
                     item(key = "vod_facts_wide") {
-                        StreamVaultDetailInfoPanel(
+                        DetailInfoPanel(
                             modifier = Modifier.fillMaxWidth(),
                             spacing = 12.dp
                         ) {
-                            StreamVaultDetailHeading(title = "Film bilgileri")
+                            DetailHeading(title = "Film bilgileri")
                             Spacer(modifier = Modifier.height(2.dp))
                             factRows.forEach { (label, value) ->
-                                StreamVaultFactRow(label = label, value = value)
+                                DetailFactRow(label = label, value = value)
                             }
                         }
                     }
@@ -714,7 +714,7 @@ internal fun DetailHairlineMetaList(
 }
 
 @Composable
-internal fun StreamVaultBackButton(
+internal fun JawBackButton(
     onClick: () -> Unit,
     label: String = "Kütüphaneye dön",
     modifier: Modifier = Modifier,
@@ -919,7 +919,7 @@ private fun VodActionRow(
  * TV'de odaklanınca net vurgu çerçevesi alır; odaklanmadığında çerçevesiz dingin yüzeydir.
  */
 @Composable
-internal fun StreamVaultDetailInfoPanel(
+internal fun DetailInfoPanel(
     modifier: Modifier = Modifier,
     spacing: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit
@@ -957,7 +957,7 @@ internal fun StreamVaultDetailInfoPanel(
 }
 
 @Composable
-internal fun StreamVaultFactRow(
+internal fun DetailFactRow(
     label: String,
     value: String
 ) {
@@ -986,7 +986,7 @@ internal fun StreamVaultFactRow(
 }
 
 @Composable
-internal fun StreamVaultDetailHeading(
+internal fun DetailHeading(
     title: String,
     subtitle: String? = null
 ) {
@@ -1020,7 +1020,7 @@ internal fun StreamVaultDetailHeading(
 }
 
 @Composable
-internal fun StreamVaultMetaStrip(values: List<String>) {
+internal fun DetailMetaStrip(values: List<String>) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)

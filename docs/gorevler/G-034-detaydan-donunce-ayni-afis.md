@@ -8,7 +8,7 @@
   1. `ui/vm/CatalogPositionStore.kt` (yeni) + `ui/MainViewModel.kt` (yalnızca bu sınıfın örneği ve yönlendirmeleri)
   2. `ui/vod/VodScreen.kt` — film ızgarası
   3. `ui/catalog/JawMediaCatalogScreen.kt` — dizi ızgarası
-  4. `ui/main/OpusDashboardScreen.kt` — ana sayfa yatay şeritleri
+  4. `ui/main/DashboardScreen.kt` — ana sayfa yatay şeritleri
   5. `ui/favorites/FavoritesScreen.kt` — ızgara/şerit varsa
   6. `app/src/test/java/com/tivimax/player/ui/CatalogPositionStoreTest.kt` (yeni)
   7. Rapor ve `YAPILACAKLAR.md`'de G-034 satırı
@@ -71,7 +71,7 @@ Telefonda da kaydırma kaybı var; TV'de en çok rahatsız eden odak kaybı.
 
 **TV odağı:** `LocalIsTvDevice` ise ekran girişinde `lastOpenedItemKey` bir kez okunur; eşleşen kartın modifier'ına `focusRequester` bağlanır; `LaunchedEffect` bir kare bekler, gerekirse `scrollToItem(index)`, bir kare daha bekler, `requestFocus()`; istisna olursa bir kare sonra bir kez daha dener, olmazsa bırakır; sonra `lastOpenedItemKey = null`. `dpadFocusable` zaten `onFocusStateChange` ile hero/spotlight'ı güncellediği için odak geri gelince vitrin de doğru afişe döner.
 
-**Ana sayfa (`OpusDashboardScreen`):** sayfa dikey kaydırması `rememberScrollState(saved)` + çıkışta `"home:sayfa"` (değer olarak `scrollState.value`); dört `LazyRow` (`"home:devam"`, `"home:filmler"`, `"home:diziler"`, `"home:kanallar"`) küçük bir `rememberStoredLazyListState` yardımcısıyla; kartlara (`DashboardProgressCard`, `NewlyAddedVodCard`, `NewlyAddedSeriesCard`, `DashboardRecentChannelCard`) `modifier` parametresi eklendi, TV'de açılan kartın odağı geri verilir (anahtarlar `home:progress_/vod_/series_/recent_<id>`; ızgara anahtarlarıyla çakışmaz).
+**Ana sayfa (`DashboardScreen`):** sayfa dikey kaydırması `rememberScrollState(saved)` + çıkışta `"home:sayfa"` (değer olarak `scrollState.value`); dört `LazyRow` (`"home:devam"`, `"home:filmler"`, `"home:diziler"`, `"home:kanallar"`) küçük bir `rememberStoredLazyListState` yardımcısıyla; kartlara (`DashboardProgressCard`, `NewlyAddedVodCard`, `NewlyAddedSeriesCard`, `DashboardRecentChannelCard`) `modifier` parametresi eklendi, TV'de açılan kartın odağı geri verilir (anahtarlar `home:progress_/vod_/series_/recent_<id>`; ızgara anahtarlarıyla çakışmaz).
 
 **Favoriler (`FavoritesScreen`):** `"fav:<sekme>"` anahtarıyla ızgara konumu; seçili sekme de `"fav:sekme"` olarak saklanıp geri yükleniyor (önceden her dönüşte "Tümü"ye düşüyordu). `MediaPosterCard` `ui/components`'ta olduğu için (görev listesinde yok) değiştirilmedi; TV odağı için yalnız eşleşen kartı `Box(Modifier.focusRequester(...))` ile saran küçük `FocusRestoreSlot` eklendi (focusRequester, içindeki ilk odaklanabilir öğeye aktarır; bu yol cihazda doğrulanmadı).
 

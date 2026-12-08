@@ -7,7 +7,7 @@ Kod karşılığı: `ui/design/JawDesign.kt` (tokenlar) ve `ui/design/JawCompone
 
 | Rol | Token | Nerede |
 |---|---|---|
-| Vurgu (tek) | `JawColors.Accent` (= `OpusCyan`) | Birincil buton, seçili durum, kaydırıcı, anahtar, odak çerçevesi, ilerleme |
+| Vurgu (tek) | `JawColors.Accent` | Birincil buton, seçili durum, kaydırıcı, anahtar, odak çerçevesi, ilerleme |
 | Vurgu üstü metin | `JawColors.OnAccent` (siyah) | Vurgu renkli buton/çip içindeki yazı/ikon |
 | Tehlike | `JawColors.Danger` | Çıkış, sil, hata |
 | Canlı | `JawColors.Live` (= `TiviAccentLive`) | SADECE "canlı" rozeti/noktası |

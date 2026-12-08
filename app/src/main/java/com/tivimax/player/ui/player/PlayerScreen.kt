@@ -1379,7 +1379,7 @@ fun PlayerScreen(
             }
         }
 
-        // Kaldığın Yerden Devam Ediliyor Bildirimi (Sade TiviMate hapı)
+        // Kaldığın Yerden Devam Ediliyor Bildirimi (Sade hapı)
         AnimatedVisibility(
             visible = resumeNotification != null,
             enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { -it },
@@ -1417,7 +1417,7 @@ fun PlayerScreen(
             }
         }
 
-        // CONTROLS OVERLAY (TiviMate Yayın Üst Çubuğu, Mobil Merkez Dokunma, Tam Genişlik Alt Yayın Paneli)
+        // CONTROLS OVERLAY (Yayın Üst Çubuğu, Mobil Merkez Dokunma, Tam Genişlik Alt Yayın Paneli)
         AnimatedVisibility(
             visible = showControls && !isInPipMode && !showSettingsPanel && !showMoreSheet && !showEpisodesDrawer && !showDualViewPicker,
             enter = fadeIn(tween(180)),
@@ -1471,7 +1471,7 @@ fun PlayerScreen(
                             )
                         }
                 ) {
-                    // TOP BAR: Minimal üst gradyan solması (Color.Black 0.68 -> Transparent), kutusuz TiviMate düzeni
+                    // TOP BAR: Minimal üst gradyan solması (Color.Black 0.68 -> Transparent), kutusuz düzeni
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -2516,7 +2516,7 @@ fun PlayerScreen(
             }
         )
 
-        // BÖLÜMLER ÇEKMECESİ (TiviMate sağ kenar tam yükseklik yarı saydam çekmece, 0.5dp sol çizgi, dış köşe yuvarlaklığı yok)
+        // BÖLÜMLER ÇEKMECESİ (sağ kenar tam yükseklik yarı saydam çekmece, 0.5dp sol çizgi, dış köşe yuvarlaklığı yok)
         if (currentSeriesInfo != null) {
             val episodesMap = currentSeriesInfo?.episodes ?: emptyMap()
             val seasonKeys = remember(episodesMap) {
@@ -2583,7 +2583,7 @@ fun PlayerScreen(
                             }
                     )
 
-                    // Sağ kenara yaslı tam yükseklik TiviMate çekmecesi
+                    // Sağ kenara yaslı tam yükseklik çekmecesi
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
@@ -2700,7 +2700,7 @@ fun PlayerScreen(
                                 )
                             }
 
-                            // İnce 0.5dp çizgiyle ayrılmış TiviMate Bölüm Satırları
+                            // İnce 0.5dp çizgiyle ayrılmış Bölüm Satırları
                             LazyColumn(
                                 state = episodesListState,
                                 modifier = Modifier
@@ -2920,7 +2920,7 @@ fun PlayerScreen(
 }
 
 /**
- * TiviMate üst yayın çubuğu ve çekmece kapatma için çerçevesiz yuvarlak yardımcı düğme (tek odak hedefi).
+ * üst yayın çubuğu ve çekmece kapatma için çerçevesiz yuvarlak yardımcı düğme (tek odak hedefi).
  */
 @Composable
 private fun TiviTopCircleButton(
@@ -2975,7 +2975,7 @@ private fun TiviTopCircleButton(
 }
 
 /**
- * TiviMate alt yayın şeridi yuvarlak ikon + etiket düğmesi (tek odak hedefi, çerçevesiz sakin görünüm).
+ * alt yayın şeridi yuvarlak ikon + etiket düğmesi (tek odak hedefi, çerçevesiz sakin görünüm).
  */
 @Composable
 private fun TiviVodCircleAction(
@@ -3290,7 +3290,7 @@ private fun VodSeekBarSection(
                 },
             contentAlignment = Alignment.CenterStart
         ) {
-            // 4dp (odakta 6dp) tam genişlik TiviMate zaman çubuğu
+            // 4dp (odakta 6dp) tam genişlik zaman çubuğu
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

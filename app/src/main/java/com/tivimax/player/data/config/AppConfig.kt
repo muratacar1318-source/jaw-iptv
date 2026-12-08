@@ -37,7 +37,7 @@ object AppConfig {
     val SUPPORT_TELEGRAM: String by lazy { SecurityUtils.deobfuscate(OBF_SUPPORT_TELEGRAM) }
     val SUPPORT_WEBSITE: String by lazy { SERVER_URL_HTTPS }
 
-    // Video Motoru İnce Ayarları (TiviMate Hızı İçin)
+    // Video Motoru İnce Ayarları
     const val ENABLE_VOD_PREWARM = true       // VOD için akıllı ön ısıtma (Xtream tek bağlantı emniyetli)
     const val MIN_BUFFER_MS = 2500            // Minimum tampon (hızlı kanal açılışı için)
     const val MAX_BUFFER_MS = 8000            // Maksimum tampon (mobil veri tasarrufu ve takılmama dengesi)

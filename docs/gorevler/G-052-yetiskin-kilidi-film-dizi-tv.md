@@ -9,7 +9,7 @@
   2. `ui/components/ParentalUnlockDialog.kt` (yeni) — ortak PIN diyaloğu
   3. `ui/live/LiveTvScreen.kt` — mevcut diyaloğu ortak bileşenle değiştir
   4. `ui/vod/VodScreen.kt`, `ui/catalog/JawMediaCatalogScreen.kt` — kilit düğmesi + diyalog
-  5. `ui/tv/TvTiviMateScreen.kt` ve TV'de film/dizi listesini çizen ekran(lar) — kilit düğmesi + diyalog
+  5. `ui/tv/TvLiveScreen.kt` ve TV'de film/dizi listesini çizen ekran(lar) — kilit düğmesi + diyalog
   6. `MainActivity.kt` — sadece `onStop` içine tek satır
   7. `app/src/test/java/com/tivimax/player/ui/AdultFilterTest.kt` (yeni)
   8. Bu görev dosyasının "Agent raporu" bölümü ve `YAPILACAKLAR.md` — sadece G-052 satırı
@@ -60,7 +60,7 @@
    `Danger`). Basınca: kilit kapalıysa `ParentalUnlockDialog`, açıksa `lockParental()`.
    **Sadece listede +18 kategori varsa göster** (kilit kapalıyken `blocked…` içinde yetişkin kategori var mı, ya da
    `vodCategories`'te `isAdultCategory` olan var mı). Hiç yetişkin kategorisi olmayan sağlayıcıda düğme görünmesin.
-2. TV: `TvTiviMateScreen`'in kategori listesinin en altına ve TV'de film/dizi kategori listesinin en altına odaklanabilir
+2. TV: `TvLiveScreen`'in kategori listesinin en altına ve TV'de film/dizi kategori listesinin en altına odaklanabilir
    bir satır: "+18 kilitli" / "+18 açık" (kilit ikonu). OK → aynı davranış. Yalnızca yetişkin kategori varsa görünür.
    Diyalogdaki rakam alanları kumandayla açılmalı (`tvOpenKeyboardOnOk`, G-050'deki gibi). TV odak hafızası
    (G-033/G-045) bozulmamalı: yeni satır listenin sonunda olsun, mevcut `focusRequester`'lara dokunma.
@@ -97,13 +97,13 @@ hesaplaması zaten orada). Başka satıra dokunma.
 **B. Ortak diyalog:** `ui/components/ParentalUnlockDialog.kt` (yeni): `ParentalUnlockDialog(viewModel, onDismiss)` (G-050 davranışı aynı, "PIN belirle" modu dahil; `JawColors`/`JawButton`, metinler cümle düzeninde "Kilidi aç"/"PIN'i kaydet"), `ParentalLockChip` (Film/Dizi üst çubuğu çipi) ve `ParentalLockRow` (TV satırı). `LiveTvScreen` artık bu diyaloğu kullanıyor; eski satır içi diyalog ve onun durum değişkenleri silindi, kilit düğmeleri aynen duruyor.
 
 **C. Film/Dizi/TV kilit düğmeleri — TV'de kategori listesini hangi ekran çiziyor (istenen bulgu):**
-- TV'de Canlı TV sekmesi → `TvTiviMateScreen` (kategori `LazyColumn`'unun SONUNA `item(key="parental_lock_row")` olarak "+18 kilitli/açık" satırı eklendi; mevcut `focusRequester`/`focusRestorer`'a dokunulmadı).
+- TV'de Canlı TV sekmesi → `TvLiveScreen` (kategori `LazyColumn`'unun SONUNA `item(key="parental_lock_row")` olarak "+18 kilitli/açık" satırı eklendi; mevcut `focusRequester`/`focusRestorer`'a dokunulmadı).
 - TV'de Filmler ve Diziler sekmeleri ayrı bir TV ekranı DEĞİL: `HomeScreen` → `HomeContentBody` → telefondaki `VodScreen` ve `JawMediaCatalogScreen` aynen çiziliyor; kategori listesi ortak `CategorySidebar` (`tvFocusBehavior = isTvDevice`). Kilit satırı için `CategorySidebar.kt`'ye (görev listesinde adı geçmiyordu, "TV'de film/dizi listesini çizen ekran" kapsamında sayıldı) isteğe bağlı `footer` parametresi eklendi; listenin sonunda ek öğe olarak çizilir, G-033/G-045 odak mantığı ve requester'lar değişmedi. TV'de footer'a `ParentalLockRow` veriliyor, telefonda üst çubuğa `ParentalLockChip` (sıralama düğmesinin yanı).
 - Telefon/tablet: `VodScreen` ve `JawMediaCatalogScreen` (grid başlık satırına `lockChip` yuvası). Canlı TV telefonda mevcut kilit düğmelerini koruyor.
 
 **D.** `MainActivity.onStop()` içine tek satır: `if (!inPip) viewModel.lockParental()`.
 
-**Test:** `AdultFilterTest` 6/6; `:app:testDebugUnitTest` ve `:app:compileReleaseKotlin` → BUILD SUCCESSFUL. `grep unlockParental|ParentalUnlockDialog|ParentalLockRow` TV dosyasında (`TvTiviMateScreen`) ve `CategorySidebar` üzerinden TV Film/Dizi yolunda çıkıyor.
+**Test:** `AdultFilterTest` 6/6; `:app:testDebugUnitTest` ve `:app:compileReleaseKotlin` → BUILD SUCCESSFUL. `grep unlockParental|ParentalUnlockDialog|ParentalLockRow` TV dosyasında (`TvLiveScreen`) ve `CategorySidebar` üzerinden TV Film/Dizi yolunda çıkıyor.
 
 **Elle denenmedi / açık noktalar:**
 - Cihaz/emülatör yok: TV'de odak sırası (kilit satırına inme, diyalogda rakam girişi), telefonda çip yerleşimi görsel olarak doğrulanmadı.

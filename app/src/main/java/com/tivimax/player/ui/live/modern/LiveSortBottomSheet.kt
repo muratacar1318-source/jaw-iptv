@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.model.SortOption
+import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.theme.*
 import com.tivimax.player.ui.components.dpadFocusable
 
@@ -81,16 +82,16 @@ fun LiveSortBottomSheet(
                         onDismiss()
                     },
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) OpusCyan.copy(alpha = 0.16f) else TiviCard,
+                    color = if (isSelected) JawColors.Accent.copy(alpha = 0.16f) else TiviCard,
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (isSelected) OpusCyan else TiviCardBorder
+                        color = if (isSelected) JawColors.Accent else TiviCardBorder
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                         .dpadFocusable(
-                            focusedBorderColor = OpusCyan,
+                            focusedBorderColor = JawColors.Accent,
                             shape = RoundedCornerShape(12.dp),
                             onClick = {
                                 onSortSelected(option)
@@ -108,7 +109,7 @@ fun LiveSortBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = label,
-                                color = if (isSelected) OpusCyan else Color.White,
+                                color = if (isSelected) JawColors.Accent else Color.White,
                                 fontSize = 14.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -126,7 +127,7 @@ fun LiveSortBottomSheet(
                                 onSortSelected(option)
                                 onDismiss()
                             },
-                            colors = RadioButtonDefaults.colors(selectedColor = OpusCyan)
+                            colors = RadioButtonDefaults.colors(selectedColor = JawColors.Accent)
                         )
                     }
                 }

@@ -30,7 +30,7 @@ ayarının [-] [+] butonları var (~809-875. satırlar) ve değeri kaydediyor; a
 
 ## DOKUNMA
 
-`DelayedSubtitleController.kt`'nin kendisi, mobil `PlayerScreen`, `TvTiviMateScreen`'deki önizleme
+`DelayedSubtitleController.kt`'nin kendisi, mobil `PlayerScreen`, `TvLiveScreen`'deki önizleme
 PlayerView'i, kumanda tuş işleme (`onPreviewKeyEvent`), odak yönetimi, oynatma mantığı.
 
 ## Test

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.tivimax.player.theme.ActivePaletteHolder
 
 /**
- * JAW IPTV Tasarım Tokenları (Tek Kaynak — StreamVault görsel derinliğine uyarlı)
+ * JAW IPTV Tasarım Tokenları (tek kaynak)
  */
 object JawColors {
     // Vurgu (tek) - Birincil buton, seçili durum, kaydırıcı, anahtar, odak çerçevesi, ilerleme
@@ -43,7 +43,7 @@ object JawColors {
     val TextSecondary: Color get() = ActivePaletteHolder.current.textSecondary
     val TextMuted: Color get() = ActivePaletteHolder.current.textMuted
 
-    // Video üstü katmanlar (StreamVault yarı saydam gece camı)
+    // Video üstü katmanlar (yarı saydam gece camı)
     val OverlayPanel: Color get() = ActivePaletteHolder.current.overlayPanel
     val OverlayPill: Color get() = ActivePaletteHolder.current.overlayPill
     val Scrim: Color = Color(0x73000000)

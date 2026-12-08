@@ -36,7 +36,7 @@ import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
 /**
- * StreamVault uyumlu 16:9 Yatay Raf Kanal Kartı (~165x98dp).
+ * 16:9 Yatay Raf Kanal Kartı (~165x98dp).
  * Çift odak ve iç içe tıklama çakışması yoktur.
  */
 @OptIn(ExperimentalFoundationApi::class)

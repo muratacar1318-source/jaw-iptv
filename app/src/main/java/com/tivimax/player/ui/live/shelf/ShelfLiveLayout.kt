@@ -33,11 +33,11 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
-import com.tivimax.player.ui.tv.StreamVaultSearchField
+import com.tivimax.player.ui.tv.JawSearchField
 import kotlinx.coroutines.delay
 
 /**
- * JAW IPTV Raf Düzeni (StreamVault görsel dili).
+ * JAW IPTV Raf Düzeni.
  * Öne çıkan kanal alanı, yatay raflar, hızlı arama ızgarası, yenileme ve düzen değiştirici içerir.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,7 +155,7 @@ fun ShelfLiveLayout(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StreamVaultSearchField(
+                JawSearchField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     placeholder = stringResource(R.string.live_shelf_search_hint),
