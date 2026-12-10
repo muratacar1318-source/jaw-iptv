@@ -1,5 +1,17 @@
 # JAW IPTV
 
+[![Android Build](https://github.com/muratacar1318-source/jaw-iptv/actions/workflows/android-build.yml/badge.svg)](https://github.com/muratacar1318-source/jaw-iptv/actions/workflows/android-build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> **English:** JAW IPTV is an open-source IPTV player for Android phones, tablets and Android TV, written in
+> Kotlin with Jetpack Compose and Media3 (ExoPlayer). It talks to the Xtream Codes player API and supports
+> live TV with an EPG grid, movies and series, resume playback, favorites, search, parental lock,
+> picture-in-picture and in-player fast channel switching. The same app works fully with touch gestures and
+> with a TV remote (D-pad focus). A white-label config (`AppConfig.kt`) lets a provider ship its own branded
+> build. Signed APKs are published on the [Releases](https://github.com/muratacar1318-source/jaw-iptv/releases)
+> page. The app is a player only: it ships no channels or content. The UI and docs are currently in Turkish;
+> English localization is on the roadmap. Licensed under MIT.
+
 Telefon, tablet ve Android TV için IPTV oynatıcı. Kullanıcı yalnızca kullanıcı adı ve şifresiyle giriş yapar;
 sunucu adresi uygulamaya gömülüdür, istenirse başka bir sunucu girilebilir.
 
@@ -90,3 +102,10 @@ Bu ayarı yaptıktan sonra müşterileriniz sunucu adresi girmekle uğraşmaz; y
 ./gradlew assembleRelease
 ```
 Üretilen APK: `app/build/outputs/apk/release/app-release-unsigned.apk`
+
+---
+
+## 📄 Lisans
+
+MIT. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın. Uygulama yalnızca bir oynatıcıdır; içinde kanal ya da
+içerik yoktur, kullanıcı kendi aboneliğinin bilgileriyle giriş yapar.
