@@ -552,7 +552,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
                                     watchProgress = progFraction,
                                     isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
                                     onFocusChange = { focused ->
-                                        if (focused) pendingSpotlight = SpotlightContent.Movie(movie)
+                                        if (focused) {
+                                            pendingSpotlight = SpotlightContent.Movie(movie)
+                                            viewModel.prefetchVodDetail(movie)
+                                        }
                                     },
                                     onClick = { viewModel.loadVodDetail(movie) }
                                 )
@@ -586,7 +589,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
                                     rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                     isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
                                     onFocusChange = { focused ->
-                                        if (focused) pendingSpotlight = SpotlightContent.Series(series)
+                                        if (focused) {
+                                            pendingSpotlight = SpotlightContent.Series(series)
+                                            viewModel.prefetchSeriesDetail(series)
+                                        }
                                     },
                                     onClick = { viewModel.loadSeriesDetail(series) }
                                 )
@@ -628,7 +634,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
                                     watchProgress = progFraction,
                                     isFavorite = true,
                                     onFocusChange = { focused ->
-                                        if (focused) pendingSpotlight = SpotlightContent.Movie(movie)
+                                        if (focused) {
+                                            pendingSpotlight = SpotlightContent.Movie(movie)
+                                            viewModel.prefetchVodDetail(movie)
+                                        }
                                     },
                                     onClick = { viewModel.loadVodDetail(movie) }
                                 )
@@ -665,7 +674,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
                                     rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                     isFavorite = true,
                                     onFocusChange = { focused ->
-                                        if (focused) pendingSpotlight = SpotlightContent.Series(series)
+                                        if (focused) {
+                                            pendingSpotlight = SpotlightContent.Series(series)
+                                            viewModel.prefetchSeriesDetail(series)
+                                        }
                                     },
                                     onClick = { viewModel.loadSeriesDetail(series) }
                                 )

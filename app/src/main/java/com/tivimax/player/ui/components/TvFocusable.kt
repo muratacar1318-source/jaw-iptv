@@ -3,6 +3,9 @@ package com.tivimax.player.ui.components
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.SoundEffectConstants
 import android.view.ViewConfiguration
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,12 +98,19 @@ fun Modifier.dpadFocusable(
 
     val hasClickHandler = onClick != null || onLongClick != null
 
-    val focusTransformModifier = if (isFocused) {
+    // Odak büyümesi kısa bir geçişle yapılır (anlık sıçrama yerine). Durum yalnız bu değiştiricinin içinde okunur;
+    // kartın içeriği yeniden çizilmez. Odakta değilken ve geçiş bitince katman tamamen kaldırılır.
+    val focusScale by animateFloatAsState(
+        targetValue = if (isFocused) scale else 1f,
+        animationSpec = tween(durationMillis = 110, easing = FastOutSlowInEasing),
+        label = "dpadFocusScale"
+    )
+    val focusTransformModifier = if (isFocused || focusScale != 1f) {
         Modifier
-            .zIndex(2f)
+            .zIndex(if (isFocused) 2f else 1f)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = focusScale
+                scaleY = focusScale
             }
     } else {
         Modifier

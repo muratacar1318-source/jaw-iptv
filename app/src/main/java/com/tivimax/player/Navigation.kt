@@ -25,6 +25,7 @@ import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.theme.*
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
+import com.tivimax.player.ui.design.JawEnterTransition
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.devicemode.DeviceModeSetupScreen
 import com.tivimax.player.ui.login.LoginScreen
@@ -99,29 +100,35 @@ fun AppNavigation(viewModel: MainViewModel = viewModel()) {
                     )
                 }
                 is Screen.VodDetail -> {
-                    VodDetailScreen(
-                        movie = screen.vodStream,
-                        viewModel = viewModel,
-                        onBack = {
-                            if (!viewModel.navigateBack()) {
-                                viewModel.navigateTo(Screen.Home, false)
+                    JawEnterTransition(key = screenKey) {
+                        VodDetailScreen(
+                            movie = screen.vodStream,
+                            viewModel = viewModel,
+                            onBack = {
+                                if (!viewModel.navigateBack()) {
+                                    viewModel.navigateTo(Screen.Home, false)
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
                 is Screen.SeriesDetail -> {
-                    SeriesDetailScreen(
-                        series = screen.seriesStream,
-                        viewModel = viewModel,
-                        onBack = {
-                            if (!viewModel.navigateBack()) {
-                                viewModel.navigateTo(Screen.Home, false)
+                    JawEnterTransition(key = screenKey) {
+                        SeriesDetailScreen(
+                            series = screen.seriesStream,
+                            viewModel = viewModel,
+                            onBack = {
+                                if (!viewModel.navigateBack()) {
+                                    viewModel.navigateTo(Screen.Home, false)
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
                 is Screen.Search -> {
-                    UniversalSearchScreen(viewModel = viewModel)
+                    JawEnterTransition(key = screenKey) {
+                        UniversalSearchScreen(viewModel = viewModel)
+                    }
                 }
             }
         }

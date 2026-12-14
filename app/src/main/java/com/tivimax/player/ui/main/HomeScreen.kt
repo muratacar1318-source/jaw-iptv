@@ -1016,13 +1016,20 @@ private fun HomeContentBody(
     viewModel: MainViewModel
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        when (selectedTab) {
-            HomeTab.DASHBOARD -> DashboardScreen(viewModel = viewModel)
-            HomeTab.LIVE_TV -> LiveTvScreen(viewModel = viewModel)
-            HomeTab.MOVIES -> VodScreen(viewModel = viewModel)
-            HomeTab.SERIES -> SeriesScreen(viewModel = viewModel)
-            HomeTab.FAVORITES -> FavoritesScreen(viewModel = viewModel)
-            HomeTab.SETTINGS -> SettingsScreen(viewModel = viewModel)
+        if (selectedTab == HomeTab.LIVE_TV) {
+            // Canlı TV önizleme videosu içerir: saydamlık geçişi uygulanmaz
+            LiveTvScreen(viewModel = viewModel)
+        } else {
+            com.tivimax.player.ui.design.JawEnterTransition(key = selectedTab) {
+                when (selectedTab) {
+                    HomeTab.DASHBOARD -> DashboardScreen(viewModel = viewModel)
+                    HomeTab.MOVIES -> VodScreen(viewModel = viewModel)
+                    HomeTab.SERIES -> SeriesScreen(viewModel = viewModel)
+                    HomeTab.FAVORITES -> FavoritesScreen(viewModel = viewModel)
+                    HomeTab.SETTINGS -> SettingsScreen(viewModel = viewModel)
+                    HomeTab.LIVE_TV -> Unit
+                }
+            }
         }
     }
 }
