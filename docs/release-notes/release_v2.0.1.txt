@@ -1,0 +1,5 @@
+- Film ve dizi detayları daha hızlı açılıyor; daha önce baktığın içerik beklemeden açılıyor.
+- TV'de bir afişin üzerinde durunca bilgileri önceden hazırlanıyor, seçince hemen açılıyor.
+- Dizilerin sezon ve bölümleri anında görünüyor, yeni bölümler arkada güncelleniyor.
+- Ekranlar arasında geçişler daha yumuşak.
+- TV'de kumandayla gezinirken seçili afiş akıcı şekilde büyüyor.
