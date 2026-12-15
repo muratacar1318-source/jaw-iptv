@@ -413,6 +413,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                                     rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                                     watchProgress = progFraction,
                                                     isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
+                                                    onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
                                                     onClick = { viewModel.loadVodDetail(movie) }
                                                 )
                                             }
@@ -446,6 +447,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                                 rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                                 watchProgress = progFraction,
                                                 isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
+                                                onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
                                                 onClick = { viewModel.loadVodDetail(movie) }
                                             )
                                         }
@@ -662,6 +664,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                         rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                         watchProgress = progFraction,
                                         isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
+                                        onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
                                         onClick = { viewModel.loadVodDetail(movie) }
                                     )
                                 }
@@ -696,6 +699,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                         rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                         watchProgress = progFraction,
                                         isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
+                                        onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
                                         onClick = { viewModel.loadVodDetail(movie) }
                                     )
                                 }
@@ -1573,7 +1577,12 @@ private fun VodMediaContentGrid(
                                 rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                 watchProgress = progFraction,
                                 isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
-                                onFocusChange = { if (it) onSelectHeroMovie(movie) },
+                                onFocusChange = {
+                                    if (it) {
+                                        onSelectHeroMovie(movie)
+                                        viewModel.prefetchVodDetail(movie)
+                                    }
+                                },
                                 onClick = {
                                     positionStore.lastOpenedItemKey = itemKey
                                     viewModel.loadVodDetail(movie)

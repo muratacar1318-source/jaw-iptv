@@ -364,6 +364,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                                     subtitle = "",
                                                     rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                                     isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+                                                    onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
                                                     onClick = { viewModel.loadSeriesDetail(series) }
                                                 )
                                             }
@@ -392,6 +393,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                                 subtitle = "",
                                                 rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                                 isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+                                                onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
                                                 onClick = { viewModel.loadSeriesDetail(series) }
                                             )
                                         }
@@ -436,6 +438,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         currentSort = currentSort,
                         onSortSelected = { sort -> viewModel.setSeriesSort(sort) },
                         onSeriesClick = { series -> viewModel.loadSeriesDetail(series) },
+                        onSeriesFocus = { series -> viewModel.prefetchSeriesDetail(series) },
                         isWideScreen = false,
                         isMobileCompact = true,
                         selectedCategory = selectedCategory,
@@ -594,6 +597,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                         subtitle = "",
                                         rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                         isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+                                        onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
                                         onClick = { viewModel.loadSeriesDetail(series) }
                                     )
                                 }
@@ -623,6 +627,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                         subtitle = "",
                                         rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
                                         isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+                                        onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
                                         onClick = { viewModel.loadSeriesDetail(series) }
                                     )
                                 }
@@ -762,6 +767,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         currentSort = currentSort,
                         onSortSelected = { sort -> viewModel.setSeriesSort(sort) },
                         onSeriesClick = { series -> viewModel.loadSeriesDetail(series) },
+                        onSeriesFocus = { series -> viewModel.prefetchSeriesDetail(series) },
                         isWideScreen = true,
                         isMobileCompact = false,
                         selectedCategory = selectedCategory,
@@ -1175,6 +1181,7 @@ private fun JawMediaContentGrid(
     currentSort: SortOption,
     onSortSelected: (SortOption) -> Unit,
     onSeriesClick: (SeriesStream) -> Unit,
+    onSeriesFocus: (SeriesStream) -> Unit = {},
     isWideScreen: Boolean,
     isMobileCompact: Boolean,
     selectedCategory: String,
@@ -1390,6 +1397,7 @@ private fun JawMediaContentGrid(
                     JawMediaCard(
                         series = series,
                         isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+                        onFocusChange = { if (it) onSeriesFocus(series) },
                         onClick = {
                             positionStore.lastOpenedItemKey = itemKey
                             onSeriesClick(series)
@@ -1439,6 +1447,7 @@ private fun JawMediaContentGrid(
 private fun JawMediaCard(
     series: SeriesStream,
     isFavorite: Boolean = false,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1452,6 +1461,7 @@ private fun JawMediaCard(
         subtitle = subText,
         rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
         isFavorite = isFavorite,
+        onFocusChange = onFocusChange,
         onClick = onClick,
         modifier = modifier
     )

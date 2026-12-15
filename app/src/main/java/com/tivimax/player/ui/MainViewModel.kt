@@ -41,6 +41,9 @@ import android.util.Log
 import com.tivimax.player.BuildConfig
 
 private const val TAG_TIMING = "VodTiming"
+private const val DETAIL_CACHE_SIZE = 40
+// TV'de afiş üzerinde bu kadar durulursa detay bilgisi önceden çekilir (hızlı kaydırmada istek fırtınası olmaz)
+private const val DETAIL_PREFETCH_DWELL_MS = 450L
 
 sealed class Screen {
     object Splash : Screen()
@@ -442,6 +445,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var seriesCategoriesJob: Job? = null
     private var vodDetailJob: Job? = null
     private var seriesDetailJob: Job? = null
+    private var detailPrefetchJob: Job? = null
+
+    // Detay önbelleği: aynı film/diziye dönüşte ağ beklemeden anında açılır.
+    // Yalnız ana iş parçacığında okunur/yazılır; liste değişince resetSessionState() temizler.
+    private class CachedVodInfo(val response: VodInfoResponse, val enriched: Boolean)
+    private val vodInfoCache = object : LinkedHashMap<Int, CachedVodInfo>(48, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, CachedVodInfo>?) = size > DETAIL_CACHE_SIZE
+    }
+    private val seriesInfoCache = object : LinkedHashMap<Int, SeriesInfoResponse>(48, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, SeriesInfoResponse>?) = size > DETAIL_CACHE_SIZE
+    }
     private var channelEpgJob: Job? = null
     private var playJob: Job? = null
     private var isDemoMode: Boolean = false
@@ -1078,6 +1092,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         seriesCategoriesJob?.cancel()
         vodDetailJob?.cancel()
         seriesDetailJob?.cancel()
+        detailPrefetchJob?.cancel()
+        vodInfoCache.clear()
+        seriesInfoCache.clear()
         channelEpgJob?.cancel()
         playJob?.cancel()
         universalSearch.cancelSearch()
@@ -1860,16 +1877,54 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadVodDetail(vod: VodStream) {
         vodDetailJob?.cancel()
-        currentVodDetail.value = null
+        detailPrefetchJob?.cancel()
+        val cached = vodInfoCache[vod.streamId]
+        // Önbellekte varsa detay ekranı boş/yükleniyor görünmeden doğrudan dolu açılır
+        currentVodDetail.value = cached?.response
         navigateTo(Screen.VodDetail(vod))
+        if (cached?.enriched == true) return
         vodDetailJob = viewModelScope.launch {
+            val res = cached?.response
+                ?: repository.getVodInfo(vod.streamId).getOrElse { e ->
+                    Log.w("MainViewModel", "Vod detail load failed (${e.javaClass.simpleName})")
+                    return@launch
+                }
+            vodInfoCache[vod.streamId] = CachedVodInfo(res, enriched = false)
+            if ((_currentScreen.value as? Screen.VodDetail)?.vodStream?.streamId != vod.streamId) return@launch
+            currentVodDetail.value = res
+            // TMDb Smart Scraper Entegrasyonu (Afiş, Fragman, Oyuncu Kadrosu ve IMDb Puanı)
+            val enrichedInfo = com.tivimax.player.data.network.TmdbScraper.fetchEnrichedVodInfo(vod.name, res.info)
+            val finalRes = if (enrichedInfo != null) res.copy(info = enrichedInfo) else res
+            vodInfoCache[vod.streamId] = CachedVodInfo(finalRes, enriched = true)
+            if (enrichedInfo != null && (_currentScreen.value as? Screen.VodDetail)?.vodStream?.streamId == vod.streamId) {
+                currentVodDetail.value = finalRes
+            }
+        }
+    }
+
+    /** TV: afişe odaklanıldığında film bilgisini sessizce önceden çeker; OK'a basınca detay hazır açılır. */
+    fun prefetchVodDetail(vod: VodStream) {
+        if (isDemoMode || vodInfoCache.containsKey(vod.streamId)) return
+        detailPrefetchJob?.cancel()
+        detailPrefetchJob = viewModelScope.launch {
+            delay(DETAIL_PREFETCH_DWELL_MS)
             repository.getVodInfo(vod.streamId).onSuccess { res ->
-                if ((_currentScreen.value as? Screen.VodDetail)?.vodStream?.streamId != vod.streamId) return@onSuccess
-                currentVodDetail.value = res
-                // TMDb Smart Scraper Entegrasyonu (Afiş, Fragman, Oyuncu Kadrosu ve IMDb Puanı)
-                val enrichedInfo = com.tivimax.player.data.network.TmdbScraper.fetchEnrichedVodInfo(vod.name, res.info)
-                if (enrichedInfo != null && (_currentScreen.value as? Screen.VodDetail)?.vodStream?.streamId == vod.streamId) {
-                    currentVodDetail.value = res.copy(info = enrichedInfo)
+                if (!vodInfoCache.containsKey(vod.streamId)) {
+                    vodInfoCache[vod.streamId] = CachedVodInfo(res, enriched = false)
+                }
+            }
+        }
+    }
+
+    /** TV: dizi afişine odaklanıldığında sezon/bölüm bilgisini sessizce önceden çeker. */
+    fun prefetchSeriesDetail(series: SeriesStream) {
+        if (isDemoMode || seriesInfoCache.containsKey(series.seriesId)) return
+        detailPrefetchJob?.cancel()
+        detailPrefetchJob = viewModelScope.launch {
+            delay(DETAIL_PREFETCH_DWELL_MS)
+            repository.getSeriesInfo(series.seriesId).onSuccess { info ->
+                if (!seriesInfoCache.containsKey(series.seriesId)) {
+                    seriesInfoCache[series.seriesId] = info
                 }
             }
         }
@@ -1934,13 +1989,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadSeriesDetail(series: SeriesStream) {
         seriesDetailJob?.cancel()
-        currentSeriesInfo.value = null
-        _seriesDetailLoading.value = true
+        detailPrefetchJob?.cancel()
+        // Önbellekte varsa sezonlar anında gösterilir; yeni bölümler için arkada sessizce tazelenir
+        val cached = seriesInfoCache[series.seriesId]
+        currentSeriesInfo.value = cached
+        _seriesDetailLoading.value = cached == null
         _seriesDetailError.value = null
         navigateTo(Screen.SeriesDetail(series))
         seriesDetailJob = viewModelScope.launch {
             repository.getSeriesInfo(series.seriesId)
                 .onSuccess { info ->
+                    seriesInfoCache[series.seriesId] = info
                     if ((_currentScreen.value as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId) {
                         currentSeriesInfo.value = info
                         _seriesDetailError.value = null
@@ -1949,6 +2008,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 .onFailure { e ->
                     Log.w("MainViewModel", "Series detail load failed (${e.javaClass.simpleName})")
+                    // Önbellekten gösterilen bilgi varsa tazeleme hatası kullanıcıya yansıtılmaz
+                    if (cached != null) return@onFailure
                     if ((_currentScreen.value as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId) {
                         _seriesDetailError.value = "Dizi bilgileri yüklenemedi. Lütfen tekrar deneyin."
                         _seriesDetailLoading.value = false
