@@ -4,6 +4,14 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SearchOff
 import com.tivimax.player.ui.design.JawEmptyState
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.SwapVert
+import com.tivimax.player.ui.design.JawButton
+import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.live.groups.AddToGroupDialog
+import com.tivimax.player.ui.live.groups.ChannelReorderPane
+import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
+import com.tivimax.player.ui.live.groups.LiveGroups
 import androidx.activity.compose.BackHandler
 import com.tivimax.player.R
 import com.tivimax.player.util.LocalIsTvDevice
@@ -120,6 +128,14 @@ fun LiveTvModernPortraitLayout(
 
     var showSortSheet by remember { mutableStateOf(false) }
     var showCategorySheet by remember { mutableStateOf(false) }
+
+    // G-081: Gruplarım ve "Sırala" kipi
+    val liveChannelGroups by viewModel.liveChannelGroups.collectAsState()
+    val liveGroupCategories by viewModel.liveGroupCategories.collectAsState()
+    var isReorderMode by remember { mutableStateOf(false) }
+    var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
+    var showGroupManager by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedCategory) { isReorderMode = false }
 
     val isTvDevice = LocalIsTvDevice.current
     val hasActiveCategory = selectedCategory != "all" && selectedCategory.isNotEmpty()
@@ -353,6 +369,8 @@ fun LiveTvModernPortraitLayout(
             selectedCategory = selectedCategory,
             totalChannelsCount = totalChannelsCount,
             favoriteChannelsCount = favoriteIds.size,
+            groupCategories = liveGroupCategories,
+            onOpenGroups = { showGroupManager = true },
             onCategorySelected = { catId ->
                 if (catId == "favorites") {
                     viewModel.selectedLiveCategory.value = "favorites"
@@ -363,13 +381,51 @@ fun LiveTvModernPortraitLayout(
             onOpenAllCategories = { showCategorySheet = true }
         )
 
+        // G-081: Favoriler ve özel gruplarda "Sırala" düğmesi
+        if (!isReorderMode && LiveGroups.isReorderable(selectedCategory) &&
+            searchQuery.isBlank() && filteredChannels.size > 1
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${filteredChannels.size} kanal",
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Caption,
+                    modifier = Modifier.weight(1f)
+                )
+                JawButton(
+                    text = "Sırala",
+                    onClick = { isReorderMode = true },
+                    variant = JawButtonVariant.TEXT,
+                    icon = Icons.Default.SwapVert
+                )
+            }
+        }
+
         // 4. KANAL LİSTESİ VEYA IZGARA ALANI
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            if (isLoading && displayedChannels.isEmpty()) {
+            if (isReorderMode) {
+                ChannelReorderPane(
+                    title = when {
+                        selectedCategory == "favorites" -> "Favoriler"
+                        else -> liveGroupCategories.firstOrNull { it.categoryId == selectedCategory }?.categoryName ?: "Grup"
+                    },
+                    channels = filteredChannels,
+                    onSave = { ids -> viewModel.saveLiveChannelOrder(selectedCategory, ids) },
+                    onDone = { isReorderMode = false },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            } else if (isLoading && displayedChannels.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -397,6 +453,12 @@ fun LiveTvModernPortraitLayout(
                                 icon = Icons.Default.StarBorder,
                                 title = "Henüz favorin yok",
                                 message = if (isTvDevice) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                            )
+                        } else if (LiveGroups.isGroupCategory(selectedCategory)) {
+                            JawEmptyState(
+                                icon = Icons.Default.Folder,
+                                title = "Bu grupta kanal yok",
+                                message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
                         } else {
                             JawEmptyState(
@@ -445,7 +507,8 @@ fun LiveTvModernPortraitLayout(
                                     isFavorite = isFavorite,
                                     isPlaying = isCurrentPlaying,
                                     onChannelClick = { viewModel.playLiveChannel(channel) },
-                                    onFavoriteToggle = { viewModel.toggleFavoriteLive(channel.streamId.toString()) }
+                                    onFavoriteToggle = { viewModel.toggleFavoriteLive(channel.streamId.toString()) },
+                                    onAddToGroup = { groupDialogChannel = channel }
                                 )
                             }
 
@@ -517,6 +580,7 @@ fun LiveTvModernPortraitLayout(
                                     onChannelClick = { viewModel.playLiveChannel(channel) },
                                     onFavoriteToggle = { viewModel.toggleFavoriteLive(channel.streamId.toString()) },
                                     onLoadEpg = { viewModel.loadEpgSummary(channel.streamId) },
+                                    onAddToGroup = { groupDialogChannel = channel },
                                     nowEpochSec = nowEpochSec
                                 )
                             }
@@ -591,6 +655,7 @@ fun LiveTvModernPortraitLayout(
                                             onSelectProgramDetail(channel, prog)
                                         }
                                     },
+                                    onAddToGroup = { groupDialogChannel = channel },
                                     nowEpochSec = nowEpochSec
                                 )
                             }
@@ -636,7 +701,7 @@ fun LiveTvModernPortraitLayout(
     // --- TAM KATEGORİ SEÇİCİ BOTTOM SHEET ("Tümü ▾") ---
     if (showCategorySheet) {
         CategorySelectorBottomSheet(
-            categories = categories,
+            categories = liveGroupCategories + categories,
             selectedCategory = selectedCategory,
             onCategorySelected = { categoryId ->
                 if (categoryId == "favorites") {
@@ -646,6 +711,32 @@ fun LiveTvModernPortraitLayout(
                 }
             },
             onDismiss = { showCategorySheet = false }
+        )
+    }
+
+    // --- G-081: GRUBA EKLE / GRUPTAN ÇIKAR ---
+    groupDialogChannel?.let { target ->
+        AddToGroupDialog(
+            channel = target,
+            groups = liveChannelGroups,
+            onToggleGroup = { groupId -> viewModel.toggleChannelInLiveGroup(groupId, target.streamId) },
+            onCreateGroup = { name -> viewModel.createLiveGroup(name, target.streamId) },
+            onDismiss = { groupDialogChannel = null }
+        )
+    }
+
+    // --- G-081: GRUPLARIM YÖNETİMİ ---
+    if (showGroupManager) {
+        LiveGroupManagerDialog(
+            groups = liveChannelGroups,
+            visibleCounts = remember(liveGroupCategories) {
+                liveGroupCategories.associate { (LiveGroups.groupIdOf(it.categoryId) ?: "") to it.itemCount }
+            },
+            onCreate = { name -> viewModel.createLiveGroup(name) },
+            onRename = { id, name -> viewModel.renameLiveGroup(id, name) },
+            onDelete = { id -> viewModel.deleteLiveGroup(id) },
+            onMove = { id, delta -> viewModel.moveLiveGroup(id, delta) },
+            onDismiss = { showGroupManager = false }
         )
     }
 }
