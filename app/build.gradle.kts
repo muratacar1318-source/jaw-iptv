@@ -35,8 +35,8 @@ android {
         applicationId = "com.tivimax.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 72
-        versionName = "2.0.2"
+        versionCode = 73
+        versionName = "2.1.0"
 
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
 
@@ -108,6 +108,8 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.activity.compose)
+  // Bildirim izni isteği (registerForActivityResult) için: Cast/MediaRouter eski fragment sürümünü getiriyor
+  implementation("androidx.fragment:fragment:1.3.6")
 
   // Arch Components
   implementation(libs.androidx.lifecycle.runtime.compose)

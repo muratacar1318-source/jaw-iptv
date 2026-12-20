@@ -1,0 +1,6 @@
+- Program rehberi artık iki gün ileriyi gösteriyor ve daha hızlı açılıyor.
+- Arşivi olan kanallarda kaçırdığın programları rehberden açıp izleyebilirsin.
+- Rehberde programlar için "Hatırlat" ile başlayınca haber alabilirsin.
+- Kendi kanal gruplarını oluşturup favorilerini istediğin sıraya dizebilirsin.
+- Liste adresiyle (M3U) oynatma listesi ekleyebilirsin.
+- TV'de yarım kalanlar ana ekranda, sesli arama ve kategori menüsü eklendi.
