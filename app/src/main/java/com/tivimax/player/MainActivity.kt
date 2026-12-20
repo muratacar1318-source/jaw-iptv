@@ -295,6 +295,8 @@ class MainActivity : FragmentActivity() {
                     wasPlayingBeforeStop = true
                 }
                 viewModel.playerManager.pause()
+                // Canlı yayında sağlayıcı bağlantısı da kapatılır; dönüşte yeniden bağlanılır.
+                viewModel.playerManager.suspendLiveForBackground()
             }
         }
     }
@@ -313,7 +315,9 @@ class MainActivity : FragmentActivity() {
             wasPlayingBeforeStop = false
             val isPlayerScreen = viewModel.currentScreen.value is Screen.Player
             val isHomeScreen = viewModel.currentScreen.value is Screen.Home
-            if (isPlayerScreen || isHomeScreen) {
+            if ((isPlayerScreen || isHomeScreen) && viewModel.playerManager.resumeLiveAfterBackground()) {
+                // Arka planda kapatılan canlı bağlantı yeniden kuruldu.
+            } else if (isPlayerScreen || isHomeScreen) {
                 if (viewModel.playerManager.isLiveStream) {
                     try {
                         viewModel.playerManager.player?.seekToDefaultPosition()

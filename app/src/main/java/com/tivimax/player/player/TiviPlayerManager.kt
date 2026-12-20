@@ -1394,6 +1394,7 @@ class TiviPlayerManager(private val context: Context) {
 
     private fun playInternal(url: String, isLive: Boolean = false, startPositionMs: Long = 0L) {
         if (url.isBlank()) return
+        liveSuspendedInBackground = false
 
         if (!hasPlayerConfigChanged(isLive) &&
             url == currentPlayingUrl &&
@@ -1538,7 +1539,37 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     fun play() {
+        if (liveSuspendedInBackground) {
+            resumeLiveAfterBackground()
+            return
+        }
         exoPlayer?.play()
+    }
+
+    /** Arka planda canlı yayın bağlantısı kapatıldı mı (dönüşte yeniden bağlanılır). */
+    private var liveSuspendedInBackground = false
+
+    /**
+     * Uygulama arka plana geçince (TV'de Home, başka uygulama) canlı yayının bağlantısını kapatır:
+     * sağlayıcı oturumu boşa tutulmaz, tek bağlantılı abonelikte başka cihazda izlenebilir.
+     * Çift ekranda ve film/dizide hiçbir şey yapmaz (film kaldığı yerden duraklatılmış bekler).
+     */
+    fun suspendLiveForBackground() {
+        if (!isLiveStream || currentUrl.isBlank() || exoPlayer == null || _isDualViewActive.value) return
+        pendingRetryJob?.cancel()
+        pendingRetryJob = null
+        exoPlayer?.stop()
+        streamingHttpClient.evictAll()
+        liveSuspendedInBackground = true
+        PlaybackEventLog.add("arka plan", "canlı bağlantı kapatıldı")
+    }
+
+    /** [suspendLiveForBackground] ile kapatılan canlı yayını yeniden bağlar. Kapatılmamışsa false döner. */
+    fun resumeLiveAfterBackground(): Boolean {
+        if (!liveSuspendedInBackground) return false
+        liveSuspendedInBackground = false
+        retryCurrent()
+        return true
     }
 
     fun pause() {
