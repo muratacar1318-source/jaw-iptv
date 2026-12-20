@@ -22,5 +22,24 @@ data class Playlist(
     @SerializedName(value = "isSynced", alternate = ["h"])
     val isSynced: Boolean = false,
     @SerializedName(value = "lastSyncAt", alternate = ["i"])
-    val lastSyncAt: String = ""
-)
+    val lastSyncAt: String = "",
+    // G-082: Liste türü ("xtream" ya da "m3u"). Eski kayıtlarda alan yoktur; PlaylistRepository okurken
+    // boş değeri "xtream" yapar. M3U listede serverUrl/username/password boş kalır.
+    @SerializedName("type")
+    val type: String = TYPE_XTREAM,
+    /** G-082: M3U liste adresi (yalnız M3U). Arayüzde ve log'da gösterilmez. */
+    @SerializedName("m3uUrl")
+    val m3uUrl: String = "",
+    /** G-082: Harici program rehberi (XMLTV) adresi (yalnız M3U, isteğe bağlı). */
+    @SerializedName("epgUrl")
+    val epgUrl: String = ""
+) {
+    /** G-082: Bu liste M3U adresiyle mi eklendi? (Gson alanı değildir, hesaplanır.) */
+    val isM3u: Boolean
+        get() = type == TYPE_M3U
+
+    companion object {
+        const val TYPE_XTREAM = "xtream"
+        const val TYPE_M3U = "m3u"
+    }
+}
