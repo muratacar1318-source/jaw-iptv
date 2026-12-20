@@ -52,6 +52,10 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawPanel
 import com.tivimax.player.ui.tv.JawProgressBar
+import com.tivimax.player.ui.live.groups.AddToGroupDialog
+import com.tivimax.player.ui.live.groups.ChannelReorderPane
+import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
+import com.tivimax.player.ui.live.groups.LiveGroups
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -99,6 +103,14 @@ fun LiveTvWideScreenLayout(
 
     val channelListState = rememberLazyListState()
     val categoryFocusRequester = remember { FocusRequester() }
+
+    // G-081: Gruplarım ve "Sırala" kipi
+    val liveChannelGroups by viewModel.liveChannelGroups.collectAsState()
+    val liveGroupCategories by viewModel.liveGroupCategories.collectAsState()
+    var isReorderMode by remember { mutableStateOf(false) }
+    var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
+    var showGroupManager by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedCategory) { isReorderMode = false }
 
     // Canlı TV açıldığında aktif kategoriye otomatik odaklan
     LaunchedEffect(Unit) {
@@ -254,6 +266,39 @@ fun LiveTvWideScreenLayout(
                         .weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    // G-081: Gruplarım — sabitlenmiş ve sunucu kategorilerinden önce
+                    item(key = "wide_groups_header") {
+                        WideQuickCategoryRow(
+                            title = "Gruplarım",
+                            icon = Icons.Default.FolderSpecial,
+                            count = liveChannelGroups.size,
+                            isSelected = false,
+                            accentTint = JawColors.Accent,
+                            focusRequester = null,
+                            onClick = { showGroupManager = true }
+                        )
+                    }
+                    itemsIndexed(
+                        items = liveGroupCategories,
+                        key = { _, group -> "wide_grp_${group.categoryId}" }
+                    ) { _, group ->
+                        WideQuickCategoryRow(
+                            title = group.categoryName,
+                            icon = Icons.Default.Folder,
+                            count = group.itemCount,
+                            isSelected = group.categoryId == selectedCategory,
+                            accentTint = JawColors.Accent,
+                            focusRequester = if (group.categoryId == selectedCategory) categoryFocusRequester else null,
+                            onClick = { viewModel.loadLiveStreams(group.categoryId) }
+                        )
+                    }
+                    item(key = "wide_groups_divider") {
+                        HorizontalDivider(
+                            color = JawColors.Border.copy(alpha = 0.5f),
+                            thickness = 0.5.dp,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
                     itemsIndexed(
                         items = distinctCategories,
                         key = { index, category -> "wide_cat_${category.categoryId}_$index" }
@@ -342,12 +387,14 @@ fun LiveTvWideScreenLayout(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    val activeCategoryName = remember(selectedCategory, categories) {
+                    val activeCategoryName = remember(selectedCategory, categories, liveGroupCategories) {
                         when (selectedCategory) {
                             "favorites" -> "Favoriler"
                             "recents" -> "Son İzlenenler"
                             "all" -> "Tüm Kanallar"
-                            else -> categories.firstOrNull { it.categoryId == selectedCategory }?.categoryName ?: "Kanallar"
+                            else -> categories.firstOrNull { it.categoryId == selectedCategory }?.categoryName
+                                ?: liveGroupCategories.firstOrNull { it.categoryId == selectedCategory }?.categoryName
+                                ?: "Kanallar"
                         }
                     }
 
@@ -392,7 +439,11 @@ fun LiveTvWideScreenLayout(
                             )
                         }
                     } else {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = activeCategoryName,
                                 color = JawColors.TextPrimary,
@@ -407,6 +458,16 @@ fun LiveTvWideScreenLayout(
                                 fontSize = JawText.Caption
                             )
                         }
+                        // G-081: Favoriler ve özel gruplarda "Sırala"
+                        if (!isReorderMode && LiveGroups.isReorderable(selectedCategory) && finalChannels.size > 1) {
+                            WideHeaderIconAction(
+                                icon = Icons.Default.SwapVert,
+                                contentDescription = "Sırala",
+                                tint = JawColors.Accent,
+                                onClick = { isReorderMode = true }
+                            )
+                        }
+                        }
                     }
                 }
 
@@ -416,7 +477,17 @@ fun LiveTvWideScreenLayout(
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
 
-                if (isLoading) {
+                if (isReorderMode) {
+                    ChannelReorderPane(
+                        title = activeCategoryNameFor(selectedCategory, liveGroupCategories),
+                        channels = finalChannels,
+                        onSave = { ids -> viewModel.saveLiveChannelOrder(selectedCategory, ids) },
+                        onDone = { isReorderMode = false },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                } else if (isLoading) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
                             color = JawColors.Accent,
@@ -431,6 +502,12 @@ fun LiveTvWideScreenLayout(
                                 icon = Icons.Default.StarBorder,
                                 title = "Henüz favorin yok",
                                 message = if (isTv) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                            )
+                        } else if (LiveGroups.isGroupCategory(selectedCategory)) {
+                            JawEmptyState(
+                                icon = Icons.Default.Folder,
+                                title = "Bu grupta kanal yok",
+                                message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
                         } else {
                             JawEmptyState(
@@ -494,7 +571,8 @@ fun LiveTvWideScreenLayout(
                                             shape = JawShapes.Medium,
                                             scale = 1.02f,
                                             onClick = onChannelAction,
-                                            onFocusStateChange = { isRowFocused = it }
+                                            onFocusStateChange = { isRowFocused = it },
+                                            onLongClick = { groupDialogChannel = channel }
                                         )
                                 ) {
                                     Row(
@@ -1009,7 +1087,38 @@ fun LiveTvWideScreenLayout(
             }
         }
     }
+
+    // G-081: Gruba ekle / Gruptan çıkar
+    groupDialogChannel?.let { target ->
+        AddToGroupDialog(
+            channel = target,
+            groups = liveChannelGroups,
+            onToggleGroup = { groupId -> viewModel.toggleChannelInLiveGroup(groupId, target.streamId) },
+            onCreateGroup = { name -> viewModel.createLiveGroup(name, target.streamId) },
+            onDismiss = { groupDialogChannel = null }
+        )
+    }
+
+    // G-081: Gruplarım yönetimi
+    if (showGroupManager) {
+        LiveGroupManagerDialog(
+            groups = liveChannelGroups,
+            visibleCounts = remember(liveGroupCategories) {
+                liveGroupCategories.associate { (LiveGroups.groupIdOf(it.categoryId) ?: "") to it.itemCount }
+            },
+            onCreate = { name -> viewModel.createLiveGroup(name) },
+            onRename = { id, name -> viewModel.renameLiveGroup(id, name) },
+            onDelete = { id -> viewModel.deleteLiveGroup(id) },
+            onMove = { id, delta -> viewModel.moveLiveGroup(id, delta) },
+            onDismiss = { showGroupManager = false }
+        )
+    }
 }
+
+/** G-081: "Sırala" başlığı için kategori adı (Favoriler ya da grup adı). */
+private fun activeCategoryNameFor(categoryId: String, groupCategories: List<LiveCategory>): String =
+    if (categoryId == "favorites") "Favoriler"
+    else groupCategories.firstOrNull { it.categoryId == categoryId }?.categoryName ?: "Grup"
 
 @Composable
 private fun WideHeaderIconAction(

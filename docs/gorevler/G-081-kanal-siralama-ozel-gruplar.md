@@ -42,4 +42,34 @@ Veritabanı şeması, `XtreamRepository`, oynatıcı oynatma mantığı (`TiviPl
 - Raporda TV ve telefon yolunu ayrı ayrı nasıl kontrol ettiğini yaz.
 
 ## Agent raporu
-_(Agent doldurur.)_
+- **Durum:** Uygulandı, PR açıldı (main'e alınmadı, sürüm numarası değişmedi). Gradle çalıştırılmadı; derlemeyi CI yapar.
+- **Saklama:** `UserPreferences` içinde ayrı blok: `live_channel_groups_json` (`[{id,name,channelIds}]`) ve
+  `favorite_live_order_json` (`[ids]`), `personalKey` ile oynatma listesi + profil başına. Liste silinince bu anahtarlar da silinir.
+  Veritabanı şeması değişmedi.
+- **ViewModel (tek blok, `allLiveStreams`'ten hemen sonra):** `liveChannelGroups`, `liveGroupStreams` (kimlik → kanal haritası
+  üzerinden, `Dispatchers.Default`'ta, liste başına bir kez), `liveGroupCategories` ("grp:<id>" kimlikli satırlar), grup oluştur /
+  yeniden adlandır / sil / taşı, kanal ekle-çıkar, `saveLiveChannelOrder`. Kilitli kategoriler süzülmüş listeden kurulduğu için
+  kilit açık değilken gruptaki kilitli kanal görünmez; sunucuda artık olmayan kimlikler sessizce düşer (kayıttan silinmez).
+  Favoriler kayıtlı sıraya göre dizilir. Özel grup açıkken `liveStreams` grubun sırasıdır; bu yüzden CH+/CH− ve ▲/▼ geçişi grup
+  sırasını izler. `loadLiveStreams` grup kimliğini sunucu kategorisi sanmaz.
+- **Saf yardımcılar:** `ui/live/groups/LiveGroups.kt` (sıra uygulama, görünenleri tam listeye işleme, taşıma).
+- **Arayüz:** `ui/live/groups/LiveGroupDialogs.kt` ("Gruba ekle", "Yeni grup", "Gruptan çıkar", "Gruplarım" yönetimi, "Grubu sil"
+  onayı, "Yeniden adlandır") ve `ChannelReorderPane.kt` ("Sırala" kipi). Sıra kip içinde yerel listede değişir, "Bitti"/Geri/ekran
+  kapanınca bir kez kaydedilir.
+- **TV yolu (`TvLiveScreen`):** Sol listede "Son İzlenenler"in altındaki ayraçtan sonra "Gruplarım" satırı (yönetimi açar) ve
+  gruplar, sonra sabitlenmiş ve diğer kategoriler. Kanalda OK'a uzun bas → mevcut hızlı işlem penceresinde "Gruba ekle".
+  Favoriler/grup açıkken başlıkta "Sırala": kanal OK ile seçilir, ▲/▼ ile taşınır, OK ile bırakılır; Geri önce seçimi bırakır,
+  sonra kipten çıkar; odak kanal listesine döner. Diyaloglar açılınca odak ilk öğede, Geri kapatır. Kip/diyalog açıkken rakam ve
+  CH tuşları ekran tarafından yakalanmaz.
+- **Telefon yolu:** Dikey düzende çip satırında Favoriler'den sonra gruplar ve "Gruplarım" çipi; "Kategoriler" alt sayfasında
+  gruplar en üstte. Kanala basılı tut → menüde "Gruba ekle" (kompakt, ızgara, detaylı kartların üçü). Favoriler/grupta listenin
+  üstünde "Sırala" düğmesi; satırlarda yukarı/aşağı ok düğmeleri ve "Bitti". Geniş (yatay/tablet) düzende de aynı: sol listede
+  "Gruplarım" + gruplar, kanal satırına uzun bas → "Gruba ekle", başlıkta sıralama simgesi.
+- **Oynatıcı paneli:** Rehber panelinde Favoriler'in altında gruplar (yalnız gösterim, grup sırasıyla).
+- **Kontrol:** Kod incelemesiyle kontrol edildi (cihazda denenmedi). Denenmesi gerekenler: TV'de uzun basışla gruba ekleme ve
+  yeni grup adı girme (klavye OK ile açılır), Sırala kipinde ▲/▼ taşıma ve odak, Geri davranışı; telefonda basılı tutma menüsü,
+  ok düğmeleriyle sıralama; ebeveyn kilidi kapalıyken gruptaki +18 kanalın görünmemesi; grup açıkken CH+/CH− sırası;
+  profil/liste değişince grupların ayrı olması.
+- **Kapsam dışı bırakılanlar:** Raf düzeni (`ShelfLiveLayout`), tam ekran TV rehberi (`TvEpgGridScreen`) ve `TvPlayerOverlay`
+  görevin dokunulabilir dosyaları arasında olmadığı için gruplar orada gösterilmiyor. `CategoryManagementDialog`'a dokunulmadı
+  (yönetim "Gruplarım" satırından açılıyor).

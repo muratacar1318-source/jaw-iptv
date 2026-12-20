@@ -40,6 +40,16 @@ data class WatchProgress(
     val isWatched: Boolean get() = durationMs > 0 && positionMs >= (durationMs * 0.88)
 }
 
+/**
+ * G-081: Kullanıcının oluşturduğu kanal grubu ("Gruplarım"). [channelIds] kullanıcının belirlediği sırayla tutulur.
+ * JSON anahtarları sabittir: {id, name, channelIds}.
+ */
+data class LiveChannelGroup(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("channelIds") val channelIds: List<String> = emptyList()
+)
+
 /** G-056: İzleme ilerlemesi kaydında tutulacak en fazla kayıt sayısı. */
 const val MAX_WATCH_PROGRESS_ENTRIES = 500
 
@@ -619,6 +629,80 @@ class UserPreferences(private val context: Context) {
         }
     }
 
+    // ===== G-081: Gruplarım (özel kanal grupları) ve favori kanal sırası — liste + profil başına =====
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val liveChannelGroupsFlow: Flow<List<LiveChannelGroup>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        val key = stringPreferencesKey(personalKey("live_channel_groups_json", id, pid))
+        context.appDataStore.data
+            .map { prefs -> prefs[key] ?: "[]" }
+            .distinctUntilChanged()
+            .map { json -> parseLiveChannelGroups(json) }
+    }.flowOn(Dispatchers.Default)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val favoriteLiveOrderFlow: Flow<List<String>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        val key = stringPreferencesKey(personalKey("favorite_live_order_json", id, pid))
+        context.appDataStore.data
+            .map { prefs -> prefs[key] ?: "[]" }
+            .distinctUntilChanged()
+            .map { json -> parseIdList(json) }
+    }.flowOn(Dispatchers.Default)
+
+    /** Grupları tek seferde ve atomik olarak günceller ([transform] eski listeyi alır, yenisini döndürür). */
+    suspend fun updateLiveChannelGroups(
+        playlistId: String? = null,
+        transform: (List<LiveChannelGroup>) -> List<LiveChannelGroup>
+    ) {
+        val plId = playlistId ?: getActivePlaylistId()
+        val key = stringPreferencesKey(personalKey("live_channel_groups_json", plId, getActiveProfileId()))
+        context.appDataStore.edit { prefs ->
+            val current = parseLiveChannelGroups(prefs[key] ?: "[]")
+            prefs[key] = gson.toJson(transform(current))
+        }
+    }
+
+    suspend fun setFavoriteLiveOrder(ids: List<String>, playlistId: String? = null) {
+        val plId = playlistId ?: getActivePlaylistId()
+        val key = stringPreferencesKey(personalKey("favorite_live_order_json", plId, getActiveProfileId()))
+        context.appDataStore.edit { prefs ->
+            prefs[key] = gson.toJson(ids)
+        }
+    }
+
+    @Suppress("SENSELESS_COMPARISON")
+    private fun parseLiveChannelGroups(json: String): List<LiveChannelGroup> {
+        return try {
+            val type = object : TypeToken<List<LiveChannelGroup>>() {}.type
+            val raw: List<LiveChannelGroup?> = gson.fromJson(json, type) ?: emptyList()
+            // Gson eksik alanlara null koyabilir; burada temizlenir.
+            raw.mapNotNull { g ->
+                if (g == null || g.id == null || g.id.isBlank()) return@mapNotNull null
+                LiveChannelGroup(
+                    id = g.id,
+                    name = if (g.name == null) "" else g.name,
+                    channelIds = if (g.channelIds == null) emptyList() else g.channelIds.filterNotNull().distinct()
+                )
+            }
+        } catch (e: Exception) {
+            logSilentFailure("Kanal grupları okunamadı", e)
+            emptyList()
+        }
+    }
+
+    private fun parseIdList(json: String): List<String> {
+        return try {
+            val type = object : TypeToken<List<String>>() {}.type
+            val raw: List<String?> = gson.fromJson(json, type) ?: emptyList()
+            raw.filterNotNull()
+        } catch (e: Exception) {
+            logSilentFailure("Favori sırası okunamadı", e)
+            emptyList()
+        }
+    }
+
+    // ===== G-081 sonu =====
+
     suspend fun setCategoryHidden(categoryId: String, isHidden: Boolean, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
         val key = stringSetPreferencesKey(keyFor("locked_categories", plId))
@@ -889,6 +973,7 @@ class UserPreferences(private val context: Context) {
             "pinned_categories",
             "recent_live_channels_json",
             "recent_searches_json",
+            "live_channel_groups_json", "favorite_live_order_json", // G-081
             "last_played_stream_id",
             "is_playlist_synced", "last_sync_timestamp", "epg_last_sync",
             "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at"

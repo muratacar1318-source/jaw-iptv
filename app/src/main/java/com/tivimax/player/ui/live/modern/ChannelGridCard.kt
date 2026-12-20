@@ -39,7 +39,8 @@ fun ChannelGridCard(
     onChannelClick: () -> Unit,
     onFavoriteToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    onHideChannel: (() -> Unit)? = null
+    onHideChannel: (() -> Unit)? = null,
+    onAddToGroup: (() -> Unit)? = null
 ) {
     val isTv = LocalIsTvDevice.current
     var showContextMenu by remember { mutableStateOf(false) }
@@ -203,6 +204,29 @@ fun ChannelGridCard(
                     onFavoriteToggle()
                 }
             )
+            // G-081: Gruba ekle / Gruptan çıkar
+            if (onAddToGroup != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "Gruba ekle",
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.CreateNewFolder,
+                            contentDescription = null,
+                            tint = JawColors.Accent
+                        )
+                    },
+                    onClick = {
+                        showContextMenu = false
+                        onAddToGroup()
+                    }
+                )
+            }
             if (onHideChannel != null) {
                 DropdownMenuItem(
                     text = {

@@ -44,6 +44,7 @@ fun ChannelDetailedCard(
     onLoadEpg: () -> Unit,
     modifier: Modifier = Modifier,
     onHideChannel: (() -> Unit)? = null,
+    onAddToGroup: (() -> Unit)? = null,
     nowEpochSec: Long = System.currentTimeMillis() / 1000L
 ) {
     val isTv = LocalIsTvDevice.current
@@ -324,6 +325,29 @@ fun ChannelDetailedCard(
                         onFavoriteToggle()
                     }
                 )
+                // G-081: Gruba ekle / Gruptan çıkar
+                if (onAddToGroup != null) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Gruba ekle",
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Secondary
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.CreateNewFolder,
+                                contentDescription = null,
+                                tint = JawColors.Accent
+                            )
+                        },
+                        onClick = {
+                            showContextMenu = false
+                            onAddToGroup()
+                        }
+                    )
+                }
                 if (onHideChannel != null) {
                     DropdownMenuItem(
                         text = {

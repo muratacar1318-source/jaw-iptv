@@ -66,6 +66,10 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawPanel
 import com.tivimax.player.ui.live.modern.AnimatedEqualizer
+import com.tivimax.player.ui.live.groups.AddToGroupDialog
+import com.tivimax.player.ui.live.groups.ChannelReorderPane
+import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
+import com.tivimax.player.ui.live.groups.LiveGroups
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -91,6 +95,12 @@ fun TvLiveScreen(
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
     val favoriteStreams by viewModel.favoriteLiveStreams.collectAsState()
     val recentChannels by viewModel.recentChannels.collectAsState()
+    // G-081: Gruplarım
+    val liveChannelGroups by viewModel.liveChannelGroups.collectAsState()
+    val liveGroupCategories by viewModel.liveGroupCategories.collectAsState()
+    var isReorderMode by remember { mutableStateOf(false) }
+    var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
+    var showGroupManager by remember { mutableStateOf(false) }
 
     val activePreviewChannel by viewModel.activePreviewChannel.collectAsState()
 
@@ -149,6 +159,15 @@ fun TvLiveScreen(
         if (q.isEmpty()) categories
         else categories.filter { it.categoryName.contains(q, ignoreCase = true) }
     }
+    val filteredGroupCategories = remember(liveGroupCategories, categoryQuery) {
+        val q = categoryQuery.trim()
+        if (q.isEmpty()) liveGroupCategories
+        else liveGroupCategories.filter { it.categoryName.contains(q, ignoreCase = true) }
+    }
+
+    // G-081: Kategori değişince "Sırala" kipi kapanır.
+    LaunchedEffect(selectedCategory) { isReorderMode = false }
+    var reorderJustClosed by remember { mutableStateOf(false) }
 
     val displayedChannels = remember(channels, selectedCategory, favoriteStreams, recentChannels, channelQuery) {
         val base = when (selectedCategory) {
@@ -161,12 +180,14 @@ fun TvLiveScreen(
         else base.filter { it.name.contains(q, ignoreCase = true) }
     }
 
-    val activeCategoryTitle = remember(selectedCategory, categories) {
+    val activeCategoryTitle = remember(selectedCategory, categories, liveGroupCategories) {
         when (selectedCategory) {
             "favorites" -> "Favori Kanallar"
             "recents" -> "Son İzlenenler"
             "all", "" -> "Tüm Kanallar"
-            else -> categories.firstOrNull { it.categoryId == selectedCategory }?.categoryName ?: "Kanallar"
+            else -> categories.firstOrNull { it.categoryId == selectedCategory }?.categoryName
+                ?: liveGroupCategories.firstOrNull { it.categoryId == selectedCategory }?.categoryName
+                ?: "Kanallar"
         }
     }
 
@@ -218,6 +239,21 @@ fun TvLiveScreen(
         }
     }
 
+    // G-081: "Sırala" kipinden çıkınca odak kanal listesine döner (TV kumandası boşta kalmasın).
+    LaunchedEffect(reorderJustClosed) {
+        if (!reorderJustClosed) return@LaunchedEffect
+        delay(100L)
+        val targetId = lastFocusedChannelId?.takeIf { id -> displayedChannels.any { it.streamId == id } }
+            ?: displayedChannels.firstOrNull()?.streamId
+        if (targetId != null) {
+            val index = displayedChannels.indexOfFirst { it.streamId == targetId }
+            if (index >= 0) runCatching { channelListState.scrollToItem((index - 2).coerceAtLeast(0)) }
+            delay(40L)
+            channelFocusRequesters[targetId]?.requestFocusSafely()
+        }
+        reorderJustClosed = false
+    }
+
     LaunchedEffect(activePreviewChannel?.streamId) {
         val activeId = activePreviewChannel?.streamId ?: return@LaunchedEffect
         val index = displayedChannels.indexOfFirst { it.streamId == activeId }
@@ -261,7 +297,8 @@ fun TvLiveScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { keyEvent ->
-                    if (isSearchEditing || quickActionChannel != null) {
+                    if (isSearchEditing || quickActionChannel != null ||
+                        isReorderMode || groupDialogChannel != null || showGroupManager) {
                         return@onPreviewKeyEvent false
                     }
                     if (keyEvent.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN) {
@@ -396,6 +433,37 @@ fun TvLiveScreen(
                             .focusRestorer(),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        // G-081: Gruplarım — sabitlenmiş ve sunucu kategorilerinden önce
+                        item(key = "tv_groups_header") {
+                            TiviCategoryItem(
+                                title = "Gruplarım",
+                                icon = Icons.Default.FolderSpecial,
+                                iconTint = JawColors.Accent,
+                                count = liveChannelGroups.size,
+                                isSelected = false,
+                                onClick = { showGroupManager = true }
+                            )
+                        }
+                        itemsIndexed(
+                            items = filteredGroupCategories,
+                            key = { _, group -> "tv_grp_${group.categoryId}" }
+                        ) { _, group ->
+                            TiviCategoryItem(
+                                title = group.categoryName,
+                                icon = Icons.Default.Folder,
+                                iconTint = if (group.categoryId == selectedCategory) JawColors.Accent else JawColors.TextSecondary,
+                                count = group.itemCount,
+                                isSelected = group.categoryId == selectedCategory,
+                                onClick = { viewModel.loadLiveStreams(group.categoryId) }
+                            )
+                        }
+                        item(key = "tv_groups_divider") {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 4.dp),
+                                color = JawColors.Border.copy(alpha = 0.35f),
+                                thickness = 0.5.dp
+                            )
+                        }
                         itemsIndexed(
                             items = filteredCategories,
                             key = { index, category -> "tv_cat_${category.categoryId}_$index" }
@@ -422,8 +490,25 @@ fun TvLiveScreen(
                 // ==========================================
                 // 2. ORTA SÜTUN: KANAL LİSTESİ (EPG izole bileşen)
                 // ==========================================
+                if (isReorderMode) {
+                    ChannelReorderPane(
+                        title = activeCategoryTitle,
+                        channels = displayedChannels,
+                        onSave = { ids -> viewModel.saveLiveChannelOrder(selectedCategory, ids) },
+                        onDone = {
+                            isReorderMode = false
+                            reorderJustClosed = true
+                        },
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .fillMaxHeight()
+                            .padding(vertical = 2.dp)
+                    )
+                } else
                 TvChannelListPane(
                     viewModel = viewModel,
+                    canReorder = LiveGroups.isReorderable(selectedCategory) && channelQuery.isBlank() && displayedChannels.size > 1,
+                    onStartReorder = { isReorderMode = true },
                     activeCategoryTitle = activeCategoryTitle,
                     displayedChannels = displayedChannels,
                     isLoading = isLoading,
@@ -578,6 +663,16 @@ fun TvLiveScreen(
                         )
 
                         TvChannelQuickActionItem(
+                            label = "Gruba ekle",
+                            icon = Icons.Default.CreateNewFolder,
+                            iconTint = JawColors.Accent,
+                            onClick = {
+                                groupDialogChannel = targetChannel
+                                quickActionChannel = null
+                            }
+                        )
+
+                        TvChannelQuickActionItem(
                             label = "Program rehberini aç",
                             icon = Icons.Default.Schedule,
                             iconTint = JawColors.Accent,
@@ -612,6 +707,32 @@ fun TvLiveScreen(
                     }
                 }
             }
+
+            // G-081: Gruba ekle / Gruptan çıkar
+            groupDialogChannel?.let { target ->
+                AddToGroupDialog(
+                    channel = target,
+                    groups = liveChannelGroups,
+                    onToggleGroup = { groupId -> viewModel.toggleChannelInLiveGroup(groupId, target.streamId) },
+                    onCreateGroup = { name -> viewModel.createLiveGroup(name, target.streamId) },
+                    onDismiss = { groupDialogChannel = null }
+                )
+            }
+
+            // G-081: Gruplarım yönetimi
+            if (showGroupManager) {
+                LiveGroupManagerDialog(
+                    groups = liveChannelGroups,
+                    visibleCounts = remember(liveGroupCategories) {
+                        liveGroupCategories.associate { (LiveGroups.groupIdOf(it.categoryId) ?: "") to it.itemCount }
+                    },
+                    onCreate = { name -> viewModel.createLiveGroup(name) },
+                    onRename = { id, name -> viewModel.renameLiveGroup(id, name) },
+                    onDelete = { id -> viewModel.deleteLiveGroup(id) },
+                    onMove = { id, delta -> viewModel.moveLiveGroup(id, delta) },
+                    onDismiss = { showGroupManager = false }
+                )
+            }
         }
     }
 }
@@ -620,6 +741,8 @@ fun TvLiveScreen(
 @Composable
 private fun TvChannelListPane(
     viewModel: MainViewModel,
+    canReorder: Boolean,
+    onStartReorder: () -> Unit,
     activeCategoryTitle: String,
     displayedChannels: List<LiveStream>,
     isLoading: Boolean,
@@ -663,6 +786,43 @@ private fun TvChannelListPane(
                     color = JawColors.TextMuted,
                     fontSize = JawText.Caption
                 )
+            }
+
+            // G-081: Favoriler ve özel gruplarda "Sırala"
+            if (canReorder) {
+                var isSortBtnFocused by remember { mutableStateOf(false) }
+                Surface(
+                    shape = JawShapes.Small,
+                    color = if (isSortBtnFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .dpadFocusable(
+                            shape = JawShapes.Small,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            scale = 1.02f,
+                            onClick = onStartReorder,
+                            onFocusStateChange = { isSortBtnFocused = it }
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SwapVert,
+                            contentDescription = null,
+                            tint = JawColors.Accent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Sırala",
+                            color = JawColors.Accent,
+                            fontSize = JawText.Caption,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
 
             Surface(
@@ -723,6 +883,12 @@ private fun TvChannelListPane(
                         icon = Icons.Default.StarBorder,
                         title = "Henüz favorin yok",
                         message = "Bir kanalda ya da filmde ☆ simgesini seç."
+                    )
+                } else if (LiveGroups.isGroupCategory(selectedCategory)) {
+                    JawEmptyState(
+                        icon = Icons.Default.Folder,
+                        title = "Bu grupta kanal yok",
+                        message = "Bir kanalda OK'a uzun bas ve \"Gruba ekle\"yi seç."
                     )
                 } else {
                     JawEmptyState(

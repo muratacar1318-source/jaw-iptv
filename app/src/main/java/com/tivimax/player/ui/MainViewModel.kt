@@ -405,6 +405,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else repository.getLiveStreamsByIdsFlow(intIds)
                     .map { list -> AdultFilter.filterBlocked(list, blocked) { it.categoryId } }
             }
+            // G-081: Kullanıcının belirlediği favori sırası
+            .combine(preferences.favoriteLiveOrderFlow) { list, order ->
+                com.tivimax.player.ui.live.groups.LiveGroups.applyOrder(list, order)
+            }
             .flowOn(Dispatchers.Default)
             .catch { emit(emptyList()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -565,6 +569,139 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    // ===== G-081: Gruplarım (özel kanal grupları) ve kanal sıralama =====
+    val liveChannelGroups: StateFlow<List<com.tivimax.player.data.preferences.LiveChannelGroup>> =
+        preferences.liveChannelGroupsFlow
+            .catch { e -> Log.w("MainViewModel", "Kanal grupları okunamadı", e); emit(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Kanal kimliği → kanal. Kilitli kategoriler zaten süzülmüş listeden kurulur (ebeveyn kilidi korunur). */
+    private val liveStreamIndex: StateFlow<Map<Int, LiveStream>> = allLiveStreams
+        .map { list ->
+            val index = HashMap<Int, LiveStream>(list.size * 2)
+            for (stream in list) {
+                if (!index.containsKey(stream.streamId)) index[stream.streamId] = stream
+            }
+            index as Map<Int, LiveStream>
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Grup kimliği → gruptaki görünür kanallar (kullanıcı sırasıyla). Artık olmayan kanallar sessizce düşer. */
+    val liveGroupStreams: StateFlow<Map<String, List<LiveStream>>> =
+        combine(liveChannelGroups, liveStreamIndex) { groups, index ->
+            groups.associate { group ->
+                group.id to group.channelIds.mapNotNull { id -> id.toIntOrNull()?.let { index[it] } }
+            }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Kategori listelerinde gösterilecek grup satırları (kimlik "grp:<grup>"). */
+    val liveGroupCategories: StateFlow<List<LiveCategory>> =
+        combine(liveChannelGroups, liveGroupStreams) { groups, streams ->
+            groups.map { group ->
+                LiveCategory(
+                    categoryId = com.tivimax.player.ui.live.groups.LiveGroups.categoryIdFor(group.id),
+                    categoryName = group.name,
+                    itemCount = streams[group.id]?.size ?: 0
+                )
+            }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun createLiveGroup(name: String, firstChannelId: Int? = null) {
+        val clean = com.tivimax.player.ui.live.groups.LiveGroups.cleanName(name)
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            preferences.updateLiveChannelGroups { groups ->
+                groups + com.tivimax.player.data.preferences.LiveChannelGroup(
+                    id = com.tivimax.player.ui.live.groups.LiveGroups.newGroupId(),
+                    name = clean,
+                    channelIds = listOfNotNull(firstChannelId?.toString())
+                )
+            }
+            UserMessages.show(if (firstChannelId != null) "Grup oluşturuldu, kanal eklendi" else "Grup oluşturuldu")
+        }
+    }
+
+    fun renameLiveGroup(groupId: String, name: String) {
+        val clean = com.tivimax.player.ui.live.groups.LiveGroups.cleanName(name)
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            preferences.updateLiveChannelGroups { groups ->
+                groups.map { if (it.id == groupId) it.copy(name = clean) else it }
+            }
+        }
+    }
+
+    fun deleteLiveGroup(groupId: String) {
+        if (selectedLiveCategory.value == com.tivimax.player.ui.live.groups.LiveGroups.categoryIdFor(groupId)) {
+            loadLiveStreams("all")
+        }
+        viewModelScope.launch {
+            preferences.updateLiveChannelGroups { groups -> groups.filterNot { it.id == groupId } }
+        }
+    }
+
+    fun moveLiveGroup(groupId: String, delta: Int) {
+        viewModelScope.launch {
+            preferences.updateLiveChannelGroups { groups ->
+                val index = groups.indexOfFirst { it.id == groupId }
+                com.tivimax.player.ui.live.groups.LiveGroups.move(groups, index, delta)
+            }
+        }
+    }
+
+    /** Kanal gruptaysa çıkarır, değilse grubun sonuna ekler. */
+    fun toggleChannelInLiveGroup(groupId: String, streamId: Int) {
+        val id = streamId.toString()
+        val group = liveChannelGroups.value.firstOrNull { it.id == groupId }
+        val willRemove = group?.channelIds?.contains(id) == true
+        viewModelScope.launch {
+            preferences.updateLiveChannelGroups { groups ->
+                groups.map { g ->
+                    if (g.id != groupId) g
+                    else if (g.channelIds.contains(id)) g.copy(channelIds = g.channelIds - id)
+                    else g.copy(channelIds = g.channelIds + id)
+                }
+            }
+            if (group != null) {
+                UserMessages.show(if (willRemove) "Gruptan çıkarıldı" else "${group.name} grubuna eklendi")
+            }
+        }
+    }
+
+    /**
+     * Favoriler ya da özel grup içinde ekranda görünen kanalların yeni sırasını kaydeder.
+     * Görünmeyen (kilitli) kanallar yerinde kalır. Sunucu kategorilerinde bir şey yapmaz.
+     */
+    fun saveLiveChannelOrder(categoryId: String, orderedStreamIds: List<Int>) {
+        val visible = orderedStreamIds.map { it.toString() }
+        viewModelScope.launch {
+            if (categoryId == com.tivimax.player.ui.live.groups.LiveGroups.FAVORITES) {
+                val favorites = favoriteLiveIds.value
+                val saved = preferences.favoriteLiveOrderFlow.first()
+                val savedSet = saved.toHashSet()
+                val full = saved.filter { it in favorites } + favorites.filter { it !in savedSet }
+                preferences.setFavoriteLiveOrder(
+                    com.tivimax.player.ui.live.groups.LiveGroups.mergeVisibleOrder(full, visible)
+                )
+            } else {
+                val groupId = com.tivimax.player.ui.live.groups.LiveGroups.groupIdOf(categoryId) ?: return@launch
+                preferences.updateLiveChannelGroups { groups ->
+                    groups.map { g ->
+                        if (g.id == groupId) {
+                            g.copy(channelIds = com.tivimax.player.ui.live.groups.LiveGroups.mergeVisibleOrder(g.channelIds, visible))
+                        } else g
+                    }
+                }
+            }
+        }
+    }
+    // ===== G-081 sonu =====
 
     fun refreshLiveChannels() {
         loadLiveStreams(selectedLiveCategory.value, forceRefresh = true)
@@ -858,9 +995,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .collectLatest { (cat, q, sort) ->
                 val filterCat = if (q.isNotBlank() || cat == "all" || cat == "favorites" || cat == "recents") null else cat
-                combine(repository.getLiveStreamsFilteredFlow(filterCat, q, sort.name), blockedLiveCategoryIds) { list, blocked ->
+                // G-081: Özel grup seçiliyse liste grubun kendi sırasıdır (kilit süzgeci grup listesinde uygulanmış).
+                val groupId = com.tivimax.player.ui.live.groups.LiveGroups.groupIdOf(cat)
+                val sourceFlow = if (groupId != null) {
+                    liveGroupStreams.map { groups ->
+                        val list = groups[groupId].orEmpty()
+                        if (q.isBlank()) list else list.filter { TurkishStringNormalizer.matches(it.name, q) }
+                    }
+                } else combine(repository.getLiveStreamsFilteredFlow(filterCat, q, sort.name), blockedLiveCategoryIds) { list, blocked ->
                     AdultFilter.filterBlocked(list, blocked) { it.categoryId }
                 }
+                sourceFlow
                     .flowOn(Dispatchers.Default)
                     .catch { e -> Log.w("MainViewModel", "Live streams filtered flow error", e) }
                     .collect { streams ->
@@ -2004,7 +2149,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         liveStreamJob?.cancel()
         liveStreamJob = viewModelScope.launch {
             val countInDb = withContext(Dispatchers.IO) {
-                if (categoryId == "all" || categoryId == "favorites" || categoryId == "recents") {
+                if (categoryId == "all" || categoryId == "favorites" || categoryId == "recents" ||
+                    com.tivimax.player.ui.live.groups.LiveGroups.isGroupCategory(categoryId)) {
                     repository.database?.liveDao()?.getTotalStreamCount() ?: 0
                 } else {
                     repository.database?.liveDao()?.getStreamCountByCategory(categoryId) ?: 0
@@ -2015,7 +2161,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 liveLoading.value = true
                 try {
                     repository.fetchAndSaveLiveStreams(
-                        if (categoryId == "all" || categoryId == "favorites" || categoryId == "recents") null else categoryId
+                        if (categoryId == "all" || categoryId == "favorites" || categoryId == "recents" ||
+                            com.tivimax.player.ui.live.groups.LiveGroups.isGroupCategory(categoryId)) null else categoryId
                     )
                 } finally {
                     liveLoading.value = false

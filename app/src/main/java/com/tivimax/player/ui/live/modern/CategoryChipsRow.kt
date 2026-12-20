@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,7 +36,10 @@ fun CategoryChipsRow(
     favoriteChannelsCount: Int,
     onCategorySelected: (String) -> Unit,
     onOpenAllCategories: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // G-081: Gruplarım (Favoriler'in hemen ardından gösterilir)
+    groupCategories: List<LiveCategory> = emptyList(),
+    onOpenGroups: (() -> Unit)? = null
 ) {
     val listState = rememberLazyListState()
     val contentCategories = remember(categories) {
@@ -49,9 +54,13 @@ fun CategoryChipsRow(
         } else if (selectedCategory == "favorites") {
             listState.animateScrollToItem(1)
         } else {
+            val groupIndex = groupCategories.indexOfFirst { it.categoryId == selectedCategory }
             val index = contentCategories.indexOfFirst { it.categoryId == selectedCategory }
-            if (index >= 0) {
-                listState.animateScrollToItem((index + 2).coerceAtLeast(0))
+            val groupOffset = groupCategories.size + (if (onOpenGroups != null) 1 else 0)
+            if (groupIndex >= 0) {
+                listState.animateScrollToItem(groupIndex + 2)
+            } else if (index >= 0) {
+                listState.animateScrollToItem((index + 2 + groupOffset).coerceAtLeast(0))
             }
         }
     }
@@ -94,6 +103,46 @@ fun CategoryChipsRow(
                     },
                     onClick = { onCategorySelected("favorites") }
                 )
+            }
+
+            // G-081: Gruplarım
+            itemsIndexed(
+                items = groupCategories,
+                key = { _, group -> "chip_grp_${group.categoryId}" }
+            ) { _, group ->
+                val isSelected = selectedCategory == group.categoryId
+                CategoryChipItem(
+                    title = group.categoryName,
+                    count = group.itemCount,
+                    isSelected = isSelected,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Folder,
+                            contentDescription = null,
+                            tint = if (isSelected) JawColors.Accent else JawColors.TextSecondary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    },
+                    onClick = { onCategorySelected(group.categoryId) }
+                )
+            }
+            if (onOpenGroups != null) {
+                item(key = "chip_groups_manage") {
+                    CategoryChipItem(
+                        title = "Gruplarım",
+                        count = 0,
+                        isSelected = false,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.FolderSpecial,
+                                contentDescription = null,
+                                tint = JawColors.Accent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        },
+                        onClick = onOpenGroups
+                    )
+                }
             }
 
             itemsIndexed(

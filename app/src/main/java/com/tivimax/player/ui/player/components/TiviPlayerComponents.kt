@@ -81,6 +81,9 @@ fun TiviOverlayGuide(
         val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
         val recentChannels by viewModel.recentChannels.collectAsState()
         val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
+        // G-081: Gruplarım (yalnız gösterim; kullanıcı sırasıyla)
+        val liveGroupCategories by viewModel.liveGroupCategories.collectAsState()
+        val liveGroupStreams by viewModel.liveGroupStreams.collectAsState()
 
         var selectedCategoryKey by remember { mutableStateOf("all") }
         var channelSearchQuery by remember { mutableStateOf("") }
@@ -90,12 +93,16 @@ fun TiviOverlayGuide(
         val categoryColWidth = if (panelWidth < 400.dp) 144.dp else 186.dp
 
         // Seçili kategoriye göre kanal listesini hazırla
-        val displayedChannels = remember(selectedCategoryKey, allLiveStreams, favoriteIds, recentChannels, channelSearchQuery) {
-            val baseList = when (selectedCategoryKey) {
+        val displayedChannels = remember(selectedCategoryKey, allLiveStreams, favoriteIds, recentChannels, channelSearchQuery, liveGroupStreams) {
+            val groupId = com.tivimax.player.ui.live.groups.LiveGroups.groupIdOf(selectedCategoryKey)
+            val baseList = when {
+                groupId != null -> liveGroupStreams[groupId].orEmpty()
+                else -> when (selectedCategoryKey) {
                 "favorites" -> allLiveStreams.filter { favoriteIds.contains(it.streamId.toString()) }
                 "recents" -> recentChannels
                 "all" -> allLiveStreams
                 else -> allLiveStreams.filter { it.categoryId == selectedCategoryKey }
+                }
             }
             if (channelSearchQuery.isBlank()) {
                 baseList
@@ -183,6 +190,17 @@ fun TiviOverlayGuide(
                                     isSelected = selectedCategoryKey == "favorites",
                                     iconTint = JawColors.Gold,
                                     onClick = { selectedCategoryKey = "favorites" }
+                                )
+                            }
+                            // G-081: Gruplarım
+                            itemsIndexed(liveGroupCategories, key = { _, grp -> "ggrp_${grp.categoryId}" }) { _, grp ->
+                                GuideCategoryItem(
+                                    title = grp.categoryName,
+                                    icon = Icons.Default.Folder,
+                                    count = grp.itemCount,
+                                    isSelected = selectedCategoryKey == grp.categoryId,
+                                    iconTint = JawColors.Accent,
+                                    onClick = { selectedCategoryKey = grp.categoryId }
                                 )
                             }
                             item {
