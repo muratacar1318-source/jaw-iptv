@@ -96,6 +96,7 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     fun clearMemoryCaches() {
+        m3uUrlCache.clear()
         liveStreamsCache.clear()
         vodStreamsCache.clear()
         seriesStreamsCache.clear()
@@ -172,10 +173,46 @@ class XtreamRepository(private val context: Context? = null) {
     var username: String = ""
     var password: String = ""
 
-    fun updateCredentials(url: String, user: String, pass: String) {
+    /**
+     * G-082: Etkin liste M3U mu? M3U listede Xtream API çağrısı yapılmaz ve oynatma adresi kayıttaki
+     * doğrudan adrestir. Her updateCredentials çağrısında yeniden belirlenir (varsayılan Xtream).
+     */
+    @Volatile
+    var isM3uPlaylist: Boolean = false
+        private set
+
+    /** G-082: M3U doğrudan adres önbelleği ("live:12" / "vod:34" -> adres). Liste değişince temizlenir. */
+    private val m3uUrlCache = ConcurrentHashMap<String, String>()
+
+    fun updateCredentials(url: String, user: String, pass: String, isM3u: Boolean = false) {
         this.serverUrl = url.trimEnd('/')
         this.username = user.trim()
         this.password = pass.trim()
+        this.isM3uPlaylist = isM3u
+        m3uUrlCache.clear()
+    }
+
+    /**
+     * G-082: M3U listede kaydın doğrudan oynatma adresini veritabanından okur (tek satır, birincil anahtarla).
+     * Canlı: live_streams.directSource; film: vod_streams.streamType (M3uSync film adresini orada tutar).
+     */
+    private fun m3uDirectUrl(isVod: Boolean, streamId: Int): String? {
+        val key = (if (isVod) "vod:" else "live:") + streamId
+        m3uUrlCache[key]?.let { return it }
+        val db = database ?: return null
+        val sql = if (isVod) {
+            "SELECT streamType FROM vod_streams WHERE streamId = ? LIMIT 1"
+        } else {
+            "SELECT directSource FROM live_streams WHERE streamId = ? LIMIT 1"
+        }
+        return try {
+            db.openHelper.readableDatabase.query(sql, arrayOf<Any?>(streamId)).use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
+            }?.takeIf { it.contains("://") }?.also { m3uUrlCache[key] = it }
+        } catch (e: Exception) {
+            logWarn("M3U adresi okunamadı (${e.javaClass.simpleName})")
+            null
+        }
     }
 
     private fun buildApiUrl(action: String? = null, extraParams: Map<String, String> = emptyMap()): String {
@@ -190,7 +227,7 @@ class XtreamRepository(private val context: Context? = null) {
      * Adres kullanıcı adı ve şifre içerir: hiçbir log'a ya da hata metnine yazılmaz.
      */
     suspend fun downloadXmltvToFile(dir: java.io.File): java.io.File =
-        downloadXmltvFromUrl("$serverUrl/xmltv.php?username=$username&password=$password", dir)
+        if (isM3uPlaylist) throw java.io.IOException("M3U listede sunucu rehberi yok") else downloadXmltvFromUrl("$serverUrl/xmltv.php?username=$username&password=$password", dir)
 
     /** G-060: Verilen program rehberi adresini (ör. M3U listesindeki harici adres) dosyaya indirir. Adres log'a yazılmaz. */
     suspend fun downloadXmltvFromUrl(url: String, dir: java.io.File): java.io.File = withContext(Dispatchers.IO) {
@@ -326,6 +363,8 @@ class XtreamRepository(private val context: Context? = null) {
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): Result<CategorySyncResult> = withContext(Dispatchers.IO) {
         try {
+            // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+            if (isM3uPlaylist) return@withContext Result.success(CategorySyncResult(0, 0, 0, 0))
             val liveRes = fetchAndSaveLiveCategories(onRetry)
             val vodRes = fetchAndSaveVodCategories(onRetry)
             val seriesRes = fetchAndSaveSeriesCategories(onRetry)
@@ -355,6 +394,8 @@ class XtreamRepository(private val context: Context? = null) {
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): Result<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
             val url = buildApiUrl("get_live_streams")
@@ -589,6 +630,8 @@ class XtreamRepository(private val context: Context? = null) {
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): Result<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
             var totalSaved = 0
@@ -782,6 +825,8 @@ class XtreamRepository(private val context: Context? = null) {
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): Result<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
             var totalSaved = 0
@@ -1009,6 +1054,8 @@ class XtreamRepository(private val context: Context? = null) {
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): Result<List<LiveCategory>> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(db.liveDao().getCategoriesList().map { it.toModel() })
         try {
             val url = buildApiUrl("get_live_categories")
             val request = Request.Builder().url(url).get().build()
@@ -1069,6 +1116,8 @@ class XtreamRepository(private val context: Context? = null) {
         onProgress: ((Int) -> Unit)? = null
     ): Result<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(0)
         try {
             val params = if (!categoryId.isNullOrEmpty() && categoryId != "all") mapOf("category_id" to categoryId) else emptyMap()
             val url = buildApiUrl("get_live_streams", params)
@@ -1200,6 +1249,8 @@ class XtreamRepository(private val context: Context? = null) {
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): Result<List<VodCategory>> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(db.vodDao().getCategoriesList().map { it.toModel() })
         try {
             val url = buildApiUrl("get_vod_categories")
             val request = Request.Builder().url(url).get().build()
@@ -1260,6 +1311,8 @@ class XtreamRepository(private val context: Context? = null) {
         onProgress: ((Int) -> Unit)? = null
     ): Result<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(0)
         try {
             val params = if (!categoryId.isNullOrEmpty() && categoryId != "all") mapOf("category_id" to categoryId) else emptyMap()
             val url = buildApiUrl("get_vod_streams", params)
@@ -1402,6 +1455,8 @@ class XtreamRepository(private val context: Context? = null) {
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): Result<List<SeriesCategory>> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(db.seriesDao().getCategoriesList().map { it.toModel() })
         try {
             val url = buildApiUrl("get_series_categories")
             val request = Request.Builder().url(url).get().build()
@@ -1462,6 +1517,8 @@ class XtreamRepository(private val context: Context? = null) {
         onProgress: ((Int) -> Unit)? = null
     ): Result<Int> = withContext(Dispatchers.IO) {
         val db = database ?: return@withContext Result.failure(Exception("Veritabanı başlatılamadı"))
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(0)
         try {
             val params = if (!categoryId.isNullOrEmpty() && categoryId != "all") mapOf("category_id" to categoryId) else emptyMap()
             val url = buildApiUrl("get_series", params)
@@ -1607,6 +1664,8 @@ class XtreamRepository(private val context: Context? = null) {
     suspend fun getSeriesCategories(): Result<List<SeriesCategory>> = fetchAndSaveSeriesCategories()
 
     suspend fun getVodInfo(vodId: Int): Result<VodInfoResponse> = withContext(Dispatchers.IO) {
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(VodInfoResponse())
         try {
             val url = buildApiUrl("get_vod_info", mapOf("vod_id" to vodId.toString()))
             val request = Request.Builder().url(url).get().build()
@@ -1625,6 +1684,8 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     suspend fun getSeriesInfo(seriesId: Int): Result<SeriesInfoResponse> = withContext(Dispatchers.IO) {
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.failure(Exception("Bu listede dizi yok"))
         try {
             val url = buildApiUrl("get_series_info", mapOf("series_id" to seriesId.toString()))
             val request = Request.Builder().url(url).get().build()
@@ -1643,6 +1704,8 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     suspend fun getShortEpg(streamId: Int): Result<List<EpgProgram>> = withContext(Dispatchers.IO) {
+        // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
+        if (isM3uPlaylist) return@withContext Result.success(emptyList())
         try {
             val url = buildApiUrl("get_short_epg", mapOf("stream_id" to streamId.toString(), "limit" to "5"))
             val request = Request.Builder().url(url).get().build()
@@ -1666,6 +1729,8 @@ class XtreamRepository(private val context: Context? = null) {
     // ============================================================================
 
     fun buildLiveStreamUrls(streamId: Int, preferHls: Boolean = false): List<String> {
+        // G-082: M3U listede adres üretilmez; kayıttaki doğrudan adres kullanılır
+        if (isM3uPlaylist) return listOfNotNull(m3uDirectUrl(isVod = false, streamId = streamId))
         val urls = mutableListOf<String>()
         val firstExt = if (preferHls) "m3u8" else "ts"
         val secondExt = if (preferHls) "ts" else "m3u8"
@@ -1688,11 +1753,14 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     fun buildLiveStreamUrl(streamId: Int, useHls: Boolean = false): String {
+        if (isM3uPlaylist) return m3uDirectUrl(isVod = false, streamId = streamId).orEmpty()
         val ext = if (useHls) "m3u8" else "ts"
         return "$serverUrl/live/$username/$password/$streamId.$ext"
     }
 
     fun buildVodStreamUrls(streamId: Int, extension: String = "mp4"): List<String> {
+        // G-082: M3U listede adres üretilmez; kayıttaki doğrudan adres kullanılır
+        if (isM3uPlaylist) return listOfNotNull(m3uDirectUrl(isVod = true, streamId = streamId))
         val ext = extension.trim().removePrefix(".").ifEmpty { "mp4" }
         val urls = mutableListOf<String>()
         urls.add("$serverUrl/movie/$username/$password/$streamId.$ext")
@@ -1703,6 +1771,7 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     fun buildVodStreamUrl(streamId: Int, extension: String = "mp4"): String {
+        if (isM3uPlaylist) return m3uDirectUrl(isVod = true, streamId = streamId).orEmpty()
         val ext = extension.trim().removePrefix(".").ifEmpty { "mp4" }
         return "$serverUrl/movie/$username/$password/$streamId.$ext"
     }
