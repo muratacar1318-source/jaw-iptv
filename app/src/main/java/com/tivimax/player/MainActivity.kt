@@ -114,6 +114,8 @@ class MainActivity : FragmentActivity() {
         orientationManager = OrientationManager(this)
         enableEdgeToEdge()
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
+        // G-080: TV ana ekranındaki "Sıradaki" satırından açılış (yeniden oluşturmada tekrar oynatılmaz)
+        if (savedInstanceState == null) viewModel.openWatchDeepLink(intent?.data)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val filter = IntentFilter(ACTION_PIP_PLAY_PAUSE)
@@ -164,6 +166,13 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // G-080: Uygulama açıkken "Sıradaki" satırından gelen derin bağlantı
+        if (::viewModel.isInitialized) viewModel.openWatchDeepLink(intent.data)
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {

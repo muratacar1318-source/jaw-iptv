@@ -976,6 +976,123 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun saveWatchProgress(streamId: Int, positionMs: Long, durationMs: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             preferences.saveWatchProgress(streamId, positionMs, durationMs)
+            publishWatchNext(streamId, positionMs, durationMs) // G-080
+        }
+    }
+
+    // ============================================================================
+    // G-080: Android TV ana ekranı "Sıradaki" (Watch Next). Telefonda hiçbir şey yapmaz.
+    // ============================================================================
+    private val watchNext = com.tivimax.player.tv.WatchNextPublisher(application)
+
+    /** Oynatıcı açıldığı anda içeriğin film mi bölüm mü olduğu (ve bölümse dizi kimliği) burada tutulur. */
+    private class WatchNextContext(val episode: SeriesEpisode?, val seriesId: Int?)
+    private val watchNextContexts = java.util.concurrent.ConcurrentHashMap<Int, WatchNextContext>()
+    private var watchDeepLinkJob: Job? = null
+
+    init {
+        if (watchNext.isSupported) {
+            viewModelScope.launch {
+                _currentScreen.collect { screen ->
+                    val player = screen as? Screen.Player ?: return@collect
+                    if (player.isLive) return@collect
+                    val episode = currentPlayingEpisode.value?.first?.takeIf { it.id.toIntOrNull() == player.streamId }
+                    // seriesInfoCache yalnız ana iş parçacığında okunur; bu toplayıcı ana iş parçacığında çalışır.
+                    val seriesId = episode?.let { ep ->
+                        seriesInfoCache.entries.firstOrNull { (_, info) ->
+                            info.episodes?.values?.any { list -> list.any { it.id == ep.id } } == true
+                        }?.key
+                    }
+                    if (watchNextContexts.size > 64) watchNextContexts.clear()
+                    watchNextContexts[player.streamId] = WatchNextContext(episode, seriesId)
+                }
+            }
+            // Oynatma listesi veya profil değişince eski listenin kayıtları silinir.
+            viewModelScope.launch(Dispatchers.IO) {
+                combine(playlistRepository.activePlaylistFlow, profileRepository.activeProfileFlow) { playlist, profile ->
+                    "${playlist?.id ?: "-"}|${profile.id}"
+                }
+                    .distinctUntilChanged()
+                    .catch { e -> Log.w("MainViewModel", "Watch Next scope flow failed (${e.javaClass.simpleName})") }
+                    .collect { key -> watchNext.onScopeChanged(key) }
+            }
+        }
+    }
+
+    private suspend fun publishWatchNext(streamId: Int, positionMs: Long, durationMs: Long) {
+        if (!watchNext.isSupported) return
+        val ctx = watchNextContexts[streamId] ?: return
+        try {
+            val episode = ctx.episode
+            if (episode != null) {
+                val seriesId = ctx.seriesId ?: return
+                val series = repository.getSeriesStreamsByIdsFlow(listOf(seriesId)).first().firstOrNull() ?: return
+                if (series.categoryId in blockedSeriesCategoryIds.value) {
+                    watchNext.remove(com.tivimax.player.tv.WatchNextPublisher.episodeId(episode.id))
+                    return
+                }
+                watchNext.publish(com.tivimax.player.tv.WatchNextPublisher.episodeEntry(series, episode, positionMs, durationMs))
+            } else {
+                val vod = repository.getVodStreamsByIdsFlow(listOf(streamId)).first().firstOrNull() ?: return
+                if (vod.categoryId in blockedVodCategoryIds.value) {
+                    watchNext.remove(com.tivimax.player.tv.WatchNextPublisher.vodId(streamId))
+                    return
+                }
+                watchNext.publish(com.tivimax.player.tv.WatchNextPublisher.vodEntry(vod, positionMs, durationMs))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("MainViewModel", "Watch Next publish failed (${e.javaClass.simpleName})")
+        }
+    }
+
+    /**
+     * Ana ekrandaki "Sıradaki" satırından gelen derin bağlantı: jawiptv://watch/vod/<id> veya
+     * jawiptv://watch/episode/<seriesId>/<episodeId>. Veri hazır olunca içerik kaldığı yerden açılır;
+     * bulunamazsa ya da kilitliyse sessizce ana ekranda kalınır.
+     */
+    fun openWatchDeepLink(uri: android.net.Uri?) {
+        val link = com.tivimax.player.tv.WatchNextPublisher.parseDeepLink(uri) ?: return
+        watchDeepLinkJob?.cancel()
+        watchDeepLinkJob = viewModelScope.launch {
+            kotlinx.coroutines.withTimeoutOrNull(120_000L) {
+                isLoggedIn.first { it }
+                currentScreen.first {
+                    it is Screen.Home || it is Screen.Player || it is Screen.VodDetail ||
+                        it is Screen.SeriesDetail || it is Screen.Search
+                }
+                showProfileSelect.first { !it }
+                true
+            } ?: return@launch
+            try {
+                when (link) {
+                    is com.tivimax.player.tv.WatchNextPublisher.DeepLink.Vod -> {
+                        val vod = withContext(Dispatchers.IO) {
+                            repository.getVodStreamsByIdsFlow(listOf(link.streamId)).first().firstOrNull()
+                        } ?: return@launch
+                        if (vod.categoryId in blockedVodCategoryIds.value) return@launch
+                        playVod(vod, resume = true)
+                    }
+                    is com.tivimax.player.tv.WatchNextPublisher.DeepLink.Episode -> {
+                        val series = withContext(Dispatchers.IO) {
+                            repository.getSeriesStreamsByIdsFlow(listOf(link.seriesId)).first().firstOrNull()
+                        } ?: return@launch
+                        if (series.categoryId in blockedSeriesCategoryIds.value) return@launch
+                        val info = seriesInfoCache[link.seriesId]
+                            ?: repository.getSeriesInfo(link.seriesId).getOrNull()?.also { seriesInfoCache[link.seriesId] = it }
+                            ?: return@launch
+                        val episode = info.episodes?.values?.flatten()?.firstOrNull { it.id == link.episodeId }
+                            ?: return@launch
+                        loadSeriesDetail(series)
+                        playSeriesEpisode(episode, series.name, resume = true)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("MainViewModel", "Watch Next deep link failed (${e.javaClass.simpleName})")
+            }
         }
     }
 
