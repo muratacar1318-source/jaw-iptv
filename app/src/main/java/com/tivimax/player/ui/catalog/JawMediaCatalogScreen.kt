@@ -481,15 +481,16 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
         val visibleShelfCategories = remember(shelfData.categories, visibleShelfCats) {
             shelfData.categories.take(visibleShelfCats)
         }
-        val shelfPosterWidth = if (isTvDevice) 160.dp else 148.dp
-        val topPosterWidth = if (isTvDevice) 164.dp else 152.dp
+        val shelfPosterWidth = if (isTvDevice) 132.dp else 148.dp
+        val topPosterWidth = if (isTvDevice) 132.dp else 152.dp
 
+        TvPinnedShelfScroll(enabled = isTvDevice) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = if (isTvDevice) 24.dp else 16.dp),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 26.dp else 22.dp)
+            contentPadding = PaddingValues(top = 10.dp, bottom = if (isTvDevice) 320.dp else 40.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 18.dp else 22.dp)
         ) {
             item(key = "series_shelf_controls") {
                 Row(
@@ -582,7 +583,21 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     }
                 }
             } else {
-                if (topSeries.isNotEmpty()) {
+                if (topSeries.isNotEmpty() && isTvDevice) {
+                    item(key = "series_shelf_top") {
+                        TvPosterShelf(
+                            title = "Öne çıkanlar",
+                            count = null,
+                            items = topSeries.take(TV_SHELF_MAX_ITEMS),
+                            itemKey = { idx, it -> "top_ser_${it.seriesId}_$idx" },
+                            posterWidth = topPosterWidth,
+                            countUnit = "dizi",
+                            onSeeAllClick = null
+                        ) { series ->
+                            SeriesShelfPoster(series, favoriteSeriesIds, viewModel)
+                        }
+                    }
+                } else if (topSeries.isNotEmpty()) {
                     item(key = "series_shelf_top") {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -608,6 +623,19 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
 
                 itemsIndexed(visibleShelfCategories, key = { idx, pair -> "ser_shelf_${pair.first.id}_$idx" }) { _, (cat, catSeries) ->
                     val catTotalCount = cat.count.takeIf { it > 0 } ?: shelfData.countsByCat[cat.id]
+                    if (isTvDevice) {
+                        TvPosterShelf(
+                            title = cat.name,
+                            count = catTotalCount,
+                            items = catSeries.take(TV_SHELF_MAX_ITEMS),
+                            itemKey = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" },
+                            posterWidth = shelfPosterWidth,
+                            countUnit = "dizi",
+                            onSeeAllClick = { viewModel.loadSeriesStreams(cat.id) }
+                        ) { series ->
+                            SeriesShelfPoster(series, favoriteSeriesIds, viewModel)
+                        }
+                    } else
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         ShelfSectionHeader(
                             title = cat.name,
@@ -656,6 +684,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+        }
         }
     } else {
         // TV / TABLET KLASİK LİSTE VEYA SEÇİLİ KATEGORİ IZGARASI
@@ -782,6 +811,23 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             }
         }
     }
+}
+
+@Composable
+private fun SeriesShelfPoster(
+    series: SeriesStream,
+    favoriteSeriesIds: Set<String>,
+    viewModel: MainViewModel
+) {
+    MediaPosterCard(
+        imageUrl = series.cover,
+        title = series.name,
+        subtitle = "",
+        rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+        isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+        onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
+        onClick = { viewModel.loadSeriesDetail(series) }
+    )
 }
 
 @Composable
