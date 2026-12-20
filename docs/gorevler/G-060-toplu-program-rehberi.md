@@ -95,3 +95,9 @@ Doğrulama: `AppDatabaseMigrationSqlTest` bu dizgileri 3.json ile JVM'de eşitle
 **C:** Ayarlar'da "Program rehberini indir" (varsayılan açık); canlı kanallar hazır olunca, açılışta ve liste değişiminde `scheduleEpgSync` (12 saat kuralı, liste başına `epg_last_sync`). `BackgroundSyncBanner` ile gösterim YAPILMADI (isteğe bağlıydı).
 **D:** `EpgCache` önce veritabanı (şimdi −15 dk … +24 sa), yoksa `get_short_epg`; başlıklar mevcut arayüz çözümü için Base64 verilir; yeni rehber inince bellekteki kanallar tazelenir. `TvEpgGridScreen`: geçmiş programlar soluk (alpha 0.45). `nowAndNext` DAO'su hazır ama kullanılmıyor.
 **Açık/denenmedi:** cihaz yok; gerçek XMLTV (50–200 MB) süre/bellek ölçülmedi; indirme iş parçacığı önceliği düşürülmedi; ızgara yalnız şu andan 15 dk geriyi gösteriyor (G-061'de geçmiş).
+
+**Güncelleme (2026-12-20, main v2.0.2 üzerine taşındı):**
+- Dal güncel main'e rebase edildi. Çakışmalar: `MainViewModel` (senkron artık hedef liste kimliğiyle işaretleniyor; `scheduleEpgSync` `markSynced` sonrasına), `SettingsScreen` (yeni tasarım: anahtar "Oynatıcı → Yayın ve akıcılık" grubunda `SettingsToggleRow`), `EpgCache` (G-054'ün semafor/kuşak/LRU düzeni korundu; veritabanı yolu `fetchAndStore` başında, varsa ağ isteği yok; `refreshFromDatabase` kuşak kontrollü), `TvEpgGridScreen` (main'de 3 saatlik pencere + ±3 saat düğmeleriyle yeniden yazılmış: geçmiş programlar `PositionedGuideProgram.isPast` ile soluk; pencere −6 … +21 saat ofsetle sınırlandı, yani ızgara şimdiden 24 saat ileriye gezilebiliyor).
+- G-082 için: `XtreamRepository.downloadXmltvFromUrl(url, dir)` ve `EpgRepository.syncIfNeeded(force, xmltvUrl)` (harici rehber adresi). Son indirme zamanı artık indirme başındaki liste kimliğine yazılıyor.
+- `YAPILACAKLAR.md` bu dalda değiştirilmedi.
+- `:app:testDebugUnitTest` → 146 test, 0 hata (XmltvParserTest 7/7, AppDatabaseMigrationSqlTest 5/5). KSP şemayı yeniden üretti, 3.json değişmedi.

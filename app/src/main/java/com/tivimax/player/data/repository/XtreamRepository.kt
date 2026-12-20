@@ -189,8 +189,11 @@ class XtreamRepository(private val context: Context? = null) {
      * G-060: Toplu program rehberini (XMLTV) önce dosyaya indirir (G-028 yardımcısıyla, akış halinde).
      * Adres kullanıcı adı ve şifre içerir: hiçbir log'a ya da hata metnine yazılmaz.
      */
-    suspend fun downloadXmltvToFile(dir: java.io.File): java.io.File = withContext(Dispatchers.IO) {
-        val url = "$serverUrl/xmltv.php?username=$username&password=$password"
+    suspend fun downloadXmltvToFile(dir: java.io.File): java.io.File =
+        downloadXmltvFromUrl("$serverUrl/xmltv.php?username=$username&password=$password", dir)
+
+    /** G-060: Verilen program rehberi adresini (ör. M3U listesindeki harici adres) dosyaya indirir. Adres log'a yazılmaz. */
+    suspend fun downloadXmltvFromUrl(url: String, dir: java.io.File): java.io.File = withContext(Dispatchers.IO) {
         val response = client.newCall(Request.Builder().url(url).get().build()).execute()
         if (!response.isSuccessful) {
             val code = response.code

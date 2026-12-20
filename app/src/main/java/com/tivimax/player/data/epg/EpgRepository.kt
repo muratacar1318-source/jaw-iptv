@@ -36,18 +36,21 @@ class EpgRepository(
 
     /**
      * Gerekirse (anahtar açık, son indirmeden 12 saat geçmiş ya da hiç veri yok) rehberi indirir.
+     * @param xmltvUrl harici rehber adresi (ör. M3U listesinin `url-tvg` değeri); null ise sunucunun kendi rehberi.
      * @return yeni rehber yazıldıysa true
      */
-    suspend fun syncIfNeeded(force: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+    suspend fun syncIfNeeded(force: Boolean = false, xmltvUrl: String? = null): Boolean = withContext(Dispatchers.IO) {
         if (!preferences.epgDownloadEnabledFlow.first()) return@withContext false
         if (!running.compareAndSet(false, true)) return@withContext false
         var file: File? = null
         try {
             val db = xtream.database ?: return@withContext false
+            // İndirme sürerken liste değişirse zaman damgası yanlış listeye yazılmasın
+            val playlistId = preferences.getActivePlaylistId()
             val now = System.currentTimeMillis()
             val epgDao = db.epgDao()
             if (!force) {
-                val last = preferences.getEpgLastSyncMs()
+                val last = preferences.getEpgLastSyncMs(playlistId)
                 if (last > 0L && now - last < SYNC_INTERVAL_MS && epgDao.count() > 0) return@withContext false
             }
 
@@ -57,7 +60,8 @@ class EpgRepository(
                 .toHashSet()
             if (channelIds.isEmpty()) return@withContext false
 
-            file = xtream.downloadXmltvToFile(File(context.cacheDir, "epg"))
+            val dir = File(context.cacheDir, "epg")
+            file = if (xmltvUrl.isNullOrBlank()) xtream.downloadXmltvToFile(dir) else xtream.downloadXmltvFromUrl(xmltvUrl, dir)
             val windowStart = now - PAST_WINDOW_MS
             val windowEnd = now + FUTURE_WINDOW_MS
 
@@ -83,7 +87,7 @@ class EpgRepository(
                 // Boş sonuç = bozuk/boş dosya: istisna işlemi geri alır, eski rehber korunur
                 if (saved == 0) throw java.io.IOException("Boş program rehberi")
             }
-            preferences.setEpgLastSyncMs(System.currentTimeMillis())
+            preferences.setEpgLastSyncMs(System.currentTimeMillis(), playlistId)
             true
         } catch (e: CancellationException) {
             throw e
