@@ -1692,6 +1692,42 @@ class XtreamRepository(private val context: Context? = null) {
         return "$serverUrl/live/$username/$password/$streamId.$ext"
     }
 
+    /**
+     * G-061: Geçmiş programın arşiv (geri izleme) adresleri: önce TS, açılmazsa aynı adresin m3u8 biçimi.
+     * Adres kullanıcı adı ve şifre içerir: log'a yazılmaz.
+     */
+    fun buildCatchupUrl(streamId: Int, startMs: Long, endMs: Long, serverZone: String?): List<String> =
+        listOf("ts", "m3u8").map { ext ->
+            com.tivimax.player.data.epg.CatchupUrl.build(
+                serverUrl, username, password, streamId, startMs, endMs, serverZone, ext
+            )
+        }
+
+    // G-061: Sunucunun saat dilimi (player_api.php → server_info.timezone); hesap başına bir kez okunur.
+    @Volatile private var serverTimezoneKey: String = ""
+    @Volatile private var serverTimezoneValue: String? = null
+
+    /** Sunucunun saat dilimini döner (ör. "Europe/Istanbul"); okunamazsa null (çağıran cihaz dilimine düşer). */
+    suspend fun getServerTimezone(): String? = withContext(Dispatchers.IO) {
+        val key = "$serverUrl|$username"
+        if (serverTimezoneKey == key) return@withContext serverTimezoneValue
+        try {
+            val request = Request.Builder().url(buildApiUrl()).get().build()
+            val timezone = client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val body = resp.body?.string().orEmpty()
+                gson.fromJson(body, XtreamAuthResponse::class.java)?.serverInfo?.timezone?.trim()?.takeIf { it.isNotEmpty() }
+            }
+            serverTimezoneValue = timezone
+            serverTimezoneKey = key
+            timezone
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            android.util.Log.w("XtreamRepository", "Sunucu saat dilimi okunamadı (${e.javaClass.simpleName})")
+            null
+        }
+    }
+
     fun buildVodStreamUrls(streamId: Int, extension: String = "mp4"): List<String> {
         val ext = extension.trim().removePrefix(".").ifEmpty { "mp4" }
         val urls = mutableListOf<String>()

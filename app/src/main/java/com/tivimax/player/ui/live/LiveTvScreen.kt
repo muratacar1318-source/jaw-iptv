@@ -17,6 +17,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -335,7 +337,47 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                         fontSize = JawText.Secondary
                     )
 
+                    // G-061: Bitmiş program → arşivi varsa "Geri izle", yoksa bilgi
+                    val nowMs = System.currentTimeMillis()
+                    val isPastProgram = program.stopTimestamp > 0L && program.stopTimestamp * 1000L <= nowMs
+                    val canCatchup = isPastProgram && viewModel.isCatchupAvailable(channel, program, nowMs)
+                    if (isPastProgram && !canCatchup) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Bu program için arşiv yok",
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Caption
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(20.dp))
+
+                    if (canCatchup) {
+                        Button(
+                            onClick = {
+                                selectedProgramDetail = null
+                                viewModel.playCatchup(channel, program)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = JawColors.Accent,
+                                contentColor = JawColors.OnAccent
+                            ),
+                            shape = JawShapes.Medium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Icon(Icons.Default.History, contentDescription = null, tint = JawColors.OnAccent)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Geri izle",
+                                color = JawColors.OnAccent,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = JawText.Body
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
 
                     Button(
                         onClick = {
@@ -359,6 +401,66 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                             fontWeight = FontWeight.Bold,
                             fontSize = JawText.Body
                         )
+                    }
+
+                    // G-061: Arşivi olan kanalda geçmiş programlar listesi (dokun → geri izleme)
+                    if (channel.tvArchive == 1) {
+                        val archivePrograms by produceState(initialValue = emptyList<EpgProgram>(), channel.streamId) {
+                            value = viewModel.archiveProgramsFor(channel)
+                        }
+                        if (archivePrograms.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "Geri izleme",
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Body,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 260.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                archivePrograms.forEach { past ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(JawShapes.Small)
+                                            .clickable {
+                                                selectedProgramDetail = null
+                                                viewModel.playCatchup(channel, past)
+                                            }
+                                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.History,
+                                            contentDescription = null,
+                                            tint = JawColors.TextSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = past.getDecodedTitle(),
+                                                color = JawColors.TextPrimary,
+                                                fontSize = JawText.Secondary,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = past.getFormattedTime(),
+                                                color = JawColors.TextMuted,
+                                                fontSize = JawText.Caption
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
