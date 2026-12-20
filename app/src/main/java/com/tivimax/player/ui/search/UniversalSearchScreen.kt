@@ -2,8 +2,16 @@
 
 package com.tivimax.player.ui.search
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.Configuration
+import android.speech.RecognizerIntent
+import android.util.Log
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -32,7 +40,11 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
@@ -89,6 +101,39 @@ fun UniversalSearchScreen(
     }
 
     BackHandler { onBack() }
+
+    // G-080: Sesli arama. Cihazda konuşma tanıma yoksa düğme hiç gösterilmez.
+    val context = LocalContext.current
+    val speechIntent = remember {
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "tr-TR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Ne izlemek istersin?")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+    }
+    val canVoiceSearch = remember {
+        runCatching { speechIntent.resolveActivity(context.packageManager) != null }.getOrDefault(false)
+    }
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val spoken = result.data
+            ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull()
+            ?.trim()
+        if (!spoken.isNullOrBlank()) {
+            viewModel.setUniversalSearchQuery(spoken)
+            viewModel.saveRecentSearch(spoken)
+        }
+    }
+    val startVoiceSearch: () -> Unit = {
+        try {
+            voiceLauncher.launch(speechIntent)
+        } catch (e: ActivityNotFoundException) {
+            Log.w("UniversalSearch", "Voice search unavailable (${e.javaClass.simpleName})")
+        }
+    }
 
     LaunchedEffect(Unit) {
         delay(200)
@@ -209,6 +254,14 @@ fun UniversalSearchScreen(
                             }
                         }
                     }
+
+                    if (canVoiceSearch) {
+                        JawIconButton(
+                            icon = Icons.Default.Mic,
+                            contentDescription = "Sesli ara",
+                            onClick = startVoiceSearch
+                        )
+                    }
                 }
 
                 // Minimal Yatay Filtre Hapları (Tümü, Canlı, Filmler, Diziler)
@@ -273,6 +326,16 @@ fun UniversalSearchScreen(
         modifier = modifier
             .fillMaxSize()
             .jawBackdrop()
+            // G-080: Kumandanın mikrofon / arama tuşu bu ekranda sesli aramayı açar.
+            .onPreviewKeyEvent { event ->
+                val code = event.nativeKeyEvent.keyCode
+                val isVoiceKey = code == AndroidKeyEvent.KEYCODE_SEARCH || code == AndroidKeyEvent.KEYCODE_VOICE_ASSIST
+                if (!canVoiceSearch || !isVoiceKey) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    startVoiceSearch()
+                }
+                true
+            }
     ) { innerPadding ->
         Box(
             modifier = Modifier
