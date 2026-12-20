@@ -3,6 +3,10 @@ package com.tivimax.player.data.repository
 import android.content.Context
 import androidx.paging.PagingSource
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
+import com.google.gson.TypeAdapter
+import com.google.gson.stream.JsonWriter
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
@@ -52,7 +56,14 @@ data class CategorySyncResult(
     val totalCount: Int
 )
 class XtreamRepository(private val context: Context? = null) {
-    private val gson = Gson()
+    // Paneller sayı alanlarında sık sık "" veya "N/A" gönderiyor: o kayıt düşmesin, alan 0 sayılsın.
+    // Ayrıca her kayıt önce bütünüyle okunuyor (JsonParser), böylece tek bozuk kayıt listenin geri kalanını bozmuyor.
+    private val gson: Gson = GsonBuilder()
+        .registerTypeAdapter(Int::class.javaPrimitiveType, LenientNumberAdapter { it.toInt() })
+        .registerTypeAdapter(Long::class.javaPrimitiveType, LenientNumberAdapter { it.toLong() })
+        .registerTypeAdapter(Double::class.javaPrimitiveType, LenientNumberAdapter { it })
+        .registerTypeAdapter(Float::class.javaPrimitiveType, LenientNumberAdapter { it.toFloat() })
+        .create()
 
     var database: AppDatabase? = context?.let { AppDatabase.getInstance(it) }
         private set
@@ -369,7 +380,7 @@ class XtreamRepository(private val context: Context? = null) {
 
                     while (jsonReader.hasNext()) {
                         try {
-                            val stream: LiveStream = gson.fromJson(jsonReader, LiveStream::class.java)
+                            val stream: LiveStream = gson.fromJson(JsonParser.parseReader(jsonReader), LiveStream::class.java)
                             if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                                 chunk.add(stream.toEntity())
                                 seenIds.add(stream.streamId)
@@ -448,7 +459,7 @@ class XtreamRepository(private val context: Context? = null) {
             val chunk = ArrayList<VodStreamEntity>(chunkSize)
             while (jsonReader.hasNext()) {
                 try {
-                    val stream: VodStream = gson.fromJson(jsonReader, VodStream::class.java)
+                    val stream: VodStream = gson.fromJson(JsonParser.parseReader(jsonReader), VodStream::class.java)
                     if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                         chunk.add(stream.toEntity())
                         onIdSeen?.invoke(stream.streamId)
@@ -515,7 +526,7 @@ class XtreamRepository(private val context: Context? = null) {
             val chunk = ArrayList<SeriesStreamEntity>(chunkSize)
             while (jsonReader.hasNext()) {
                 try {
-                    val stream: SeriesStream = gson.fromJson(jsonReader, SeriesStream::class.java)
+                    val stream: SeriesStream = gson.fromJson(JsonParser.parseReader(jsonReader), SeriesStream::class.java)
                     if (stream.seriesId > 0 && !stream.name.isNullOrBlank()) {
                         chunk.add(stream.toEntity())
                         onIdSeen?.invoke(stream.seriesId)
@@ -1012,7 +1023,7 @@ class XtreamRepository(private val context: Context? = null) {
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
                         try {
-                            val cat: LiveCategory = gson.fromJson(jsonReader, LiveCategory::class.java)
+                            val cat: LiveCategory = gson.fromJson(JsonParser.parseReader(jsonReader), LiveCategory::class.java)
                             if (cat.categoryId.isNotBlank()) {
                                 categories.add(cat)
                                 seenCategoryIds.add(cat.categoryId)
@@ -1072,7 +1083,7 @@ class XtreamRepository(private val context: Context? = null) {
 
                         while (jsonReader.hasNext()) {
                             try {
-                                val stream: LiveStream = gson.fromJson(jsonReader, LiveStream::class.java)
+                                val stream: LiveStream = gson.fromJson(JsonParser.parseReader(jsonReader), LiveStream::class.java)
                                 if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                                     chunk.add(stream.toEntity())
                                 }
@@ -1203,7 +1214,7 @@ class XtreamRepository(private val context: Context? = null) {
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
                         try {
-                            val cat: VodCategory = gson.fromJson(jsonReader, VodCategory::class.java)
+                            val cat: VodCategory = gson.fromJson(JsonParser.parseReader(jsonReader), VodCategory::class.java)
                             if (cat.categoryId.isNotBlank()) {
                                 categories.add(cat)
                                 seenCategoryIds.add(cat.categoryId)
@@ -1263,7 +1274,7 @@ class XtreamRepository(private val context: Context? = null) {
 
                         while (jsonReader.hasNext()) {
                             try {
-                                val stream: VodStream = gson.fromJson(jsonReader, VodStream::class.java)
+                                val stream: VodStream = gson.fromJson(JsonParser.parseReader(jsonReader), VodStream::class.java)
                                 if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                                     chunk.add(stream.toEntity())
                                 }
@@ -1405,7 +1416,7 @@ class XtreamRepository(private val context: Context? = null) {
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
                         try {
-                            val cat: SeriesCategory = gson.fromJson(jsonReader, SeriesCategory::class.java)
+                            val cat: SeriesCategory = gson.fromJson(JsonParser.parseReader(jsonReader), SeriesCategory::class.java)
                             if (cat.categoryId.isNotBlank()) {
                                 categories.add(cat)
                                 seenCategoryIds.add(cat.categoryId)
@@ -1465,7 +1476,7 @@ class XtreamRepository(private val context: Context? = null) {
 
                         while (jsonReader.hasNext()) {
                             try {
-                                val stream: SeriesStream = gson.fromJson(jsonReader, SeriesStream::class.java)
+                                val stream: SeriesStream = gson.fromJson(JsonParser.parseReader(jsonReader), SeriesStream::class.java)
                                 if (stream.seriesId > 0 && !stream.name.isNullOrBlank()) {
                                     chunk.add(stream.toEntity())
                                 }
@@ -1804,5 +1815,22 @@ internal fun clearSyncTempDir(dir: java.io.File) {
         } catch (_: Throwable) {
             // sessiz: JVM birim test ortamında Android Log mock'lu olmayabilir
         }
+    }
+}
+
+/** Sayı alanı için hoşgörülü okuyucu: boş, metin veya null değer 0 olur, kayıt atılmaz. */
+private class LenientNumberAdapter<T : Number>(private val convert: (Double) -> T) : TypeAdapter<T>() {
+    override fun write(out: JsonWriter, value: T?) {
+        if (value == null) out.nullValue() else out.value(value)
+    }
+
+    override fun read(reader: JsonReader): T {
+        val parsed = when (reader.peek()) {
+            JsonToken.NUMBER, JsonToken.STRING -> reader.nextString().trim().replace(',', '.').toDoubleOrNull()
+            JsonToken.BOOLEAN -> if (reader.nextBoolean()) 1.0 else 0.0
+            JsonToken.NULL -> { reader.nextNull(); null }
+            else -> { reader.skipValue(); null }
+        }
+        return convert(parsed?.takeIf { !it.isNaN() } ?: 0.0)
     }
 }

@@ -540,6 +540,8 @@ fun PlayerScreen(
 
     // Lifecycle Observer (Arka plana atıldığında PiP veya çoklu pencere açık değilse videoyu duraklat)
     val lifecycleOwner = LocalLifecycleOwner.current
+    val latestStreamId by rememberUpdatedState(streamId)
+    val latestIsLive by rememberUpdatedState(isLive)
     DisposableEffect(lifecycleOwner, isInPipMode) {
         val observer = LifecycleEventObserver { _, event ->
             val inPip = (activity?.let {
@@ -550,6 +552,10 @@ fun PlayerScreen(
             } ?: false
 
             if (event == Lifecycle.Event.ON_STOP) {
+                // Arka plana geçerken film/dizinin konumu hemen kaydedilir (sistem uygulamayı kapatırsa kaybolmasın)
+                if (!latestIsLive && playerManager.currentPosition.value > 0L) {
+                    viewModel.saveWatchProgress(latestStreamId, playerManager.currentPosition.value, playerManager.duration.value)
+                }
                 if (!inPip && !inMultiWindow) {
                     playerManager.pause()
                 }

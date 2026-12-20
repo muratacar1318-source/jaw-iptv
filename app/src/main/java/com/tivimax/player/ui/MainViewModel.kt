@@ -545,7 +545,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Tüm Canlı Kanallar (Raf Düzeni Kategorizasyonu ve Hızlı Erişim İçin)
     // G-052: Ham liste yalnızca "Bu kanal kilitli" kararı için tutulur; dışarıya süzülmüşü verilir.
-    private val allLiveStreamsRaw: StateFlow<List<LiveStream>> = repository.getLiveStreamsFilteredFlow(null, "", "DEFAULT")
+    // allLiveStreamsRaw bu akışa bağlı olduğu için ondan önce tanımlanır.
+    val playlistSyncState = MutableStateFlow(PlaylistSyncState())
+
+    // Eşitleme sürerken tam kanal listesi her 2000 kayıtta bir yeniden okunmasın (zayıf TV kutularında takılma):
+    // eşitleme boyunca son liste tutulur, bitince bir kez yenilenir.
+    private val allLiveStreamsRaw: StateFlow<List<LiveStream>> = playlistSyncState
+        .map { it.isSyncing }
+        .distinctUntilChanged()
+        .flatMapLatest { syncing ->
+            if (syncing) emptyFlow() else repository.getLiveStreamsFilteredFlow(null, "", "DEFAULT")
+        }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val allLiveStreams: StateFlow<List<LiveStream>> =
@@ -1456,7 +1466,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // OYNATMA LİSTESİ CANLI SENKRONİZASYON (5 ADIMLI ÇEKİRDEK İŞLEM)
     // ============================================================================
 
-    val playlistSyncState = MutableStateFlow(PlaylistSyncState())
     private var syncJob: Job? = null
 
     /** G-029: Şu anki senkron arka planda mı çalışıyor? */
@@ -2317,6 +2326,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var lastPlayActionTime = 0L
 
+    /**
+     * Oynatıcıda film/bölüm açıkken başka bir film/bölüme geçilirse (sonraki bölüm, bölüm listesi),
+     * eskisinin son konumu kaydedilir; stopAndClear konumu sıfırladığı için sonra kaydedilemez.
+     */
+    private fun saveCurrentVodProgressBeforeSwitch() {
+        val screen = currentScreen.value as? Screen.Player ?: return
+        if (screen.isLive || screen.streamId <= 0) return
+        val pos = playerManager.currentPosition.value
+        if (pos > 0L) saveWatchProgress(screen.streamId, pos, playerManager.duration.value)
+    }
+
     fun playVod(vod: VodStream, resume: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastPlayActionTime < 500L) return
@@ -2332,6 +2352,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         isMiniPlayerActive.value = false
         activePreviewChannel.value = null
+        saveCurrentVodProgressBeforeSwitch()
         currentPlayingEpisode.value = null
         playerManager.stopAndClear()
         playJob = viewModelScope.launch {
@@ -2382,6 +2403,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         isMiniPlayerActive.value = false
         activePreviewChannel.value = null
+        saveCurrentVodProgressBeforeSwitch()
         currentPlayingEpisode.value = Pair(episode, seriesTitle)
         playerManager.stopAndClear()
         playJob = viewModelScope.launch {
