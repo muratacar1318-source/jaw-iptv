@@ -438,6 +438,9 @@ fun PlayerScreen(
     val currentSeriesInfo by viewModel.currentSeriesInfo.collectAsState()
 
     val currentEpisode by viewModel.currentPlayingEpisode.collectAsState()
+    // G-061: Geri izleme (arşivden geçmiş program) açıksa rozet ve "Canlıya dön" düğmesi gösterilir
+    val catchupSession by viewModel.catchupSession.collectAsState()
+    val isCatchup = !isLive && catchupSession?.channel?.streamId == streamId
     val lastPlayedLiveChannel by viewModel.lastPlayedLiveChannel.collectAsState()
     val previousEpisode = remember(currentEpisode) { viewModel.getPreviousEpisode() }
     val nextEpisode = remember(currentEpisode) { viewModel.getNextEpisode() }
@@ -1596,6 +1599,22 @@ fun PlayerScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     } else {
+                                        if (isCatchup) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(bottom = 4.dp)
+                                                    .clip(JawShapes.Small)
+                                                    .background(JawColors.Accent)
+                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Geri izleme",
+                                                    color = JawColors.OnAccent,
+                                                    fontSize = JawText.Caption,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
                                         Text(
                                             text = title,
                                             color = Color.White,
@@ -1622,6 +1641,45 @@ fun PlayerScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(if (isPortrait) 4.dp else 6.dp)
                             ) {
+                                if (isCatchup) {
+                                    var isBackToLiveFocused by remember { mutableStateOf(false) }
+                                    Surface(
+                                        shape = JawShapes.Pill,
+                                        color = if (isBackToLiveFocused) JawColors.Accent else Color.White.copy(alpha = 0.12f),
+                                        modifier = Modifier
+                                            .height(if (isPortrait) 34.dp else 38.dp)
+                                            .dpadFocusable(
+                                                shape = JawShapes.Pill,
+                                                drawFocusBorder = false,
+                                                scale = 1.05f,
+                                                onClick = { viewModel.returnToLiveFromCatchup() },
+                                                onFocusStateChange = { focused ->
+                                                    isBackToLiveFocused = focused
+                                                    if (focused) registerInteraction()
+                                                }
+                                            )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(JawColors.Live)
+                                            )
+                                            Text(
+                                                text = "Canlıya dön",
+                                                color = if (isBackToLiveFocused) JawColors.OnAccent else Color.White,
+                                                fontSize = JawText.Caption,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+
                                 if (currentTimeText.isNotBlank()) {
                                     Text(
                                         text = currentTimeText,

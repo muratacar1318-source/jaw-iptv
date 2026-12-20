@@ -18,6 +18,7 @@ import com.tivimax.player.data.repository.XtreamRepository
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.ui.main.HomeTab
+import com.tivimax.player.ui.vm.toEpgProgram
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1002,6 +1003,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveWatchProgress(streamId: Int, positionMs: Long, durationMs: Long) {
+        // G-061: Geri izleme geçici içeriktir; izleme ilerlemesine yazılmaz.
+        if (catchupSession.value?.channel?.streamId == streamId) return
         viewModelScope.launch(Dispatchers.IO) {
             preferences.saveWatchProgress(streamId, positionMs, durationMs)
         }
@@ -2301,6 +2304,165 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ============================================================================
+    // G-061: GERİ İZLEME (arşivi olan kanalda bitmiş programı izleme)
+    // ============================================================================
+
+    /** Oynatıcıda açık olan geri izleme: rozet, "Canlıya dön" ve ilerleme kaydının atlanması buna bakar. */
+    data class CatchupSession(
+        val channel: LiveStream,
+        val programTitle: String,
+        val startMs: Long,
+        val endMs: Long
+    )
+
+    val catchupSession = MutableStateFlow<CatchupSession?>(null)
+
+    /** Rehber ızgarası için bitmiş programlar (kanal → programlar), veritabanındaki toplu rehberden. */
+    val pastProgramsMap = MutableStateFlow<Map<Int, List<EpgProgram>>>(emptyMap())
+    private val pastProgramsLoadedAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+
+    fun isCatchupAvailable(channel: LiveStream, program: EpgProgram, nowMs: Long = System.currentTimeMillis()): Boolean =
+        channel.directSource.isNullOrBlank() &&
+            com.tivimax.player.data.epg.CatchupUrl.isAvailable(
+                tvArchive = channel.tvArchive,
+                tvArchiveDurationDays = channel.tvArchiveDuration,
+                startMs = program.startTimestamp * 1000L,
+                endMs = program.stopTimestamp * 1000L,
+                nowMs = nowMs
+            )
+
+    /** Kanalın veritabanındaki bitmiş programları ([fromMs], şimdi] aralığında, başlangıca göre sıralı). */
+    private suspend fun readPastPrograms(streamId: Int, fromMs: Long, nowMs: Long): List<EpgProgram> {
+        val db = repository.database ?: return emptyList()
+        val epgId = db.liveDao().getStreamById(streamId)?.epgChannelId
+            ?.let { com.tivimax.player.data.epg.XmltvParser.normalizeChannelId(it) }
+            ?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return db.epgDao().programsFor(epgId, fromMs, nowMs)
+            .filter { it.endMs <= nowMs }
+            .map { it.toEpgProgram(nowMs) }
+    }
+
+    /** TV rehber ızgarası: görünen kanalların son [hoursBack] saatteki bitmiş programlarını yükler (10 dk'da bir tazelenir). */
+    fun loadPastPrograms(streamIds: List<Int>, hoursBack: Int = 6) {
+        val now = System.currentTimeMillis()
+        val ids = streamIds.distinct().filter { id ->
+            id > 0 && now - (pastProgramsLoadedAt[id] ?: 0L) > 10L * 60_000L
+        }
+        if (ids.isEmpty()) return
+        ids.forEach { pastProgramsLoadedAt[it] = now }
+        viewModelScope.launch(Dispatchers.IO) {
+            val loaded = HashMap<Int, List<EpgProgram>>()
+            for (id in ids) {
+                try {
+                    val list = readPastPrograms(id, now - hoursBack * 3600_000L, now)
+                    if (list.isNotEmpty()) loaded[id] = list
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    pastProgramsLoadedAt.remove(id)
+                    Log.w("Catchup", "Geçmiş programlar okunamadı (${e.javaClass.simpleName})")
+                }
+            }
+            if (loaded.isEmpty()) return@launch
+            withContext(Dispatchers.Main) {
+                pastProgramsMap.update { current ->
+                    val next = LinkedHashMap(current)
+                    loaded.forEach { (k, v) -> next.remove(k); next[k] = v }
+                    while (next.size > 200) next.remove(next.keys.first())
+                    next
+                }
+            }
+        }
+    }
+
+    /** Telefon program sayfası: kanalın arşivden izlenebilir programları, en yenisi önce. */
+    suspend fun archiveProgramsFor(channel: LiveStream): List<EpgProgram> = withContext(Dispatchers.IO) {
+        if (channel.tvArchive != 1 || channel.tvArchiveDuration <= 0 || !channel.directSource.isNullOrBlank()) {
+            return@withContext emptyList()
+        }
+        val now = System.currentTimeMillis()
+        try {
+            readPastPrograms(channel.streamId, now - channel.tvArchiveDuration * 24L * 3600_000L, now)
+                .filter { isCatchupAvailable(channel, it, now) }
+                .sortedByDescending { it.startTimestamp }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("Catchup", "Arşiv programları okunamadı (${e.javaClass.simpleName})")
+            emptyList()
+        }
+    }
+
+    /** Bitmiş programı arşivden oynatır; oynatıcı film gibi davranır (sarılabilir), ilerleme ve son izlenenlere yazılmaz. */
+    fun playCatchup(channel: LiveStream, program: EpgProgram) {
+        val nowMs = System.currentTimeMillis()
+        if (!isCatchupAvailable(channel, program, nowMs)) {
+            UserMessages.show("Bu program için arşiv yok")
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastPlayActionTime < 500L) return
+        lastPlayActionTime = now
+        tvZapJob?.cancel()
+        zapper.cancelPendingZap()
+        playJob?.cancel()
+        stopBackgroundSyncForPlayback()
+        vodPrewarmer.cancelAll("geri izleme")
+        isMiniPlayerActive.value = false
+        activePreviewChannel.value = null
+        currentPlayingEpisode.value = null
+        playerManager.stopAndClear()
+
+        val startMs = program.startTimestamp * 1000L
+        val endMs = program.stopTimestamp * 1000L
+        val programTitle = program.getDecodedTitle().ifBlank { channel.name }
+        catchupSession.value = CatchupSession(channel, programTitle, startMs, endMs)
+        playJob = viewModelScope.launch {
+            val zone = repository.getServerTimezone()
+            val urls = repository.buildCatchupUrl(channel.streamId, startMs, endMs, zone)
+            playerManager.playWithFallbacks(urls, isLive = false)
+            navigateTo(
+                Screen.Player(
+                    streamUrl = urls.firstOrNull() ?: "",
+                    title = "${channel.name} · $programTitle",
+                    isLive = false,
+                    streamId = channel.streamId,
+                    categoryId = channel.categoryId
+                )
+            )
+        }
+    }
+
+    /** Geri izlemeden aynı kanalın canlı yayınına geçer. */
+    fun returnToLiveFromCatchup() {
+        val channel = catchupSession.value?.channel ?: return
+        playerManager.stopAndClear()
+        if (deviceMode.value != DeviceMode.TV) {
+            // Telefon: canlı oynatıcı ekranı geri izleme ekranının yerine geçer (geri yığınına eklenmez)
+            playLiveChannel(channel)
+            return
+        }
+        // TV: canlı yayın tam ekran TV oynatıcısında açılır; Geri ile önceki ekrana dönülür
+        playJob?.cancel()
+        recordRecentChannel(channel)
+        activePreviewChannel.value = channel
+        val urls = if (!channel.directSource.isNullOrBlank()) {
+            listOf(channel.directSource)
+        } else {
+            repository.buildLiveStreamUrls(channel.streamId, streamFormat.value == "HLS")
+        }
+        playerManager.playWithFallbacks(urls, isLive = true)
+        loadEpgForChannel(channel.streamId)
+        navigateTo(
+            Screen.Player(
+                streamUrl = urls.firstOrNull() ?: "",
+                title = channel.name,
+                isLive = true,
+                streamId = channel.streamId,
+                categoryId = channel.categoryId
+            )
+        )
+    }
+
     fun startDualView(channel: LiveStream) {
         stopBackgroundSyncForPlayback()
         val preferHls = streamFormat.value == "HLS"
@@ -2375,6 +2537,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         activePreviewChannel.value = null
         saveCurrentVodProgressBeforeSwitch()
         currentPlayingEpisode.value = null
+        catchupSession.value = null
         playerManager.stopAndClear()
         playJob = viewModelScope.launch {
             var startPos = 0L
@@ -2426,6 +2589,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         activePreviewChannel.value = null
         saveCurrentVodProgressBeforeSwitch()
         currentPlayingEpisode.value = Pair(episode, seriesTitle)
+        catchupSession.value = null
         playerManager.stopAndClear()
         playJob = viewModelScope.launch {
             val epId = episode.id.toIntOrNull() ?: 0

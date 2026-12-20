@@ -1,6 +1,8 @@
 package com.tivimax.player.ui.tv
 
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.History
+import com.tivimax.player.util.UserMessages
 import androidx.compose.material.icons.filled.StarBorder
 import com.tivimax.player.ui.design.JawEmptyState
 import android.view.LayoutInflater
@@ -73,8 +75,10 @@ private data class PositionedGuideProgram(
     val isCurrent: Boolean,
     val offsetX: Dp,
     val width: Dp,
-    // G-060: Bitmiş program (G-061'de geri izleme için tıklanabilir olacak)
-    val isPast: Boolean = false
+    // G-060: Bitmiş program
+    val isPast: Boolean = false,
+    // G-061: Bitmiş ve arşivden izlenebilir (OK → geri izleme)
+    val catchupAvailable: Boolean = false
 )
 
 // G-060: Toplu program rehberi şimdiden 6 saat geri – 48 saat ileri iner; ızgara 6 saat geri ile 24 saat ileri arasında gezilir.
@@ -105,6 +109,7 @@ fun TvEpgGridScreen(
     val channels by viewModel.liveStreams.collectAsState()
     val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
     val epgProgramsMap by viewModel.epgProgramsMap.collectAsState()
+    val pastProgramsMap by viewModel.pastProgramsMap.collectAsState()
     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
     val categories by viewModel.visibleLiveCategories.collectAsState()
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
@@ -169,7 +174,7 @@ fun TvEpgGridScreen(
     }
 
     // Görünür kanallar için toplu ve gecikmeli EPG yüklemesi
-    LaunchedEffect(gridListState, displayedChannels) {
+    LaunchedEffect(gridListState, displayedChannels, windowOffsetHours < 0) {
         snapshotFlow {
             gridListState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
                 displayedChannels.getOrNull(info.index)?.streamId
@@ -180,6 +185,8 @@ fun TvEpgGridScreen(
             .collect { visibleIds ->
                 if (visibleIds.isNotEmpty()) {
                     viewModel.loadEpgSummariesBatch(visibleIds)
+                    // G-061: Geçmiş saatlere gidilince bitmiş programlar da (rehber veritabanından) yüklenir
+                    if (windowOffsetHours < 0) viewModel.loadPastPrograms(visibleIds)
                 }
             }
     }
@@ -603,7 +610,12 @@ fun TvEpgGridScreen(
                     key = { index, channel -> "epg_ch_${channel.streamId}_${channel.categoryId}_$index" }
                 ) { index, channel ->
                     val epg = epgSummaryMap[channel.streamId]
-                    val channelPrograms = epgProgramsMap[channel.streamId]
+                    val upcomingPrograms = epgProgramsMap[channel.streamId]
+                    val pastPrograms = pastProgramsMap[channel.streamId]
+                    val channelPrograms = remember(upcomingPrograms, pastPrograms) {
+                        if (pastPrograms.isNullOrEmpty()) upcomingPrograms
+                        else (pastPrograms + upcomingPrograms.orEmpty()).distinctBy { it.startTimestamp }
+                    }
                     val isFav = favoriteIds.contains(channel.streamId.toString())
                     val isCurrentPreview = activePreviewChannel?.streamId == channel.streamId
                     val isInitialFocusTarget = index == initialFocusChannelIndex
@@ -636,8 +648,9 @@ fun TvEpgGridScreen(
                                 val maxAvail = (totalTimelineWidth - offsetX).coerceAtLeast(0.dp)
                                 val blockWidth = (rawWidth - 4.dp).coerceAtLeast(36.dp).coerceAtMost(maxAvail)
                                 if (blockWidth >= 24.dp) {
-                                    val isCurrent = prog.nowPlaying == 1 ||
-                                        (nowEpochSec in prog.startTimestamp..prog.stopTimestamp)
+                                    val isCurrent = nowEpochSec in prog.startTimestamp until prog.stopTimestamp ||
+                                        (prog.nowPlaying == 1 && prog.stopTimestamp > nowEpochSec)
+                                    val isPast = !isCurrent && prog.stopTimestamp <= nowEpochSec
                                     result.add(
                                         PositionedGuideProgram(
                                             program = prog,
@@ -646,7 +659,9 @@ fun TvEpgGridScreen(
                                             isCurrent = isCurrent,
                                             offsetX = offsetX,
                                             width = blockWidth,
-                                            isPast = !isCurrent && prog.stopTimestamp <= nowEpochSec
+                                            isPast = isPast,
+                                            catchupAvailable = isPast &&
+                                                viewModel.isCatchupAvailable(channel, prog, nowEpochSec * 1000L)
                                         )
                                     )
                                 }
@@ -859,13 +874,21 @@ fun TvEpgGridScreen(
                                         timeText = block.timeText,
                                         isCurrent = block.isCurrent,
                                         width = block.width,
+                                        showArchiveIcon = block.catchupAvailable,
                                         modifier = Modifier
                                             .offset(x = block.offsetX)
-                                            .alpha(if (block.isPast) 0.45f else 1f),
+                                            .alpha(if (block.isPast && !block.catchupAvailable) 0.45f else 1f),
                                         onFocused = { focusedProgram = Pair(channel, block.program ?: epg) },
                                         onClick = {
                                             val prog = block.program
-                                            if (prog != null) {
+                                            if (block.isPast) {
+                                                // G-061: Arşivi olan bitmiş program → geri izleme; arşivsiz olan açılmaz
+                                                if (prog != null && block.catchupAvailable) {
+                                                    viewModel.playCatchup(channel, prog)
+                                                } else {
+                                                    UserMessages.show("Bu program için arşiv yok")
+                                                }
+                                            } else if (prog != null) {
                                                 selectedProgramDetail = Pair(channel, prog)
                                             } else {
                                                 selectedProgramDetail = Pair(
@@ -1417,6 +1440,7 @@ private fun GuideProgramCell(
     isCurrent: Boolean,
     width: Dp,
     modifier: Modifier = Modifier,
+    showArchiveIcon: Boolean = false,
     onFocused: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -1493,6 +1517,13 @@ private fun GuideProgramCell(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
                     tint = JawColors.Accent,
+                    modifier = Modifier.size(14.dp)
+                )
+            } else if (showArchiveIcon) {
+                Icon(
+                    imageVector = Icons.Default.History,
+                    contentDescription = "Geri izleme",
+                    tint = JawColors.TextSecondary,
                     modifier = Modifier.size(14.dp)
                 )
             }

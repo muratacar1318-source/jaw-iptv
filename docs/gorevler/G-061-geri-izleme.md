@@ -52,4 +52,38 @@ kullanmıyor. Türkiye'de IPTV kullanıcılarının en çok aradığı özellik:
   Claude kullanıcıdan deneme ister. Raporda: sağlayıcıda kaç kanalın `tvArchive = 1` olduğu (veritabanından sayım).
 
 ## Agent raporu
-_(Agent doldurur.)_
+**Durum:** Tamamlandı, PR açıldı (G-060 / PR #77 üzerine kurulu; önce o birleştirilmeli). Branch: `feat/geri-izleme`.
+
+**Yapılanlar**
+- `data/epg/CatchupUrl.kt` (yeni, saf): `build(server, user, pass, streamId, startMs, endMs, serverZone, extension = "ts"): String`,
+  `durationMinutes` (süre yukarı yuvarlanır + 5 dk), `resolveZone` (boş/tanınmayan dilim → cihaz dilimi),
+  `isAvailable(tvArchive, tvArchiveDurationDays, startMs, endMs, nowMs)`.
+- `XtreamRepository`: `buildCatchupUrl(streamId, startMs, endMs, serverZone): List<String>` (TS, sonra m3u8 → `playWithFallbacks`)
+  ve `getServerTimezone()` (`player_api.php` → `server_info.timezone`, hesap başına bir kez okunur, okunamazsa null → cihaz dilimi).
+- `MainViewModel`: `catchupSession`, `isCatchupAvailable`, `loadPastPrograms` (TV ızgarası için son 6 saatin bitmiş programları,
+  veritabanından), `archiveProgramsFor` (telefon listesi), `playCatchup`, `returnToLiveFromCatchup`. Geri izleme `isLive = false`
+  açılır; `recordRecentChannel` çağrılmaz, `saveWatchProgress` geri izlenen kanal için yazmaz (son izlenenler / ilerleme temiz kalır).
+  `playVod` / `playSeriesEpisode` oturumu temizler.
+- **TV** (`TvEpgGridScreen`): "-3 saat" ile geçmişe gidilince bitmiş programlar yüklenir; arşivden izlenebilenler `History` ikonu
+  (`TextSecondary`) ile tam opak, OK → doğrudan geri izleme. Arşivsiz geçmiş programlar soluk; OK'ta "Bu program için arşiv yok"
+  bildirimi çıkar, açılmaz.
+- **Telefon** (`LiveTvScreen` program alt sayfası): bitmiş ve arşivli programda "Geri izle" düğmesi; arşivsizse "Bu program için arşiv
+  yok". Arşivli kanalda alt sayfada "Geri izleme" listesi (en yenisi üstte, dokun → oynat).
+- **Oynatıcı** (`PlayerScreen`, yalnız üst çubuk): başlığın üstünde `JawColors.Accent` "Geri izleme" rozeti, sağ üstte kumandayla
+  odaklanabilen "Canlıya dön" düğmesi. Telefonda canlı oynatıcı aynı ekranın yerine açılır; TV'de canlı yayın tam ekran TV
+  oynatıcısında (`isLive = true` → `TvPlayerOverlay`) açılır. `TvPlayerOverlay.kt`'ye değişiklik gerekmedi: geri izleme canlı
+  olmadığı için TV'de de film oynatıcısı yolundan geçer, rozet ve düğme orada.
+- Takılma bekçisi (G-058): `StallPolicy.timeoutMs(isLive = false, …)` film/dizi kuralı uygulanıyor; oynatıcı
+  `playWithFallbacks(isLive = false)` ile açıldığı için ek iş yok (kod okunarak doğrulandı). `TiviPlayerManager`'a dokunulmadı.
+
+**Test:** `:app:testDebugUnitTest` geçti (154 test, 0 hata; `CatchupUrlTest` 8/8: İstanbul 20:00–21:45 → `…/110/2026-11-13:20-00/123.ts`,
+sunucu UTC → `17-00`, boş/null/tanınmayan dilim → cihaz dilimi, m3u8 biçimi, yuvarlama, 1 günlük pencere dışı program uygun değil,
+arşivsiz kanal ve bitmemiş program uygun değil).
+
+**Sınır / dikkat:** G-060 rehberi veritabanında yalnız son 6 saati tutuyor (`EpgRepository.PAST_WINDOW_MS`, bu görevde dokunulmadı).
+Bu yüzden arşiv 3–7 gün olsa da şimdilik yalnız son 6 saatin programları seçilebilir. "Dünkü maç" için ayrı bir görevde geçmiş pencere
+büyütülmeli (ör. 3 gün) ya da kanal başına sunucunun tam program listesi kullanılmalı.
+
+**Elle deneme:** Cihaz yok, yapılmadı. `tvArchive = 1` kanal sayısı veritabanından sayılamadı (cihaz/veritabanı yok).
+Denenecekler: arşivli kanalda rehberde "-3 saat" → geçmiş programda OK, sarma çubuğuyla ileri/geri, "Canlıya dön" (TV ve telefon);
+sunucu dilimi farklıysa başlangıç saatinin doğru düştüğü; TS açılmazsa m3u8'e geçiş; ilerleme/son izlenenlere yazılmadığı.
