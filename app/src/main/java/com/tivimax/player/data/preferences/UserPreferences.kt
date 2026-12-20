@@ -510,6 +510,20 @@ class UserPreferences(private val context: Context) {
         }
     }
 
+    /**
+     * G-080: Elle "izlendi" işareti. Konum = süre yazılır; süre bilinmiyorsa 1/1 yazılır ki isWatched true olsun.
+     * Kayıt saveWatchProgress üzerinden gider, 500 kayıt sınırı aynen korunur.
+     */
+    suspend fun markWatched(id: Int, durationMs: Long, playlistId: String? = null) {
+        val dur = if (durationMs > 0L) durationMs else 1L
+        saveWatchProgress(id, dur, dur, playlistId)
+    }
+
+    /** G-080: "İzlenmedi yap" — ilerleme kaydını tamamen siler. */
+    suspend fun clearWatched(id: Int, playlistId: String? = null) {
+        removeWatchProgress(id, playlistId)
+    }
+
     suspend fun clearAllWatchProgress(playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
         val key = stringPreferencesKey(personalKey("watch_progress_json", plId, getActiveProfileId()))

@@ -42,6 +42,8 @@ import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
+import com.tivimax.player.ui.design.JawButton
+import com.tivimax.player.ui.design.JawButtonVariant
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
@@ -71,7 +73,10 @@ fun VodDetailScreen(
     var watchProgress by remember(movie.streamId) { mutableStateOf<WatchProgress?>(null) }
     val playButtonFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(movie.streamId) {
+    // G-080: İzlendi işareti değişince (ya da ilerleme kaydedilince) anında tazelenir
+    val progressMap by viewModel.watchProgressMap.collectAsState()
+    val mapEntry = progressMap[movie.streamId.toString()]
+    LaunchedEffect(movie.streamId, mapEntry) {
         watchProgress = viewModel.preferences.getWatchProgress(movie.streamId)
     }
 
@@ -121,6 +126,13 @@ fun VodDetailScreen(
     val trailerUrl = info?.youtubeTrailer
     val plot = info?.plot?.takeIf { it.isNotBlank() } ?: info?.description?.takeIf { it.isNotBlank() }
     val hasResume = watchProgress != null && !watchProgress!!.isWatched && watchProgress!!.positionMs > 10_000L
+    val isWatched = watchProgress?.isWatched == true
+    val onToggleWatched: () -> Unit = {
+        val knownDuration = watchProgress?.durationMs?.takeIf { it > 0L }
+            ?: info?.durationSecs?.takeIf { it > 0L }?.times(1000L)
+            ?: 0L
+        viewModel.setWatched(movie.streamId, watched = !isWatched, durationMs = knownDuration)
+    }
     val resumeFraction = remember(watchProgress, hasResume) {
         val wp = watchProgress
         if (hasResume && wp != null && wp.durationMs > 0L) {
@@ -328,6 +340,15 @@ fun VodDetailScreen(
                                 )
                             }
                         }
+
+                        // G-080: Elle izlendi işareti
+                        JawButton(
+                            text = if (isWatched) "İzlenmedi yap" else "İzlendi olarak işaretle",
+                            icon = if (isWatched) Icons.Default.RemoveCircleOutline else Icons.Default.CheckCircleOutline,
+                            variant = JawButtonVariant.SECONDARY,
+                            onClick = onToggleWatched,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
@@ -502,6 +523,8 @@ fun VodDetailScreen(
                                 onPlayStart = { viewModel.playVod(movie, resume = false) },
                                 onToggleFavorite = { viewModel.toggleFavoriteVod(movie.streamId.toString()) },
                                 onOpenTrailer = { openTrailer(context, trailerUrl) },
+                                isWatched = isWatched,
+                                onToggleWatched = onToggleWatched,
                                 onOtherActionFocused = { userMovedFocus = true }
                             )
 
@@ -772,6 +795,8 @@ private fun VodActionRow(
     onPlayStart: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenTrailer: () -> Unit,
+    isWatched: Boolean = false,
+    onToggleWatched: (() -> Unit)? = null,
     onOtherActionFocused: () -> Unit = {}
 ) {
     val actionShape = JawShapes.Medium
@@ -909,6 +934,19 @@ private fun VodActionRow(
                         modifier = Modifier.size(20.dp)
                     )
                 }
+            }
+        }
+
+        // G-080: Elle izlendi işareti (TV / geniş ekran)
+        if (onToggleWatched != null) {
+            item(key = "act_watched") {
+                JawButton(
+                    text = if (isWatched) "İzlenmedi yap" else "İzlendi olarak işaretle",
+                    icon = if (isWatched) Icons.Default.RemoveCircleOutline else Icons.Default.CheckCircleOutline,
+                    variant = JawButtonVariant.SECONDARY,
+                    onClick = onToggleWatched,
+                    modifier = Modifier.onFocusChanged { if (it.isFocused) onOtherActionFocused() }
+                )
             }
         }
     }

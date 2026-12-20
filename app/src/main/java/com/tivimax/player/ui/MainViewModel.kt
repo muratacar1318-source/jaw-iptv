@@ -980,6 +980,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * G-080: Elle izlendi işareti. watched = true ise izlendi yapılır, false ise ilerleme kaydı silinir.
+     * Her iki durumda da içerik TV "Sıradaki" satırından kaldırılır. watchProgressMap akışı sayesinde
+     * bölüm satırları ve ana ekrandaki "Devam et" rafı anında güncellenir.
+     */
+    fun setWatched(id: Int, watched: Boolean, durationMs: Long = 0L, isEpisode: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (watched) preferences.markWatched(id, durationMs) else preferences.clearWatched(id)
+            watchNext.remove(
+                if (isEpisode) com.tivimax.player.tv.WatchNextPublisher.episodeId(id.toString())
+                else com.tivimax.player.tv.WatchNextPublisher.vodId(id)
+            )
+        }
+    }
+
+    /** G-080: Bir sezonun bütün bölümlerini izlendi / izlenmedi yapar. */
+    fun setEpisodesWatched(episodes: List<SeriesEpisode>, watched: Boolean) {
+        val progressNow = watchProgressMap.value
+        viewModelScope.launch(Dispatchers.IO) {
+            episodes.forEach { episode ->
+                val id = episode.id.toIntOrNull() ?: return@forEach
+                if (watched) {
+                    val knownDuration = progressNow[episode.id]?.durationMs?.takeIf { it > 0L }
+                        ?: episode.info?.durationSecs?.takeIf { it > 0L }?.times(1000L)
+                        ?: 0L
+                    preferences.markWatched(id, knownDuration)
+                } else {
+                    preferences.clearWatched(id)
+                }
+                watchNext.remove(com.tivimax.player.tv.WatchNextPublisher.episodeId(episode.id))
+            }
+        }
+    }
+
     // ============================================================================
     // G-080: Android TV ana ekranı "Sıradaki" (Watch Next). Telefonda hiçbir şey yapmaz.
     // ============================================================================
