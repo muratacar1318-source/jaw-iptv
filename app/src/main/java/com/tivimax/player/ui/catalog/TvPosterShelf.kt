@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,20 +16,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,8 +45,8 @@ import com.tivimax.player.ui.design.JawText
 @OptIn(ExperimentalFoundationApi::class)
 private val LocalRowBringIntoViewSpec = staticCompositionLocalOf<BringIntoViewSpec?> { null }
 
-/** TV raflarında satır başına en fazla afiş: sondaki "Tümünü gör" kutusuna az basışla ulaşılır. */
-const val TV_SHELF_MAX_ITEMS = 12
+/** TV raflarında satır başına en fazla afiş (kategorinin tamamı başlığa basınca açılır). */
+const val TV_SHELF_MAX_ITEMS = 16
 
 /**
  * TV raf listesi için sabitlenmiş dikey kaydırma: odaklanan raf her zaman ekranın üstüne
@@ -78,8 +80,8 @@ fun TvPinnedShelfScroll(
 }
 
 /**
- * Netflix benzeri TV rafı: odaklanmayan başlık + tek satır afiş + sonda "Tümünü gör" kutusu.
- * Başlıkta odaklanabilir öğe yoktur; aşağı/yukarı tuşu doğrudan bir sonraki rafın afişine geçer.
+ * Netflix benzeri TV rafı: başlık bir düğmedir (kategori adı + sayı + "Tümü ›" yazısı); basınca
+ * kategorinin bütün içeriği açılır. Altında tek satır afiş.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -89,13 +91,28 @@ fun <T> TvPosterShelf(
     items: List<T>,
     itemKey: (Int, T) -> Any,
     posterWidth: Dp,
-    countUnit: String,
     onSeeAllClick: (() -> Unit)?,
     itemContent: @Composable (T) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        var headerFocused by remember { mutableStateOf(false) }
         Row(
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier
+                .clip(JawShapes.Small)
+                .then(
+                    if (onSeeAllClick != null) {
+                        Modifier
+                            .background(if (headerFocused) JawColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
+                            .dpadFocusable(
+                                shape = JawShapes.Small,
+                                focusedBorderColor = JawColors.FocusBorder,
+                                scale = 1.02f,
+                                onClick = onSeeAllClick,
+                                onFocusStateChange = { headerFocused = it }
+                            )
+                    } else Modifier
+                )
+                .padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -116,6 +133,23 @@ fun <T> TvPosterShelf(
                     maxLines = 1
                 )
             }
+            if (onSeeAllClick != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Tümü",
+                        color = JawColors.Accent,
+                        fontSize = JawText.Secondary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = JawColors.Accent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
         }
 
         val rowSpec = LocalRowBringIntoViewSpec.current
@@ -130,72 +164,12 @@ fun <T> TvPosterShelf(
                         itemContent(item)
                     }
                 }
-                if (onSeeAllClick != null) {
-                    item(key = "see_all") {
-                        TvSeeAllTile(
-                            width = posterWidth,
-                            count = count,
-                            countUnit = countUnit,
-                            onClick = onSeeAllClick
-                        )
-                    }
-                }
             }
         }
         if (rowSpec != null) {
             CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec, content = row)
         } else {
             row()
-        }
-    }
-}
-
-@Composable
-private fun TvSeeAllTile(
-    width: Dp,
-    count: Int?,
-    countUnit: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .width(width)
-            .aspectRatio(2f / 3f)
-            .clip(JawShapes.Medium)
-            .background(JawColors.SurfaceVariant)
-            .dpadFocusable(
-                shape = JawShapes.Medium,
-                focusedBorderColor = JawColors.FocusBorder,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.GridView,
-                contentDescription = null,
-                tint = JawColors.Accent,
-                modifier = Modifier.size(28.dp)
-            )
-            Text(
-                text = "Tümünü gör",
-                color = JawColors.TextPrimary,
-                fontSize = JawText.Body,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center
-            )
-            if (count != null && count > 0) {
-                Text(
-                    text = "$count $countUnit",
-                    color = JawColors.TextMuted,
-                    fontSize = JawText.Caption,
-                    textAlign = TextAlign.Center
-                )
-            }
         }
     }
 }
