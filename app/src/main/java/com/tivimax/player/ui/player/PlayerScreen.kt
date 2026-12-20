@@ -1949,6 +1949,129 @@ fun PlayerScreen(
                                     )
                                 }
 
+                                if (!isTvDevice) {
+                                    // MOBİL: canlı yayındaki gibi sade alt şerit — opak panel yok, etiketsiz küçük ikonlar.
+                                    // Oynat/duraklat ve ±10 sn ekranın ortasında olduğundan burada tekrarlanmaz.
+                                    val hasSubtitlesActiveMobile = subtitleTracks.any { it.isSelected }
+                                    val hasEpisodesMobile = currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
+                                    val mobileIconSize = if (isPortrait) 34.dp else 38.dp
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        Color.Transparent,
+                                                        Color.Black.copy(alpha = 0.45f),
+                                                        Color.Black.copy(alpha = 0.70f)
+                                                    )
+                                                )
+                                            )
+                                            .pointerInput(Unit) {
+                                                detectTapGestures { /* Alt şerit içindeki dokunmaları yut */ }
+                                            }
+                                            .displayCutoutPadding()
+                                            .padding(
+                                                start = if (isPortrait) 10.dp else 22.dp,
+                                                end = if (isPortrait) 10.dp else 22.dp,
+                                                top = if (isPortrait) 14.dp else 22.dp,
+                                                bottom = if (isPortrait) 4.dp else 8.dp
+                                            ),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        if (duration > 0) {
+                                            VodSeekBarSection(
+                                                playerManager = playerManager,
+                                                duration = duration,
+                                                isScrubbing = isScrubbing,
+                                                scrubPosition = scrubPosition,
+                                                onScrubbingChange = { isScrubbing = it },
+                                                onScrubPositionChange = { scrubPosition = it },
+                                                optimisticSeekPosition = optimisticSeekPosition,
+                                                onOptimisticSeekPositionChange = { optimisticSeekPosition = it },
+                                                gestureScrubActive = gestureScrubActive,
+                                                gestureScrubTargetMs = gestureScrubTargetMs,
+                                                isSliderFocused = isSliderFocused,
+                                                onSliderFocusChange = { isSliderFocused = it },
+                                                sliderFocusRequester = sliderFocusRequester,
+                                                firstButtonFocusRequester = firstButtonFocusRequester,
+                                                triggerSeek = triggerSeek,
+                                                registerInteraction = registerInteraction
+                                            )
+                                        }
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                if (previousEpisode != null) {
+                                                    TiviTopCircleButton(
+                                                        icon = Icons.Default.SkipPrevious,
+                                                        contentDescription = "Önceki bölüm",
+                                                        size = mobileIconSize,
+                                                        onClick = { viewModel.playPreviousEpisode() }
+                                                    )
+                                                }
+                                                if (nextEpisode != null) {
+                                                    TiviTopCircleButton(
+                                                        icon = Icons.Default.SkipNext,
+                                                        contentDescription = "Sonraki bölüm",
+                                                        size = mobileIconSize,
+                                                        onClick = { viewModel.playNextEpisode() }
+                                                    )
+                                                }
+                                                if (hasEpisodesMobile) {
+                                                    TiviTopCircleButton(
+                                                        icon = Icons.AutoMirrored.Filled.List,
+                                                        contentDescription = "Bölümler",
+                                                        isActive = showEpisodesDrawer,
+                                                        size = mobileIconSize,
+                                                        onClick = { showEpisodesDrawer = true }
+                                                    )
+                                                }
+                                            }
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                TiviTopCircleButton(
+                                                    icon = Icons.Default.Subtitles,
+                                                    contentDescription = "Ses ve altyazı",
+                                                    isActive = hasSubtitlesActiveMobile,
+                                                    size = mobileIconSize,
+                                                    onClick = {
+                                                        settingsInitialTab = SettingsTab.AUDIO
+                                                        showSettingsPanel = true
+                                                    }
+                                                )
+                                                TiviTopCircleButton(
+                                                    icon = Icons.Default.Speed,
+                                                    contentDescription = "Hız",
+                                                    isActive = playbackSpeed != 1.0f,
+                                                    size = mobileIconSize,
+                                                    onClick = {
+                                                        settingsInitialTab = SettingsTab.SPEED
+                                                        showSettingsPanel = true
+                                                    }
+                                                )
+                                                TiviTopCircleButton(
+                                                    icon = Icons.Default.AspectRatio,
+                                                    contentDescription = "Görüntü oranı",
+                                                    size = mobileIconSize,
+                                                    onClick = {
+                                                        settingsInitialTab = SettingsTab.ASPECT_RATIO
+                                                        showSettingsPanel = true
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
                                 // Alt çubuk üstünde yumuşak dikey karartma geçişi
                                 Box(
                                     modifier = Modifier
@@ -2167,6 +2290,7 @@ fun PlayerScreen(
                                             }
                                         }
                                     }
+                                }
                                 }
                             }
                         }

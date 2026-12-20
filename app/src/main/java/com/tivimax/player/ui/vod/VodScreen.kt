@@ -62,6 +62,9 @@ import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawPanel
 import com.tivimax.player.ui.main.ShelfSectionHeader
 import com.tivimax.player.util.LocalIsTvDevice
+import com.tivimax.player.ui.catalog.TV_SHELF_MAX_ITEMS
+import com.tivimax.player.ui.catalog.TvPinnedShelfScroll
+import com.tivimax.player.ui.catalog.TvPosterShelf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -535,15 +538,16 @@ fun VodScreen(viewModel: MainViewModel) {
         val visibleShelfCategories = remember(shelfData.categories, visibleShelfCats) {
             shelfData.categories.take(visibleShelfCats)
         }
-        val shelfPosterWidth = if (isTvDevice) 160.dp else 148.dp
-        val topPosterWidth = if (isTvDevice) 164.dp else 152.dp
+        val shelfPosterWidth = if (isTvDevice) 132.dp else 148.dp
+        val topPosterWidth = if (isTvDevice) 132.dp else 152.dp
 
+        TvPinnedShelfScroll(enabled = isTvDevice) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = if (isTvDevice) 24.dp else 16.dp),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 26.dp else 22.dp)
+            contentPadding = PaddingValues(top = 10.dp, bottom = if (isTvDevice) 320.dp else 40.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 18.dp else 22.dp)
         ) {
             // Dingin çerçevesiz üst kontrol şeridi
             item(key = "vod_shelf_controls") {
@@ -644,7 +648,21 @@ fun VodScreen(viewModel: MainViewModel) {
                     }
                 }
             } else {
-                if (topRatedMovies.isNotEmpty()) {
+                if (topRatedMovies.isNotEmpty() && isTvDevice) {
+                    item(key = "vod_shelf_top") {
+                        TvPosterShelf(
+                            title = "Öne çıkanlar",
+                            count = null,
+                            items = topRatedMovies.take(TV_SHELF_MAX_ITEMS),
+                            itemKey = { idx, it -> "top_vod_${it.streamId}_$idx" },
+                            posterWidth = topPosterWidth,
+                            countUnit = "film",
+                            onSeeAllClick = null
+                        ) { movie ->
+                            VodShelfPoster(movie, watchProgressMap, favoriteVodIds, viewModel)
+                        }
+                    }
+                } else if (topRatedMovies.isNotEmpty()) {
                     item(key = "vod_shelf_top") {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -675,6 +693,19 @@ fun VodScreen(viewModel: MainViewModel) {
 
                 itemsIndexed(visibleShelfCategories, key = { idx, pair -> "vod_shelf_${pair.first.id}_$idx" }) { _, (cat, catMovies) ->
                     val catTotalCount = cat.count.takeIf { it > 0 } ?: shelfData.countsByCat[cat.id]
+                    if (isTvDevice) {
+                        TvPosterShelf(
+                            title = cat.name,
+                            count = catTotalCount,
+                            items = catMovies.take(TV_SHELF_MAX_ITEMS),
+                            itemKey = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" },
+                            posterWidth = shelfPosterWidth,
+                            countUnit = "film",
+                            onSeeAllClick = { viewModel.loadVodStreams(cat.id) }
+                        ) { movie ->
+                            VodShelfPoster(movie, watchProgressMap, favoriteVodIds, viewModel)
+                        }
+                    } else
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         ShelfSectionHeader(
                             title = cat.name,
@@ -728,6 +759,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+        }
         }
     } else {
         // TV / TABLET KLASİK LİSTE VEYA SEÇİLİ KATEGORİ IZGARASI
@@ -850,6 +882,29 @@ fun VodScreen(viewModel: MainViewModel) {
             }
         }
     }
+}
+
+@Composable
+private fun VodShelfPoster(
+    movie: VodStream,
+    watchProgressMap: Map<String, com.tivimax.player.data.preferences.WatchProgress>,
+    favoriteVodIds: Set<String>,
+    viewModel: MainViewModel
+) {
+    val prog = watchProgressMap[movie.streamId.toString()]
+    val progFraction = if (prog != null && !prog.isWatched && prog.durationMs > 0L) {
+        (prog.positionMs.toFloat() / prog.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    MediaPosterCard(
+        imageUrl = movie.streamIcon,
+        title = movie.name,
+        subtitle = "",
+        rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+        watchProgress = progFraction,
+        isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
+        onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
+        onClick = { viewModel.loadVodDetail(movie) }
+    )
 }
 
 @Composable
