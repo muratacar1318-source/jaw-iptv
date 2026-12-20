@@ -2,6 +2,8 @@ package com.tivimax.player.ui.tv
 
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
 import com.tivimax.player.util.UserMessages
 import androidx.compose.material.icons.filled.StarBorder
 import com.tivimax.player.ui.design.JawEmptyState
@@ -78,7 +80,9 @@ private data class PositionedGuideProgram(
     // G-060: Bitmiş program
     val isPast: Boolean = false,
     // G-061: Bitmiş ve arşivden izlenebilir (OK → geri izleme)
-    val catchupAvailable: Boolean = false
+    val catchupAvailable: Boolean = false,
+    // G-064: Bu program için hatırlatıcı kurulu (zil)
+    val hasReminder: Boolean = false
 )
 
 // G-060: Toplu program rehberi şimdiden 6 saat geri – 48 saat ileri iner; ızgara 6 saat geri ile 24 saat ileri arasında gezilir.
@@ -111,6 +115,9 @@ fun TvEpgGridScreen(
     val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
     val epgProgramsMap by viewModel.epgProgramsMap.collectAsState()
     val pastProgramsMap by viewModel.pastProgramsMap.collectAsState()
+    // G-064: Hatırlatıcısı olan programlar (kanal:başlangıç)
+    val programReminders by viewModel.programReminders.collectAsState()
+    val reminderKeys = remember(programReminders) { programReminders.mapTo(HashSet()) { it.key } }
     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
     val categories by viewModel.visibleLiveCategories.collectAsState()
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
@@ -662,7 +669,8 @@ fun TvEpgGridScreen(
                         windowStartSec,
                         windowEndSec,
                         nowEpochSec,
-                        windowOffsetHours
+                        windowOffsetHours,
+                        reminderKeys
                     ) {
                         val result = mutableListOf<PositionedGuideProgram>()
                         val validTimestamped = channelPrograms
@@ -695,7 +703,9 @@ fun TvEpgGridScreen(
                                             width = blockWidth,
                                             isPast = isPast,
                                             catchupAvailable = isPast &&
-                                                viewModel.isCatchupAvailable(channel, prog, nowEpochSec * 1000L)
+                                                viewModel.isCatchupAvailable(channel, prog, nowEpochSec * 1000L),
+                                            hasReminder = !isPast && !isCurrent && reminderKeys.isNotEmpty() &&
+                                                "${channel.streamId}:${prog.startTimestamp * 1000L}" in reminderKeys
                                         )
                                     )
                                 }
@@ -909,6 +919,7 @@ fun TvEpgGridScreen(
                                         isCurrent = block.isCurrent,
                                         width = block.width,
                                         showArchiveIcon = block.catchupAvailable,
+                                        showReminderIcon = block.hasReminder,
                                         modifier = Modifier
                                             .offset(x = block.offsetX)
                                             .alpha(if (block.isPast && !block.catchupAvailable) 0.45f else 1f),
@@ -1133,6 +1144,17 @@ fun TvEpgGridScreen(
                         label = "Kapat",
                         leadingIcon = Icons.Default.Close,
                         onClick = { selectedProgramDetail = null }
+                    )
+                }
+
+                // G-064: Gelecekteki program → "Hatırlat" / "Hatırlatmayı kaldır"
+                if (program.startTimestamp > nowEpochSec) {
+                    val hasReminder = "${channel.streamId}:${program.startTimestamp * 1000L}" in reminderKeys
+                    GuideToolbarPill(
+                        label = if (hasReminder) "Hatırlatmayı kaldır" else "Hatırlat",
+                        leadingIcon = if (hasReminder) Icons.Default.NotificationsOff else Icons.Default.NotificationsActive,
+                        isHighlighted = hasReminder,
+                        onClick = { viewModel.toggleProgramReminder(channel, program) }
                     )
                 }
             }
@@ -1475,6 +1497,7 @@ private fun GuideProgramCell(
     width: Dp,
     modifier: Modifier = Modifier,
     showArchiveIcon: Boolean = false,
+    showReminderIcon: Boolean = false,
     onFocused: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -1558,6 +1581,14 @@ private fun GuideProgramCell(
                     imageVector = Icons.Default.History,
                     contentDescription = "Geri izleme",
                     tint = JawColors.TextSecondary,
+                    modifier = Modifier.size(14.dp)
+                )
+            } else if (showReminderIcon) {
+                // G-064: Hatırlatıcı kurulu
+                Icon(
+                    imageVector = Icons.Default.NotificationsActive,
+                    contentDescription = "Hatırlatıcı kuruldu",
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(14.dp)
                 )
             }

@@ -43,6 +43,18 @@ class MainActivity : FragmentActivity() {
     private var wasPlayingBeforeStop = false
     private val consumedDownKeys = mutableSetOf<Int>()
 
+    // G-064: Bildirim izni isteği (sonuç kullanılmaz; reddedilirse yalnız uygulama içi kart gösterilir)
+    private val notificationPermissionLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+
+    /** G-064: Hatırlatıcı bildirimine dokunularak açıldıysa kanalı oynatır (aynı niyet iki kez işlenmez). */
+    private fun handleReminderIntent(intent: Intent?) {
+        if (intent?.action != com.tivimax.player.data.reminder.ReminderScheduler.ACTION_OPEN) return
+        val streamId = intent.getIntExtra(com.tivimax.player.data.reminder.ReminderScheduler.EXTRA_STREAM_ID, 0)
+        intent.action = null
+        if (::viewModel.isInitialized) viewModel.openReminderChannel(streamId)
+    }
+
     private val pipActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == ACTION_PIP_PLAY_PAUSE && ::viewModel.isInitialized) {
@@ -114,6 +126,7 @@ class MainActivity : FragmentActivity() {
         orientationManager = OrientationManager(this)
         enableEdgeToEdge()
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
+        if (savedInstanceState == null) handleReminderIntent(intent) // G-064
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val filter = IntentFilter(ACTION_PIP_PLAY_PAUSE)
@@ -132,6 +145,17 @@ class MainActivity : FragmentActivity() {
             val isVideoFullscreen by viewModel.isVideoFullscreen.collectAsState()
             val isPlaying by viewModel.playerManager.isPlaying.collectAsState()
             val autoPipEnabled by viewModel.autoPipEnabled.collectAsState()
+
+            // G-064: İlk hatırlatıcı eklenirken bildirim izni (Android 13+); sonuç beklenmez, reddedilirse yalnız uygulama içi kart
+            LaunchedEffect(Unit) {
+                viewModel.notificationPermissionRequests.collect {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        try {
+                            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } catch (_: Exception) { /* sessiz: izin penceresi açılamadı, uygulama içi kart yeterli */ }
+                    }
+                }
+            }
 
             LaunchedEffect(currentScreen, isPlaying, autoPipEnabled, deviceMode, inPip) {
                 if (inPip) {
@@ -160,14 +184,31 @@ class MainActivity : FragmentActivity() {
                     ) {
                         AppNavigation(viewModel = viewModel)
                         if (!inPip) UserMessageHost()
+                        // G-064: Program hatırlatıcı kartı (uygulama ön plandayken)
+                        if (!inPip) com.tivimax.player.ui.components.ProgramReminderHost(viewModel)
                     }
                 }
             }
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleReminderIntent(intent) // G-064
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // G-064: Küçük pencerede kart gösterilmez; hatırlatıcı sistem bildirimiyle gelir
+        com.tivimax.player.data.reminder.ReminderEvents.isForeground =
+            !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode)
+    }
+
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        com.tivimax.player.data.reminder.ReminderEvents.isForeground =
+            !isInPictureInPictureMode && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
         if (::viewModel.isInitialized) {
             viewModel.isInPipMode.value = isInPictureInPictureMode
             if (isInPictureInPictureMode) {
@@ -285,6 +326,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.tivimax.player.data.reminder.ReminderEvents.isForeground = false // G-064
         if (::viewModel.isInitialized) {
             val inPip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) isInPictureInPictureMode else false
             val inMultiWindow = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) isInMultiWindowMode else false
