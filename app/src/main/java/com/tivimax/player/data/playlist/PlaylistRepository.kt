@@ -62,6 +62,22 @@ class PlaylistRepository(private val context: Context) {
         }
 
         /**
+         * G-082: G-082 öncesi kayıtlarda type/m3uUrl/epgUrl alanları yoktur ve Gson bunları null bırakır.
+         * Null tür "xtream", null adresler boş metin yapılır; böylece eski listeler aynen Xtream olarak çalışır.
+         */
+        fun normalizeM3uFields(p: Playlist): Playlist {
+            val type: String? = p.type
+            val m3uUrl: String? = p.m3uUrl
+            val epgUrl: String? = p.epgUrl
+            if (!type.isNullOrBlank() && m3uUrl != null && epgUrl != null) return p
+            return p.copy(
+                type = if (type.isNullOrBlank()) Playlist.TYPE_XTREAM else type,
+                m3uUrl = m3uUrl ?: "",
+                epgUrl = epgUrl ?: ""
+            )
+        }
+
+        /**
          * HTTPS serverUrl kayıtlarını HTTP'ye çeviren saf yardımcı.
          */
         fun migrateHttpsToHttp(playlists: List<Playlist>, httpsUrl: String, httpUrl: String): List<Playlist> {
@@ -133,7 +149,8 @@ class PlaylistRepository(private val context: Context) {
             list.map { p ->
                 // Gson eksik alanı null bırakabilir; bu yüzden null kontrolü gerekli.
                 val name: String? = p.dbName
-                if (name == null) p else p.copy(dbName = migrateLegacyDbName(name))
+                val migrated = if (name == null) p else p.copy(dbName = migrateLegacyDbName(name))
+                normalizeM3uFields(migrated)
             }
         } catch (e: Exception) {
             logSilentFailure("Kayıtlı liste verisi okunamadı", e)

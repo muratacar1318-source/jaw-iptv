@@ -112,9 +112,18 @@ data class PlaylistSyncState(
             val completed = steps.count { it.status == SyncStepStatus.COMPLETED }
             val active = steps.firstOrNull { it.status == SyncStepStatus.IN_PROGRESS }
             val p = active?.progress?.coerceIn(0f, 1f) ?: 0f
-            return (((completed + p) / 5f) * 100).toInt().coerceIn(0, 99)
+            // G-082: M3U listede adım sayısı 4, Xtream'de 5
+            return (((completed + p) / steps.size.coerceAtLeast(1).toFloat()) * 100).toInt().coerceIn(0, 99)
         }
 }
+
+/** G-082: M3U listenin eşitleme adımları (Xtream adımları PlaylistSyncState varsayılanındadır). */
+val M3U_SYNC_STEPS: List<SyncStepInfo> = listOf(
+    SyncStepInfo(1, "Liste indiriliyor..."),
+    SyncStepInfo(2, "Kanallar kaydediliyor..."),
+    SyncStepInfo(3, "Filmler kaydediliyor..."),
+    SyncStepInfo(4, "Program rehberi hazırlanıyor...")
+)
 
 /** G-029: Ana ekrandaki arka plan güncelleme şeridinin durumu. */
 enum class BackgroundSyncStatus { HIDDEN, RUNNING, DONE, FAILED, STOPPED }
@@ -845,8 +854,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun scheduleEpgSync() {
         viewModelScope.launch(Dispatchers.IO) {
+            // G-082: M3U listede rehber yalnız harici adresle iner; adres yoksa rehber yok (sessiz)
+            val active = playlistRepository.getActivePlaylist()
+            val xmltvUrl = if (active?.isM3u == true) active.epgUrl.ifBlank { return@launch } else null
             // Yeni rehber yazıldıysa ekrandaki kanalların bilgisi veritabanından tazelenir
-            if (epgRepository.syncIfNeeded()) epgCache.refreshFromDatabase()
+            if (epgRepository.syncIfNeeded(xmltvUrl = xmltvUrl)) epgCache.refreshFromDatabase()
         }
     }
 
@@ -1364,7 +1376,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _showProfileSelect.value = true
                 }
                 isDemoMode = false
-                repository.updateCredentials(activePl.serverUrl, activePl.username, activePl.password)
+                repository.updateCredentials(activePl.serverUrl, activePl.username, activePl.password, isM3u = activePl.isM3u)
                 repository.switchDatabase(activePl.dbName)
                 _isLoggedIn.value = true
 
@@ -1500,7 +1512,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 playlistRepository.setActive(targetPlaylist.id)
 
                 // 4. Kimlik bilgilerini ve veritabanını güncelle
-                repository.updateCredentials(targetPlaylist.serverUrl, targetPlaylist.username, targetPlaylist.password)
+                repository.updateCredentials(targetPlaylist.serverUrl, targetPlaylist.username, targetPlaylist.password, isM3u = targetPlaylist.isM3u)
                 repository.switchDatabase(targetPlaylist.dbName)
                 _isLoggedIn.value = true
 
@@ -1527,7 +1539,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (prev != null && prev.id != targetId) {
                     try {
                         playlistRepository.setActive(prev.id)
-                        repository.updateCredentials(prev.serverUrl, prev.username, prev.password)
+                        repository.updateCredentials(prev.serverUrl, prev.username, prev.password, isM3u = prev.isM3u)
                         repository.switchDatabase(prev.dbName)
                     } catch (_: Exception) {}
                 }
@@ -1720,6 +1732,114 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ============================================================================
+    // G-082: M3U LİSTE EKLEME / DÜZENLEME
+    // ============================================================================
+
+    private val m3uSync = com.tivimax.player.data.m3u.M3uSync(application)
+
+    /** G-082: Liste adresi açılamadı ya da M3U değil. Adres hiçbir metinde gösterilmez. */
+    private val m3uOpenError = "Liste açılamadı. Adresi kontrol et."
+
+    /** G-082: Giriş ekranından M3U liste ile giriş. */
+    fun loginM3u(playlistName: String, m3uUrl: String, epgUrl: String) {
+        addM3uPlaylist(name = playlistName.ifBlank { "Ana liste" }, m3uUrl = m3uUrl, epgUrl = epgUrl)
+    }
+
+    /** G-082: Adres indirilebiliyor ve #EXTM3U ile başlıyorsa M3U listeyi ekler ve ona geçer. */
+    fun addM3uPlaylist(
+        name: String,
+        m3uUrl: String,
+        epgUrl: String,
+        onResult: ((Result<Playlist>) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _loginLoading.value = true
+            _loginError.value = null
+            val cleanUrl = m3uUrl.trim()
+            val ok = cleanUrl.isNotEmpty() && m3uSync.probe(cleanUrl)
+            if (!ok) {
+                _loginLoading.value = false
+                _loginError.value = m3uOpenError
+                onResult?.invoke(Result.failure(Exception(m3uOpenError)))
+                return@launch
+            }
+            val existingPlaylists = playlistRepository.getPlaylists()
+            val newId = if (existingPlaylists.isEmpty()) {
+                PlaylistRepository.DEFAULT_PLAYLIST_ID
+            } else {
+                java.util.UUID.randomUUID().toString()
+            }
+            val newPlaylist = Playlist(
+                id = newId,
+                name = name.trim().ifBlank { "Oynatma Listesi" },
+                serverUrl = "",
+                username = "",
+                password = "",
+                dbName = PlaylistRepository.dbNameFor(newId),
+                createdAt = System.currentTimeMillis(),
+                isSynced = false,
+                lastSyncAt = "",
+                type = Playlist.TYPE_M3U,
+                m3uUrl = cleanUrl,
+                epgUrl = epgUrl.trim()
+            )
+            playlistRepository.add(newPlaylist)
+            _loginLoading.value = false
+            onResult?.invoke(Result.success(newPlaylist))
+            switchPlaylist(newId)
+        }
+    }
+
+    /** G-082: M3U listeyi düzenler. Adres değiştiyse doğrulanır ve (etkin listeyse) yeniden eşitlenir. */
+    fun updateM3uPlaylist(
+        id: String,
+        name: String,
+        m3uUrl: String,
+        epgUrl: String,
+        onResult: ((Result<Playlist>) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            val target = playlistRepository.getPlaylists().find { it.id == id }
+            if (target == null) {
+                onResult?.invoke(Result.failure(Exception("Liste bulunamadı.")))
+                return@launch
+            }
+            val newName = name.trim().ifBlank { target.name }
+            val newUrl = m3uUrl.trim()
+            val newEpg = epgUrl.trim()
+            val urlChanged = newUrl != target.m3uUrl
+            if (urlChanged) {
+                _loginLoading.value = true
+                val ok = newUrl.isNotEmpty() && m3uSync.probe(newUrl)
+                _loginLoading.value = false
+                if (!ok) {
+                    onResult?.invoke(Result.failure(Exception(m3uOpenError)))
+                    return@launch
+                }
+            }
+            val updated = target.copy(
+                name = newName,
+                m3uUrl = newUrl,
+                epgUrl = newEpg,
+                isSynced = if (urlChanged) false else target.isSynced,
+                lastSyncAt = if (urlChanged) "" else target.lastSyncAt
+            )
+            playlistRepository.update(updated)
+            val isActive = id == playlistRepository.getActivePlaylistId()
+            if (isActive && urlChanged) {
+                navigateTo(Screen.PlaylistSync, addToBackStack = false)
+                startPlaylistSync(fromStep = 1)
+            } else if (isActive && newEpg != target.epgUrl && newEpg.isNotEmpty()) {
+                // Rehber adresi değişti: rehber hemen yeni adresten iner
+                viewModelScope.launch(Dispatchers.IO) {
+                    if (epgRepository.syncIfNeeded(force = true, xmltvUrl = newEpg)) epgCache.refreshFromDatabase()
+                }
+            }
+            onResult?.invoke(Result.success(updated))
+        }
+    }
+
     fun removePlaylist(id: String, onComplete: (() -> Unit)? = null) {
         viewModelScope.launch {
             val playlists = playlistRepository.getPlaylists()
@@ -1874,7 +1994,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         syncJob = viewModelScope.launch(Dispatchers.IO) {
             val targetPlaylistId = playlistRepository.getActivePlaylistId()
-            val baseSteps = playlistSyncState.value.steps
+            // G-082: M3U listenin kendi 4 adımlı akışı var; Xtream akışı aşağıda aynen çalışır
+            val activeForSync = playlistRepository.getActivePlaylist()
+            if (activeForSync != null && activeForSync.id == targetPlaylistId && activeForSync.isM3u) {
+                runM3uPlaylistSync(activeForSync, fromStep, background)
+                return@launch
+            }
+            // G-082: Önceki eşitleme M3U adımlarıyla kaldıysa Xtream'in 5 adımına dönülür
+            val baseSteps = playlistSyncState.value.steps.takeIf { it.size == PlaylistSyncState().steps.size }
+                ?: PlaylistSyncState().steps
             val initialSteps = baseSteps.mapIndexed { index, step ->
                 val num = index + 1
                 when {
@@ -2053,6 +2181,174 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (_currentScreen.value == Screen.PlaylistSync) {
                     navigateTo(Screen.Home, addToBackStack = false)
                 }
+            }
+        }
+    }
+
+    /**
+     * G-082: M3U liste eşitlemesi: Liste indiriliyor → Kanallar → Filmler → Program rehberi.
+     * Liste dosyası diske iner, satır satır okunur. Kanallar ve filmler ayrı geçişlerde yazılır; hata olursa eski içerik kalır.
+     * Program rehberi adımı hata verse de eşitlemeyi düşürmez. Liste adresi hiçbir log'a/metne yazılmaz.
+     */
+    private suspend fun runM3uPlaylistSync(playlist: Playlist, fromStep: Int, background: Boolean) {
+        val targetPlaylistId = playlist.id
+        // Kanal/film adımları dosyaya bağlı: yeniden denemede liste baştan indirilir; yalnız rehber adımı tek başına tekrarlanır
+        val startStep = if (fromStep >= 4) 4 else 1
+        val initialSteps = M3U_SYNC_STEPS.map { step ->
+            when {
+                step.stepNumber < startStep -> step.copy(status = SyncStepStatus.COMPLETED)
+                step.stepNumber == startStep -> step.copy(status = SyncStepStatus.IN_PROGRESS, progress = -1f)
+                else -> step
+            }
+        }
+        playlistSyncState.value = PlaylistSyncState(
+            isSyncing = true,
+            currentStepIndex = startStep,
+            steps = initialSteps,
+            isCompleted = false,
+            failedStepIndex = null,
+            errorMessage = null
+        )
+
+        var headerEpgUrl: String? = null
+        if (startStep <= 3) {
+            val db = repository.database
+            if (db == null) {
+                failStep(1, "İçerik alınamadı. Tekrar dene.")
+                return
+            }
+            // 1. Adım: Liste indiriliyor
+            updateStep(1, SyncStepStatus.IN_PROGRESS, "Liste indiriliyor...", -1f)
+            val file = try {
+                m3uSync.download(playlist.m3uUrl) { bytes ->
+                    updateStep(1, SyncStepStatus.IN_PROGRESS, "${com.tivimax.player.data.repository.formatMegabytes(bytes)} indirildi", -1f)
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w("MainViewModel", "M3U liste indirilemedi (${e.javaClass.simpleName})")
+                failStep(1, m3uOpenError)
+                return
+            }
+            try {
+                updateStep(1, SyncStepStatus.COMPLETED, "Liste indirildi", 1f)
+
+                // 2. Adım: Kanallar
+                updateStep(2, SyncStepStatus.IN_PROGRESS, "Kanallar kaydediliyor...", -1f)
+                val liveResult = try {
+                    m3uSync.importLive(db, file) { count ->
+                        updateStep(2, SyncStepStatus.IN_PROGRESS, "$count kanal kaydedildi", -1f)
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("MainViewModel", "M3U kanalları yazılamadı (${e.javaClass.simpleName})")
+                    failStep(2, "Liste okunamadı. Adresi kontrol et.")
+                    return
+                }
+                headerEpgUrl = liveResult.epgUrl
+                repository.clearMemoryCaches()
+                updateStep(2, SyncStepStatus.COMPLETED, "${liveResult.savedCount} canlı kanal hazır", 1f)
+
+                if (playlistRepository.getActivePlaylistId() != targetPlaylistId) return
+                val nowStr = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
+                playlistRepository.markSynced(targetPlaylistId, nowStr)
+                if (!background) {
+                    withContext(Dispatchers.Main) {
+                        loadLiveCategories()
+                        loadLiveStreams("all")
+                    }
+                }
+
+                // 3. Adım: Filmler
+                updateStep(3, SyncStepStatus.IN_PROGRESS, "Filmler kaydediliyor...", -1f)
+                val vodCount = try {
+                    m3uSync.importMovies(db, file) { count ->
+                        updateStep(3, SyncStepStatus.IN_PROGRESS, "$count film kaydedildi", -1f)
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("MainViewModel", "M3U filmleri yazılamadı (${e.javaClass.simpleName})")
+                    failStep(3, "İçerik alınamadı. Tekrar dene.")
+                    return
+                }
+                updateStep(3, SyncStepStatus.COMPLETED, if (vodCount > 0) "$vodCount film hazır" else "Bu listede film yok", 1f)
+            } finally {
+                try { file.delete() } catch (_: Exception) { /* sessiz: geçici dosya silinemedi */ }
+            }
+        }
+
+        // 4. Adım: Program rehberi (harici adres; kullanıcı girmediyse listedeki adres)
+        updateStep(4, SyncStepStatus.IN_PROGRESS, "Program rehberi hazırlanıyor...", -1f)
+        var current = playlistRepository.getPlaylists().find { it.id == targetPlaylistId } ?: playlist
+        val discovered = headerEpgUrl?.trim().orEmpty()
+        if (current.epgUrl.isBlank() && discovered.isNotEmpty()) {
+            current = current.copy(epgUrl = discovered)
+            playlistRepository.update(current)
+        }
+        val epgDetail = if (current.epgUrl.isBlank()) {
+            "Bu listede program rehberi yok"
+        } else if (!epgDownloadEnabled.value) {
+            "Program rehberi indirme kapalı"
+        } else {
+            val ok = try {
+                epgRepository.syncIfNeeded(force = true, xmltvUrl = current.epgUrl)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w("MainViewModel", "M3U program rehberi indirilemedi (${e.javaClass.simpleName})")
+                false
+            }
+            if (ok) {
+                epgCache.refreshFromDatabase()
+                "Program rehberi hazır"
+            } else {
+                "Program rehberi şu an alınamadı"
+            }
+        }
+        updateStep(4, SyncStepStatus.COMPLETED, epgDetail, 1f)
+
+        if (playlistRepository.getActivePlaylistId() != targetPlaylistId) return
+
+        repository.clearCache()
+        repository.optimizeAndPreload()
+        universalLiveResults.value = emptyList()
+        universalVodResults.value = emptyList()
+        universalSeriesResults.value = emptyList()
+        val activeUniversalQuery = universalSearchQuery.value
+        if (activeUniversalQuery.isNotBlank()) {
+            setUniversalSearchQuery(activeUniversalQuery)
+        }
+
+        val nowStr = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+        preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
+        playlistRepository.markSynced(targetPlaylistId, nowStr)
+        if (background) {
+            loadAccountContentCounts()
+        } else {
+            withContext(Dispatchers.Main) {
+                loadInitialData()
+            }
+        }
+
+        playlistSyncState.value = playlistSyncState.value.copy(
+            isSyncing = false,
+            isCompleted = true,
+            currentStepIndex = 4
+        )
+
+        if (background) {
+            isBackgroundSyncRun = false
+            backgroundSyncStatus.value = BackgroundSyncStatus.DONE
+            kotlinx.coroutines.delay(3000)
+            if (backgroundSyncStatus.value == BackgroundSyncStatus.DONE) {
+                backgroundSyncStatus.value = BackgroundSyncStatus.HIDDEN
+            }
+            return
+        }
+
+        kotlinx.coroutines.delay(1500)
+        withContext(Dispatchers.Main) {
+            if (_currentScreen.value == Screen.PlaylistSync) {
+                navigateTo(Screen.Home, addToBackStack = false)
             }
         }
     }

@@ -86,6 +86,15 @@ class AccountController(
                     return@launch
                 }
 
+                // G-082: M3U listede abonelik/hesap bilgisi yok; Xtream sunucusuna istek atılmaz
+                if (active.isM3u) {
+                    _accountRefreshing.value = false
+                    if (!silent) {
+                        onResult?.invoke(false, "Bu listede hesap bilgisi yok")
+                    }
+                    return@launch
+                }
+
                 val user = active.username
                 val pass = active.password
                 val server = active.serverUrl

@@ -49,4 +49,26 @@ imza ayarları, `.github/workflows/`, sürüm numarası. Release yapma.
   ör. iptv-org) eşitlemeyi denedin mi; cihaz yoksa belirt.
 
 ## Agent raporu
-_(Agent doldurur.)_
+- **Durum:** Tamamlandı, PR açıldı (taban main; G-060 PR #77 üzerine kurulu, önce o birleştirilmeli).
+- **Model:** `Playlist`'e `type`/`m3uUrl`/`epgUrl` (+ hesaplanan `isM3u`). Eski kayıtta Gson bu alanları null bırakır;
+  `PlaylistRepository.normalizeM3uFields` okurken null türü "xtream", null adresleri "" yapar.
+- **Ayrıştırıcı (`M3uParser`):** saf, çekme tabanlı `Stream` (satır satır) + `parse` sarmalayıcısı. Öznitelikli/özniteliksiz
+  EXTINF, çift/tek tırnaklı ve tırnaksız değer, tırnak içi virgül, BOM, CRLF, `url-tvg`/`x-tvg-url` (ilk adres), `#EXTGRP`,
+  boş grup → "Diğer", film ayrımı (uzantı ya da `/movie/`), bozuk kayıt atlama, kararlı kimlik + çakışmada +1.
+- **Eşitleme (`M3uSync`):** liste `cacheDir/m3u`'ya G-028 yardımcısıyla iner, başlığı doğrulanır; kanallar ve filmler ayrı
+  geçişlerde, her biri tek işlemde (önce temizle, 2.000'lik partilerle yaz) yazılır; geçerli kayıt yoksa işlem geri alınır.
+  Ekleme doğrulaması (`probe`) yalnız dosyanın başını okur.
+- **Şema değişmedi:** `vod_streams`'te directSource sütunu olmadığından film oynatma adresi kullanılmayan `streamType`
+  sütununda tutulur. `XtreamRepository.buildVodStreamUrls/buildLiveStreamUrls` M3U'da adresi birincil anahtarla tek satır
+  okuyup `listOf(adres)` döner (bellek önbellekli).
+- **Xtream yolu:** `updateCredentials(..., isM3u = false)` varsayılanı Xtream; her çağrı bayrağı yeniden belirler. M3U bayrağı
+  yalnız M3U listede açılır; tüm Xtream API fonksiyonlarının başında `if (isM3uPlaylist)` erken dönüşü var, Xtream gövdeleri
+  değişmedi. Xtream eşitleme kodu yalnız iki satır değişti (M3U'ya sapma + adım listesini 5 adıma döndürme).
+- **Eşitleme adımları (M3U):** Liste indiriliyor → Kanallar → Filmler → Program rehberi. Rehber: kullanıcı adresi, yoksa
+  listedeki `url-tvg` (listeye kaydedilir); yoksa "Bu listede program rehberi yok", hata eşitlemeyi düşürmez.
+- **Arayüz:** giriş ekranı ve "Yeni liste ekle" diyaloğunda tür seçimi; M3U alanları liste adı, liste adresi, isteğe bağlı
+  rehber adresi. Hesap ekranında M3U'da abonelik/bağlantı kartları ve hesap yenileme gizli; hesap yenileme isteği atılmaz.
+- **Listede olmayan küçük dokunuşlar:** `SettingsScreen.kt` (hesap bölümüne `isM3uPlaylist` geçmek için 1 satır),
+  `JawMediaCatalogScreen.kt` (tüm dizilerde boşsa "Bu listede dizi yok" — karar 5'teki metin için 1 satır).
+- **Test:** `M3uParserTest` (12) + `M3uPlaylistModelTest` (2); `:app:testDebugUnitTest` geçti.
+- **Denenmedi:** cihaz/öykünücü yok; gerçek bir M3U (ör. iptv-org) ile uçtan uca eşitleme denenmedi.

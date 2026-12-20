@@ -1429,7 +1429,8 @@ private fun JawMediaContentGrid(
                     } else {
                         JawEmptyState(
                             icon = Icons.Default.FolderOpen,
-                            title = "Bu kategoride içerik yok"
+                            // G-082: Listede hiç dizi yoksa (ör. M3U liste) bunu açıkça söyle
+                            title = if (selectedCategory == "all") "Bu listede dizi yok" else "Bu kategoride içerik yok"
                         )
                     }
                     if (searchQuery.isNotBlank()) {

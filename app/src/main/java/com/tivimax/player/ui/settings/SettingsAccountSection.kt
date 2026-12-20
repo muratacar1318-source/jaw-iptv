@@ -40,7 +40,9 @@ fun SettingsAccountSection(
     onRefreshClick: () -> Unit,
     onSyncClick: () -> Unit,
     onLogoutClick: () -> Unit,
-    activePlaylistName: String = "Ana liste"
+    activePlaylistName: String = "Ana liste",
+    // G-082: M3U listede Xtream'e özel abonelik/bağlantı bilgisi ve hesap yenileme gizlenir
+    isM3uPlaylist: Boolean = false
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
 
@@ -112,10 +114,13 @@ fun SettingsAccountSection(
                         userInfo = userInfo,
                         activePlaylistName = activePlaylistName,
                         isRefreshing = isRefreshing,
-                        onRefreshClick = onRefreshClick
+                        onRefreshClick = onRefreshClick,
+                        isM3uPlaylist = isM3uPlaylist
                     )
-                    SubscriptionCard(userInfo = userInfo)
-                    ConnectionCard(userInfo = userInfo)
+                    if (!isM3uPlaylist) {
+                        SubscriptionCard(userInfo = userInfo)
+                        ConnectionCard(userInfo = userInfo)
+                    }
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -135,10 +140,13 @@ fun SettingsAccountSection(
                     userInfo = userInfo,
                     activePlaylistName = activePlaylistName,
                     isRefreshing = isRefreshing,
-                    onRefreshClick = onRefreshClick
+                    onRefreshClick = onRefreshClick,
+                    isM3uPlaylist = isM3uPlaylist
                 )
-                SubscriptionCard(userInfo = userInfo)
-                ConnectionCard(userInfo = userInfo)
+                if (!isM3uPlaylist) {
+                    SubscriptionCard(userInfo = userInfo)
+                    ConnectionCard(userInfo = userInfo)
+                }
                 ContentSummaryCard(contentCounts = contentCounts)
                 SyncCard(lastSync = lastSync, onSyncClick = onSyncClick)
                 LogoutCard(onLogoutClick = { showLogoutDialog = true })
@@ -152,7 +160,8 @@ private fun ProfileCard(
     userInfo: XtreamUserInfo?,
     activePlaylistName: String,
     isRefreshing: Boolean,
-    onRefreshClick: () -> Unit
+    onRefreshClick: () -> Unit,
+    isM3uPlaylist: Boolean = false
 ) {
     Surface(
         shape = JawShapes.Large,
@@ -166,7 +175,7 @@ private fun ProfileCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val avatarLetter = AccountInfoFormatter.getUserAvatarLetter(userInfo?.username)
+            val avatarLetter = AccountInfoFormatter.getUserAvatarLetter(if (isM3uPlaylist) activePlaylistName else userInfo?.username)
             Box(
                 modifier = Modifier
                     .size(46.dp)
@@ -189,7 +198,11 @@ private fun ProfileCard(
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    text = userInfo?.username?.ifBlank { "Kullanıcı" } ?: "Kullanıcı",
+                    text = if (isM3uPlaylist) {
+                        activePlaylistName.ifBlank { "Oynatma listesi" }
+                    } else {
+                        userInfo?.username?.ifBlank { "Kullanıcı" } ?: "Kullanıcı"
+                    },
                     color = JawColors.TextPrimary,
                     fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold,
@@ -198,7 +211,7 @@ private fun ProfileCard(
                 )
 
                 val statusResult = AccountInfoFormatter.accountStatus(userInfo)
-                val statusColor = when (statusResult.colorType) {
+                val statusColor = if (isM3uPlaylist) JawColors.Success else when (statusResult.colorType) {
                     AccountBadgeColor.GREEN -> JawColors.Success
                     AccountBadgeColor.RED -> JawColors.Danger
                     AccountBadgeColor.AMBER -> JawColors.Gold
@@ -215,7 +228,7 @@ private fun ProfileCard(
                             .clip(CircleShape)
                             .background(statusColor)
                     )
-                    val metaText = buildString {
+                    val metaText = if (isM3uPlaylist) "Liste adresiyle eklendi" else buildString {
                         append(statusResult.label)
                         if (userInfo?.isTrial == "1") append(" · Deneme")
                         if (activePlaylistName.isNotBlank()) append(" · $activePlaylistName")
@@ -230,14 +243,16 @@ private fun ProfileCard(
                 }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            if (!isM3uPlaylist) {
+                Spacer(modifier = Modifier.width(8.dp))
 
-            SettingsIconActionButton(
-                icon = Icons.Default.Refresh,
-                contentDescription = "Hesap bilgilerini yenile",
-                onClick = onRefreshClick,
-                isLoading = isRefreshing
-            )
+                SettingsIconActionButton(
+                    icon = Icons.Default.Refresh,
+                    contentDescription = "Hesap bilgilerini yenile",
+                    onClick = onRefreshClick,
+                    isLoading = isRefreshing
+                )
+            }
         }
     }
 }
