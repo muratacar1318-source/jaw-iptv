@@ -700,6 +700,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // G-034: Izgara/şerit kaydırma konumları (detaydan dönünce aynı yere dönmek için); liste değişince sıfırlanır.
     val catalogPositions = com.tivimax.player.ui.vm.CatalogPositionStore()
+
+    // G-060: Toplu program rehberi (XMLTV) arka planda indirilir; arayüzü bekletmez, aynı anda tek indirme.
+    private val epgRepository = com.tivimax.player.data.epg.EpgRepository(application, repository, preferences)
+    val epgDownloadEnabled = preferences.epgDownloadEnabledFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    private fun scheduleEpgSync() {
+        viewModelScope.launch(Dispatchers.IO) {
+            // Yeni rehber yazıldıysa ekrandaki kanalların bilgisi veritabanından tazelenir
+            if (epgRepository.syncIfNeeded()) epgCache.refreshFromDatabase()
+        }
+    }
+
+    fun setEpgDownloadEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setEpgDownloadEnabled(enabled)
+            if (enabled) scheduleEpgSync()
+        }
+    }
     val epgSummaryMap: MutableStateFlow<Map<Int, EpgProgram>> get() = epgCache.epgSummaryMap
     val epgProgramsMap: MutableStateFlow<Map<Int, List<EpgProgram>>> get() = epgCache.epgProgramsMap
 
@@ -1072,6 +1090,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (activePl.isSynced && hasLocalContent()) {
                     navigateTo(Screen.Home, addToBackStack = false)
                     loadInitialData()
+                    scheduleEpgSync() // G-060: son indirmeden 12 saat geçtiyse yenilenir
                 } else {
                     navigateTo(Screen.PlaylistSync, addToBackStack = false)
                     startPlaylistSync(fromStep = 1)
@@ -1190,6 +1209,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (targetPlaylist.isSynced && hasLocalContent()) {
                     navigateTo(Screen.Home, addToBackStack = false)
                     loadInitialData()
+                    scheduleEpgSync()
                 } else {
                     navigateTo(Screen.PlaylistSync, addToBackStack = false)
                     startPlaylistSync(fromStep = 1)
@@ -1618,6 +1638,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val nowStr = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
                 preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
                 playlistRepository.markSynced(targetPlaylistId, nowStr)
+                scheduleEpgSync() // G-060: canlı kanallar hazır olunca program rehberi arka planda iner
                 if (!background) {
                     withContext(Dispatchers.Main) {
                         loadLiveCategories()

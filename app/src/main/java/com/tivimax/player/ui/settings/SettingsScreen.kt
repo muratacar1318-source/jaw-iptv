@@ -881,6 +881,20 @@ private fun RenderSelectedSection(
                         icon = Icons.Default.HighQuality,
                         onClick = { openDialog = PlayerDialogType.DECODER_MODE }
                     )
+                    SettingsGroupDivider()
+                    // G-060: Program rehberini toplu indir (zayıf TV kutularında kapatılabilir)
+                    val epgDownloadEnabled by viewModel.epgDownloadEnabled.collectAsState()
+                    SettingsToggleRow(
+                        title = "Program rehberini indir",
+                        subtitle = if (epgDownloadEnabled) {
+                            "2 günlük yayın akışı arka planda iner"
+                        } else {
+                            "Kapalı; her kanalın programı ayrı istenir"
+                        },
+                        checked = epgDownloadEnabled,
+                        icon = Icons.Default.DateRange,
+                        onCheckedChange = { enabled -> viewModel.setEpgDownloadEnabled(enabled) }
+                    )
                 }
 
                 SettingsGroupCard(title = "Görüntü ve davranış") {
