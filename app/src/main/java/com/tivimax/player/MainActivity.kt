@@ -127,6 +127,8 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         if (savedInstanceState == null) handleReminderIntent(intent) // G-064
+        // G-080: TV ana ekranındaki "Sıradaki" satırından açılış (yeniden oluşturmada tekrar oynatılmaz)
+        if (savedInstanceState == null) viewModel.openWatchDeepLink(intent?.data)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val filter = IntentFilter(ACTION_PIP_PLAY_PAUSE)
@@ -196,6 +198,8 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleReminderIntent(intent) // G-064
+        // G-080: Uygulama açıkken "Sıradaki" satırından gelen derin bağlantı
+        if (::viewModel.isInitialized) viewModel.openWatchDeepLink(intent.data)
     }
 
     override fun onStart() {

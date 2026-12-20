@@ -52,4 +52,42 @@ Oynatıcı dosyaları (`player/`, `ui/player/`). Tasarım kuralları: `docs/TASA
 - Raporda: Watch Next'in hangi anda eklenip kaldırıldığı, derin bağlantının test edilip edilmediği (cihaz yoksa belirt).
 
 ## Agent raporu
-_(Agent doldurur.)_
+**Durum:** Tamamlandı (3 commit, Gradle çalıştırılmadı; derlemeyi CI yapar). Cihazda test edilmedi (cihaz yok).
+
+### A — TV "Sıradaki" (Watch Next)
+- Yeni `tv/WatchNextPublisher.kt`. `androidx.tvprovider` yerine çerçevenin kendi `android.media.tv.TvContract.WatchNextPrograms`
+  API'si kullanıldı (minSdk 26 ile zaten mevcut; sütun ve sabitler SDK 36 `android.jar` üzerinden doğrulandı). Böylece yeni
+  bağımlılık gerekmedi, `build.gradle.kts` / `libs.versions.toml` değişmedi.
+- Yalnız `FEATURE_LEANBACK` olan cihazda çalışır; telefonda her çağrı hemen döner.
+- **Ne zaman eklenir/güncellenir:** `saveWatchProgress` (oynatıcı 15 sn'de bir ve çıkışta çağırır) sonrasında, içerik %2–%88
+  arasındaysa `WATCH_NEXT_TYPE_CONTINUE` olarak eklenir ya da güncellenir (başlık, afiş, son konum, süre, son etkileşim zamanı).
+  Sağlayıcıya aynı içerik için en fazla 30 sn'de bir yazılır. **Ne zaman kaldırılır:** %88 geçilince, elle izlendi/izlenmedi
+  yapılınca, içerik kilitli kategorideyse. Kullanıcı ana ekrandan kaldırdıysa (`browsable = 0`) tekrar eklenmez.
+- Kimlik `vod:<id>` / `ep:<episodeId>`; sorgu yalnız uygulamanın kendi kayıtlarını döndürür. Bölümde tür `TYPE_TV_EPISODE`, başlık dizi
+  adı, alt başlık "S1 · B3 · bölüm adı"; görsel bölüm resmi (16:9) yoksa dizi kapağı (2:3).
+- Film mi bölüm mü ayrımı: oynatıcı ekranı açıldığı anda (`currentPlayingEpisode` ile) kaydedilir; bölümün dizi kimliği dizi bilgisi
+  önbelleğinden bulunur. Bulunamazsa o bölüm Watch Next'e eklenmez (oynatma etkilenmez).
+- Liste/profil değişince (`aktifListe|profil` anahtarı) bizim bütün kayıtlarımız silinir.
+- Derin bağlantı `jawiptv://watch/vod/<id>` ve `jawiptv://watch/episode/<seriesId>/<episodeId>`; `MainActivity.onCreate`
+  (yalnız ilk oluşturmada) ve `onNewIntent` karşılar. `MainViewModel.openWatchDeepLink` giriş + ana ekran + profil seçimi hazır olana
+  kadar (en çok 2 dk) bekler, sonra kaldığı yerden oynatır. Bölümde önce dizi detayı açılır, sonra bölüm oynar (geri tuşu detaya döner).
+  Bulunamazsa / kilitliyse sessizce kalır.
+- Manifest: `VIEW` + `jawiptv://watch` intent filtresi; Android 11+ görünürlüğü için `<queries>` (konuşma tanıma ve `android.media.tv`).
+
+### B — Sesli arama
+- Arama kutusunun sağında `JawIconButton(Icons.Default.Mic)`; `RecognizerIntent` (`tr-TR`), `rememberLauncherForActivityResult`.
+  Sonuç kutuya yazılır, arama hemen çalışır ve son aramalara eklenir. Konuşma tanıma yoksa düğme gizli.
+- Bu ekranda `KEYCODE_SEARCH` / `KEYCODE_VOICE_ASSIST` sesli aramayı açar.
+
+### C — Elle izlendi
+- `UserPreferences.markWatched(id, durationMs)` (süre yoksa 1/1) ve `clearWatched(id)`; 500 kayıt sınırı mevcut kayıt yoluyla korunur.
+- `MainViewModel.setWatched` / `setEpisodesWatched` (aynı zamanda Watch Next'ten kaldırır).
+- Film detayı: TV/geniş ekranda eylem satırında, telefonda ikincil satırın altında `JawButton SECONDARY`.
+- Dizi detayı: bölüme uzun basış (TV'de OK uzun) → küçük menü; bölüm başlığının yanında "Sezonu izlendi yap" metin butonu.
+  Bütün sezon zaten izlendiyse buton "Sezonu izlenmedi yap" olur (makul ek, geri almak için).
+
+### Denenmesi gerekenler / riskler
+- Gerçek Android TV'de: film/bölüm izleyip çıkınca Sıradaki satırında görünmesi, tıklayınca kaldığı yerden açılması (soğuk ve sıcak başlatma).
+- Bazı TV'lerde `KEYCODE_VOICE_ASSIST` sistem tarafından yakalanır, uygulamaya hiç gelmeyebilir; ekrandaki düğme yine çalışır.
+- Ebeveyn kilidi açıkken izlenen +18 içerik Watch Next'e girer; kilit sonra kapanırsa kayıt bir sonraki kayda kadar kalır.
+- Bölüm menüsü kapanınca TV'de odağın aynı bölüme dönmesi kontrol edilmeli.

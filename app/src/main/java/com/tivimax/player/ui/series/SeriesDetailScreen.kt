@@ -144,6 +144,75 @@ fun SeriesDetailScreen(
         }
     }
 
+    // G-080: Elle izlendi işareti. Bölüme uzun basınca (TV'de OK'a uzun basınca) küçük menü açılır.
+    var watchMenuEpisode by remember(series.seriesId) { mutableStateOf<SeriesEpisode?>(null) }
+    val seasonAllWatched = remember(episodesForSeason, watchProgressMap) {
+        episodesForSeason.isNotEmpty() && episodesForSeason.all { watchProgressMap[it.id]?.isWatched == true }
+    }
+    val onToggleSeasonWatched: () -> Unit = {
+        viewModel.setEpisodesWatched(episodesForSeason, watched = !seasonAllWatched)
+    }
+    watchMenuEpisode?.let { menuEpisode ->
+        val menuProgress = watchProgressMap[menuEpisode.id]
+        val menuIsWatched = menuProgress?.isWatched == true
+        val confirmFocusRequester = remember(menuEpisode.id) { FocusRequester() }
+        LaunchedEffect(menuEpisode.id) {
+            delay(120)
+            confirmFocusRequester.requestFocusSafely()
+        }
+        val menuTitle = menuEpisode.title.trim().takeIf { it.isNotBlank() }
+        val menuTextSlot: (@Composable () -> Unit)? = menuTitle?.let { titleText ->
+            @Composable {
+                Text(
+                    text = titleText,
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { watchMenuEpisode = null },
+            containerColor = JawColors.SurfaceElevated,
+            shape = JawShapes.Large,
+            title = {
+                Text(
+                    text = "Sezon ${menuEpisode.season} · Bölüm ${menuEpisode.episodeNum}",
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = menuTextSlot,
+            confirmButton = {
+                JawButton(
+                    text = if (menuIsWatched) "İzlenmedi yap" else "İzlendi olarak işaretle",
+                    icon = if (menuIsWatched) Icons.Default.RemoveCircleOutline else Icons.Default.CheckCircleOutline,
+                    variant = JawButtonVariant.PRIMARY,
+                    modifier = Modifier.focusRequester(confirmFocusRequester),
+                    onClick = {
+                        val epId = menuEpisode.id.toIntOrNull()
+                        if (epId != null) {
+                            val knownDuration = menuProgress?.durationMs?.takeIf { it > 0L }
+                                ?: menuEpisode.info?.durationSecs?.takeIf { it > 0L }?.times(1000L)
+                                ?: 0L
+                            viewModel.setWatched(epId, watched = !menuIsWatched, durationMs = knownDuration, isEpisode = true)
+                        }
+                        watchMenuEpisode = null
+                    }
+                )
+            },
+            dismissButton = {
+                JawButton(
+                    text = "Vazgeç",
+                    variant = JawButtonVariant.TEXT,
+                    onClick = { watchMenuEpisode = null }
+                )
+            }
+        )
+    }
+
     // 1-Tık Kumanda Garantisi: TV / geniş ekranda kullanıcı odağı başka öğeye taşımadıysa Oynat / Devam et butonuna güvenli odak ver
     var userMovedFocus by remember(series.seriesId) { mutableStateOf(false) }
     var initialFocusApplied by remember(series.seriesId) { mutableStateOf(false) }
@@ -437,6 +506,24 @@ fun SeriesDetailScreen(
                     }
                 }
 
+                // G-080: Sezonu izlendi yap (mobil)
+                if (seriesInfoResponse != null && episodesForSeason.isNotEmpty()) {
+                    item(key = "season_watched_mobile") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            JawButton(
+                                text = if (seasonAllWatched) "Sezonu izlenmedi yap" else "Sezonu izlendi yap",
+                                variant = JawButtonVariant.TEXT,
+                                onClick = onToggleSeasonWatched
+                            )
+                        }
+                    }
+                }
+
                 // 5. BÖLÜM LİSTESİ / YÜKLEME / HATA DURUMLARI
                 if (seriesInfoResponse == null && detailError != null) {
                     item(key = "episodes_error_mobile") {
@@ -495,7 +582,8 @@ fun SeriesDetailScreen(
                                 fallbackCover = coverUrl,
                                 watchProgress = epProgress,
                                 isResumeTarget = resumeEpisode?.id == episode.id,
-                                onClick = { viewModel.playSeriesEpisode(episode, series.name, resume = canResumeEpisode) }
+                                onClick = { viewModel.playSeriesEpisode(episode, series.name, resume = canResumeEpisode) },
+                                onLongClick = { watchMenuEpisode = episode }
                             )
                         }
                     }
@@ -879,10 +967,25 @@ fun SeriesDetailScreen(
                     } else {
                         "Sezon $selectedSeason"
                     }
-                    DetailHeading(
-                        title = "Bölümler (${episodesForSeason.size})",
-                        subtitle = sub
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            DetailHeading(
+                                title = "Bölümler (${episodesForSeason.size})",
+                                subtitle = sub
+                            )
+                        }
+                        // G-080: Sezonu izlendi yap
+                        if (seriesInfoResponse != null && episodesForSeason.isNotEmpty()) {
+                            JawButton(
+                                text = if (seasonAllWatched) "Sezonu izlenmedi yap" else "Sezonu izlendi yap",
+                                variant = JawButtonVariant.TEXT,
+                                onClick = onToggleSeasonWatched
+                            )
+                        }
+                    }
                 }
 
                 if (seriesInfoResponse == null && detailError != null) {
@@ -932,7 +1035,8 @@ fun SeriesDetailScreen(
                             fallbackCover = coverUrl,
                             watchProgress = epProgress,
                             isResumeTarget = resumeEpisode?.id == episode.id,
-                            onClick = { viewModel.playSeriesEpisode(episode, series.name, resume = canResumeEpisode) }
+                            onClick = { viewModel.playSeriesEpisode(episode, series.name, resume = canResumeEpisode) },
+                            onLongClick = { watchMenuEpisode = episode }
                         )
                     }
 
@@ -1025,7 +1129,8 @@ private fun MobileEpisodeRow(
     fallbackCover: String?,
     watchProgress: WatchProgress?,
     isResumeTarget: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     val thumbUrl = episode.info?.movieImage?.takeIf { it.isNotBlank() } ?: fallbackCover
     val isWatched = watchProgress?.isWatched == true
@@ -1050,7 +1155,8 @@ private fun MobileEpisodeRow(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = JawShapes.Small,
                 scale = 1.01f,
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1182,7 +1288,8 @@ private fun TvEpisodeRowCard(
     fallbackCover: String?,
     watchProgress: WatchProgress?,
     isResumeTarget: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     val cardShape = JawShapes.Large
     val thumbUrl = episode.info?.movieImage?.takeIf { it.isNotBlank() } ?: fallbackCover
@@ -1210,7 +1317,8 @@ private fun TvEpisodeRowCard(
                 shape = cardShape,
                 scale = 1.02f,
                 onClick = onClick,
-                onFocusStateChange = { isFocused = it }
+                onFocusStateChange = { isFocused = it },
+                onLongClick = onLongClick
             )
     ) {
         Row(
