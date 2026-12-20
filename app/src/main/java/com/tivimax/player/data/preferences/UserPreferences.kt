@@ -572,6 +572,17 @@ class UserPreferences(private val context: Context) {
         context.appDataStore.data.map { it[stringPreferencesKey(personalKey("recent_live_channels_json", id, pid))] ?: "[]" }
     }
 
+    // G-064: Program hatırlatıcıları (liste + profil başına, JSON)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val programRemindersJsonFlow: Flow<String> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        context.appDataStore.data.map { it[stringPreferencesKey(personalKey("program_reminders_json", id, pid))] ?: "[]" }
+    }
+
+    suspend fun saveProgramRemindersJson(json: String) {
+        val key = stringPreferencesKey(personalKey("program_reminders_json", getActivePlaylistId(), getActiveProfileId()))
+        context.appDataStore.edit { it[key] = json }
+    }
+
     suspend fun saveRecentLiveChannels(streamIds: List<Int>, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
         val key = stringPreferencesKey(personalKey("recent_live_channels_json", plId, getActiveProfileId()))

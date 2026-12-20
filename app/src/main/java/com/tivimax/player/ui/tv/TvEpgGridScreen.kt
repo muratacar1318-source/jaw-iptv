@@ -2,6 +2,8 @@ package com.tivimax.player.ui.tv
 
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
 import com.tivimax.player.util.UserMessages
 import androidx.compose.material.icons.filled.StarBorder
 import com.tivimax.player.ui.design.JawEmptyState
@@ -78,10 +80,13 @@ private data class PositionedGuideProgram(
     // G-060: Bitmiş program
     val isPast: Boolean = false,
     // G-061: Bitmiş ve arşivden izlenebilir (OK → geri izleme)
-    val catchupAvailable: Boolean = false
+    val catchupAvailable: Boolean = false,
+    // G-064: Bu program için hatırlatıcı kurulu (zil)
+    val hasReminder: Boolean = false
 )
 
 // G-060: Toplu program rehberi şimdiden 6 saat geri – 48 saat ileri iner; ızgara 6 saat geri ile 24 saat ileri arasında gezilir.
+// Geri izleme: listede arşivli kanal varsa ızgara, en uzun arşiv süresi kadar (en çok 7 gün) geriye gidebilir.
 private const val GUIDE_MIN_OFFSET_HOURS = -6
 private const val GUIDE_MAX_OFFSET_HOURS = 21 // 3 saatlik pencerenin sonu şimdiden 24 saat ileri
 
@@ -110,6 +115,9 @@ fun TvEpgGridScreen(
     val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
     val epgProgramsMap by viewModel.epgProgramsMap.collectAsState()
     val pastProgramsMap by viewModel.pastProgramsMap.collectAsState()
+    // G-064: Hatırlatıcısı olan programlar (kanal:başlangıç)
+    val programReminders by viewModel.programReminders.collectAsState()
+    val reminderKeys = remember(programReminders) { programReminders.mapTo(HashSet()) { it.key } }
     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
     val categories by viewModel.visibleLiveCategories.collectAsState()
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
@@ -132,6 +140,17 @@ fun TvEpgGridScreen(
             "recents" -> recentChannels
             else -> channels
         }
+    }
+
+    // Geri izleme: arşivli kanal varsa en eski arşivli programa (arşiv süresi, en çok 7 gün) kadar geri gidilebilir
+    val minOffsetHours = remember(displayedChannels) {
+        val days = displayedChannels.maxOfOrNull {
+            if (it.directSource.isNullOrBlank()) com.tivimax.player.data.epg.EpgWindow.archiveDays(it.tvArchive, it.tvArchiveDuration) else 0
+        } ?: 0
+        if (days > 0) -days * 24 else GUIDE_MIN_OFFSET_HOURS
+    }
+    LaunchedEffect(minOffsetHours) {
+        if (windowOffsetHours < minOffsetHours) windowOffsetHours = minOffsetHours
     }
 
     val activeCategoryName = remember(selectedCategory, categories) {
@@ -174,7 +193,7 @@ fun TvEpgGridScreen(
     }
 
     // Görünür kanallar için toplu ve gecikmeli EPG yüklemesi
-    LaunchedEffect(gridListState, displayedChannels, windowOffsetHours < 0) {
+    LaunchedEffect(gridListState, displayedChannels) {
         snapshotFlow {
             gridListState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
                 displayedChannels.getOrNull(info.index)?.streamId
@@ -185,8 +204,6 @@ fun TvEpgGridScreen(
             .collect { visibleIds ->
                 if (visibleIds.isNotEmpty()) {
                     viewModel.loadEpgSummariesBatch(visibleIds)
-                    // G-061: Geçmiş saatlere gidilince bitmiş programlar da (rehber veritabanından) yüklenir
-                    if (windowOffsetHours < 0) viewModel.loadPastPrograms(visibleIds)
                 }
             }
     }
@@ -228,6 +245,21 @@ fun TvEpgGridScreen(
         cal.timeInMillis / 1000L
     }
     val windowEndSec = windowStartSec + totalTimelineMinutes * 60L
+
+    // G-061: Geçmiş saatlere gidilince görünen kanalların o penceredeki bitmiş programları (rehber veritabanından) yüklenir
+    LaunchedEffect(gridListState, displayedChannels, windowStartSec, windowOffsetHours < 0) {
+        if (windowOffsetHours >= 0) return@LaunchedEffect
+        snapshotFlow {
+            gridListState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+                displayedChannels.getOrNull(info.index)?.streamId
+            }
+        }
+            .distinctUntilChanged()
+            .debounce(150L)
+            .collect { visibleIds ->
+                if (visibleIds.isNotEmpty()) viewModel.loadPastPrograms(visibleIds, windowStartSec * 1000L)
+            }
+    }
 
     val timeSlots = remember(windowStartSec) {
         val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -446,10 +478,19 @@ fun TvEpgGridScreen(
                 onClick = { showCategoryPicker = true }
             )
 
+            // Geri izleme: arşiv günlerce sürebildiği için hızlı geri atlama
+            if (minOffsetHours <= -24) {
+                GuideToolbarPill(
+                    label = "-1 gün",
+                    leadingIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    onClick = { windowOffsetHours = (windowOffsetHours - 24).coerceAtLeast(minOffsetHours) }
+                )
+            }
+
             GuideToolbarPill(
                 label = "-3 saat",
                 leadingIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                onClick = { windowOffsetHours = (windowOffsetHours - 3).coerceAtLeast(GUIDE_MIN_OFFSET_HOURS) }
+                onClick = { windowOffsetHours = (windowOffsetHours - 3).coerceAtLeast(minOffsetHours) }
             )
 
             GuideToolbarPill(
@@ -628,7 +669,8 @@ fun TvEpgGridScreen(
                         windowStartSec,
                         windowEndSec,
                         nowEpochSec,
-                        windowOffsetHours
+                        windowOffsetHours,
+                        reminderKeys
                     ) {
                         val result = mutableListOf<PositionedGuideProgram>()
                         val validTimestamped = channelPrograms
@@ -661,7 +703,9 @@ fun TvEpgGridScreen(
                                             width = blockWidth,
                                             isPast = isPast,
                                             catchupAvailable = isPast &&
-                                                viewModel.isCatchupAvailable(channel, prog, nowEpochSec * 1000L)
+                                                viewModel.isCatchupAvailable(channel, prog, nowEpochSec * 1000L),
+                                            hasReminder = !isPast && !isCurrent && reminderKeys.isNotEmpty() &&
+                                                "${channel.streamId}:${prog.startTimestamp * 1000L}" in reminderKeys
                                         )
                                     )
                                 }
@@ -875,6 +919,7 @@ fun TvEpgGridScreen(
                                         isCurrent = block.isCurrent,
                                         width = block.width,
                                         showArchiveIcon = block.catchupAvailable,
+                                        showReminderIcon = block.hasReminder,
                                         modifier = Modifier
                                             .offset(x = block.offsetX)
                                             .alpha(if (block.isPast && !block.catchupAvailable) 0.45f else 1f),
@@ -1099,6 +1144,17 @@ fun TvEpgGridScreen(
                         label = "Kapat",
                         leadingIcon = Icons.Default.Close,
                         onClick = { selectedProgramDetail = null }
+                    )
+                }
+
+                // G-064: Gelecekteki program → "Hatırlat" / "Hatırlatmayı kaldır"
+                if (program.startTimestamp > nowEpochSec) {
+                    val hasReminder = "${channel.streamId}:${program.startTimestamp * 1000L}" in reminderKeys
+                    GuideToolbarPill(
+                        label = if (hasReminder) "Hatırlatmayı kaldır" else "Hatırlat",
+                        leadingIcon = if (hasReminder) Icons.Default.NotificationsOff else Icons.Default.NotificationsActive,
+                        isHighlighted = hasReminder,
+                        onClick = { viewModel.toggleProgramReminder(channel, program) }
                     )
                 }
             }
@@ -1441,6 +1497,7 @@ private fun GuideProgramCell(
     width: Dp,
     modifier: Modifier = Modifier,
     showArchiveIcon: Boolean = false,
+    showReminderIcon: Boolean = false,
     onFocused: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -1524,6 +1581,14 @@ private fun GuideProgramCell(
                     imageVector = Icons.Default.History,
                     contentDescription = "Geri izleme",
                     tint = JawColors.TextSecondary,
+                    modifier = Modifier.size(14.dp)
+                )
+            } else if (showReminderIcon) {
+                // G-064: Hatırlatıcı kurulu
+                Icon(
+                    imageVector = Icons.Default.NotificationsActive,
+                    contentDescription = "Hatırlatıcı kuruldu",
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(14.dp)
                 )
             }

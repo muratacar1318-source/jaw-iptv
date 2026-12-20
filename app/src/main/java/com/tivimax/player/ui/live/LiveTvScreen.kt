@@ -403,6 +403,22 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                         )
                     }
 
+                    // G-064: Gelecekteki program → "Hatırlat" / "Hatırlatmayı kaldır"
+                    if (program.startTimestamp > 0L && program.startTimestamp * 1000L > nowMs) {
+                        val programReminders by viewModel.programReminders.collectAsState()
+                        val hasReminder = programReminders.any {
+                            it.streamId == channel.streamId && it.startMs == program.startTimestamp * 1000L
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        com.tivimax.player.ui.design.JawButton(
+                            text = if (hasReminder) "Hatırlatmayı kaldır" else "Hatırlat",
+                            icon = if (hasReminder) Icons.Default.NotificationsOff else Icons.Default.NotificationsActive,
+                            variant = com.tivimax.player.ui.design.JawButtonVariant.SECONDARY,
+                            onClick = { viewModel.toggleProgramReminder(channel, program) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
                     // G-061: Arşivi olan kanalda geçmiş programlar listesi (dokun → geri izleme)
                     if (channel.tvArchive == 1) {
                         val archivePrograms by produceState(initialValue = emptyList<EpgProgram>(), channel.streamId) {

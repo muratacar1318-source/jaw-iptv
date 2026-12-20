@@ -2321,6 +2321,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Rehber ızgarası için bitmiş programlar (kanal → programlar), veritabanındaki toplu rehberden. */
     val pastProgramsMap = MutableStateFlow<Map<Int, List<EpgProgram>>>(emptyMap())
     private val pastProgramsLoadedAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    private val pastProgramsLoadedFrom = java.util.concurrent.ConcurrentHashMap<Int, Long>()
 
     fun isCatchupAvailable(channel: LiveStream, program: EpgProgram, nowMs: Long = System.currentTimeMillis()): Boolean =
         channel.directSource.isNullOrBlank() &&
@@ -2332,30 +2333,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 nowMs = nowMs
             )
 
-    /** Kanalın veritabanındaki bitmiş programları ([fromMs], şimdi] aralığında, başlangıca göre sıralı). */
-    private suspend fun readPastPrograms(streamId: Int, fromMs: Long, nowMs: Long): List<EpgProgram> {
+    /** Kanalın veritabanındaki bitmiş programları ([fromMs], [toMs]) aralığıyla çakışanlar, başlangıca göre sıralı). */
+    private suspend fun readPastPrograms(streamId: Int, fromMs: Long, nowMs: Long, toMs: Long = nowMs): List<EpgProgram> {
         val db = repository.database ?: return emptyList()
         val epgId = db.liveDao().getStreamById(streamId)?.epgChannelId
             ?.let { com.tivimax.player.data.epg.XmltvParser.normalizeChannelId(it) }
             ?.takeIf { it.isNotEmpty() } ?: return emptyList()
-        return db.epgDao().programsFor(epgId, fromMs, nowMs)
+        return db.epgDao().programsFor(epgId, fromMs, toMs)
             .filter { it.endMs <= nowMs }
             .map { it.toEpgProgram(nowMs) }
     }
 
-    /** TV rehber ızgarası: görünen kanalların son [hoursBack] saatteki bitmiş programlarını yükler (10 dk'da bir tazelenir). */
-    fun loadPastPrograms(streamIds: List<Int>, hoursBack: Int = 6) {
+    /**
+     * TV rehber ızgarası: görünen kanalların [fromMs]'den bu yana bitmiş programlarını yükler (10 dk'da bir tazelenir).
+     * Arşivli kanallarda rehber günlerce geriye gidebildiği için yalnızca ekrandaki pencere (+1 saat pay) okunur;
+     * pencere değişince yeniden okunur.
+     */
+    fun loadPastPrograms(streamIds: List<Int>, fromMs: Long = System.currentTimeMillis() - 6L * 3600_000L) {
         val now = System.currentTimeMillis()
+        val from = fromMs - 3600_000L
         val ids = streamIds.distinct().filter { id ->
-            id > 0 && now - (pastProgramsLoadedAt[id] ?: 0L) > 10L * 60_000L
+            id > 0 && (now - (pastProgramsLoadedAt[id] ?: 0L) > 10L * 60_000L || pastProgramsLoadedFrom[id] != from)
         }
         if (ids.isEmpty()) return
-        ids.forEach { pastProgramsLoadedAt[it] = now }
+        ids.forEach { pastProgramsLoadedAt[it] = now; pastProgramsLoadedFrom[it] = from }
         viewModelScope.launch(Dispatchers.IO) {
             val loaded = HashMap<Int, List<EpgProgram>>()
             for (id in ids) {
                 try {
-                    val list = readPastPrograms(id, now - hoursBack * 3600_000L, now)
+                    // Pencere 3 saat; geçmişte en çok pencerenin sonuna kadar (şimdiden ileri gerek yok)
+                    val list = readPastPrograms(id, from, now, toMs = minOf(now, from + 5L * 3600_000L))
                     if (list.isNotEmpty()) loaded[id] = list
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
@@ -2382,7 +2389,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val now = System.currentTimeMillis()
         try {
-            readPastPrograms(channel.streamId, now - channel.tvArchiveDuration * 24L * 3600_000L, now)
+            // Rehber arşivli kanalda arşiv süresi kadar (en çok 7 gün) geçmiş tutar
+            val pastWindow = com.tivimax.player.data.epg.EpgWindow.pastWindowMs(channel.tvArchive, channel.tvArchiveDuration)
+            readPastPrograms(channel.streamId, now - pastWindow, now)
                 .filter { isCatchupAvailable(channel, it, now) }
                 .sortedByDescending { it.startTimestamp }
         } catch (e: Exception) {
@@ -2461,6 +2470,122 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 categoryId = channel.categoryId
             )
         )
+    }
+
+    // ============================================================================
+    // G-064: PROGRAM HATIRLATICI ("Başlayınca haber ver")
+    // ============================================================================
+
+    /** Aktif liste + profilin hatırlatıcıları (başlangıca göre sıralı). */
+    val programReminders = MutableStateFlow<List<com.tivimax.player.data.reminder.ProgramReminder>>(emptyList())
+
+    /** Ekranda gösterilen uygulama içi bildirim kartı (null = yok). */
+    val inAppReminder = MutableStateFlow<com.tivimax.player.data.reminder.ProgramReminder?>(null)
+
+    /** Android 13+ bildirim izni isteği (MainActivity dinler). Reddedilirse yalnız uygulama içi kart kullanılır. */
+    val notificationPermissionRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var notificationPermissionAsked = false
+
+    init {
+        // Liste/profil değişince hatırlatıcılar okunur, eskiler temizlenir, alarmlar (yeniden başlatma sonrası da) kurulur
+        viewModelScope.launch {
+            preferences.programRemindersJsonFlow.distinctUntilChanged().collect { json ->
+                val now = System.currentTimeMillis()
+                val stored = com.tivimax.player.data.reminder.ReminderRules.fromJson(json)
+                val pruned = com.tivimax.player.data.reminder.ReminderRules.prune(stored, now)
+                programReminders.value = pruned
+                if (pruned.size != stored.size) {
+                    preferences.saveProgramRemindersJson(com.tivimax.player.data.reminder.ReminderRules.toJson(pruned))
+                }
+                withContext(Dispatchers.Default) {
+                    com.tivimax.player.data.reminder.ReminderScheduler.scheduleAll(getApplication(), pruned, now)
+                }
+            }
+        }
+        viewModelScope.launch {
+            com.tivimax.player.data.reminder.ReminderEvents.events.collect { inAppReminder.value = it }
+        }
+    }
+
+    fun hasReminder(streamId: Int, startMs: Long): Boolean =
+        programReminders.value.any { it.streamId == streamId && it.startMs == startMs }
+
+    /** Gelecekteki programa hatırlatıcı kurar; varsa kaldırır. */
+    fun toggleProgramReminder(channel: LiveStream, program: EpgProgram) {
+        val startMs = program.startTimestamp * 1000L
+        val now = System.currentTimeMillis()
+        if (!com.tivimax.player.data.reminder.ReminderRules.canRemind(startMs, now)) return
+        val reminder = com.tivimax.player.data.reminder.ProgramReminder(
+            streamId = channel.streamId,
+            channelName = channel.name,
+            title = program.getDecodedTitle().ifBlank { channel.name },
+            startMs = startMs,
+            endMs = program.stopTimestamp * 1000L
+        )
+        val context = getApplication<Application>()
+        val current = programReminders.value
+        val existing = current.firstOrNull { it.key == reminder.key }
+        val next: List<com.tivimax.player.data.reminder.ProgramReminder>
+        if (existing != null) {
+            next = com.tivimax.player.data.reminder.ReminderRules.remove(current, existing.key)
+            com.tivimax.player.data.reminder.ReminderScheduler.cancel(context, existing)
+            UserMessages.show("Hatırlatma kaldırıldı")
+        } else {
+            val added = com.tivimax.player.data.reminder.ReminderRules.add(current, reminder, now)
+            if (added == null) {
+                UserMessages.show("En fazla 100 hatırlatıcı kurulabilir")
+                return
+            }
+            next = added
+            com.tivimax.player.data.reminder.ReminderScheduler.schedule(context, reminder, now)
+            UserMessages.show("Hatırlatıcı kuruldu")
+            // İlk hatırlatıcıda bildirim izni istenir (Android 13+); oturum başına bir kez
+            if (current.isEmpty() && !notificationPermissionAsked &&
+                !com.tivimax.player.data.reminder.ReminderScheduler.hasNotificationPermission(context)
+            ) {
+                notificationPermissionAsked = true
+                notificationPermissionRequests.tryEmit(Unit)
+            }
+        }
+        programReminders.value = next
+        viewModelScope.launch {
+            preferences.saveProgramRemindersJson(com.tivimax.player.data.reminder.ReminderRules.toJson(next))
+        }
+    }
+
+    fun dismissInAppReminder() {
+        inAppReminder.value = null
+    }
+
+    /** Uygulama içi karttaki "İzle": kanalın canlı yayını. */
+    fun watchReminder(reminder: com.tivimax.player.data.reminder.ProgramReminder) {
+        inAppReminder.value = null
+        openReminderChannel(reminder.streamId, waitForHome = false)
+    }
+
+    /**
+     * Bildirime dokunulunca (ya da karttan) kanalı oynatır. Soğuk açılışta ana ekran hazır olana kadar bekler.
+     * Kanal bu listede yoksa (liste değişmiş) uygulama yalnızca açılır.
+     */
+    fun openReminderChannel(streamId: Int, waitForHome: Boolean = true) {
+        if (streamId <= 0) return
+        viewModelScope.launch {
+            if (waitForHome) {
+                kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+                    currentScreen.first { it is Screen.Home || it is Screen.Player }
+                } ?: return@launch
+            }
+            val channel = try {
+                withContext(Dispatchers.IO) { repository.database?.liveDao()?.getStreamById(streamId)?.toModel() }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w("ProgramReminder", "Kanal bulunamadı (${e.javaClass.simpleName})")
+                null
+            } ?: return@launch
+            playLiveChannel(channel)
+            // TV: canlı yayın tam ekran açılır (telefonda playLiveChannel zaten oynatıcıya geçer)
+            if (deviceMode.value == DeviceMode.TV) expandMiniPlayerToFullscreen()
+        }
     }
 
     fun startDualView(channel: LiveStream) {

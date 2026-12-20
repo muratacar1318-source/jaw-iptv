@@ -62,7 +62,10 @@ class EpgRepository(
 
             val dir = File(context.cacheDir, "epg")
             file = if (xmltvUrl.isNullOrBlank()) xtream.downloadXmltvToFile(dir) else xtream.downloadXmltvFromUrl(xmltvUrl, dir)
-            val windowStart = now - PAST_WINDOW_MS
+            // Geri izleme: arşivli kanallarda geçmiş, arşiv süresi kadar (en çok 7 gün) tutulur; diğerleri 6 saat.
+            // Ayrıştırıcı en geniş pencereyle okur, her program kendi kanalının penceresine göre süzülür.
+            val pastWindows = EpgWindow.pastWindowsByChannel(db.liveDao().getArchiveEpgChannels())
+            val windowStart = now - EpgWindow.widestPastMs(pastWindows)
             val windowEnd = now + FUTURE_WINDOW_MS
 
             var saved = 0
@@ -72,7 +75,10 @@ class EpgRepository(
                     val parser = Xml.newPullParser()
                     parser.setInput(input, null)
                     val batch = ArrayList<EpgProgramEntity>(BATCH_SIZE)
-                    saved = XmltvParser.parse(parser, windowStart, windowEnd, channelIds) { program ->
+                    XmltvParser.parse(parser, windowStart, windowEnd, channelIds) { program ->
+                        val pastWindow = pastWindows[program.channelEpgId] ?: EpgWindow.DEFAULT_PAST_MS
+                        if (!EpgWindow.keep(program.startMs, program.endMs, now, pastWindow)) return@parse
+                        saved++
                         batch.add(program)
                         if (batch.size >= BATCH_SIZE) {
                             epgDao.insertAll(ArrayList(batch))
@@ -121,10 +127,10 @@ class EpgRepository(
     companion object {
         /** Son indirmeden bu kadar süre geçmeden yeniden indirilmez. */
         const val SYNC_INTERVAL_MS = 12L * 3600_000L
-        /** Şimdiden 6 saat geri. */
-        const val PAST_WINDOW_MS = 6L * 3600_000L
+        /** Arşivi olmayan kanallarda şimdiden 6 saat geri (arşivli kanallar: [EpgWindow]). */
+        const val PAST_WINDOW_MS = EpgWindow.DEFAULT_PAST_MS
         /** Şimdiden 48 saat ileri. */
-        const val FUTURE_WINDOW_MS = 48L * 3600_000L
+        const val FUTURE_WINDOW_MS = EpgWindow.FUTURE_MS
         const val BATCH_SIZE = 2000
     }
 }

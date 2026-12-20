@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- G-064: Program hatırlatıcı bildirimi (Android 13+ çalışma anında istenir) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Android TV & Leanback Compatibility: required=false ensures phone/tablet compatibility -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -51,6 +53,11 @@
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.tivimax.player.cast.CastOptionsProvider" />
+
+        <!-- G-064: Program hatırlatıcı alarmı (yalnız uygulamanın kendi alarmları; dışarıya kapalı) -->
+        <receiver
+            android:name=".data.reminder.ReminderReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -75,6 +75,10 @@ interface LiveDao {
     @Query("SELECT DISTINCT epgChannelId FROM live_streams WHERE epgChannelId IS NOT NULL AND epgChannelId != ''")
     suspend fun getDistinctEpgChannelIds(): List<String>
 
+    // Geri izleme: arşivi olan kanalların rehber kimliği ve arşiv süresi (rehberin geçmiş penceresi buna göre)
+    @Query("SELECT epgChannelId, tvArchive, tvArchiveDuration FROM live_streams WHERE tvArchive = 1 AND epgChannelId IS NOT NULL AND epgChannelId != ''")
+    suspend fun getArchiveEpgChannels(): List<com.tivimax.player.data.epg.EpgWindow.ArchiveChannel>
+
     @Query("DELETE FROM live_streams WHERE streamId IN (:ids)")
     suspend fun deleteStreamsByIds(ids: List<Int>)
 
@@ -299,6 +303,10 @@ interface EpgDao {
     @Insert
     suspend fun insertAll(programs: List<EpgProgramEntity>)
 
+    /**
+     * [ms]'den önce bitmiş programları siler. Arşivli kanalların geçmiş programları da tutulduğu için çağıran
+     * `now - EpgWindow.MAX_PAST_MS` gibi en geniş geçmiş pencereyi vermelidir (6 saat verilirse geri izleme listesi boşalır).
+     */
     @Query("DELETE FROM epg_programs WHERE endMs < :ms")
     suspend fun deleteOlderThan(ms: Long)
 
