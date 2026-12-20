@@ -82,6 +82,7 @@ private data class PositionedGuideProgram(
 )
 
 // G-060: Toplu program rehberi şimdiden 6 saat geri – 48 saat ileri iner; ızgara 6 saat geri ile 24 saat ileri arasında gezilir.
+// Geri izleme: listede arşivli kanal varsa ızgara, en uzun arşiv süresi kadar (en çok 7 gün) geriye gidebilir.
 private const val GUIDE_MIN_OFFSET_HOURS = -6
 private const val GUIDE_MAX_OFFSET_HOURS = 21 // 3 saatlik pencerenin sonu şimdiden 24 saat ileri
 
@@ -134,6 +135,17 @@ fun TvEpgGridScreen(
         }
     }
 
+    // Geri izleme: arşivli kanal varsa en eski arşivli programa (arşiv süresi, en çok 7 gün) kadar geri gidilebilir
+    val minOffsetHours = remember(displayedChannels) {
+        val days = displayedChannels.maxOfOrNull {
+            if (it.directSource.isNullOrBlank()) com.tivimax.player.data.epg.EpgWindow.archiveDays(it.tvArchive, it.tvArchiveDuration) else 0
+        } ?: 0
+        if (days > 0) -days * 24 else GUIDE_MIN_OFFSET_HOURS
+    }
+    LaunchedEffect(minOffsetHours) {
+        if (windowOffsetHours < minOffsetHours) windowOffsetHours = minOffsetHours
+    }
+
     val activeCategoryName = remember(selectedCategory, categories) {
         when (selectedCategory) {
             "favorites" -> "Favori Kanallar"
@@ -174,7 +186,7 @@ fun TvEpgGridScreen(
     }
 
     // Görünür kanallar için toplu ve gecikmeli EPG yüklemesi
-    LaunchedEffect(gridListState, displayedChannels, windowOffsetHours < 0) {
+    LaunchedEffect(gridListState, displayedChannels) {
         snapshotFlow {
             gridListState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
                 displayedChannels.getOrNull(info.index)?.streamId
@@ -185,8 +197,6 @@ fun TvEpgGridScreen(
             .collect { visibleIds ->
                 if (visibleIds.isNotEmpty()) {
                     viewModel.loadEpgSummariesBatch(visibleIds)
-                    // G-061: Geçmiş saatlere gidilince bitmiş programlar da (rehber veritabanından) yüklenir
-                    if (windowOffsetHours < 0) viewModel.loadPastPrograms(visibleIds)
                 }
             }
     }
@@ -228,6 +238,21 @@ fun TvEpgGridScreen(
         cal.timeInMillis / 1000L
     }
     val windowEndSec = windowStartSec + totalTimelineMinutes * 60L
+
+    // G-061: Geçmiş saatlere gidilince görünen kanalların o penceredeki bitmiş programları (rehber veritabanından) yüklenir
+    LaunchedEffect(gridListState, displayedChannels, windowStartSec, windowOffsetHours < 0) {
+        if (windowOffsetHours >= 0) return@LaunchedEffect
+        snapshotFlow {
+            gridListState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+                displayedChannels.getOrNull(info.index)?.streamId
+            }
+        }
+            .distinctUntilChanged()
+            .debounce(150L)
+            .collect { visibleIds ->
+                if (visibleIds.isNotEmpty()) viewModel.loadPastPrograms(visibleIds, windowStartSec * 1000L)
+            }
+    }
 
     val timeSlots = remember(windowStartSec) {
         val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -446,10 +471,19 @@ fun TvEpgGridScreen(
                 onClick = { showCategoryPicker = true }
             )
 
+            // Geri izleme: arşiv günlerce sürebildiği için hızlı geri atlama
+            if (minOffsetHours <= -24) {
+                GuideToolbarPill(
+                    label = "-1 gün",
+                    leadingIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    onClick = { windowOffsetHours = (windowOffsetHours - 24).coerceAtLeast(minOffsetHours) }
+                )
+            }
+
             GuideToolbarPill(
                 label = "-3 saat",
                 leadingIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                onClick = { windowOffsetHours = (windowOffsetHours - 3).coerceAtLeast(GUIDE_MIN_OFFSET_HOURS) }
+                onClick = { windowOffsetHours = (windowOffsetHours - 3).coerceAtLeast(minOffsetHours) }
             )
 
             GuideToolbarPill(

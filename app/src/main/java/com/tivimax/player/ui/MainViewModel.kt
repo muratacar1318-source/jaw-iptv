@@ -2312,6 +2312,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Rehber ızgarası için bitmiş programlar (kanal → programlar), veritabanındaki toplu rehberden. */
     val pastProgramsMap = MutableStateFlow<Map<Int, List<EpgProgram>>>(emptyMap())
     private val pastProgramsLoadedAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    private val pastProgramsLoadedFrom = java.util.concurrent.ConcurrentHashMap<Int, Long>()
 
     fun isCatchupAvailable(channel: LiveStream, program: EpgProgram, nowMs: Long = System.currentTimeMillis()): Boolean =
         channel.directSource.isNullOrBlank() &&
@@ -2323,30 +2324,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 nowMs = nowMs
             )
 
-    /** Kanalın veritabanındaki bitmiş programları ([fromMs], şimdi] aralığında, başlangıca göre sıralı). */
-    private suspend fun readPastPrograms(streamId: Int, fromMs: Long, nowMs: Long): List<EpgProgram> {
+    /** Kanalın veritabanındaki bitmiş programları ([fromMs], [toMs]) aralığıyla çakışanlar, başlangıca göre sıralı). */
+    private suspend fun readPastPrograms(streamId: Int, fromMs: Long, nowMs: Long, toMs: Long = nowMs): List<EpgProgram> {
         val db = repository.database ?: return emptyList()
         val epgId = db.liveDao().getStreamById(streamId)?.epgChannelId
             ?.let { com.tivimax.player.data.epg.XmltvParser.normalizeChannelId(it) }
             ?.takeIf { it.isNotEmpty() } ?: return emptyList()
-        return db.epgDao().programsFor(epgId, fromMs, nowMs)
+        return db.epgDao().programsFor(epgId, fromMs, toMs)
             .filter { it.endMs <= nowMs }
             .map { it.toEpgProgram(nowMs) }
     }
 
-    /** TV rehber ızgarası: görünen kanalların son [hoursBack] saatteki bitmiş programlarını yükler (10 dk'da bir tazelenir). */
-    fun loadPastPrograms(streamIds: List<Int>, hoursBack: Int = 6) {
+    /**
+     * TV rehber ızgarası: görünen kanalların [fromMs]'den bu yana bitmiş programlarını yükler (10 dk'da bir tazelenir).
+     * Arşivli kanallarda rehber günlerce geriye gidebildiği için yalnızca ekrandaki pencere (+1 saat pay) okunur;
+     * pencere değişince yeniden okunur.
+     */
+    fun loadPastPrograms(streamIds: List<Int>, fromMs: Long = System.currentTimeMillis() - 6L * 3600_000L) {
         val now = System.currentTimeMillis()
+        val from = fromMs - 3600_000L
         val ids = streamIds.distinct().filter { id ->
-            id > 0 && now - (pastProgramsLoadedAt[id] ?: 0L) > 10L * 60_000L
+            id > 0 && (now - (pastProgramsLoadedAt[id] ?: 0L) > 10L * 60_000L || pastProgramsLoadedFrom[id] != from)
         }
         if (ids.isEmpty()) return
-        ids.forEach { pastProgramsLoadedAt[it] = now }
+        ids.forEach { pastProgramsLoadedAt[it] = now; pastProgramsLoadedFrom[it] = from }
         viewModelScope.launch(Dispatchers.IO) {
             val loaded = HashMap<Int, List<EpgProgram>>()
             for (id in ids) {
                 try {
-                    val list = readPastPrograms(id, now - hoursBack * 3600_000L, now)
+                    // Pencere 3 saat; geçmişte en çok pencerenin sonuna kadar (şimdiden ileri gerek yok)
+                    val list = readPastPrograms(id, from, now, toMs = minOf(now, from + 5L * 3600_000L))
                     if (list.isNotEmpty()) loaded[id] = list
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
@@ -2373,7 +2380,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val now = System.currentTimeMillis()
         try {
-            readPastPrograms(channel.streamId, now - channel.tvArchiveDuration * 24L * 3600_000L, now)
+            // Rehber arşivli kanalda arşiv süresi kadar (en çok 7 gün) geçmiş tutar
+            val pastWindow = com.tivimax.player.data.epg.EpgWindow.pastWindowMs(channel.tvArchive, channel.tvArchiveDuration)
+            readPastPrograms(channel.streamId, now - pastWindow, now)
                 .filter { isCatchupAvailable(channel, it, now) }
                 .sortedByDescending { it.startTimestamp }
         } catch (e: Exception) {
