@@ -42,6 +42,10 @@ Görev dosyası belirsizse veya tarif edilenle kod uyuşmuyorsa: tahmin yürütm
 |---|---|---|---|
 | G-060 | Toplu program rehberi arka planda indirilsin, rehber 2 gün ileri | 🟢 | ⏳ Bekliyor |
 | G-061 | Geri izleme: rehberde geçmiş programa tıklayıp izleme — **G-060'tan sonra** | 🟢 | ⏳ Bekliyor |
+| G-080 | TV ana ekranında "Devam et", sesli arama, elle izlendi işareti | 🟡 | ⏳ Bekliyor |
+| G-081 | Kanal sıralama ve "Gruplarım" (özel kanal grupları) | 🟡 | ⏳ Bekliyor |
+| G-064 | Program hatırlatıcı ("Başlayınca haber ver") — **G-060'tan sonra** | 🟢 | ⏳ Bekliyor |
+| G-082 | M3U oynatma listesi desteği — **G-060'tan sonra** | 🟢 | ⏳ Bekliyor |
 | G-035 | TV ana sayfa yeni düzen (büyük vitrin + yatay şeritler) | 🟡 | ⏸️ Kullanıcı onayı bekliyor — **agent başlamasın** |
 
 ---
