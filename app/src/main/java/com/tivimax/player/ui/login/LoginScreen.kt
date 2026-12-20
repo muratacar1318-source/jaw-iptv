@@ -49,6 +49,10 @@ fun LoginScreen(viewModel: MainViewModel) {
     var isCustomServer by remember { mutableStateOf(false) }
     var customServerUrl by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    // G-082: Giriş türü: kullanıcı adı/şifre (Xtream) ya da liste adresi (M3U)
+    var isM3u by remember { mutableStateOf(false) }
+    var m3uUrl by remember { mutableStateOf("") }
+    var epgUrl by remember { mutableStateOf("") }
 
     val effectiveServerUrl = remember(customServerUrl, isCustomServer) {
         if (isCustomServer && customServerUrl.isNotBlank()) {
@@ -80,13 +84,23 @@ fun LoginScreen(viewModel: MainViewModel) {
 
     val canSubmit = !isLoading &&
         playlistName.isNotBlank() &&
-        username.isNotBlank() &&
-        password.isNotBlank() &&
-        (!isCustomServer || customServerUrl.isNotBlank())
+        if (isM3u) {
+            m3uUrl.isNotBlank()
+        } else {
+            username.isNotBlank() &&
+                password.isNotBlank() &&
+                (!isCustomServer || customServerUrl.isNotBlank())
+        }
 
     val submitLogin: () -> Unit = {
         keyboardController?.hide()
-        if (canSubmit) {
+        if (canSubmit && isM3u) {
+            viewModel.loginM3u(
+                playlistName = playlistName.trim(),
+                m3uUrl = m3uUrl.trim(),
+                epgUrl = epgUrl.trim()
+            )
+        } else if (canSubmit) {
             viewModel.login(
                 user = username.trim(),
                 pass = password.trim(),
@@ -212,7 +226,7 @@ fun LoginScreen(viewModel: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "Sunucu",
+                text = "Giriş türü",
                 color = JawColors.TextSecondary,
                 fontSize = JawText.Caption,
                 fontWeight = FontWeight.Medium
@@ -222,133 +236,226 @@ fun LoginScreen(viewModel: MainViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 JawChoiceChip(
-                    label = "JAW sunucusu",
-                    selected = !isCustomServer,
-                    onClick = { isCustomServer = false },
+                    label = "Kullanıcı adı ve şifre",
+                    selected = !isM3u,
+                    onClick = { isM3u = false },
                     modifier = Modifier.weight(1f)
                 )
                 JawChoiceChip(
-                    label = "Başka sunucu",
-                    selected = isCustomServer,
-                    onClick = { isCustomServer = true },
+                    label = "Liste adresi (M3U)",
+                    selected = isM3u,
+                    onClick = { isM3u = true },
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        AnimatedVisibility(visible = isCustomServer) {
-            Column {
-                Spacer(modifier = Modifier.height(14.dp))
-                OutlinedTextField(
-                    value = customServerUrl,
-                    onValueChange = { customServerUrl = it },
-                    label = { Text("Sunucu adresi") },
-                    placeholder = { Text("Sağlayıcından aldığın adres") },
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Dns,
-                            contentDescription = null,
-                            tint = JawColors.TextSecondary
-                        )
-                    },
-                    colors = fieldColors,
-                    shape = JawShapes.Medium,
-                    modifier = Modifier
-                        .tvOpenKeyboardOnOk()
-                        .fillMaxWidth(),
-                    keyboardOptions = tvKeyboardOptions(
-                        KeyboardOptions(
-                            keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Next
-                        )
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                    )
-                )
-            }
-        }
-
         Spacer(modifier = Modifier.height(14.dp))
 
-        OutlinedTextField(
-            value = username,
-            onValueChange = { username = it },
-            label = { Text("Kullanıcı adı") },
-            singleLine = true,
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = JawColors.TextSecondary
-                )
-            },
-            colors = fieldColors,
-            shape = JawShapes.Medium,
-            modifier = Modifier
-                .tvOpenKeyboardOnOk()
-                .fillMaxWidth(),
-            keyboardOptions = tvKeyboardOptions(
-                KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Next
-                )
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = { focusManager.moveFocus(FocusDirection.Down) }
-            )
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Şifre") },
-            singleLine = true,
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = JawColors.TextSecondary
-                )
-            },
-            trailingIcon = {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .dpadFocusable(
-                            shape = JawShapes.Pill,
-                            focusedBorderColor = JawColors.FocusBorder,
-                            onClick = { passwordVisible = !passwordVisible }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
+        if (isM3u) {
+            OutlinedTextField(
+                value = m3uUrl,
+                onValueChange = { m3uUrl = it },
+                label = { Text("Liste adresi") },
+                placeholder = { Text("Sağlayıcından aldığın liste adresi") },
+                singleLine = true,
+                leadingIcon = {
                     Icon(
-                        imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
-                        tint = JawColors.TextSecondary,
-                        modifier = Modifier.size(20.dp)
+                        imageVector = Icons.Default.Link,
+                        contentDescription = null,
+                        tint = JawColors.TextSecondary
+                    )
+                },
+                colors = fieldColors,
+                shape = JawShapes.Medium,
+                modifier = Modifier
+                    .tvOpenKeyboardOnOk()
+                    .fillMaxWidth(),
+                keyboardOptions = tvKeyboardOptions(
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Next
+                    )
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                )
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            OutlinedTextField(
+                value = epgUrl,
+                onValueChange = { epgUrl = it },
+                label = { Text("Program rehberi adresi (isteğe bağlı)") },
+                placeholder = { Text("Boş bırakılabilir") },
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = JawColors.TextSecondary
+                    )
+                },
+                colors = fieldColors,
+                shape = JawShapes.Medium,
+                modifier = Modifier
+                    .tvOpenKeyboardOnOk()
+                    .fillMaxWidth(),
+                keyboardOptions = tvKeyboardOptions(
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done
+                    )
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { submitLogin() }
+                )
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Sunucu",
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
+                    fontWeight = FontWeight.Medium
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    JawChoiceChip(
+                        label = "JAW sunucusu",
+                        selected = !isCustomServer,
+                        onClick = { isCustomServer = false },
+                        modifier = Modifier.weight(1f)
+                    )
+                    JawChoiceChip(
+                        label = "Başka sunucu",
+                        selected = isCustomServer,
+                        onClick = { isCustomServer = true },
+                        modifier = Modifier.weight(1f)
                     )
                 }
-            },
-            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            colors = fieldColors,
-            shape = JawShapes.Medium,
-            modifier = Modifier
-                .tvOpenKeyboardOnOk()
-                .fillMaxWidth(),
-            keyboardOptions = tvKeyboardOptions(
-                KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
+            }
+
+            AnimatedVisibility(visible = isCustomServer) {
+                Column {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = customServerUrl,
+                        onValueChange = { customServerUrl = it },
+                        label = { Text("Sunucu adresi") },
+                        placeholder = { Text("Sağlayıcından aldığın adres") },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Dns,
+                                contentDescription = null,
+                                tint = JawColors.TextSecondary
+                            )
+                        },
+                        colors = fieldColors,
+                        shape = JawShapes.Medium,
+                        modifier = Modifier
+                            .tvOpenKeyboardOnOk()
+                            .fillMaxWidth(),
+                        keyboardOptions = tvKeyboardOptions(
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Next
+                            )
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it },
+                label = { Text("Kullanıcı adı") },
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = JawColors.TextSecondary
+                    )
+                },
+                colors = fieldColors,
+                shape = JawShapes.Medium,
+                modifier = Modifier
+                    .tvOpenKeyboardOnOk()
+                    .fillMaxWidth(),
+                keyboardOptions = tvKeyboardOptions(
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Next
+                    )
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
                 )
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = { submitLogin() }
             )
-        )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text("Şifre") },
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = JawColors.TextSecondary
+                    )
+                },
+                trailingIcon = {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .dpadFocusable(
+                                shape = JawShapes.Pill,
+                                focusedBorderColor = JawColors.FocusBorder,
+                                onClick = { passwordVisible = !passwordVisible }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
+                            tint = JawColors.TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                },
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                colors = fieldColors,
+                shape = JawShapes.Medium,
+                modifier = Modifier
+                    .tvOpenKeyboardOnOk()
+                    .fillMaxWidth(),
+                keyboardOptions = tvKeyboardOptions(
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    )
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { submitLogin() }
+                )
+            )
+        }
 
         Spacer(modifier = Modifier.height(22.dp))
 

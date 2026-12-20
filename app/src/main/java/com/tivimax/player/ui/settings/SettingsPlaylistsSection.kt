@@ -133,6 +133,25 @@ fun SettingsPlaylistsSection(
                         onResult = onDone
                     )
                 }
+            },
+            onSaveM3u = { name, m3uUrl, epgUrl, onDone ->
+                // G-082: M3U liste ekleme/düzenleme
+                if (playlistToEdit != null) {
+                    viewModel.updateM3uPlaylist(
+                        id = playlistToEdit!!.id,
+                        name = name,
+                        m3uUrl = m3uUrl,
+                        epgUrl = epgUrl,
+                        onResult = onDone
+                    )
+                } else {
+                    viewModel.addM3uPlaylist(
+                        name = name,
+                        m3uUrl = m3uUrl,
+                        epgUrl = epgUrl,
+                        onResult = onDone
+                    )
+                }
             }
         )
     }
@@ -254,7 +273,8 @@ private fun PlaylistCard(
                     )
                     val formattedSync = AccountInfoFormatter.formatLastSync(playlist.lastSyncAt)
                     Text(
-                        text = "${playlist.username} · $formattedSync",
+                        // G-082: M3U listede kullanıcı adı yok; adres gösterilmez
+                        text = "${if (playlist.isM3u) "Liste adresi" else playlist.username} · $formattedSync",
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
                         maxLines = 1,
@@ -322,7 +342,8 @@ private fun PlaylistCard(
 fun PlaylistFormDialog(
     playlist: Playlist?,
     onDismiss: () -> Unit,
-    onSave: (name: String, serverUrl: String, username: String, password: String, onDone: (Result<Playlist>) -> Unit) -> Unit
+    onSave: (name: String, serverUrl: String, username: String, password: String, onDone: (Result<Playlist>) -> Unit) -> Unit,
+    onSaveM3u: (name: String, m3uUrl: String, epgUrl: String, onDone: (Result<Playlist>) -> Unit) -> Unit = { _, _, _, _ -> }
 ) {
     var name by remember { mutableStateOf(playlist?.name ?: "") }
     var username by remember { mutableStateOf(playlist?.username ?: "") }
@@ -334,6 +355,10 @@ fun PlaylistFormDialog(
         mutableStateOf(if (playlist != null && !AppConfig.isJawServer(playlist.serverUrl)) playlist.serverUrl else "")
     }
     var passwordVisible by remember { mutableStateOf(false) }
+    // G-082: Liste türü (düzenlemede değiştirilemez) ve M3U alanları
+    var isM3u by remember { mutableStateOf(playlist?.isM3u == true) }
+    var m3uUrl by remember { mutableStateOf(playlist?.m3uUrl ?: "") }
+    var epgUrl by remember { mutableStateOf(playlist?.epgUrl ?: "") }
     var isChecking by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -341,12 +366,29 @@ fun PlaylistFormDialog(
     val keyboardController = LocalSoftwareKeyboardController.current
     val nameFocusRequester = remember { FocusRequester() }
 
-    val canSave = name.isNotBlank() && username.isNotBlank() && password.isNotBlank() &&
-        (!isCustomServer || customServerUrl.isNotBlank())
+    val canSave = if (isM3u) {
+        name.isNotBlank() && m3uUrl.isNotBlank()
+    } else {
+        name.isNotBlank() && username.isNotBlank() && password.isNotBlank() &&
+            (!isCustomServer || customServerUrl.isNotBlank())
+    }
 
     val submitSave: () -> Unit = {
         keyboardController?.hide()
-        if (!isChecking && canSave) {
+        if (!isChecking && canSave && isM3u) {
+            isChecking = true
+            errorMessage = null
+            onSaveM3u(name.trim(), m3uUrl.trim(), epgUrl.trim()) { result ->
+                isChecking = false
+                result.fold(
+                    onSuccess = { onDismiss() },
+                    onFailure = { err ->
+                        Log.w("SettingsPlaylists", "M3U liste kaydedilemedi: ${err.javaClass.simpleName}")
+                        errorMessage = "Liste açılamadı. Adresi kontrol et."
+                    }
+                )
+            }
+        } else if (!isChecking && canSave) {
             isChecking = true
             errorMessage = null
             val effectiveServer = if (isCustomServer) customServerUrl.trim() else AppConfig.DEFAULT_SERVER_URL
@@ -449,33 +491,35 @@ fun PlaylistFormDialog(
                         .fillMaxWidth()
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Sunucu",
-                        color = JawColors.TextSecondary,
-                        fontSize = JawText.Secondary,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SettingsChoiceChip(
-                            label = "JAW sunucusu",
-                            selected = !isCustomServer,
-                            onClick = { isCustomServer = false },
-                            modifier = Modifier.weight(1f)
+                if (playlist == null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Liste türü",
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Secondary,
+                            fontWeight = FontWeight.Medium
                         )
-                        SettingsChoiceChip(
-                            label = "Başka sunucu",
-                            selected = isCustomServer,
-                            onClick = { isCustomServer = true },
-                            modifier = Modifier.weight(1f)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SettingsChoiceChip(
+                                label = "Kullanıcı adı ve şifre",
+                                selected = !isM3u,
+                                onClick = { isM3u = false; errorMessage = null },
+                                modifier = Modifier.weight(1f)
+                            )
+                            SettingsChoiceChip(
+                                label = "Liste adresi (M3U)",
+                                selected = isM3u,
+                                onClick = { isM3u = true; errorMessage = null },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
 
-                if (isCustomServer) {
+                if (isM3u) {
                     OutlinedTextField(
                         keyboardOptions = tvKeyboardOptions(
                             KeyboardOptions(
@@ -486,13 +530,13 @@ fun PlaylistFormDialog(
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
-                        value = customServerUrl,
-                        onValueChange = { customServerUrl = it },
-                        label = { Text("Sunucu adresi") },
-                        placeholder = { Text("Sağlayıcından aldığın adres") },
+                        value = m3uUrl,
+                        onValueChange = { m3uUrl = it },
+                        label = { Text("Liste adresi") },
+                        placeholder = { Text("Sağlayıcından aldığın liste adresi") },
                         singleLine = true,
                         leadingIcon = {
-                            Icon(Icons.Default.Dns, contentDescription = null, tint = JawColors.TextSecondary)
+                            Icon(Icons.Default.Link, contentDescription = null, tint = JawColors.TextSecondary)
                         },
                         colors = fieldColors,
                         shape = JawShapes.Medium,
@@ -500,65 +544,144 @@ fun PlaylistFormDialog(
                             .tvOpenKeyboardOnOk()
                             .fillMaxWidth()
                     )
+
+                    OutlinedTextField(
+                        keyboardOptions = tvKeyboardOptions(
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done
+                            )
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { submitSave() }
+                        ),
+                        value = epgUrl,
+                        onValueChange = { epgUrl = it },
+                        label = { Text("Program rehberi adresi (isteğe bağlı)") },
+                        placeholder = { Text("Boş bırakılabilir") },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = JawColors.TextSecondary)
+                        },
+                        colors = fieldColors,
+                        shape = JawShapes.Medium,
+                        modifier = Modifier
+                            .tvOpenKeyboardOnOk()
+                            .fillMaxWidth()
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Sunucu",
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Secondary,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SettingsChoiceChip(
+                                label = "JAW sunucusu",
+                                selected = !isCustomServer,
+                                onClick = { isCustomServer = false },
+                                modifier = Modifier.weight(1f)
+                            )
+                            SettingsChoiceChip(
+                                label = "Başka sunucu",
+                                selected = isCustomServer,
+                                onClick = { isCustomServer = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    if (isCustomServer) {
+                        OutlinedTextField(
+                            keyboardOptions = tvKeyboardOptions(
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Next
+                                )
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                            ),
+                            value = customServerUrl,
+                            onValueChange = { customServerUrl = it },
+                            label = { Text("Sunucu adresi") },
+                            placeholder = { Text("Sağlayıcından aldığın adres") },
+                            singleLine = true,
+                            leadingIcon = {
+                                Icon(Icons.Default.Dns, contentDescription = null, tint = JawColors.TextSecondary)
+                            },
+                            colors = fieldColors,
+                            shape = JawShapes.Medium,
+                            modifier = Modifier
+                                .tvOpenKeyboardOnOk()
+                                .fillMaxWidth()
+                        )
+                    }
+
+                    OutlinedTextField(
+                        keyboardOptions = tvKeyboardOptions(
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                imeAction = ImeAction.Next
+                            )
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text("Kullanıcı adı") },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = JawColors.TextSecondary)
+                        },
+                        colors = fieldColors,
+                        shape = JawShapes.Medium,
+                        modifier = Modifier
+                            .tvOpenKeyboardOnOk()
+                            .fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Şifre") },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = JawColors.TextSecondary)
+                        },
+                        trailingIcon = {
+                            SettingsIconActionButton(
+                                icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
+                                onClick = { passwordVisible = !passwordVisible },
+                                tint = JawColors.TextSecondary,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                        },
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        colors = fieldColors,
+                        shape = JawShapes.Medium,
+                        keyboardOptions = tvKeyboardOptions(
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done
+                            )
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { submitSave() }
+                        ),
+                        modifier = Modifier
+                            .tvOpenKeyboardOnOk()
+                            .fillMaxWidth()
+                    )
+
                 }
-
-                OutlinedTextField(
-                    keyboardOptions = tvKeyboardOptions(
-                        KeyboardOptions(
-                            keyboardType = KeyboardType.Text,
-                            imeAction = ImeAction.Next
-                        )
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                    ),
-                    value = username,
-                    onValueChange = { username = it },
-                    label = { Text("Kullanıcı adı") },
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = JawColors.TextSecondary)
-                    },
-                    colors = fieldColors,
-                    shape = JawShapes.Medium,
-                    modifier = Modifier
-                        .tvOpenKeyboardOnOk()
-                        .fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("Şifre") },
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = JawColors.TextSecondary)
-                    },
-                    trailingIcon = {
-                        SettingsIconActionButton(
-                            icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
-                            onClick = { passwordVisible = !passwordVisible },
-                            tint = JawColors.TextSecondary,
-                            modifier = Modifier.padding(end = 4.dp)
-                        )
-                    },
-                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    colors = fieldColors,
-                    shape = JawShapes.Medium,
-                    keyboardOptions = tvKeyboardOptions(
-                        KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done
-                        )
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { submitSave() }
-                    ),
-                    modifier = Modifier
-                        .tvOpenKeyboardOnOk()
-                        .fillMaxWidth()
-                )
 
                 Spacer(modifier = Modifier.height(2.dp))
 

@@ -671,7 +671,8 @@ private fun RenderSelectedSection(
                 },
                 onSyncClick = { viewModel.refreshPlaylistContent() },
                 onLogoutClick = { viewModel.logout() },
-                activePlaylistName = activePlaylist?.name ?: "Ana liste"
+                activePlaylistName = activePlaylist?.name ?: "Ana liste",
+                isM3uPlaylist = activePlaylist?.isM3u == true // G-082
             )
         }
 
