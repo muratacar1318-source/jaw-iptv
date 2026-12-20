@@ -24,6 +24,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -541,6 +542,110 @@ fun VodScreen(viewModel: MainViewModel) {
         val shelfPosterWidth = if (isTvDevice) 132.dp else 148.dp
         val topPosterWidth = if (isTvDevice) 132.dp else 152.dp
 
+        // TV: üst kontrol şeridi (Kategoriler, Ara, Sırala…) listenin dışında, hep görünür; Menü tuşu kategorileri açar.
+        val shelfControls: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Filmler",
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.ScreenTitle,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (totalVodCount > 0) {
+                        Text(
+                            text = "$totalVodCount film",
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Secondary,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    VodTonalPill(
+                        label = "Kategoriler",
+                        icon = Icons.Default.Folder,
+                        onClick = { showShelfCategoryPicker = true }
+                    )
+
+                    ParentalLockChip(viewModel, hasAdultVod)
+
+                    VodTonalPill(
+                        label = "Ara",
+                        icon = Icons.Default.Search,
+                        onClick = { viewModel.navigateTo(Screen.Search) }
+                    )
+
+                    Box {
+                        val sortLabel = when (currentSort) {
+                            SortOption.ADDED_DESC -> "Eklenme"
+                            SortOption.RATING_DESC -> "Puan"
+                            SortOption.NAME_ASC -> "A - Z"
+                            SortOption.NAME_DESC -> "Z - A"
+                            SortOption.DEFAULT -> "Sırala"
+                        }
+                        VodTonalPill(
+                            label = sortLabel,
+                            icon = Icons.AutoMirrored.Filled.Sort,
+                            isActive = currentSort != SortOption.DEFAULT,
+                            onClick = { shelfSortMenuOpen = true }
+                        )
+                        VodSortDropdownMenu(
+                            expanded = shelfSortMenuOpen,
+                            currentSort = currentSort,
+                            onSelect = {
+                                viewModel.setVodSort(it)
+                                shelfSortMenuOpen = false
+                            },
+                            onDismiss = { shelfSortMenuOpen = false }
+                        )
+                    }
+
+
+                    VodTonalPill(
+                        label = "Klasik liste",
+                        icon = Icons.AutoMirrored.Filled.MenuOpen,
+                        onClick = { viewModel.setVodUseShelfMode(false) }
+                    )
+
+                    VodTonalPill(
+                        label = "Düzenle",
+                        icon = Icons.Default.Tune,
+                        muted = true,
+                        onClick = { showCategoryDialog = true }
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { ev ->
+                    if (isTvDevice && ev.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN &&
+                        ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_MENU
+                    ) {
+                        showShelfCategoryPicker = true
+                        true
+                    } else false
+                }
+        ) {
+        if (isTvDevice) {
+            Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)) {
+                shelfControls()
+            }
+        }
         TvPinnedShelfScroll(enabled = isTvDevice) {
         LazyColumn(
             modifier = Modifier
@@ -550,90 +655,8 @@ fun VodScreen(viewModel: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 18.dp else 22.dp)
         ) {
             // Dingin çerçevesiz üst kontrol şeridi
-            item(key = "vod_shelf_controls") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Filmler",
-                            color = JawColors.TextPrimary,
-                            fontSize = JawText.ScreenTitle,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (totalVodCount > 0) {
-                            Text(
-                                text = "$totalVodCount film",
-                                color = JawColors.TextMuted,
-                                fontSize = JawText.Secondary,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(bottom = 2.dp)
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ParentalLockChip(viewModel, hasAdultVod)
-
-                        VodTonalPill(
-                            label = "Ara",
-                            icon = Icons.Default.Search,
-                            onClick = { viewModel.navigateTo(Screen.Search) }
-                        )
-
-                        Box {
-                            val sortLabel = when (currentSort) {
-                                SortOption.ADDED_DESC -> "Eklenme"
-                                SortOption.RATING_DESC -> "Puan"
-                                SortOption.NAME_ASC -> "A - Z"
-                                SortOption.NAME_DESC -> "Z - A"
-                                SortOption.DEFAULT -> "Sırala"
-                            }
-                            VodTonalPill(
-                                label = sortLabel,
-                                icon = Icons.AutoMirrored.Filled.Sort,
-                                isActive = currentSort != SortOption.DEFAULT,
-                                onClick = { shelfSortMenuOpen = true }
-                            )
-                            VodSortDropdownMenu(
-                                expanded = shelfSortMenuOpen,
-                                currentSort = currentSort,
-                                onSelect = {
-                                    viewModel.setVodSort(it)
-                                    shelfSortMenuOpen = false
-                                },
-                                onDismiss = { shelfSortMenuOpen = false }
-                            )
-                        }
-
-                        VodTonalPill(
-                            label = "Kategoriler",
-                            icon = Icons.Default.Folder,
-                            onClick = { showShelfCategoryPicker = true }
-                        )
-
-                        VodTonalPill(
-                            label = "Klasik liste",
-                            icon = Icons.AutoMirrored.Filled.MenuOpen,
-                            onClick = { viewModel.setVodUseShelfMode(false) }
-                        )
-
-                        VodTonalPill(
-                            label = "Düzenle",
-                            icon = Icons.Default.Tune,
-                            muted = true,
-                            onClick = { showCategoryDialog = true }
-                        )
-                    }
-                }
+            if (!isTvDevice) {
+                item(key = "vod_shelf_controls") { shelfControls() }
             }
 
             if (!shelfData.isReady) {
@@ -656,7 +679,6 @@ fun VodScreen(viewModel: MainViewModel) {
                             items = topRatedMovies.take(TV_SHELF_MAX_ITEMS),
                             itemKey = { idx, it -> "top_vod_${it.streamId}_$idx" },
                             posterWidth = topPosterWidth,
-                            countUnit = "film",
                             onSeeAllClick = null
                         ) { movie ->
                             VodShelfPoster(movie, watchProgressMap, favoriteVodIds, viewModel)
@@ -700,7 +722,6 @@ fun VodScreen(viewModel: MainViewModel) {
                             items = catMovies.take(TV_SHELF_MAX_ITEMS),
                             itemKey = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" },
                             posterWidth = shelfPosterWidth,
-                            countUnit = "film",
                             onSeeAllClick = { viewModel.loadVodStreams(cat.id) }
                         ) { movie ->
                             VodShelfPoster(movie, watchProgressMap, favoriteVodIds, viewModel)
@@ -759,6 +780,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+        }
         }
         }
     } else {

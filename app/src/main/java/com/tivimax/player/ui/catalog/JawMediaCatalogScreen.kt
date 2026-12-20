@@ -24,6 +24,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -484,6 +485,103 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
         val shelfPosterWidth = if (isTvDevice) 132.dp else 148.dp
         val topPosterWidth = if (isTvDevice) 132.dp else 152.dp
 
+        // TV: üst kontrol şeridi (Kategoriler, Ara, Sırala…) listenin dışında, hep görünür; Menü tuşu kategorileri açar.
+        val shelfControls: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Diziler",
+                        color = JawColors.TextPrimary,
+                        fontSize = JawText.ScreenTitle,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (totalSeriesCount > 0) {
+                        Text(
+                            text = "$totalSeriesCount dizi",
+                            color = JawColors.TextMuted,
+                            fontSize = JawText.Secondary,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SeriesTonalPill(
+                        label = "Kategoriler",
+                        icon = Icons.Default.Folder,
+                        onClick = { showShelfCategoryPicker = true }
+                    )
+
+                    ParentalLockChip(viewModel, hasAdultSeries)
+
+                    SeriesTonalPill(
+                        label = "Ara",
+                        icon = Icons.Default.Search,
+                        onClick = { viewModel.navigateTo(Screen.Search) }
+                    )
+
+                    Box {
+                        val sortLabel = when (currentSort) {
+                            SortOption.ADDED_DESC -> "Eklenme"
+                            SortOption.RATING_DESC -> "Puan"
+                            SortOption.NAME_ASC -> "A - Z"
+                            SortOption.NAME_DESC -> "Z - A"
+                            SortOption.DEFAULT -> "Sırala"
+                        }
+                        SeriesTonalPill(
+                            label = sortLabel,
+                            icon = Icons.AutoMirrored.Filled.Sort,
+                            isActive = currentSort != SortOption.DEFAULT,
+                            onClick = { shelfSortMenuOpen = true }
+                        )
+                        SeriesSortDropdownMenu(
+                            expanded = shelfSortMenuOpen,
+                            currentSort = currentSort,
+                            onSelect = {
+                                viewModel.setSeriesSort(it)
+                                shelfSortMenuOpen = false
+                            },
+                            onDismiss = { shelfSortMenuOpen = false }
+                        )
+                    }
+
+
+                    SeriesTonalPill(
+                        label = "Klasik liste",
+                        icon = Icons.AutoMirrored.Filled.MenuOpen,
+                        onClick = { viewModel.setSeriesUseShelfMode(false) }
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { ev ->
+                    if (isTvDevice && ev.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN &&
+                        ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_MENU
+                    ) {
+                        showShelfCategoryPicker = true
+                        true
+                    } else false
+                }
+        ) {
+        if (isTvDevice) {
+            Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)) {
+                shelfControls()
+            }
+        }
         TvPinnedShelfScroll(enabled = isTvDevice) {
         LazyColumn(
             modifier = Modifier
@@ -492,83 +590,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             contentPadding = PaddingValues(top = 10.dp, bottom = if (isTvDevice) 320.dp else 40.dp),
             verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 18.dp else 22.dp)
         ) {
-            item(key = "series_shelf_controls") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Diziler",
-                            color = JawColors.TextPrimary,
-                            fontSize = JawText.ScreenTitle,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (totalSeriesCount > 0) {
-                            Text(
-                                text = "$totalSeriesCount dizi",
-                                color = JawColors.TextMuted,
-                                fontSize = JawText.Secondary,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(bottom = 2.dp)
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ParentalLockChip(viewModel, hasAdultSeries)
-
-                        SeriesTonalPill(
-                            label = "Ara",
-                            icon = Icons.Default.Search,
-                            onClick = { viewModel.navigateTo(Screen.Search) }
-                        )
-
-                        Box {
-                            val sortLabel = when (currentSort) {
-                                SortOption.ADDED_DESC -> "Eklenme"
-                                SortOption.RATING_DESC -> "Puan"
-                                SortOption.NAME_ASC -> "A - Z"
-                                SortOption.NAME_DESC -> "Z - A"
-                                SortOption.DEFAULT -> "Sırala"
-                            }
-                            SeriesTonalPill(
-                                label = sortLabel,
-                                icon = Icons.AutoMirrored.Filled.Sort,
-                                isActive = currentSort != SortOption.DEFAULT,
-                                onClick = { shelfSortMenuOpen = true }
-                            )
-                            SeriesSortDropdownMenu(
-                                expanded = shelfSortMenuOpen,
-                                currentSort = currentSort,
-                                onSelect = {
-                                    viewModel.setSeriesSort(it)
-                                    shelfSortMenuOpen = false
-                                },
-                                onDismiss = { shelfSortMenuOpen = false }
-                            )
-                        }
-
-                        SeriesTonalPill(
-                            label = "Kategoriler",
-                            icon = Icons.Default.Folder,
-                            onClick = { showShelfCategoryPicker = true }
-                        )
-
-                        SeriesTonalPill(
-                            label = "Klasik liste",
-                            icon = Icons.AutoMirrored.Filled.MenuOpen,
-                            onClick = { viewModel.setSeriesUseShelfMode(false) }
-                        )
-                    }
-                }
+            if (!isTvDevice) {
+                item(key = "series_shelf_controls") { shelfControls() }
             }
 
             if (!shelfData.isReady) {
@@ -591,7 +614,6 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                             items = topSeries.take(TV_SHELF_MAX_ITEMS),
                             itemKey = { idx, it -> "top_ser_${it.seriesId}_$idx" },
                             posterWidth = topPosterWidth,
-                            countUnit = "dizi",
                             onSeeAllClick = null
                         ) { series ->
                             SeriesShelfPoster(series, favoriteSeriesIds, viewModel)
@@ -630,7 +652,6 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                             items = catSeries.take(TV_SHELF_MAX_ITEMS),
                             itemKey = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" },
                             posterWidth = shelfPosterWidth,
-                            countUnit = "dizi",
                             onSeeAllClick = { viewModel.loadSeriesStreams(cat.id) }
                         ) { series ->
                             SeriesShelfPoster(series, favoriteSeriesIds, viewModel)
@@ -684,6 +705,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     }
                 }
             }
+        }
         }
         }
     } else {
