@@ -114,7 +114,7 @@ private enum class ChannelTarget { MAIN, SECOND_SCREEN }
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(FlowPreview::class)
 @Composable
-fun TvPlayerOverlay(
+internal fun TvPlayerOverlay(
     viewModel: MainViewModel,
     channel: LiveStream,
     onCloseFullScreen: () -> Unit,
