@@ -57,6 +57,8 @@ android {
     }
 
     buildTypes {
+        // Yalnız deneme dalı: kurulu uygulamanın yanına ayrı kurulsun
+        debug { applicationIdSuffix = ".deneme" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
