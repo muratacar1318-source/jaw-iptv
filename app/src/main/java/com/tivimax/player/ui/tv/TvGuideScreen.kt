@@ -30,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.MainViewModel
@@ -51,6 +53,7 @@ import com.tivimax.player.ui.components.ParentalUnlockDialog
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawEmptyState
+import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.live.groups.AddToGroupDialog
 import com.tivimax.player.ui.live.groups.ChannelReorderPane
 import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
@@ -87,7 +90,6 @@ internal data class TvMenu(val title: String, val subtitle: String, val actions:
  * TV'nin açılış ekranı: üstte küçük yayın ve program bilgisi, altında kanallar ve zaman çizelgesi.
  * OK kanalı tam ekran açar; uzun OK ya da Menü seçenekleri, ◀/Geri grupları, sonra ana menüyü açar.
  */
-@OptIn(FlowPreview::class)
 @Composable
 fun TvGuideScreen(
     viewModel: MainViewModel,
@@ -96,6 +98,26 @@ fun TvGuideScreen(
     onOpenRail: () -> Unit,
     onOpenSettings: () -> Unit,
     onFullScreenChange: (Boolean) -> Unit
+) {
+    val videoHost = remember { TvVideoHostState() }
+    val currentScreen by viewModel.currentScreen.collectAsState()
+    Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { videoHost.coordinates = it }) {
+        // Görüntü en altta durur; rehber ve tam ekran katmanları onun yerini açık bırakır
+        if (currentScreen !is Screen.Player) TvHostedVideo(viewModel, videoHost)
+        TvGuideContent(viewModel, isRailFocused, focusRequester, onOpenRail, onOpenSettings, onFullScreenChange, videoHost)
+    }
+}
+
+@OptIn(FlowPreview::class)
+@Composable
+private fun TvGuideContent(
+    viewModel: MainViewModel,
+    isRailFocused: Boolean,
+    focusRequester: FocusRequester,
+    onOpenRail: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onFullScreenChange: (Boolean) -> Unit,
+    videoHost: TvVideoHostState
 ) {
     val channels = rememberTvChannels(viewModel)
     val groupList = rememberTvGroups(viewModel)
@@ -116,7 +138,7 @@ fun TvGuideScreen(
     val state = remember { TvGuideState() }
     val listState = rememberLazyListState()
     var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
-    var isFullScreen by remember { mutableStateOf(false) }
+    var isFullScreen by videoHost::isFullScreen
     var isCursorPending by remember { mutableStateOf(true) }
     var cursorChannelId by remember { mutableStateOf<Int?>(null) }
     var menu by remember { mutableStateOf<TvMenu?>(null) }
@@ -365,11 +387,14 @@ fun TvGuideScreen(
         )
     }
 
+    SideEffect { videoHost.isGuideCovered = reorderTitle != null }
+
     val activeChannel = playing
     if (isFullScreen && activeChannel != null) {
         TvPlayerOverlay(
             viewModel = viewModel,
             channel = activeChannel,
+            videoHost = videoHost,
             onCloseFullScreen = {
                 isFullScreen = false
                 isCursorPending = true
@@ -414,7 +439,7 @@ fun TvGuideScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(JawColors.Background)
+            .tvVideoCutoutBackground(JawColors.Background, videoHost, JawShapes.Medium)
             .tvKeyInput(viewModel, focusRequester, dispatcher)
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
@@ -437,8 +462,10 @@ fun TvGuideScreen(
                     program = if (row != null) focusedBlock.toProgramUi(nowSec) else null,
                     channelName = row?.name.orEmpty(),
                     preview = {
-                        if (currentScreen !is Screen.Player) TvPreviewVideo(viewModel, playing?.streamId)
+                        Box(modifier = Modifier.fillMaxSize().tvVideoSlot(videoHost) { videoHost.guideSlot = it })
+                        if (currentScreen !is Screen.Player) TvPreviewStatus(viewModel, hasChannel = playing != null)
                     },
+                    isPreviewTransparent = currentScreen !is Screen.Player,
                     onPreviewTap = { handle(TvGuideIntent.ReturnToPlaying) },
                     modifier = Modifier.height(176.dp).padding(start = 14.dp)
                 )

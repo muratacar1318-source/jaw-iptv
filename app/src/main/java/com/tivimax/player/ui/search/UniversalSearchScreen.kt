@@ -6,7 +6,14 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.core.content.ContextCompat
+import com.tivimax.player.util.UserMessages
 import android.util.Log
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
@@ -127,13 +134,80 @@ fun UniversalSearchScreen(
             viewModel.saveRecentSearch(spoken)
         }
     }
-    val startVoiceSearch: () -> Unit = {
-        try {
-            voiceLauncher.launch(speechIntent)
-        } catch (e: ActivityNotFoundException) {
-            Log.w("UniversalSearch", "Voice search unavailable (${e.javaClass.simpleName})")
+    // Cihazın konuşma penceresi yoksa (birçok TV kutusunda yok) uygulama kendi dinler
+    val speechRecognizer = remember {
+        runCatching {
+            if (SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
+        }.getOrNull()
+    }
+    var isListening by remember { mutableStateOf(false) }
+    DisposableEffect(speechRecognizer) {
+        speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onError(error: Int) {
+                isListening = false
+                Log.w("UniversalSearch", "Speech recognizer error $error")
+                UserMessages.show("Seni duyamadım, tekrar dener misin?")
+            }
+            override fun onResults(results: Bundle?) {
+                isListening = false
+                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrBlank()) {
+                    viewModel.setUniversalSearchQuery(spoken)
+                    viewModel.saveRecentSearch(spoken)
+                }
+            }
+        })
+        onDispose { runCatching { speechRecognizer?.destroy() } }
+    }
+    val listenInApp: () -> Unit = {
+        val recognizer = speechRecognizer
+        if (recognizer == null) {
+            UserMessages.show("Bu cihazda sesli arama kullanılamıyor")
+        } else {
+            runCatching {
+                recognizer.cancel()
+                recognizer.startListening(Intent(speechIntent).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName))
+                isListening = true
+                UserMessages.show("Dinliyorum, konuşabilirsin")
+            }.onFailure {
+                isListening = false
+                UserMessages.show("Bu cihazda sesli arama kullanılamıyor")
+            }
         }
     }
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) listenInApp() else UserMessages.show("Sesli arama için mikrofon izni gerekiyor")
+    }
+    val startInAppVoiceSearch: () -> Unit = {
+        if (speechRecognizer == null) {
+            UserMessages.show("Bu cihazda sesli arama kullanılamıyor")
+        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            listenInApp()
+        } else {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    val startVoiceSearch: () -> Unit = {
+        if (canVoiceSearch) {
+            try {
+                voiceLauncher.launch(speechIntent)
+            } catch (e: ActivityNotFoundException) {
+                Log.w("UniversalSearch", "Voice search unavailable (${e.javaClass.simpleName})")
+                startInAppVoiceSearch()
+            }
+        } else {
+            startInAppVoiceSearch()
+        }
+    }
+    // TV'de mikrofon düğmesi hep görünür; desteklenmiyorsa basınca bunu söyler
+    val showVoiceButton = isTv || canVoiceSearch || speechRecognizer != null
 
     LaunchedEffect(Unit) {
         delay(200)
@@ -255,10 +329,10 @@ fun UniversalSearchScreen(
                         }
                     }
 
-                    if (canVoiceSearch) {
+                    if (showVoiceButton) {
                         JawIconButton(
                             icon = Icons.Default.Mic,
-                            contentDescription = "Sesli ara",
+                            contentDescription = if (isListening) "Dinliyorum" else "Sesli ara",
                             onClick = startVoiceSearch
                         )
                     }
@@ -330,7 +404,7 @@ fun UniversalSearchScreen(
             .onPreviewKeyEvent { event ->
                 val code = event.nativeKeyEvent.keyCode
                 val isVoiceKey = code == AndroidKeyEvent.KEYCODE_SEARCH || code == AndroidKeyEvent.KEYCODE_VOICE_ASSIST
-                if (!canVoiceSearch || !isVoiceKey) return@onPreviewKeyEvent false
+                if (!showVoiceButton || !isVoiceKey) return@onPreviewKeyEvent false
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                     startVoiceSearch()
                 }

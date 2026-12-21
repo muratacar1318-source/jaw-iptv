@@ -192,6 +192,8 @@ fun PlayerScreen(
     val sliderFocusRequester = remember { FocusRequester() }
     val lockButtonFocusRequester = remember { FocusRequester() }
     var isSliderFocused by remember { mutableStateOf(false) }
+    // Odak denetimlerde değil de oynatıcının kendisindeyse yön tuşları denetimlere geçemez; bu durum izlenir
+    var isPlayerRootFocused by remember { mutableStateOf(false) }
     var showLockBanner by remember { mutableStateOf(false) }
     var lastOkPressTime by remember { mutableLongStateOf(0L) }
 
@@ -204,12 +206,27 @@ fun PlayerScreen(
 
     // TV kumandası için ekrana ilk girişte ana video oynatıcıya odağı ver (düşük donanımlı cihazlar için çoklu deneme)
     LaunchedEffect(Unit) {
-        repeat(4) {
+        for (attempt in 0 until 4) {
             delay(60)
             try {
                 playerFocusRequester.requestFocus()
-                return@LaunchedEffect
+                break
             } catch (e: Exception) { }
+        }
+        // Açılışta denetimler görünüyorsa odak hemen denetimlere geçer
+        if (showControls && !showSettingsPanel && !showEpisodesDrawer && !showMoreSheet) {
+            repeat(10) {
+                delay(50)
+                try {
+                    firstButtonFocusRequester.requestFocus()
+                    return@LaunchedEffect
+                } catch (_: Exception) {
+                    try {
+                        sliderFocusRequester.requestFocus()
+                        return@LaunchedEffect
+                    } catch (_: Exception) { }
+                }
+            }
         }
     }
 
@@ -795,6 +812,7 @@ fun PlayerScreen(
                 .fillMaxSize()
                 .background(Color.Black)
                 .focusRequester(playerFocusRequester)
+                .onFocusChanged { isPlayerRootFocused = it.isFocused }
                 .focusable()
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) {
@@ -918,6 +936,27 @@ fun PlayerScreen(
                                     showBottomInfoCard = true
                                     try { playerFocusRequester.requestFocus() } catch (e: Exception) {}
                                     return@onPreviewKeyEvent true
+                                }
+                            }
+                        }
+
+                        // Denetimler açık ama odak oynatıcının kendisinde kaldıysa (ilk açılış, yavaş cihaz)
+                        // yön tuşu ya da OK odağı denetimlere taşır; ayrıca OK'a basmak gerekmez.
+                        if (isPlayerRootFocused) {
+                            when (keyCode) {
+                                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+                                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                                    val moved = try {
+                                        firstButtonFocusRequester.requestFocus()
+                                        true
+                                    } catch (_: Exception) {
+                                        try {
+                                            sliderFocusRequester.requestFocus()
+                                            true
+                                        } catch (_: Exception) { false }
+                                    }
+                                    if (moved) return@onPreviewKeyEvent true
                                 }
                             }
                         }

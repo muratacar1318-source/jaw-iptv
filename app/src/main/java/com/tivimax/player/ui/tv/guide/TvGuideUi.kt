@@ -56,7 +56,7 @@ data class TvGroupUi(
 )
 
 internal val GuideRowHeight = 50.dp
-private val ChannelColumnWidth = 256.dp
+private val ChannelColumnWidth = 320.dp
 private val GuideHeaderHeight = 30.dp
 
 /** Grup listesi: üstte Favoriler ve Son izlenenler, altında oynatma listesinin adı ve grupları. */
@@ -116,7 +116,8 @@ fun TvGuideHeader(
     channelName: String,
     preview: @Composable BoxScope.() -> Unit,
     onPreviewTap: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isPreviewTransparent: Boolean = false
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -127,7 +128,7 @@ fun TvGuideHeader(
                 .fillMaxHeight()
                 .aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
                 .clip(JawShapes.Medium)
-                .background(Color.Black)
+                .then(if (isPreviewTransparent) Modifier else Modifier.background(Color.Black))
                 .tvTap(onTap = onPreviewTap),
             content = preview
         )

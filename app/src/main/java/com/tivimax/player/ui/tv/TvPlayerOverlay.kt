@@ -45,6 +45,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -116,7 +118,8 @@ fun TvPlayerOverlay(
     viewModel: MainViewModel,
     channel: LiveStream,
     onCloseFullScreen: () -> Unit,
-    onOpenSettings: (() -> Unit)? = null
+    onOpenSettings: (() -> Unit)? = null,
+    videoHost: TvVideoHostState? = null
 ) {
     val playerManager = viewModel.playerManager
     val isPlaying by playerManager.isPlaying.collectAsState()
@@ -539,10 +542,28 @@ fun TvPlayerOverlay(
     val isListOpen = state.layer == TvPlayerLayer.CHANNELS || state.layer == TvPlayerLayer.GROUPS
     val clock = remember(nowSec / 60L) { dateTimeText(nowSec) }
 
+    // Görüntü dışarıda tutuluyorsa çoklu ekranda gizlenir, liste kapanınca tam ekrana döner
+    if (videoHost != null) {
+        SideEffect {
+            videoHost.isPlayerVideoHidden = isDualView
+            if (!isListOpen || isDualView) videoHost.playerSlot = null
+        }
+        DisposableEffect(videoHost) {
+            onDispose {
+                videoHost.isPlayerVideoHidden = false
+                videoHost.playerSlot = null
+            }
+        }
+    }
+    val overlayBackground = if (isListOpen) JawColors.Background else Color.Black
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isListOpen) JawColors.Background else Color.Black)
+            .then(
+                if (videoHost != null) Modifier.tvVideoCutoutBackground(overlayBackground, videoHost)
+                else Modifier.background(overlayBackground)
+            )
             .tvKeyInput(viewModel, focusRequester, dispatcher)
     ) {
         if (isDualView) {
@@ -568,9 +589,10 @@ fun TvPlayerOverlay(
                         .align(Alignment.TopEnd)
                         .padding(TvChannelsLayout.PreviewPadding)
                         .size(TvChannelsLayout.PreviewWidth, TvChannelsLayout.PreviewHeight)
+                        .then(if (videoHost != null) Modifier.tvVideoSlot(videoHost) { videoHost.playerSlot = it } else Modifier)
                 } else Modifier.fillMaxSize()
             ) {
-                TvLiveVideo(viewModel, isCompact = isListOpen)
+                if (videoHost == null) TvLiveVideo(viewModel, isCompact = isListOpen)
                 TvPlaybackStatus(isBuffering = isBuffering, reconnectStatus = reconnectStatus, errorMessage = playerError, isCompact = isListOpen)
             }
         }

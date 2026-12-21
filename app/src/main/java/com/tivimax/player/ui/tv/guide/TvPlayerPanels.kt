@@ -671,7 +671,7 @@ fun TvChannelsPanel(
 
 /** Kanal listesi açıkken yayının sağ üstte küçüldüğü alan; video ve bilgi kartı aynı ölçüyü kullanır. */
 object TvChannelsLayout {
-    val ListWidth: Dp = 320.dp
+    val ListWidth: Dp = 360.dp
     val PreviewWidth: Dp = 290.dp
     val PreviewHeight: Dp = 163.dp
     val PreviewPadding: Dp = 20.dp
