@@ -1,0 +1,6 @@
+- Canlı yayında görüntüyü büyütüp küçültünce oluşan takılma giderildi.
+- Film ve dizilerde oynatma düğmelerine yön tuşlarıyla doğrudan geçebilirsin.
+- Sesli arama artık daha fazla cihazda çalışıyor.
+- Ana menüden bir bölüme geçince imleç bölümün başında duruyor.
+- Kanal adlarına daha geniş yer ayrıldı.
+- Ayarlar'a zayıf cihazlar için Hafif kip eklendi.

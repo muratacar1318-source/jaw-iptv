@@ -153,6 +153,7 @@ internal fun TvPlayerOverlay(
     val isZapperActive by viewModel.isZapperActive.collectAsState()
     val zapperMatch by viewModel.zapperMatchedChannel.collectAsState()
 
+    val isLightMode by viewModel.lightMode.collectAsState()
     val state = remember { TvPlayerPanelState() }
     val programSource = remember(viewModel) { TvProgramSource(viewModel) }
     val channelListState = rememberLazyListState()
@@ -375,13 +376,13 @@ internal fun TvPlayerOverlay(
     fun openChannelOptions(target: LiveStream) {
         val isFavorite = target.streamId.toString() in favoriteIds
         openOptions {
-            TvMenu(target.name, "Kanal seçenekleri", listOf(
+            TvMenu(target.name, "Kanal seçenekleri", listOfNotNull(
                 option("favorite", if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
                     if (isFavorite) Icons.Default.StarBorder else Icons.Default.Star) {
                     viewModel.toggleFavoriteLive(target.streamId.toString())
                 },
                 option("group", "Gruba ekle", Icons.Default.CreateNewFolder) { groupDialogChannel = target },
-                option("second", "İkinci ekranda aç", Icons.Default.AddToQueue) {
+                if (isLightMode) null else option("second", "İkinci ekranda aç", Icons.Default.AddToQueue) {
                     secondChannel = target
                     state.close()
                     viewModel.startDualView(target)
@@ -397,7 +398,7 @@ internal fun TvPlayerOverlay(
         }
         quick("search", "Ara", Icons.Default.Search) { leaveTo { viewModel.navigateTo(Screen.Search) } }
         quick("channels", "Kanal listesi", Icons.AutoMirrored.Filled.FormatListBulleted) { openChannels(ChannelTarget.MAIN) }
-        quick("dual", "Çoklu ekran", Icons.Default.GridView) {
+        if (!isLightMode) quick("dual", "Çoklu ekran", Icons.Default.GridView) {
             if (isDualView) openDualOptions() else openChannels(ChannelTarget.SECOND_SCREEN)
         }
         quick("pause", if (isPlaying) "Duraklat" else "Oynat", if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow) {

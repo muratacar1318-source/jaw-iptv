@@ -514,8 +514,16 @@ class TiviPlayerManager(private val context: Context) {
         this.isAfrEnabled = enabled
     }
 
+    // Hafif kip: ekran kipi değiştirme ve donmuş görüntü denetimi çalışmaz
+    private var isLightMode: Boolean = false
+
+    fun setLightModeEnabled(enabled: Boolean) {
+        this.isLightMode = enabled
+        if (enabled) cancelFrozenVideoWatchdog()
+    }
+
     fun applyAutoFrameRate(activity: Activity?) {
-        if (!isAfrEnabled || activity == null) return
+        if (!isAfrEnabled || isLightMode || activity == null) return
         val window = activity.window ?: return
         val player = exoPlayer ?: return
         val vf = player.videoFormat ?: return
@@ -736,6 +744,7 @@ class TiviPlayerManager(private val context: Context) {
 
     private fun armFrozenVideoWatchdog() {
         cancelFrozenVideoWatchdog()
+        if (isLightMode) return
         val playerAtArm = exoPlayer ?: return
         val urlAtArm = currentPlayingUrl ?: return
         val liveAtArm = isLiveStream

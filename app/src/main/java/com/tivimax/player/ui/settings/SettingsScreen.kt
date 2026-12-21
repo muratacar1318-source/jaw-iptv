@@ -927,6 +927,17 @@ private fun RenderSelectedSection(
                         onClick = { openDialog = PlayerDialogType.ASPECT_RATIO }
                     )
                     SettingsGroupDivider()
+                    val lightMode by viewModel.lightMode.collectAsState()
+                    SettingsToggleRow(
+                        title = "Hafif kip",
+                        subtitle = "Zayıf cihazlar için ek özellikleri kapatır",
+                        checked = lightMode,
+                        icon = Icons.Default.Speed,
+                        onCheckedChange = { enabled ->
+                            scope.launch { viewModel.preferences.setLightMode(enabled) }
+                        }
+                    )
+                    SettingsGroupDivider()
                     SettingsToggleRow(
                         title = "Kare hızı eşleme",
                         subtitle = "Ekran yenilemesini yayına uyarlar",

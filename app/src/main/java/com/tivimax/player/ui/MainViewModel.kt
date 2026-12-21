@@ -846,6 +846,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Otomatik Kare Hızı ve Açılışta Son Kanal
     val autoFrameRate = preferences.autoFrameRateFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    /** Hafif kip: zayıf cihazlarda kare hızı eşleme, donmuş görüntü denetimi ve çoklu ekran kapanır. */
+    val lightMode = preferences.lightModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val autoStartLastChannel = preferences.autoStartLastChannelFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     // Uygulama Tema Ayarı
@@ -980,6 +982,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.autoFrameRateFlow.collect {
                 playerManager.setAutoFrameRateEnabled(it)
+            }
+        }
+        viewModelScope.launch {
+            preferences.lightModeFlow.collect {
+                playerManager.setLightModeEnabled(it)
             }
         }
 
