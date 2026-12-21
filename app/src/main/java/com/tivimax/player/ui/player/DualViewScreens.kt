@@ -98,7 +98,9 @@ fun DualViewSplitScreen(
     aspectRatio: AspectRatioMode,
     onSwap: () -> Unit,
     onClose: () -> Unit,
-    onChangeSecondary: () -> Unit
+    onChangeSecondary: () -> Unit,
+    // TV'de denetimler kumandayla açılan menüdedir; üst şerit gösterilmez
+    showControls: Boolean = true
 ) {
     val firstIsPrimary = !isScreensSwapped
 
@@ -212,6 +214,8 @@ fun DualViewSplitScreen(
                 }
             }
         }
+
+        if (!showControls) return@Box
 
         // Üst Orta Minimal Çift Ekran Kontrol Şeridi (Sakin yayın çubuğu)
         Surface(

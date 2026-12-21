@@ -219,7 +219,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Aktif Ana Menü Sekmesi (Film veya Dizi detayından geri dönünce konumu ve kategoriyi korur)
-    val selectedHomeTab = MutableStateFlow(HomeTab.DASHBOARD)
+    val selectedHomeTab = MutableStateFlow(startHomeTab())
+
+    /** TV'de uygulama doğrudan TV rehberiyle, telefonda Ana sayfa ile açılır. */
+    private fun startHomeTab(): HomeTab =
+        if (_deviceMode.value == DeviceMode.TV) HomeTab.LIVE_TV else HomeTab.DASHBOARD
+
+    /** TV'de rehber dışından (arama, hatırlatma, numara) açılan kanalın tam ekran gelmesini ister. */
+    val tvFullScreenRequested = MutableStateFlow(false)
+
     fun setSelectedHomeTab(tab: HomeTab) {
         if (selectedHomeTab.value != tab) {
             if (tab != HomeTab.LIVE_TV) {
@@ -1334,6 +1342,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onDeviceModeSetupCompleted(selectedMode: DeviceMode) {
         _deviceMode.value = selectedMode
+        selectedHomeTab.value = startHomeTab()
         viewModelScope.launch {
             preferences.setDeviceMode(selectedMode)
             checkUserLoginAndNavigate()
@@ -1473,7 +1482,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         userInfo.value = null
         backStack.clear()
-        selectedHomeTab.value = HomeTab.DASHBOARD
+        selectedHomeTab.value = startHomeTab()
     }
 
     private val _isSwitchingPlaylist = MutableStateFlow(false)
@@ -2882,6 +2891,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (selectedHomeTab.value != HomeTab.LIVE_TV) {
                 setSelectedHomeTab(HomeTab.LIVE_TV)
             }
+            tvFullScreenRequested.value = true
             if (_currentScreen.value !is Screen.Home) {
                 navigateTo(Screen.Home, addToBackStack = false)
             }
