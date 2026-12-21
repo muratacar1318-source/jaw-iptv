@@ -130,14 +130,14 @@ fun HomeScreen(viewModel: MainViewModel) {
     // İçeriğe geçiş: yeni bölüm çizilip odağı alana kadar birkaç kez denenir
     val moveFocusToTvContent: () -> Unit = {
         tvFocusScope.launch {
-            repeat(6) {
+            // Önce bölümün kendi başlangıç yeri (sol üst ya da son kalınan yer) denenir. Yöne göre en yakın
+            // öğeye atlama imleci ekranın ortasına ya da altına düşürdüğü için yalnız son çare olarak kalır.
+            repeat(12) {
                 tvContentFocusRequester.requestFocusSafely()
-                delay(60)
-                if (tvContentHasFocus) return@launch
-                if (tvRailHasFocus) tvFocusManager.moveFocus(FocusDirection.Right)
-                delay(60)
+                delay(80)
                 if (tvContentHasFocus) return@launch
             }
+            if (tvRailHasFocus) tvFocusManager.moveFocus(FocusDirection.Right)
         }
     }
 

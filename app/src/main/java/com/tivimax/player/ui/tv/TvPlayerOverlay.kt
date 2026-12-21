@@ -45,6 +45,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -112,11 +114,12 @@ private enum class ChannelTarget { MAIN, SECOND_SCREEN }
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(FlowPreview::class)
 @Composable
-fun TvPlayerOverlay(
+internal fun TvPlayerOverlay(
     viewModel: MainViewModel,
     channel: LiveStream,
     onCloseFullScreen: () -> Unit,
-    onOpenSettings: (() -> Unit)? = null
+    onOpenSettings: (() -> Unit)? = null,
+    videoHost: TvVideoHostState? = null
 ) {
     val playerManager = viewModel.playerManager
     val isPlaying by playerManager.isPlaying.collectAsState()
@@ -150,6 +153,7 @@ fun TvPlayerOverlay(
     val isZapperActive by viewModel.isZapperActive.collectAsState()
     val zapperMatch by viewModel.zapperMatchedChannel.collectAsState()
 
+    val isLightMode by viewModel.lightMode.collectAsState()
     val state = remember { TvPlayerPanelState() }
     val programSource = remember(viewModel) { TvProgramSource(viewModel) }
     val channelListState = rememberLazyListState()
@@ -372,13 +376,13 @@ fun TvPlayerOverlay(
     fun openChannelOptions(target: LiveStream) {
         val isFavorite = target.streamId.toString() in favoriteIds
         openOptions {
-            TvMenu(target.name, "Kanal seçenekleri", listOf(
+            TvMenu(target.name, "Kanal seçenekleri", listOfNotNull(
                 option("favorite", if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
                     if (isFavorite) Icons.Default.StarBorder else Icons.Default.Star) {
                     viewModel.toggleFavoriteLive(target.streamId.toString())
                 },
                 option("group", "Gruba ekle", Icons.Default.CreateNewFolder) { groupDialogChannel = target },
-                option("second", "İkinci ekranda aç", Icons.Default.AddToQueue) {
+                if (isLightMode) null else option("second", "İkinci ekranda aç", Icons.Default.AddToQueue) {
                     secondChannel = target
                     state.close()
                     viewModel.startDualView(target)
@@ -394,7 +398,7 @@ fun TvPlayerOverlay(
         }
         quick("search", "Ara", Icons.Default.Search) { leaveTo { viewModel.navigateTo(Screen.Search) } }
         quick("channels", "Kanal listesi", Icons.AutoMirrored.Filled.FormatListBulleted) { openChannels(ChannelTarget.MAIN) }
-        quick("dual", "Çoklu ekran", Icons.Default.GridView) {
+        if (!isLightMode) quick("dual", "Çoklu ekran", Icons.Default.GridView) {
             if (isDualView) openDualOptions() else openChannels(ChannelTarget.SECOND_SCREEN)
         }
         quick("pause", if (isPlaying) "Duraklat" else "Oynat", if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow) {
@@ -539,10 +543,28 @@ fun TvPlayerOverlay(
     val isListOpen = state.layer == TvPlayerLayer.CHANNELS || state.layer == TvPlayerLayer.GROUPS
     val clock = remember(nowSec / 60L) { dateTimeText(nowSec) }
 
+    // Görüntü dışarıda tutuluyorsa çoklu ekranda gizlenir, liste kapanınca tam ekrana döner
+    if (videoHost != null) {
+        SideEffect {
+            videoHost.isPlayerVideoHidden = isDualView
+            if (!isListOpen || isDualView) videoHost.playerSlot = null
+        }
+        DisposableEffect(videoHost) {
+            onDispose {
+                videoHost.isPlayerVideoHidden = false
+                videoHost.playerSlot = null
+            }
+        }
+    }
+    val overlayBackground = if (isListOpen) JawColors.Background else Color.Black
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isListOpen) JawColors.Background else Color.Black)
+            .then(
+                if (videoHost != null) Modifier.tvVideoCutoutBackground(overlayBackground, videoHost)
+                else Modifier.background(overlayBackground)
+            )
             .tvKeyInput(viewModel, focusRequester, dispatcher)
     ) {
         if (isDualView) {
@@ -568,9 +590,10 @@ fun TvPlayerOverlay(
                         .align(Alignment.TopEnd)
                         .padding(TvChannelsLayout.PreviewPadding)
                         .size(TvChannelsLayout.PreviewWidth, TvChannelsLayout.PreviewHeight)
+                        .then(if (videoHost != null) Modifier.tvVideoSlot(videoHost) { videoHost.playerSlot = it } else Modifier)
                 } else Modifier.fillMaxSize()
             ) {
-                TvLiveVideo(viewModel, isCompact = isListOpen)
+                if (videoHost == null) TvLiveVideo(viewModel, isCompact = isListOpen)
                 TvPlaybackStatus(isBuffering = isBuffering, reconnectStatus = reconnectStatus, errorMessage = playerError, isCompact = isListOpen)
             }
         }

@@ -174,6 +174,7 @@ class UserPreferences(private val context: Context) {
 
         // Otomatik Kare Hızı Eşleme (Auto Frame Rate - AFR)
         val KEY_AUTO_FRAME_RATE = booleanPreferencesKey("auto_frame_rate") // true/false
+        val KEY_LIGHT_MODE = booleanPreferencesKey("light_mode") // Hafif kip
 
         // Açılışta Son İzlenen Kanalı Otomatik Başlatma
         val KEY_AUTO_START_LAST_CHANNEL = booleanPreferencesKey("auto_start_last_channel") // true/false
@@ -759,6 +760,7 @@ class UserPreferences(private val context: Context) {
     val appThemeFlow: Flow<String> = context.appDataStore.data.map { it[KEY_APP_THEME] ?: "MIDNIGHT" }
 
     val autoFrameRateFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_FRAME_RATE] ?: true }
+    val lightModeFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_LIGHT_MODE] ?: false }
     val autoStartLastChannelFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_START_LAST_CHANNEL] ?: false }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -792,6 +794,10 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setPlayerEngine(engine: String) {
         context.appDataStore.edit { it[KEY_PLAYER_ENGINE] = engine }
+    }
+
+    suspend fun setLightMode(enabled: Boolean) {
+        context.appDataStore.edit { it[KEY_LIGHT_MODE] = enabled }
     }
 
     suspend fun setAutoFrameRate(enabled: Boolean) {
