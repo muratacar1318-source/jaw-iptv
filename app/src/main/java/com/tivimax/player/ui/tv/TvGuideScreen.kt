@@ -118,6 +118,7 @@ fun TvGuideScreen(
     var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
     var isFullScreen by remember { mutableStateOf(false) }
     var isCursorPending by remember { mutableStateOf(true) }
+    var cursorChannelId by remember { mutableStateOf<Int?>(null) }
     var menu by remember { mutableStateOf<TvMenu?>(null) }
     var reorderTitle by remember { mutableStateOf<String?>(null) }
     var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
@@ -168,6 +169,16 @@ fun TvGuideScreen(
         } else if (state.cursor.row > channels.lastIndex) {
             state.cursor = state.cursor.copy(row = channels.lastIndex)
         }
+    }
+    // Liste arka planda güncellenince araya kanal girse de imleç aynı kanalda kalır
+    LaunchedEffect(channels) {
+        if (isCursorPending || channels.isEmpty()) return@LaunchedEffect
+        val row = channels.indexOfFirst { it.streamId == cursorChannelId }
+        if (row >= 0 && row != state.cursor.row) state.cursor = state.cursor.copy(row = row)
+        cursorChannelId = channels.getOrNull(state.cursor.row)?.streamId
+    }
+    LaunchedEffect(state.cursor.row, isCursorPending) {
+        cursorChannelId = channels.getOrNull(state.cursor.row)?.streamId
     }
     // İmleç şimdiki zamandaysa saat ilerledikçe pencere de ilerler
     LaunchedEffect(nowSec / 60L) {

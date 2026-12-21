@@ -33,6 +33,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.data.playlist.Playlist
+import com.tivimax.player.data.playlist.PlaylistAutoUpdate
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
@@ -51,6 +52,20 @@ fun SettingsPlaylistsSection(
     var showFormDialog by remember { mutableStateOf(false) }
     var playlistToEdit by remember { mutableStateOf<Playlist?>(null) }
     var playlistToDelete by remember { mutableStateOf<Playlist?>(null) }
+
+    val autoUpdateHours by viewModel.playlistAutoUpdateHours.collectAsState()
+    var showAutoUpdateDialog by remember { mutableStateOf(false) }
+
+    if (showAutoUpdateDialog) {
+        SettingsSelectionDialog(
+            title = "Listeyi otomatik güncelle",
+            subtitle = "Favorilerin ve grupların değişmez.",
+            options = remember { PlaylistAutoUpdate.OPTIONS.map { (hours, label) -> SettingsChoiceItem(hours, label) } },
+            selectedValue = autoUpdateHours,
+            onSelect = { viewModel.setPlaylistAutoUpdateHours(it) },
+            onDismiss = { showAutoUpdateDialog = false }
+        )
+    }
 
     // Silme Onay Diyaloğu
     if (playlistToDelete != null) {
@@ -211,6 +226,16 @@ fun SettingsPlaylistsSection(
             },
             modifier = Modifier.fillMaxWidth()
         )
+
+        SettingsGroupCard(title = "Güncelleme") {
+            SettingsValueRow(
+                title = "Listeyi otomatik güncelle",
+                subtitle = "Kanal, film ve diziler uygulama açıkken arka planda yenilenir",
+                valueText = PlaylistAutoUpdate.label(autoUpdateHours),
+                icon = Icons.Default.Autorenew,
+                onClick = { showAutoUpdateDialog = true }
+            )
+        }
     }
 }
 

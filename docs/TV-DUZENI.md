@@ -18,6 +18,7 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 | Tam ekranda ◀: kanal listesi, kanalın program akışı, küçülen yayın | Yapıldı |
 | Çoklu ekran | 2 ekran (TiviMate'te daha fazla) |
 | Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı (tuşlar gösterilir, değiştirilemez) |
+| Listeyi belirli aralıkla kendiliğinden güncelleme | Yapıldı (Ayarlar > Listelerim; varsayılan her gün, kapatılabilir, uygulama açıkken çalışır) |
 
 ## Kumanda
 
