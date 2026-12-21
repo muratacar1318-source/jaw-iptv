@@ -26,6 +26,8 @@ object JawColors {
     val Danger: Color = Color(0xFFFF4B4B)
     val Live: Color get() = ActivePaletteHolder.current.live
     val Gold: Color get() = ActivePaletteHolder.current.gold
+    // TV rehberi: oynayan kanal, şu anki saat çizgisi ve programın geçen kısmı
+    val OnAir: Color get() = ActivePaletteHolder.current.onAir
     val Success: Color get() = ActivePaletteHolder.current.success
 
     // Arka plan / yüzey / kart / çerçeve

@@ -1,0 +1,5 @@
+- TV arayüzü yenilendi: menü solda, kanallar ve program rehberi tek ekranda.
+- Rehberde gezerken seçtiğin kanal küçük pencerede oynamaya devam ediyor.
+- Tam ekranda kanal listesine, son izlediklerine ve ayarlara kumandayla hızlıca ulaşabilirsin.
+- Kumandadaki tuşların ne yaptığını Ayarlar'daki Kumanda bölümünde görebilirsin.
+- Kanal listen artık kendiliğinden güncelleniyor. Sıklığını Ayarlar'daki Listelerim bölümünden seçebilirsin.

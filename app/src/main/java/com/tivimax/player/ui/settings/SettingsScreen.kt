@@ -73,8 +73,22 @@ enum class SettingsSection(val title: String, val icon: ImageVector, val subtitl
     APPEARANCE("Görünüm", Icons.Default.Palette, "Tema, ekran düzeni ve altyazı"),
     DEVICE_MODE("Cihaz Türü", Icons.Default.Tv, "Telefon, tablet veya TV düzeni"),
     PARENTAL("Ebeveyn Kilidi", Icons.Default.Security, "Yetişkin içerik koruması"),
-    BACKUP_APP("Güncelleme ve Bakım", Icons.Default.SystemUpdate, "Güncelleme, bağlantı testi ve destek")
+    BACKUP_APP("Güncelleme ve Bakım", Icons.Default.SystemUpdate, "Güncelleme, bağlantı testi ve destek"),
+    REMOTE("Kumanda", Icons.Default.SettingsRemote, "Tuşların TV rehberinde ve tam ekranda yaptığı işler")
 }
+
+/** TV'de bölümler: önce görünüm ve listeler, sonra oynatma, kumanda ve kilit; bakım en altta. */
+private val TvSettingsOrder = listOf(
+    SettingsSection.APPEARANCE,
+    SettingsSection.PLAYLISTS,
+    SettingsSection.PLAYER,
+    SettingsSection.REMOTE,
+    SettingsSection.PARENTAL,
+    SettingsSection.PROFILES,
+    SettingsSection.ACCOUNT,
+    SettingsSection.DEVICE_MODE,
+    SettingsSection.BACKUP_APP
+)
 
 private enum class PlayerDialogType {
     AUDIO_LANG,
@@ -205,7 +219,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        SettingsSection.entries.forEach { section ->
+                        val sections = if (isTv) TvSettingsOrder else SettingsSection.entries.filter { it != SettingsSection.REMOTE }
+                        sections.forEach { section ->
                             SettingsRailItem(
                                 title = section.title,
                                 subtitle = "",
@@ -644,6 +659,11 @@ private fun RenderSelectedSection(
         // ==========================================
         SettingsSection.PROFILES -> {
             SettingsProfilesSection(viewModel = viewModel)
+        }
+
+        // Yalnız TV'de görünür (bkz. TvSettingsOrder)
+        SettingsSection.REMOTE -> {
+            SettingsRemoteSection()
         }
 
         // ==========================================

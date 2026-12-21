@@ -1,0 +1,46 @@
+# TV düzeni: TiviMate ile karşılaştırma
+
+Televizyonda ekranların yerleşimi, akışı ve kumanda tuşları TiviMate 5.3'ün herkese açık ekran görüntüleri ve
+kullanım anlatımlarından çıkarıldı. Ad, logo, simge, görsel ve kod alınmadı; renk ve bitiş `DESIGN.md`'deki Grafit
+tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanmadığından telefon ve tablet düzeni değişmedi.
+
+## Ekranlar
+
+| Bölüm | Durum |
+|---|---|
+| Uygulama doğrudan TV rehberiyle açılır | Yapıldı |
+| Solda simge şeridi; odak gelince adlarıyla açılan ana menü (Ara, TV, Filmler, Diziler, Listem, altta Ayarlar) | Yapıldı. Bizde fazladan Ana sayfa, Profil ve Listeyi güncelle var |
+| Grup sütunu: Favoriler, son izlenenler, oynatma listesi ve grupları; diğer listeler altta | Yapıldı |
+| Rehber: üstte küçük yayın ve program bilgisi, altında kanal satırları ve zaman çizelgesi | Yapıldı |
+| Rehberde uzun OK / Menü ile sağdan açılan seçenekler | Yapıldı |
+| Tam ekranda OK: bilgi satırı, TV rehberi ve Geçmiş kartları, son kanallar, ▼ ile seçenekler | Yapıldı |
+| Tam ekranda uzun OK / Menü: altta hızlı menü | Yapıldı |
+| Tam ekranda ◀: kanal listesi, kanalın program akışı, küçülen yayın | Yapıldı |
+| Çoklu ekran | 2 ekran (TiviMate'te daha fazla) |
+| Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı (tuşlar gösterilir, değiştirilemez) |
+| Listeyi belirli aralıkla kendiliğinden güncelleme | Yapıldı (Ayarlar > Listelerim; varsayılan her gün, kapatılabilir, uygulama açıkken çalışır) |
+
+## Kumanda
+
+| Tuş | Tam ekran yayında | Rehberde |
+|---|---|---|
+| OK | Bilgi paneli | Kanalı tam ekran açar; gelecekteki programda seçenekler, arşivdeki programda geri izleme |
+| Uzun OK, Menü | Hızlı menü | Kanal ya da grup seçenekleri |
+| ▲ ▼ | Kanal değiştir | Satır değiştir |
+| Uzun ▼ | Ara | |
+| ◀ | Kanal listesi, tekrar basınca gruplar | Önceki program, en solda gruplar, sonra ana menü |
+| ▶ | Önceki kanal | Sonraki program |
+| Uzun ▶ | Program bilgisi | |
+| Geri | TV rehberi | Gruplar, sonra ana menü |
+| Uzun Geri | | Oynayan kanala döner (Android 12 ve öncesi; 13'ten sonra sistem uzun Geri'yi uygulamaya vermez) |
+| Kanal +/-, sarma | Kanal değiştir | Sayfa kaydır |
+| Rakamlar | Numarayla geçiş | Numarayla geçiş |
+
+## Olmayanlar
+
+- Yayın kaydetme ve Kayıtlar bölümü
+- İkiden fazla ekran
+- Tuşlara başka iş atama
+- Ses gecikmesi ayarı ve video kalitesi seçimi
+- Aynı anda birden çok oynatma listesinin gruplarını göstermek (listeye geçince grupları gelir)
+- Kanal listesinin içindeki eski arama kutusu kalktı; kanal araması ana menüdeki Ara'dadır

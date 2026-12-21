@@ -18,6 +18,7 @@ afişin üstünde görünür. Önceki lacivert + elektrik mavisi, hazır "yapay 
 | Odak (FocusBorder) | #FFFFFF | TV odak çerçevesi |
 | Canlı | #FF4B4B | Yalnız "canlı" rozeti/noktası ve logodaki nokta |
 | Puan / favori | #F2C14E | Yalnız yıldız, puan, favori |
+| Şu an (OnAir) | #8AB8EA | Yalnız TV rehberi ve TV oynatıcısı: oynayan kanal, şimdiki saat çizgisi, programın geçen kısmı |
 | Başarı | #4CC38A | Yalnız "aktif/başarılı" |
 | Metin | #F4F4F2 / #A9A9A6 / #717170 | Başlık / açıklama / pasif |
 

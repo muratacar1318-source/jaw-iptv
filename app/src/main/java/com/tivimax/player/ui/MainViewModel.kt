@@ -9,6 +9,7 @@ import com.tivimax.player.data.local.AppDatabase
 import com.tivimax.player.data.local.entity.*
 import com.tivimax.player.data.model.*
 import com.tivimax.player.data.playlist.Playlist
+import com.tivimax.player.data.playlist.PlaylistAutoUpdate
 import com.tivimax.player.data.playlist.PlaylistRepository
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.profile.Profile
@@ -219,7 +220,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Aktif Ana Menü Sekmesi (Film veya Dizi detayından geri dönünce konumu ve kategoriyi korur)
-    val selectedHomeTab = MutableStateFlow(HomeTab.DASHBOARD)
+    val selectedHomeTab = MutableStateFlow(startHomeTab())
+
+    /** TV'de uygulama doğrudan TV rehberiyle, telefonda Ana sayfa ile açılır. */
+    private fun startHomeTab(): HomeTab =
+        if (_deviceMode.value == DeviceMode.TV) HomeTab.LIVE_TV else HomeTab.DASHBOARD
+
+    /** TV'de rehber dışından (arama, hatırlatma, numara) açılan kanalın tam ekran gelmesini ister. */
+    val tvFullScreenRequested = MutableStateFlow(false)
+
     fun setSelectedHomeTab(tab: HomeTab) {
         if (selectedHomeTab.value != tab) {
             if (tab != HomeTab.LIVE_TV) {
@@ -1334,6 +1343,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onDeviceModeSetupCompleted(selectedMode: DeviceMode) {
         _deviceMode.value = selectedMode
+        selectedHomeTab.value = startHomeTab()
         viewModelScope.launch {
             preferences.setDeviceMode(selectedMode)
             checkUserLoginAndNavigate()
@@ -1473,7 +1483,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         userInfo.value = null
         backStack.clear()
-        selectedHomeTab.value = HomeTab.DASHBOARD
+        selectedHomeTab.value = startHomeTab()
     }
 
     private val _isSwitchingPlaylist = MutableStateFlow(false)
@@ -1910,6 +1920,64 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** G-029: Şu anki senkron arka planda mı çalışıyor? */
     private var isBackgroundSyncRun = false
 
+    /** Şu anki arka plan senkronunu "Listeyi otomatik güncelle" ayarı mı başlattı? (şerit göstermez, yayını kesmez) */
+    private var isAutoSyncRun = false
+    private var autoSyncPlaylistId: String? = null
+
+    /** Oynatma yüzünden yarım kalan otomatik güncellemenin listesi ve kaldığı adım. */
+    private var autoSyncResume: Pair<String, Int>? = null
+    private var autoSyncFailedAtMs = 0L
+
+    val playlistAutoUpdateHours = preferences.playlistAutoUpdateHoursFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, PlaylistAutoUpdate.DEFAULT_HOURS)
+
+    init {
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(PlaylistAutoUpdate.FIRST_CHECK_DELAY_MS)
+            while (true) {
+                autoUpdatePlaylistIfDue()
+                kotlinx.coroutines.delay(PlaylistAutoUpdate.CHECK_INTERVAL_MS)
+            }
+        }
+    }
+
+    fun setPlaylistAutoUpdateHours(hours: Int) {
+        viewModelScope.launch {
+            preferences.setPlaylistAutoUpdateHours(hours)
+            autoSyncFailedAtMs = 0L
+            autoUpdatePlaylistIfDue()
+        }
+    }
+
+    /** Uygulama önde, oynatıcı ekranı kapalı ve başka güncelleme yokken zamanı gelen listeyi sessizce yeniler. */
+    private suspend fun autoUpdatePlaylistIfDue() {
+        val hours = preferences.playlistAutoUpdateHoursFlow.first()
+        val active = playlistRepository.getActivePlaylist() ?: return
+        if (!active.isSynced || isDemoMode || !_isLoggedIn.value) return
+        val lastMs = preferences.getPlaylistFullSyncMs(active.id).takeIf { it > 0L }
+            ?: PlaylistAutoUpdate.parseSyncTime(active.lastSyncAt)
+        val now = System.currentTimeMillis()
+        if (!PlaylistAutoUpdate.isDue(lastMs, hours, now)) return
+        if (autoSyncFailedAtMs > 0L &&
+            SystemClock.elapsedRealtime() - autoSyncFailedAtMs < PlaylistAutoUpdate.RETRY_AFTER_FAILURE_MS
+        ) return
+        val screen = _currentScreen.value
+        val screenAllows = screen is Screen.Home || screen is Screen.Search ||
+            screen is Screen.VodDetail || screen is Screen.SeriesDetail
+        if (!screenAllows || playerManager.isDualViewActive.value) return
+        if (!com.tivimax.player.data.reminder.ReminderEvents.isForeground) return
+        if (syncJob?.isActive == true || _isSwitchingPlaylist.value) return
+        val fromStep = autoSyncResume?.takeIf { it.first == active.id }?.second ?: 1
+        startPlaylistSync(fromStep = fromStep, background = true, automatic = true)
+    }
+
+    /** Tamamlanan güncellemeyi (elle ya da otomatik) otomatik güncellemenin başlangıcı olarak kaydeder. */
+    private suspend fun markFullSyncDone(playlistId: String) {
+        preferences.setPlaylistFullSyncMs(System.currentTimeMillis(), playlistId)
+        autoSyncResume = null
+        autoSyncFailedAtMs = 0L
+    }
+
     /** G-029: Ana ekran şeridi için durum. */
     val backgroundSyncStatus = MutableStateFlow(BackgroundSyncStatus.HIDDEN)
 
@@ -1939,8 +2007,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             syncJob?.cancel()
             syncJob = null
             isBackgroundSyncRun = false
-            playlistSyncState.value = playlistSyncState.value.copy(isSyncing = false)
-            backgroundSyncStatus.value = BackgroundSyncStatus.STOPPED
+            val interrupted = playlistSyncState.value
+            playlistSyncState.value = interrupted.copy(isSyncing = false)
+            if (isAutoSyncRun) {
+                // Otomatik güncelleme sessizce bırakılır, sonraki denetimde kaldığı adımdan sürer
+                isAutoSyncRun = false
+                autoSyncResume = autoSyncPlaylistId?.takeIf { interrupted.isSyncing }?.let { it to interrupted.currentStepIndex }
+            } else {
+                backgroundSyncStatus.value = BackgroundSyncStatus.STOPPED
+            }
         }
     }
 
@@ -1961,6 +2036,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isSyncing = false
         )
         isBackgroundSyncRun = false
+        isAutoSyncRun = false
         backgroundSyncStatus.value = BackgroundSyncStatus.HIDDEN
     }
 
@@ -1981,19 +2057,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startPlaylistSync(fromStep: Int = 1, background: Boolean = false) {
+    fun startPlaylistSync(fromStep: Int = 1, background: Boolean = false, automatic: Boolean = false) {
         syncJob?.cancel()
 
         isBackgroundSyncRun = background
-        backgroundSyncStatus.value = if (background) BackgroundSyncStatus.RUNNING else BackgroundSyncStatus.HIDDEN
+        isAutoSyncRun = automatic
+        autoSyncPlaylistId = null
+        backgroundSyncStatus.value = if (background && !automatic) BackgroundSyncStatus.RUNNING else BackgroundSyncStatus.HIDDEN
 
-        // Senkron başlarken bağlantı tutan oynatıcıları ve prewarmer'ı durdur
-        closeMiniPlayer()
-        playerManager.release()
-        vodPrewarmer.cancelAll("Playlist sync")
+        // Senkron başlarken bağlantı tutan oynatıcıları ve prewarmer'ı durdur.
+        // Otomatik güncelleme kullanıcının açtığı yayını (TV'de rehber önizlemesi, mini oynatıcı) kesmez.
+        if (!automatic) {
+            closeMiniPlayer()
+            playerManager.release()
+            vodPrewarmer.cancelAll("Playlist sync")
+        }
 
         syncJob = viewModelScope.launch(Dispatchers.IO) {
             val targetPlaylistId = playlistRepository.getActivePlaylistId()
+            if (automatic) autoSyncPlaylistId = targetPlaylistId
             // G-082: M3U listenin kendi 4 adımlı akışı var; Xtream akışı aşağıda aynen çalışır
             val activeForSync = playlistRepository.getActivePlaylist()
             if (activeForSync != null && activeForSync.id == targetPlaylistId && activeForSync.isM3u) {
@@ -2151,6 +2233,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val nowStr = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
             preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
             playlistRepository.markSynced(targetPlaylistId, nowStr)
+            markFullSyncDone(targetPlaylistId)
             if (background) {
                 loadAccountContentCounts()
             } else {
@@ -2167,6 +2250,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             if (background) {
                 isBackgroundSyncRun = false
+                if (isAutoSyncRun) {
+                    isAutoSyncRun = false
+                    return@launch
+                }
                 backgroundSyncStatus.value = BackgroundSyncStatus.DONE
                 kotlinx.coroutines.delay(3000)
                 if (backgroundSyncStatus.value == BackgroundSyncStatus.DONE) {
@@ -2321,6 +2408,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val nowStr = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
         preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
         playlistRepository.markSynced(targetPlaylistId, nowStr)
+        markFullSyncDone(targetPlaylistId)
         if (background) {
             loadAccountContentCounts()
         } else {
@@ -2337,6 +2425,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         if (background) {
             isBackgroundSyncRun = false
+            if (isAutoSyncRun) {
+                isAutoSyncRun = false
+                return
+            }
             backgroundSyncStatus.value = BackgroundSyncStatus.DONE
             kotlinx.coroutines.delay(3000)
             if (backgroundSyncStatus.value == BackgroundSyncStatus.DONE) {
@@ -2379,7 +2471,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
         if (isBackgroundSyncRun) {
             isBackgroundSyncRun = false
-            backgroundSyncStatus.value = BackgroundSyncStatus.FAILED
+            if (isAutoSyncRun) {
+                isAutoSyncRun = false
+                autoSyncResume = null
+                autoSyncFailedAtMs = SystemClock.elapsedRealtime()
+            } else {
+                backgroundSyncStatus.value = BackgroundSyncStatus.FAILED
+            }
         }
     }
 
@@ -2882,6 +2980,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (selectedHomeTab.value != HomeTab.LIVE_TV) {
                 setSelectedHomeTab(HomeTab.LIVE_TV)
             }
+            tvFullScreenRequested.value = true
             if (_currentScreen.value !is Screen.Home) {
                 navigateTo(Screen.Home, addToBackStack = false)
             }

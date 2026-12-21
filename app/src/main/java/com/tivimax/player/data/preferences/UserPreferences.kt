@@ -12,6 +12,7 @@ import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 import com.tivimax.player.data.config.AppConfig
+import com.tivimax.player.data.playlist.PlaylistAutoUpdate
 import com.tivimax.player.util.DeviceMode
 import com.tivimax.player.util.OrientationManager
 import kotlinx.coroutines.Dispatchers
@@ -296,6 +297,10 @@ class UserPreferences(private val context: Context) {
     val autoSyncLiveFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_SYNC_LIVE] ?: true }
     /** G-060: "Program rehberini indir" anahtarı (varsayılan açık). */
     val epgDownloadEnabledFlow: Flow<Boolean> = context.appDataStore.data.map { it[booleanPreferencesKey("epg_download_enabled")] ?: true }
+    /** "Listeyi otomatik güncelle" aralığı (saat); 0 = kapalı. */
+    val playlistAutoUpdateHoursFlow: Flow<Int> = context.appDataStore.data.map {
+        PlaylistAutoUpdate.normalize(it[intPreferencesKey("playlist_auto_update_hours")] ?: PlaylistAutoUpdate.DEFAULT_HOURS)
+    }
     val autoPipFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_PIP] ?: true }
     val vodBufferSecondsFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_VOD_BUFFER_SECONDS] ?: 180 }
     val liveBufferSecondsFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_LIVE_BUFFER_SECONDS] ?: 2 }
@@ -330,6 +335,18 @@ class UserPreferences(private val context: Context) {
     suspend fun setEpgLastSyncMs(ms: Long, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
         context.appDataStore.edit { it[longPreferencesKey(keyFor("epg_last_sync", plId))] = ms }
+    }
+
+    suspend fun setPlaylistAutoUpdateHours(hours: Int) {
+        context.appDataStore.edit { it[intPreferencesKey("playlist_auto_update_hours")] = hours }
+    }
+
+    /** Listenin baştan sona (kanal, film, dizi) son güncellendiği an (ms); bilinmiyorsa 0. */
+    suspend fun getPlaylistFullSyncMs(playlistId: String): Long =
+        context.appDataStore.data.first()[longPreferencesKey(keyFor("playlist_full_sync", playlistId))] ?: 0L
+
+    suspend fun setPlaylistFullSyncMs(ms: Long, playlistId: String) {
+        context.appDataStore.edit { it[longPreferencesKey(keyFor("playlist_full_sync", playlistId))] = ms }
     }
 
     suspend fun setAutoPip(enabled: Boolean) {
@@ -975,7 +992,7 @@ class UserPreferences(private val context: Context) {
             "recent_searches_json",
             "live_channel_groups_json", "favorite_live_order_json", // G-081
             "last_played_stream_id",
-            "is_playlist_synced", "last_sync_timestamp", "epg_last_sync",
+            "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "playlist_full_sync",
             "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at"
         )
         context.appDataStore.edit { prefs ->

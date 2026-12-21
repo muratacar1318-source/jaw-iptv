@@ -26,15 +26,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,11 +70,14 @@ import com.tivimax.player.ui.favorites.FavoritesScreen
 import com.tivimax.player.ui.live.LiveTvScreen
 import com.tivimax.player.ui.series.SeriesScreen
 import com.tivimax.player.ui.settings.SettingsScreen
-import com.tivimax.player.ui.tv.TvNavigationRail
-import com.tivimax.player.ui.tv.TvLiveScreen
+import com.tivimax.player.ui.tv.TvGuideScreen
+import com.tivimax.player.ui.tv.guide.TvRailCollapsedWidth
+import com.tivimax.player.ui.tv.guide.TvRailItemUi
+import com.tivimax.player.ui.tv.guide.TvSideRail
 import com.tivimax.player.ui.vod.VodScreen
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class HomeTab(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     DASHBOARD("Ana Sayfa", Icons.Default.Home),
@@ -77,6 +87,20 @@ enum class HomeTab(val title: String, val icon: androidx.compose.ui.graphics.vec
     FAVORITES("Favoriler", Icons.Default.Star),
     SETTINGS("Ayarlar", Icons.Default.Settings)
 }
+
+private const val TV_RAIL_SEARCH = "SEARCH"
+private const val TV_RAIL_PROFILE = "PROFILE"
+private const val TV_RAIL_SYNC = "SYNC"
+
+/** TV ana menüsünün bölümleri; sekmeler [HomeTab] adıyla anılır. */
+private fun tvRailItems(): List<TvRailItemUi> = listOf(
+    TvRailItemUi(TV_RAIL_SEARCH, "Ara", Icons.Default.Search),
+    TvRailItemUi(HomeTab.LIVE_TV.name, "TV", Icons.Default.Tv),
+    TvRailItemUi(HomeTab.MOVIES.name, "Filmler", Icons.Default.Movie),
+    TvRailItemUi(HomeTab.SERIES.name, "Diziler", Icons.Default.VideoLibrary),
+    TvRailItemUi(HomeTab.FAVORITES.name, "Listem", Icons.Default.Bookmark),
+    TvRailItemUi(HomeTab.DASHBOARD.name, "Ana sayfa", Icons.Default.Home)
+)
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -92,24 +116,49 @@ fun HomeScreen(viewModel: MainViewModel) {
     val activePlaylist by viewModel.activePlaylist.collectAsState()
     val isSwitchingPlaylist by viewModel.isSwitchingPlaylist.collectAsState()
 
-    // Android TV: üst menü odak durumu ve Canlı TV tam ekran oynatıcı durumu
+    // Android TV: sol ana menünün odak durumu ve Canlı TV tam ekran oynatıcı durumu
     val tvRailFocusRequester = remember { FocusRequester() }
     var tvRailHasFocus by remember { mutableStateOf(false) }
     var tvLiveFullScreen by remember { mutableStateOf(false) }
-    var initialTopBarFocused by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(isTvDevice) {
-        if (isTvDevice && !initialTopBarFocused) {
-            // İlk açılışta kumandanın odak noktası bulabilmesi için üst çubuktaki seçili sekmeye odaklan
-            repeat(3) {
-                withFrameNanos { }
-                delay(70)
-                if (tvRailFocusRequester.requestFocusSafely()) {
-                    initialTopBarFocused = true
-                    return@LaunchedEffect
-                }
+    val tvContentFocusRequester = remember { FocusRequester() }
+    val tvFocusManager = LocalFocusManager.current
+    val tvFocusScope = rememberCoroutineScope()
+
+    var tvContentHasFocus by remember { mutableStateOf(false) }
+
+    // İçeriğe geçiş: yeni bölüm çizilip odağı alana kadar birkaç kez denenir
+    val moveFocusToTvContent: () -> Unit = {
+        tvFocusScope.launch {
+            repeat(6) {
+                tvContentFocusRequester.requestFocusSafely()
+                delay(60)
+                if (tvContentHasFocus) return@launch
+                if (tvRailHasFocus) tvFocusManager.moveFocus(FocusDirection.Right)
+                delay(60)
+                if (tvContentHasFocus) return@launch
             }
         }
+    }
+
+    var isInitialTvFocusDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isTvDevice) {
+        if (!isTvDevice || isInitialTvFocusDone) return@LaunchedEffect
+        isInitialTvFocusDone = true
+        // TV rehberi açılınca odağı kendisi alır; diğer bölümlerde kumanda ana menüden başlar
+        if (selectedTab == HomeTab.LIVE_TV) return@LaunchedEffect
+        repeat(3) {
+            withFrameNanos { }
+            delay(70)
+            if (tvRailFocusRequester.requestFocusSafely()) return@LaunchedEffect
+        }
+    }
+
+    // Liste değişirken açılan bekleme katmanı odağı alır; kapanınca kumanda içeriğe döner
+    var wasSwitchingPlaylist by remember { mutableStateOf(false) }
+    LaunchedEffect(isSwitchingPlaylist) {
+        if (isTvDevice && wasSwitchingPlaylist && !isSwitchingPlaylist) moveFocusToTvContent()
+        wasSwitchingPlaylist = isSwitchingPlaylist
     }
 
     val profileList by viewModel.profiles.collectAsState()
@@ -120,15 +169,14 @@ fun HomeScreen(viewModel: MainViewModel) {
     val updateInfo by viewModel.autoUpdateManager.updateInfo.collectAsState()
     val downloadProgress by viewModel.autoUpdateManager.downloadProgress.collectAsState()
 
-    // Geri: TV'de önce sol menüye, diğer sekmelerde Ana Sayfa'ya döner. Ana Sayfa'da işleyici kapalıdır;
-    // sistem uygulamayı kapatır (Android'in ana ekrana dönüş animasyonu ile). "Tekrar bas" onayı yok.
-    BackHandler(enabled = (isTvDevice && !tvRailHasFocus) || selectedTab != HomeTab.DASHBOARD) {
+    // Geri: TV'de önce ana menüye, oradan TV rehberine; telefonda Ana Sayfa'ya döner. Başlangıç sekmesinde işleyici
+    // kapalıdır; sistem uygulamayı kapatır (Android'in ana ekrana dönüş animasyonu ile). "Tekrar bas" onayı yok.
+    val startTab = if (isTvDevice) HomeTab.LIVE_TV else HomeTab.DASHBOARD
+    BackHandler(enabled = (isTvDevice && !tvRailHasFocus) || selectedTab != startTab) {
         if (isTvDevice && !tvRailHasFocus) {
-            try {
-                tvRailFocusRequester.requestFocus()
-            } catch (_: Exception) {}
+            tvRailFocusRequester.requestFocusSafely()
         } else {
-            viewModel.setSelectedHomeTab(HomeTab.DASHBOARD)
+            viewModel.setSelectedHomeTab(startTab)
         }
     }
 
@@ -157,80 +205,95 @@ fun HomeScreen(viewModel: MainViewModel) {
     val maxCons = userInfo?.maxConnections?.ifEmpty { "1" } ?: "1"
 
     if (isTvDevice) {
-        // ANDROID TV: yüzen üst gezinme çubuğu + derin gece arka planı.
-        // Canlı TV tam ekran oynatılırken üst çubuk ve overscan kenar boşluğu tamamen gizlenir.
+        // ANDROID TV: solda simge şeridi, odak gelince içeriğin üstüne açılan ana menü.
+        // Yayın tam ekran oynarken ana menü tamamen gizlenir.
         val isTvFullscreenLive = selectedTab == HomeTab.LIVE_TV && tvLiveFullScreen
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .jawBackdrop()
-                .then(if (!isTvFullscreenLive) Modifier.padding(horizontal = 24.dp) else Modifier)
         ) {
-            if (!isTvFullscreenLive) {
-                JawTopNavBar(
-                    selectedTab = selectedTab,
-                    onTabSelected = { tab ->
-                        if (tab != selectedTab) {
-                            tvLiveFullScreen = false
-                            viewModel.setVideoFullscreen(false)
-                            viewModel.setSelectedHomeTab(tab)
-                        }
-                    },
-                    onSearchClick = { viewModel.navigateTo(Screen.Search) },
-                    onPlaylistsClick = {
-                        if (playlists.size <= 1) {
-                            viewModel.openPlaylistsSettings()
-                        } else {
-                            showQuickSwitchDialog = true
-                        }
-                    },
-                    onSyncClick = { showSyncConfirmationDialog = true },
-                    activePlaylistName = activePlaylist?.name ?: "Ana liste",
-                    activeCons = activeCons,
-                    maxCons = maxCons,
-                    isSyncing = playlistSyncState.isSyncing,
-                    syncPercentage = playlistSyncState.overallPercentage,
-                    selectedTabFocusRequester = tvRailFocusRequester,
-                    onBarFocusChanged = { tvRailHasFocus = it },
-                    activeProfile = profileForBar,
-                    onProfileClick = { viewModel.openProfileSelect() },
-                    modifier = Modifier.padding(vertical = 10.dp)
-                )
-            }
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .onFocusChanged { tvContentHasFocus = it.hasFocus }
+                    .then(if (!isTvFullscreenLive) Modifier.padding(start = TvRailCollapsedWidth) else Modifier)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .focusRestorer()
-                        .focusGroup()
-                ) {
-                    if (selectedTab == HomeTab.LIVE_TV) {
-                        TvLiveScreen(
-                            viewModel = viewModel,
-                            onFullScreenChange = {
-                                tvLiveFullScreen = it
-                                viewModel.setVideoFullscreen(it)
-                            }
-                        )
-                    } else {
+                if (selectedTab == HomeTab.LIVE_TV) {
+                    TvGuideScreen(
+                        viewModel = viewModel,
+                        isRailFocused = tvRailHasFocus,
+                        focusRequester = tvContentFocusRequester,
+                        onOpenRail = { tvRailFocusRequester.requestFocusSafely() },
+                        onOpenSettings = {
+                            viewModel.setSelectedHomeTab(HomeTab.SETTINGS)
+                            moveFocusToTvContent()
+                        },
+                        onFullScreenChange = {
+                            tvLiveFullScreen = it
+                            if (it) tvRailHasFocus = false // Ana menü kalkınca odak kaybı bildirilmez
+                            viewModel.setVideoFullscreen(it)
+                        }
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 12.dp, end = 24.dp, top = 12.dp)
+                            .focusRequester(tvContentFocusRequester)
+                            .focusRestorer()
+                            .focusGroup()
+                    ) {
                         HomeContentBody(selectedTab = selectedTab, viewModel = viewModel)
                     }
                 }
-                if (!tvLiveFullScreen) {
-                    BackgroundSyncBanner(
-                        status = backgroundSyncStatus,
-                        percentage = playlistSyncState.overallPercentage,
-                        isTv = true,
-                        onRetry = { viewModel.startPlaylistSync(background = true) },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(16.dp)
-                    )
-                }
+            }
+            if (!isTvFullscreenLive) {
+                TvSideRail(
+                    items = remember { tvRailItems() },
+                    footerItems = remember(profileForBar?.name, playlistSyncState.isSyncing, playlistSyncState.overallPercentage) {
+                        buildList {
+                            profileForBar?.let { add(TvRailItemUi(TV_RAIL_PROFILE, "Profil", Icons.Default.AccountCircle, it.name)) }
+                            add(
+                                TvRailItemUi(
+                                    key = TV_RAIL_SYNC,
+                                    label = "Listeyi güncelle",
+                                    icon = Icons.Default.Refresh,
+                                    value = if (playlistSyncState.isSyncing) "%${playlistSyncState.overallPercentage}" else ""
+                                )
+                            )
+                            add(TvRailItemUi(HomeTab.SETTINGS.name, "Ayarlar", Icons.Default.Settings))
+                        }
+                    },
+                    selectedKey = selectedTab.name,
+                    selectedFocusRequester = tvRailFocusRequester,
+                    onSelect = { key ->
+                        when (key) {
+                            TV_RAIL_SEARCH -> viewModel.navigateTo(Screen.Search)
+                            TV_RAIL_PROFILE -> viewModel.openProfileSelect()
+                            TV_RAIL_SYNC -> showSyncConfirmationDialog = true
+                            else -> {
+                                viewModel.setSelectedHomeTab(HomeTab.valueOf(key))
+                                moveFocusToTvContent()
+                            }
+                        }
+                    },
+                    onFocusChanged = { tvRailHasFocus = it },
+                    modifier = Modifier.onPreviewKeyEvent { event ->
+                        if (event.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                        if (event.type == KeyEventType.KeyDown) moveFocusToTvContent()
+                        true
+                    }
+                )
+                BackgroundSyncBanner(
+                    status = backgroundSyncStatus,
+                    percentage = playlistSyncState.overallPercentage,
+                    isTv = true,
+                    onRetry = { viewModel.startPlaylistSync(background = true) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                )
             }
         }
     } else if (isWideScreen) {
