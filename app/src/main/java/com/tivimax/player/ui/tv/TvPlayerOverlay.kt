@@ -198,6 +198,11 @@ fun TvPlayerOverlay(
         }
     }
 
+    // Grup değişince liste kısalmış olabilir
+    LaunchedEffect(channels.size, state.layer) {
+        if (state.channelIndex > channels.lastIndex) state.channelIndex = 0
+    }
+
     val focusedChannel = if (state.layer == TvPlayerLayer.CHANNELS) channels.getOrNull(state.channelIndex) else null
     LaunchedEffect(active.streamId) { viewModel.loadEpgSummariesBatch(listOf(active.streamId)) }
     LaunchedEffect(channelListState, channels) {
@@ -209,12 +214,12 @@ fun TvPlayerOverlay(
     LaunchedEffect(focusedChannel?.streamId) {
         val target = focusedChannel ?: return@LaunchedEffect
         delay(250L)
-        if (target.tvArchive == 1) viewModel.loadPastPrograms(listOf(target.streamId))
+        if (target.tvArchive == 1) viewModel.loadPastPrograms(listOf(target.streamId), System.currentTimeMillis() - 4 * 3600_000L)
     }
 
     fun currentBlock(target: LiveStream): GuideBlock? = programSource.current(target, nowSec)
 
-    /** Listedeki kanalın akışı: son altı saatten başlayarak bildiğimiz bütün programlar. */
+    /** Listedeki kanalın akışı: arşivi olan son saatlerden başlayarak bildiğimiz bütün programlar. */
     val schedule: List<GuideProgram> = remember(focusedChannel, epgPrograms, pastPrograms, reminders, nowSec / 60L) {
         focusedChannel?.let { programSource.programs(it, nowSec) }.orEmpty()
             .filter { it.isTimeKnown && (it.endSec > nowSec || it.hasArchive) }
@@ -411,7 +416,8 @@ fun TvPlayerOverlay(
         add(TvInfoCardUi("guide", "TV rehberi", icon = Icons.Default.CalendarViewDay) to { openGuide() })
         add(TvInfoCardUi("history", "Geçmiş", icon = Icons.Default.History) to {
             selectTvGroup(viewModel, "recents")
-            openChannels(ChannelTarget.MAIN)
+            channelTarget = ChannelTarget.MAIN
+            state.showChannels(0)
         })
         cardChannels.forEach { recent ->
             val program = currentBlock(recent)?.toProgramUi(nowSec)

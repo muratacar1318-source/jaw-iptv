@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -124,16 +125,18 @@ fun HomeScreen(viewModel: MainViewModel) {
     val tvFocusManager = LocalFocusManager.current
     val tvFocusScope = rememberCoroutineScope()
 
-    // Ana menüden içeriğe geçiş: yeni bölüm çizilene kadar birkaç kez denenir
+    var tvContentHasFocus by remember { mutableStateOf(false) }
+
+    // İçeriğe geçiş: yeni bölüm çizilip odağı alana kadar birkaç kez denenir
     val moveFocusToTvContent: () -> Unit = {
         tvFocusScope.launch {
             repeat(6) {
                 tvContentFocusRequester.requestFocusSafely()
                 delay(60)
-                if (!tvRailHasFocus) return@launch
-                tvFocusManager.moveFocus(FocusDirection.Right)
+                if (tvContentHasFocus) return@launch
+                if (tvRailHasFocus) tvFocusManager.moveFocus(FocusDirection.Right)
                 delay(60)
-                if (!tvRailHasFocus) return@launch
+                if (tvContentHasFocus) return@launch
             }
         }
     }
@@ -213,6 +216,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .onFocusChanged { tvContentHasFocus = it.hasFocus }
                     .then(if (!isTvFullscreenLive) Modifier.padding(start = TvRailCollapsedWidth) else Modifier)
             ) {
                 if (selectedTab == HomeTab.LIVE_TV) {
@@ -221,9 +225,13 @@ fun HomeScreen(viewModel: MainViewModel) {
                         isRailFocused = tvRailHasFocus,
                         focusRequester = tvContentFocusRequester,
                         onOpenRail = { tvRailFocusRequester.requestFocusSafely() },
-                        onOpenSettings = { viewModel.setSelectedHomeTab(HomeTab.SETTINGS) },
+                        onOpenSettings = {
+                            viewModel.setSelectedHomeTab(HomeTab.SETTINGS)
+                            moveFocusToTvContent()
+                        },
                         onFullScreenChange = {
                             tvLiveFullScreen = it
+                            if (it) tvRailHasFocus = false // Ana menü kalkınca odak kaybı bildirilmez
                             viewModel.setVideoFullscreen(it)
                         }
                     )
