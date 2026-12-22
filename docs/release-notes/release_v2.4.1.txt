@@ -1,0 +1,6 @@
+- Aramada Türkçe harfler artık sorun olmuyor: "cocuk" yazınca "Çocuk" da bulunuyor.
+- Yayın koptuğunda ve uygulamaya geri dönünce yeniden bağlanma daha güvenilir hale geldi.
+- Bazı sunucularda eksik gelen film, dizi ve bölüm listeleri düzeltildi.
+- Tablet ve katlanır telefonda ekran düzenleri iyileştirildi, klavye artık yazı alanlarını örtmüyor.
+- TV'de kumanda, rehber ve hatırlatma kartıyla ilgili takılmalar giderildi.
+- Kilitli içeriklerin korunması ve genel kararlılık için birçok düzeltme yapıldı.
