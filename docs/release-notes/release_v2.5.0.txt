@@ -1,0 +1,6 @@
+- Ana sayfa ve film, dizi sayfaları yenilendi: afişler artık kesilmeden, tam görünüyor.
+- Taşan düğmeler ve yarım kalan yazılar düzeltildi; büyük yazı kullananlarda da her şey sığıyor.
+- Puanlar afişin üstünden alındı, adın altında yılın yanında gösteriliyor.
+- TV'de ana sayfa ve rehber iyileştirildi, afiş sıraları ekranın kenarına kadar uzanıyor.
+- Program hatırlatmaları tam saatinde geliyor, cihaz kapanıp açılsa da kaybolmuyor.
+- Saat ve pil simgelerinin kaybolması ile mavi altyazı önizlemesi düzeltildi.
