@@ -20,6 +20,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,6 +38,7 @@ import com.tivimax.player.data.model.VodStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.catalog.TvContentEndPadding
+import com.tivimax.player.ui.catalog.TvHeroTopScroll
 import com.tivimax.player.ui.catalog.tvBleedEnd
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.MediaPosterCard
@@ -394,6 +396,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
     val rowModifier = (if (isTvDevice) Modifier.tvBleedEnd() else Modifier).fillMaxWidth().focusRestorer()
     val headerModifier = Modifier.padding(start = edge, end = edge - 8.dp)
 
+    var heroFocused by remember { mutableStateOf(false) }
+    TvHeroTopScroll(enabled = isTvDevice, listState = listState, isHeroFocused = { heroFocused }) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -408,7 +412,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             item(key = "hero", contentType = "hero") {
                 HeroPanel(
                     spotlight = activeSpotlight,
-                    modifier = Modifier.padding(horizontal = edge),
+                    modifier = Modifier.padding(horizontal = edge).onFocusChanged { heroFocused = it.hasFocus },
                     onPlayClick = {
                         when (activeSpotlight) {
                             is SpotlightContent.Movie -> viewModel.playVod(activeSpotlight.movie, resume = false)
@@ -723,6 +727,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    }
     }
 }
 

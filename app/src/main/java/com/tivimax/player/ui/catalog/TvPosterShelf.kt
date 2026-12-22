@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.catalog
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -85,6 +86,36 @@ fun TvPinnedShelfScroll(
         LocalRowBringIntoViewSpec provides defaultSpec,
         content = content
     )
+}
+
+/**
+ * TV ana sayfası: odak vitrindeyken liste en üstte durur. Varsayılan davranış düğmeyi ekranın üst
+ * bölümüne çeker ve vitrinin üstünü keser; öteki satırlarda varsayılan davranış sürer.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TvHeroTopScroll(
+    enabled: Boolean,
+    listState: LazyListState,
+    isHeroFocused: () -> Boolean,
+    content: @Composable () -> Unit
+) {
+    if (!enabled) {
+        content()
+        return
+    }
+    val defaultSpec = LocalBringIntoViewSpec.current
+    val spec = remember(defaultSpec, listState) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+                if (isHeroFocused() && listState.firstVisibleItemIndex == 0) {
+                    -listState.firstVisibleItemScrollOffset.toFloat()
+                } else {
+                    defaultSpec.calculateScrollDistance(offset, size, containerSize)
+                }
+        }
+    }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = content)
 }
 
 /** TV içerik alanının sağ boşluğu (HomeScreen). */
