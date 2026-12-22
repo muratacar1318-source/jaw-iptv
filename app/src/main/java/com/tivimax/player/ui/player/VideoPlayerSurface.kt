@@ -45,6 +45,7 @@ internal fun VideoPlayerSurface(
     val coroutineScope = rememberCoroutineScope()
     val playerInstanceVersion by playerManager.playerInstanceVersion.collectAsState()
     val useTextureView by playerManager.useTextureView.collectAsState()
+    val keepScreenAwake = rememberKeepScreenOn(playerManager)
 
     val delayedController = remember {
         DelayedSubtitleController(context, coroutineScope)
@@ -104,7 +105,7 @@ internal fun VideoPlayerSurface(
                 val view = LayoutInflater.from(ctx).inflate(layoutRes, null, false) as PlayerView
                 view.apply {
                     useController = false
-                    keepScreenOn = true
+                    keepScreenOn = keepScreenAwake
                     setKeepContentOnPlayerReset(true)
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                     setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -129,6 +130,7 @@ internal fun VideoPlayerSurface(
                 // Yalnızca en-boy oranı / PiP değişiminde güncelle; ilgisiz recomposition'larda
                 // attachView / onPlayerViewCreated / updateStyle çağrılmaz.
                 applyVideoSurfaceAspectRatio(playerView, aspectRatio, isInPipMode)
+                if (playerView.keepScreenOn != keepScreenAwake) playerView.keepScreenOn = keepScreenAwake
             },
             onRelease = { playerView ->
                 if (localPlayerViewRef === playerView) {

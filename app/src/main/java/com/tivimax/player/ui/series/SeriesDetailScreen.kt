@@ -3,7 +3,6 @@
 package com.tivimax.player.ui.series
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,6 +48,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.vod.DetailDotMetadataRow
 import com.tivimax.player.ui.vod.DetailHairlineMetaList
@@ -72,8 +72,10 @@ fun SeriesDetailScreen(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isTv = LocalIsTvDevice.current
-    val isWideScreen = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
     val isMobilePortrait = !isTv && !isWideScreen
+    // Küçük tablette boşluk ve afiş küçülür ki başlık, düğmeler ve özet sığsın
+    val isCompactWide = !isTv && configuration.screenWidthDp < 840
 
     val seriesInfoResponse by viewModel.currentSeriesInfo.collectAsState()
     val isDetailLoading by viewModel.seriesDetailLoading.collectAsState()
@@ -429,7 +431,7 @@ fun SeriesDetailScreen(
                         ) {
                             MobileSecondaryActionButton(
                                 label = if (isFavorite) "Favoride" else "Favori",
-                                icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                 isHighlighted = isFavorite,
                                 highlightColor = JawColors.Gold,
                                 onClick = { viewModel.toggleFavoriteSeries(series.seriesId.toString()) },
@@ -697,7 +699,7 @@ fun SeriesDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
-                contentPadding = PaddingValues(horizontal = 52.dp, vertical = 28.dp),
+                contentPadding = PaddingValues(horizontal = if (isCompactWide) 24.dp else 52.dp, vertical = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(22.dp)
             ) {
                 item(key = "series_back") {
@@ -711,12 +713,12 @@ fun SeriesDetailScreen(
                 item(key = "series_hero") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(32.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isCompactWide) 20.dp else 32.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
                         Box(
                             modifier = Modifier
-                                .width(214.dp)
+                                .width(if (isCompactWide) 156.dp else 214.dp)
                                 .aspectRatio(2f / 3f)
                                 .clip(JawShapes.Large)
                                 .background(JawColors.SurfaceElevated)
@@ -859,7 +861,7 @@ fun SeriesDetailScreen(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                                imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                                 contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
                                                 tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
                                                 modifier = Modifier.size(20.dp)

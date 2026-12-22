@@ -65,7 +65,7 @@ internal fun LiveStream.toChannelUi(favoriteIds: Set<String>): TvChannelUi = TvC
     number = num,
     name = name,
     logo = streamIcon,
-    isFavorite = streamId.toString() in favoriteIds,
+    isFavorite = favoriteIds.isNotEmpty() && streamId.toString() in favoriteIds,
     hasArchive = tvArchive == 1 && directSource.isNullOrBlank()
 )
 

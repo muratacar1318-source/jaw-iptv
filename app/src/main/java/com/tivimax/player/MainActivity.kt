@@ -132,11 +132,12 @@ class MainActivity : FragmentActivity() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val filter = IntentFilter(ACTION_PIP_PLAY_PAUSE)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(pipActionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                registerReceiver(pipActionReceiver, filter)
-            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                pipActionReceiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
         }
 
         setContent {
@@ -233,6 +234,10 @@ class MainActivity : FragmentActivity() {
                     // olduğundan soketi tamamen kapatıp bağlantıyı serbest bırakıyoruz.
                     viewModel.playerManager.stopAndClear()
                     wasPlayingBeforeStop = false
+                    // Yayın silindi; uygulama yeniden açılınca boş oynatıcı değil önceki ekran gelsin
+                    if (viewModel.currentScreen.value is Screen.Player && !viewModel.navigateBack()) {
+                        viewModel.navigateTo(Screen.Home, false)
+                    }
                 }
                 if (::orientationManager.isInitialized) {
                     orientationManager.applyOrientation(
@@ -283,7 +288,7 @@ class MainActivity : FragmentActivity() {
         if (isTvModeActive()) {
             // TV kumandasında Ana Ekran (Home) tuşuna basıldığında arkaplanda oynatmayı anında durdur
             if (::viewModel.isInitialized) {
-                if (viewModel.playerManager.isPlaying.value) {
+                if (viewModel.playerManager.isPlaybackRequested) {
                     wasPlayingBeforeStop = true
                 }
                 viewModel.playerManager.pause()
@@ -320,7 +325,7 @@ class MainActivity : FragmentActivity() {
             // Mobil/tablette ise küçük pencereye (PiP) geçiş anında ve çoklu pencerede (floating window / split screen)
             // video donmasını/kesilmesini engellemek için duraklatma onStop'a bırakılır.
             if (isTvModeActive()) {
-                if (viewModel.playerManager.isPlaying.value) {
+                if (viewModel.playerManager.isPlaybackRequested) {
                     wasPlayingBeforeStop = true
                 }
                 viewModel.playerManager.pause()
@@ -333,11 +338,10 @@ class MainActivity : FragmentActivity() {
         com.tivimax.player.data.reminder.ReminderEvents.isForeground = false // G-064
         if (::viewModel.isInitialized) {
             val inPip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) isInPictureInPictureMode else false
-            val inMultiWindow = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) isInMultiWindowMode else false
             if (!inPip) viewModel.lockParental() // G-052: Arka plana giderken +18 kilidi tekrar kapanır
-            // Kullanıcı uygulamadan tamamen ayrıldığında (PiP veya çoklu pencerede değilse) oynatıcıyı duraklat
-            if (isTvModeActive() || (!inPip && !inMultiWindow)) {
-                if (viewModel.playerManager.isPlaying.value) {
+            // Pencere artık görünmüyor (bölünmüş ekranda gizlenmek dahil); küçük pencerede değilse oynatıcıyı duraklat
+            if (isTvModeActive() || !inPip) {
+                if (viewModel.playerManager.isPlaybackRequested) {
                     wasPlayingBeforeStop = true
                 }
                 viewModel.playerManager.pause()
@@ -432,7 +436,8 @@ class MainActivity : FragmentActivity() {
                         } else {
                             event.keyCode - android.view.KeyEvent.KEYCODE_0
                         }
-                        viewModel.onNumericKeyPressed(digit)
+                        // Basılı tutulan tuş tekrar sayılmaz (tuş yine tüketilir)
+                        if (event.repeatCount == 0) viewModel.onNumericKeyPressed(digit)
                         consumedDownKeys.add(event.keyCode)
                         return true
                     }
@@ -475,21 +480,21 @@ class MainActivity : FragmentActivity() {
                 }
                 android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                     if (isPlayerScreen) {
-                        viewModel.playerManager.togglePlayPause()
+                        if (event.repeatCount == 0) viewModel.playerManager.togglePlayPause()
                         consumedDownKeys.add(event.keyCode)
                         return true
                     }
                 }
                 android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> {
                     if (isPlayerScreen) {
-                        viewModel.playerManager.play()
+                        if (event.repeatCount == 0) viewModel.playerManager.play()
                         consumedDownKeys.add(event.keyCode)
                         return true
                     }
                 }
                 android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> {
                     if (isPlayerScreen) {
-                        viewModel.playerManager.pause()
+                        if (event.repeatCount == 0) viewModel.playerManager.pause()
                         consumedDownKeys.add(event.keyCode)
                         return true
                     }

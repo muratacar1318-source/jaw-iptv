@@ -1,6 +1,5 @@
 package com.tivimax.player.ui.login
 
-import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -14,13 +13,13 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
@@ -43,14 +42,15 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun LoginScreen(viewModel: MainViewModel) {
-    var playlistName by remember { mutableStateOf("Ana liste") }
-    var username by remember { mutableStateOf("") }
+    // Şifre ve liste adresleri (içinde şifre olabilir) bilerek kaydedilmez
+    var playlistName by rememberSaveable { mutableStateOf("Ana liste") }
+    var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var isCustomServer by remember { mutableStateOf(false) }
-    var customServerUrl by remember { mutableStateOf("") }
+    var isCustomServer by rememberSaveable { mutableStateOf(false) }
+    var customServerUrl by rememberSaveable { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     // G-082: Giriş türü: kullanıcı adı/şifre (Xtream) ya da liste adresi (M3U)
-    var isM3u by remember { mutableStateOf(false) }
+    var isM3u by rememberSaveable { mutableStateOf(false) }
     var m3uUrl by remember { mutableStateOf("") }
     var epgUrl by remember { mutableStateOf("") }
 
@@ -68,11 +68,8 @@ fun LoginScreen(viewModel: MainViewModel) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val firstFieldFocusRequester = remember { FocusRequester() }
 
-    val configuration = LocalConfiguration.current
     val isTv = LocalIsTvDevice.current
-    val isWideScreen = isTv ||
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
-        configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
 
     LaunchedEffect(Unit) {
         for (attempt in 0 until 2) {
@@ -205,7 +202,7 @@ fun LoginScreen(viewModel: MainViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 JawChoiceChip(
-                    label = "Kullanıcı adı ve şifre",
+                    label = "Kullanıcı adı",
                     selected = !isM3u,
                     onClick = { isM3u = false },
                     modifier = Modifier.weight(1f)
@@ -392,7 +389,7 @@ fun LoginScreen(viewModel: MainViewModel) {
                 trailingIcon = {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(JawSizes.MinTouch)
                             .dpadFocusable(
                                 shape = JawShapes.Pill,
                                 focusedBorderColor = JawColors.FocusBorder,
@@ -535,7 +532,9 @@ fun LoginScreen(viewModel: MainViewModel) {
             .fillMaxSize()
             .jawBackdrop()
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            // Klavye alanların üstünü örtmesin; TV'de klavye ayrı pencerede açılabildiği için yer ayrılmaz
+            .then(if (isTv) Modifier else Modifier.imePadding()),
         contentAlignment = Alignment.Center
     ) {
         if (isWideScreen) {

@@ -5,7 +5,6 @@ package com.tivimax.player.ui.search
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.res.Configuration
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -51,7 +50,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -98,11 +97,8 @@ fun UniversalSearchScreen(
     val openedResultFocusRequester = remember { FocusRequester() }
     var isSearchFocused by remember { mutableStateOf(false) }
 
-    val configuration = LocalConfiguration.current
     val isTv = LocalIsTvDevice.current
-    val isWideScreen = isTv ||
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
-        configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
 
     val onBack: () -> Unit = {
         if (!viewModel.navigateBack()) {
@@ -431,6 +427,9 @@ fun UniversalSearchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                // Klavye sonuçların üstünü örtmesin; TV'de klavye ayrı pencerede açılabildiği için yer ayrılmaz
+                .then(if (isTv) Modifier else Modifier.imePadding())
         ) {
             when {
                 // Durum 1: Arama kutusu boş -> Sakin boş durum + Son aramalar çipleri
@@ -1010,12 +1009,14 @@ private fun UniversalSearchChannelRow(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(JawShapes.Small)
-                        .background(JawColors.SurfaceVariant),
+                        .background(JawColors.SurfaceVariant)
+                        .padding(4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     AsyncShimmerImage(
                         model = channel.streamIcon,
                         contentDescription = channel.name,
+                        contentScale = ContentScale.Fit,
                         placeholderIcon = Icons.Default.Tv,
                         modifier = Modifier.fillMaxSize()
                     )

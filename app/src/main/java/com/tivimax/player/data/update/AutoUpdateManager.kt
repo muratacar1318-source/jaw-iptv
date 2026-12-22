@@ -90,7 +90,7 @@ class AutoUpdateManager(private val context: Context) {
                     val code = response.code
                     if (isManual) {
                         withContext(Dispatchers.Main) {
-                            UserMessages.show("Güncelleme kontrol edilemedi. Daha sonra tekrar deneyin.")
+                            UserMessages.show("Güncelleme kontrol edilemedi. Daha sonra tekrar dene.")
                         }
                     }
                     _isChecking.value = false
@@ -141,14 +141,14 @@ class AutoUpdateManager(private val context: Context) {
                     }
                 } else if (isManual) {
                     withContext(Dispatchers.Main) {
-                        UserMessages.show("Uygulamanız güncel (v$currentVersion)")
+                        UserMessages.show("Uygulama güncel (v$currentVersion)")
                     }
                 }
             } catch (e: Exception) {
                 Log.w("AutoUpdate", "Update check failed", e)
                 if (isManual) {
                     withContext(Dispatchers.Main) {
-                        UserMessages.show("Güncelleme kontrol edilemedi. İnternet bağlantınızı kontrol edin.")
+                        UserMessages.show("Güncelleme kontrol edilemedi. İnternet bağlantını kontrol et.")
                     }
                 }
             } finally {
@@ -215,7 +215,7 @@ class AutoUpdateManager(private val context: Context) {
                 _errorMessage.value = "İndirme sırasında hata oluştu"
                 _downloadProgress.value = null
                 withContext(Dispatchers.Main) {
-                    UserMessages.show("Güncelleme indirilemedi. Lütfen daha sonra tekrar deneyin.")
+                    UserMessages.show("Güncelleme indirilemedi. Daha sonra tekrar dene.")
                 }
             }
         }

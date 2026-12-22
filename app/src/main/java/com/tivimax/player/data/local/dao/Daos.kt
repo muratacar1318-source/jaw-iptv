@@ -34,10 +34,10 @@ interface LiveDao {
     @Query("SELECT * FROM live_streams WHERE categoryId = :categoryId ORDER BY CASE WHEN num > 0 THEN 0 ELSE 1 END, num ASC, rowid ASC")
     fun getStreamsByCategory(categoryId: String): Flow<List<LiveStreamEntity>>
 
-    @Query("SELECT * FROM live_streams WHERE name LIKE '%' || :query || '%' ORDER BY name ASC LIMIT 150")
+    @Query("SELECT * FROM live_streams WHERE name GLOB :query ORDER BY name ASC LIMIT 150")
     fun searchStreams(query: String): Flow<List<LiveStreamEntity>>
 
-    @Query("SELECT * FROM live_streams WHERE categoryId = :categoryId AND name LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM live_streams WHERE categoryId = :categoryId AND name GLOB :query ORDER BY name ASC")
     fun searchStreamsInCategory(categoryId: String, query: String): Flow<List<LiveStreamEntity>>
 
     @Query("SELECT * FROM live_streams WHERE streamId = :streamId LIMIT 1")
@@ -49,7 +49,7 @@ interface LiveDao {
     @Query("""
         SELECT * FROM live_streams 
         WHERE (:categoryId IS NULL OR categoryId = :categoryId)
-        AND (:query = '' OR name LIKE '%' || :query || '%')
+        AND (:query = '' OR name GLOB :query)
         ORDER BY 
             CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE NOCASE ASC,
             CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE NOCASE DESC,
@@ -101,7 +101,7 @@ interface LiveDao {
     @Query("SELECT * FROM live_streams WHERE categoryId = :categoryId ORDER BY CASE WHEN num > 0 THEN 0 ELSE 1 END, num ASC, rowid ASC")
     fun getPagedStreamsByCategory(categoryId: String): PagingSource<Int, LiveStreamEntity>
 
-    @Query("SELECT * FROM live_streams WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM live_streams WHERE name GLOB :query ORDER BY name ASC")
     fun getPagedSearchStreams(query: String): PagingSource<Int, LiveStreamEntity>
 }
 
@@ -131,7 +131,7 @@ interface VodDao {
     @Query("SELECT * FROM vod_streams WHERE categoryId = :categoryId ORDER BY rowid ASC")
     fun getStreamsByCategory(categoryId: String): Flow<List<VodStreamEntity>>
 
-    @Query("SELECT * FROM vod_streams WHERE name LIKE '%' || :query || '%' ORDER BY name ASC LIMIT 150")
+    @Query("SELECT * FROM vod_streams WHERE name GLOB :query ORDER BY name ASC LIMIT 150")
     fun searchStreams(query: String): Flow<List<VodStreamEntity>>
 
     @Query("SELECT * FROM vod_streams ORDER BY CAST(COALESCE(NULLIF(added, ''), '0') AS INTEGER) DESC, rowid DESC LIMIT :limit")
@@ -140,7 +140,7 @@ interface VodDao {
     @Query("SELECT * FROM vod_streams WHERE categoryId NOT IN (:excludedCategoryIds) ORDER BY CAST(COALESCE(NULLIF(added, ''), '0') AS INTEGER) DESC, rowid DESC LIMIT :limit")
     fun getRecentStreamsExcluding(excludedCategoryIds: List<String>, limit: Int = 20): Flow<List<VodStreamEntity>>
 
-    @Query("SELECT * FROM vod_streams WHERE categoryId = :categoryId AND name LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM vod_streams WHERE categoryId = :categoryId AND name GLOB :query ORDER BY name ASC")
     fun searchStreamsInCategory(categoryId: String, query: String): Flow<List<VodStreamEntity>>
 
     @Query("SELECT * FROM vod_streams WHERE streamId = :streamId LIMIT 1")
@@ -152,7 +152,7 @@ interface VodDao {
     @Query("""
         SELECT * FROM vod_streams 
         WHERE (:categoryId IS NULL OR categoryId = :categoryId)
-        AND (:query = '' OR name LIKE '%' || :query || '%')
+        AND (:query = '' OR name GLOB :query)
         ORDER BY 
             CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE NOCASE ASC,
             CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE NOCASE DESC,
@@ -197,7 +197,7 @@ interface VodDao {
     @Query("SELECT * FROM vod_streams WHERE categoryId = :categoryId ORDER BY rowid ASC")
     fun getPagedStreamsByCategory(categoryId: String): PagingSource<Int, VodStreamEntity>
 
-    @Query("SELECT * FROM vod_streams WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM vod_streams WHERE name GLOB :query ORDER BY name ASC")
     fun getPagedSearchStreams(query: String): PagingSource<Int, VodStreamEntity>
 }
 
@@ -227,7 +227,7 @@ interface SeriesDao {
     @Query("SELECT * FROM series_streams WHERE categoryId = :categoryId ORDER BY rowid ASC")
     fun getStreamsByCategory(categoryId: String): Flow<List<SeriesStreamEntity>>
 
-    @Query("SELECT * FROM series_streams WHERE name LIKE '%' || :query || '%' ORDER BY name ASC LIMIT 150")
+    @Query("SELECT * FROM series_streams WHERE name GLOB :query ORDER BY name ASC LIMIT 150")
     fun searchStreams(query: String): Flow<List<SeriesStreamEntity>>
 
     @Query("SELECT * FROM series_streams ORDER BY CAST(COALESCE(NULLIF(lastModified, ''), NULLIF(added, ''), '0') AS INTEGER) DESC, rowid DESC LIMIT :limit")
@@ -236,7 +236,7 @@ interface SeriesDao {
     @Query("SELECT * FROM series_streams WHERE categoryId NOT IN (:excludedCategoryIds) ORDER BY CAST(COALESCE(NULLIF(lastModified, ''), NULLIF(added, ''), '0') AS INTEGER) DESC, rowid DESC LIMIT :limit")
     fun getRecentStreamsExcluding(excludedCategoryIds: List<String>, limit: Int = 20): Flow<List<SeriesStreamEntity>>
 
-    @Query("SELECT * FROM series_streams WHERE categoryId = :categoryId AND name LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM series_streams WHERE categoryId = :categoryId AND name GLOB :query ORDER BY name ASC")
     fun searchStreamsInCategory(categoryId: String, query: String): Flow<List<SeriesStreamEntity>>
 
     @Query("SELECT * FROM series_streams WHERE seriesId = :seriesId LIMIT 1")
@@ -248,7 +248,7 @@ interface SeriesDao {
     @Query("""
         SELECT * FROM series_streams 
         WHERE (:categoryId IS NULL OR categoryId = :categoryId)
-        AND (:query = '' OR name LIKE '%' || :query || '%')
+        AND (:query = '' OR name GLOB :query)
         ORDER BY 
             CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE NOCASE ASC,
             CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE NOCASE DESC,
@@ -293,7 +293,7 @@ interface SeriesDao {
     @Query("SELECT * FROM series_streams WHERE categoryId = :categoryId ORDER BY rowid ASC")
     fun getPagedStreamsByCategory(categoryId: String): PagingSource<Int, SeriesStreamEntity>
 
-    @Query("SELECT * FROM series_streams WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
+    @Query("SELECT * FROM series_streams WHERE name GLOB :query ORDER BY name ASC")
     fun getPagedSearchStreams(query: String): PagingSource<Int, SeriesStreamEntity>
 }
 

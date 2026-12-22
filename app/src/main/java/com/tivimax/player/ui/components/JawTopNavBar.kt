@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +78,8 @@ fun JawTopNavBar(
     val attachedRequesters = remember { mutableSetOf<FocusRequester>() }
     val scrollState = rememberScrollState()
     val isTv = LocalIsTvDevice.current
+    // Dar tablette bütün sekmeler sığsın diye yalnız seçili sekmenin adı yazılır
+    val showAllLabels = isTv || LocalConfiguration.current.screenWidthDp >= 1000
     var playlistFocused by remember { mutableStateOf(false) }
     var syncFocused by remember { mutableStateOf(false) }
 
@@ -148,7 +151,8 @@ fun JawTopNavBar(
                         label = tab.title,
                         selected = isSelected,
                         onClick = { onTabSelected(tab) },
-                        modifier = Modifier.focusRequester(requester)
+                        modifier = Modifier.focusRequester(requester),
+                        showLabel = showAllLabels || isSelected
                     )
                 }
 
@@ -156,7 +160,8 @@ fun JawTopNavBar(
                     icon = Icons.Default.Search,
                     label = "Ara",
                     selected = false,
-                    onClick = onSearchClick
+                    onClick = onSearchClick,
+                    showLabel = showAllLabels
                 )
 
                 val isSettingsSelected = selectedTab == HomeTab.SETTINGS
@@ -174,7 +179,8 @@ fun JawTopNavBar(
                     label = HomeTab.SETTINGS.title,
                     selected = isSettingsSelected,
                     onClick = { onTabSelected(HomeTab.SETTINGS) },
-                    modifier = Modifier.focusRequester(settingsRequester)
+                    modifier = Modifier.focusRequester(settingsRequester),
+                    showLabel = showAllLabels || isSettingsSelected
                 )
             }
 
@@ -344,7 +350,8 @@ private fun TopNavPillItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showLabel: Boolean = true
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val shape = JawShapes.Pill
@@ -367,7 +374,7 @@ private fun TopNavPillItem(
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = if (showLabel) 12.dp else 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -383,14 +390,16 @@ private fun TopNavPillItem(
                 },
                 modifier = Modifier.size(15.dp)
             )
-            Text(
-                text = label,
-                color = if (selected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
-                fontSize = JawText.Secondary,
-                fontWeight = if (selected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1,
-                softWrap = false
-            )
+            if (showLabel) {
+                Text(
+                    text = label,
+                    color = if (selected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
+                    fontSize = JawText.Secondary,
+                    fontWeight = if (selected || isFocused) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
 
         if (selected && !isFocused) {

@@ -24,7 +24,6 @@ class FailoverInterceptor : Interceptor {
 
     companion object {
         private const val TAG = "FailoverInterceptor"
-        private val XTREAM_PATH_CRED_REGEX = Regex("^/(live|movie|series)/[^/]+/[^/]+")
 
         // Oturum boyunca çalışan aktif sunucu adresi
         @Volatile
@@ -95,23 +94,23 @@ class FailoverInterceptor : Interceptor {
                 continue
             }
 
-            Log.i(TAG, "Failing over request from $failedOrigin to $candidate")
+            Log.i(TAG, "Failing over request to next server")
             response?.close() // Önceki 5xx cevabı kapat
 
             val failoverRequest = rewriteUrl(originalRequest, candidateHttpUrl)
             try {
                 val candidateResponse = chain.proceed(failoverRequest)
                 if (candidateResponse.isSuccessful || !isServerError(candidateResponse.code)) {
-                    Log.i(TAG, "Failover successful! New session-wide active domain: $candidate")
+                    Log.i(TAG, "Failover successful! New session-wide active domain set")
                     setWorkingBaseUrl(candidate)
                     return candidateResponse
                 } else {
-                    Log.w(TAG, "Fallback candidate $candidate returned code ${candidateResponse.code}")
+                    Log.w(TAG, "Fallback candidate returned code ${candidateResponse.code}")
                     response = candidateResponse
                 }
             } catch (e: IOException) {
                 if (isNetworkFailure(e)) {
-                    Log.w(TAG, "Fallback candidate $candidate failed: ${e.javaClass.simpleName}")
+                    Log.w(TAG, "Fallback candidate failed: ${e.javaClass.simpleName}")
                     lastException = e
                 } else {
                     throw e
@@ -124,14 +123,8 @@ class FailoverInterceptor : Interceptor {
         throw lastException ?: IOException("All fallback domains exhausted for request to ${redactUrl(originalRequest.url)}")
     }
 
-    private fun redactUrl(url: HttpUrl): String {
-        val safePath = url.encodedPath.replace(XTREAM_PATH_CRED_REGEX, "/$1/***/***")
-        return if (url.encodedQuery != null) {
-            "${url.scheme}://${url.host}:${url.port}$safePath?[REDACTED]"
-        } else {
-            "${url.scheme}://${url.host}:${url.port}$safePath"
-        }
-    }
+    /** Yalnız son yol parçası (ör. "player_api.php"): sunucu adı, kullanıcı adı ve şifre günlüğe girmez. */
+    private fun redactUrl(url: HttpUrl): String = "…/${url.pathSegments.lastOrNull().orEmpty()}"
 
     private fun rewriteUrl(request: Request, targetBase: HttpUrl): Request {
         val newHttpUrl = request.url.newBuilder()

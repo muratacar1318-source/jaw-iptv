@@ -26,6 +26,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.tivimax.player.ui.AdultFilter
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.design.*
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import kotlinx.coroutines.delay
 
 @Composable
@@ -73,7 +74,7 @@ fun CategoryManagementDialog(
 
     val filteredCategories = remember(currentRawCategories, searchQuery, pinnedCats) {
         currentRawCategories
-            .filter { searchQuery.isBlank() || it.second.contains(searchQuery, ignoreCase = true) }
+            .filter { searchQuery.isBlank() || TurkishStringNormalizer.matches(it.second, searchQuery) }
             .distinctBy { it.first }
             .sortedWith(
                 compareByDescending<Triple<String, String, Int>> { pinnedCats.contains(it.first) }

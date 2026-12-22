@@ -34,9 +34,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 
 private class PendingClickHolder(
@@ -226,11 +226,11 @@ fun extractQualityBadges(channelName: String): List<String> {
 fun QualityBadge(tag: String) {
     val (bg, textColor) = when (tag) {
         "4K" -> JawColors.Gold to Color.Black
-        "FHD" -> Color(0xFF6366F1) to Color.White // G-057: karşılığı yok (rozet ayrımı için indigo korundu)
+        "FHD" -> JawColors.SurfaceAccent to JawColors.TextPrimary
         "HD" -> JawColors.Success to Color.White
-        "100FPS" -> JawColors.Accent to Color.Black
+        "100FPS" -> JawColors.Accent to JawColors.OnAccent
         "50FPS" -> JawColors.Accent.copy(alpha = 0.7f) to Color.Black
-        else -> JawColors.SurfaceVariant to Color.White
+        else -> JawColors.SurfaceVariant to JawColors.TextPrimary
     }
     Box(
         modifier = Modifier
@@ -241,7 +241,7 @@ fun QualityBadge(tag: String) {
         Text(
             text = tag,
             color = textColor,
-            fontSize = 9.sp,
+            fontSize = JawText.Caption,
             fontWeight = FontWeight.ExtraBold
         )
     }

@@ -146,6 +146,10 @@ class ZapController(
 
     fun zapRecall(): LiveStream? {
         val prev = lastPlayedLiveChannel.value ?: return null
+        if (prev.categoryId in blockedLiveCategoryIds()) {
+            UserMessages.show("Bu kanal kilitli")
+            return null
+        }
         if (isTvMode()) {
             scheduleTvZap(prev)
         } else {

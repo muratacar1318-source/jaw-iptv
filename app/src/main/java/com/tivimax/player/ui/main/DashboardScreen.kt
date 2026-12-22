@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -797,15 +798,22 @@ private fun HeroPanel(
 
     if (!isTvDevice) {
         val mobileShape = RoundedCornerShape(18.dp)
+        // Geniş ekranda dikey kapak aşırı büyür; yatay görsel varsa o kullanılır
+        val wide = LocalConfiguration.current.screenWidthDp >= 600
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(360.dp)
+                .height(if (wide) 300.dp else 360.dp)
                 .clip(mobileShape)
                 .background(JawColors.SurfaceElevated)
         ) {
             AsyncShimmerImage(
-                model = spotlight.mobileImageUrl ?: spotlight.imageUrl,
+                model = if (wide) {
+                    spotlight.imageUrl ?: spotlight.mobileImageUrl
+                } else {
+                    spotlight.mobileImageUrl ?: spotlight.imageUrl
+                },
+                alignment = if (wide) Alignment.TopCenter else Alignment.Center,
                 contentDescription = spotlight.title,
                 contentScale = ContentScale.Crop,
                 placeholderIcon = Icons.Default.Movie,

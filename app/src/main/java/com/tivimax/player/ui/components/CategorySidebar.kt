@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import com.tivimax.player.ui.tv.JawSearchField
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -111,7 +112,7 @@ fun CategorySidebar(
     val filteredSidebarCategories = remember(safeCategories, categorySearchQuery) {
         val q = categorySearchQuery.trim()
         if (q.isEmpty()) safeCategories
-        else safeCategories.filter { it.name.contains(q, ignoreCase = true) }
+        else safeCategories.filter { TurkishStringNormalizer.matches(it.name, q) }
     }
 
     Column(

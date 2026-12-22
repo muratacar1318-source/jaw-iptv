@@ -2,25 +2,24 @@ package com.tivimax.player.ui.live.modern
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.model.SortOption
 import com.tivimax.player.ui.design.JawColors
-import com.tivimax.player.theme.*
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.components.dpadFocusable
 
 /**
  * Canlı TV Sıralama Seçenekleri BottomSheet'i.
- * Varsayılan, A-Z, Z-A, Kanal Numarası ve Eklenme/Popülerlik seçeneklerini sunar.
+ * Kanal numarası (varsayılan), A-Z, Z-A ve son eklenen seçeneklerini sunar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,9 +30,9 @@ fun LiveSortBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = TiviSurface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = TiviTextMuted) },
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        containerColor = JawColors.Surface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = JawColors.TextMuted) },
+        shape = JawShapes.Large.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
     ) {
         Column(
             modifier = Modifier
@@ -48,9 +47,9 @@ fun LiveSortBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Kanalları Sırala",
-                    color = Color.White,
-                    fontSize = 18.sp,
+                    text = "Kanalları sırala",
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
 
@@ -58,7 +57,7 @@ fun LiveSortBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Kapat",
-                        tint = Color.White
+                        tint = JawColors.TextPrimary
                     )
                 }
             }
@@ -66,33 +65,33 @@ fun LiveSortBottomSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             val sortItems = listOf(
-                Triple(SortOption.DEFAULT, "Varsayılan Sıralama", "Sunucu orijinal liste sırası"),
-                Triple(SortOption.NAME_ASC, "A – Z (İsme Göre)", "Kanal isimlerine göre alfabetik sıra"),
-                Triple(SortOption.NAME_DESC, "Z – A (İsme Göre Ters)", "Z'den A'ya ters alfabetik sıra"),
-                Triple(SortOption.RATING_DESC, "Kanal Numarası", "Kanal numaralarına göre küçükten büyüğe"),
-                Triple(SortOption.ADDED_DESC, "En Çok İzlenen / Eklenme", "Popülerlik ve yeni eklenenler")
+                Triple(SortOption.DEFAULT, "Kanal numarası (varsayılan)", "Küçük numaradan büyüğe"),
+                Triple(SortOption.NAME_ASC, "A – Z (isme göre)", "Kanal isimlerine göre alfabetik sıra"),
+                Triple(SortOption.NAME_DESC, "Z – A (isme göre)", "Z'den A'ya ters alfabetik sıra"),
+                Triple(SortOption.ADDED_DESC, "Son eklenen", "Yeni eklenen kanallar üstte")
             )
 
             sortItems.forEach { (option, label, desc) ->
-                val isSelected = currentSort == option
+                val isSelected = currentSort == option ||
+                    (option == SortOption.DEFAULT && currentSort == SortOption.RATING_DESC)
 
                 Surface(
                     onClick = {
                         onSortSelected(option)
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) JawColors.Accent.copy(alpha = 0.16f) else TiviCard,
+                    shape = JawShapes.Medium,
+                    color = if (isSelected) JawColors.Accent.copy(alpha = 0.16f) else JawColors.Card,
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (isSelected) JawColors.Accent else TiviCardBorder
+                        color = if (isSelected) JawColors.Accent else JawColors.Border
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                         .dpadFocusable(
                             focusedBorderColor = JawColors.Accent,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = JawShapes.Medium,
                             onClick = {
                                 onSortSelected(option)
                                 onDismiss()
@@ -109,15 +108,15 @@ fun LiveSortBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = label,
-                                color = if (isSelected) JawColors.Accent else Color.White,
-                                fontSize = 14.sp,
+                                color = if (isSelected) JawColors.Accent else JawColors.TextPrimary,
+                                fontSize = JawText.Body,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = desc,
-                                color = TiviTextSecondary,
-                                fontSize = 11.sp
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption
                             )
                         }
 

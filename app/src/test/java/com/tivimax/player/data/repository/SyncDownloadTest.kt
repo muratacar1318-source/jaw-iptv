@@ -96,4 +96,18 @@ class SyncDownloadTest {
         val remainingFiles = dir.listFiles() ?: emptyArray()
         assertEquals(0, remainingFiles.size)
     }
+
+    @Test
+    fun `clearOldTempFiles yalniz bir saatten eski dosyalari siler`() {
+        val dir = tempFolder.newFolder("old_temp")
+        val now = System.currentTimeMillis()
+        val eski = File(dir, "eski.json").apply { writeText("x"); setLastModified(now - 2 * 3_600_000L) }
+        val yeni = File(dir, "yeni.json").apply { writeText("x"); setLastModified(now - 60_000L) }
+
+        clearOldTempFiles(dir, now)
+        clearOldTempFiles(File(dir, "yok"), now)
+
+        assertEquals(false, eski.exists())
+        assertTrue(yeni.exists())
+    }
 }

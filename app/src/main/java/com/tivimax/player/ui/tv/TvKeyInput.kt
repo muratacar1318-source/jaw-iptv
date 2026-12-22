@@ -50,10 +50,11 @@ private fun handleDigitOrMedia(viewModel: MainViewModel, event: AndroidKeyEvent)
         return true
     }
     val player = viewModel.playerManager
+    val isFirstPress = event.repeatCount == 0 // Basılı tutunca yayın durup başlamasın
     when (event.keyCode) {
-        AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> player.togglePlayPause()
-        AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> player.play()
-        AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> player.pause()
+        AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (isFirstPress) player.togglePlayPause()
+        AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> if (isFirstPress) player.play()
+        AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> if (isFirstPress) player.pause()
         AndroidKeyEvent.KEYCODE_MEDIA_STOP -> player.stop()
         else -> return false
     }

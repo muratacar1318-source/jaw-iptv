@@ -94,10 +94,20 @@ fun LiveTvWideScreenLayout(
     }
 
     val isTv = LocalIsTvDevice.current
-    val finalChannels = displayedChannels
+    // Satır anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir
+    val finalChannels = remember(displayedChannels) { displayedChannels.distinctBy { it.streamId } }
     val filteredCategories = categories
 
     val channelListState = rememberLazyListState()
+    // Liste değişince eskisi gibi sıra konumu korunur. Yoksa sabit anahtar yüzünden liste, eski ilk kanalı
+    // izleyip arama, sıralama ya da kategori değişiminde ortadan açılırdı.
+    DisposableEffect(finalChannels) {
+        channelListState.requestScrollToItem(
+            channelListState.firstVisibleItemIndex,
+            channelListState.firstVisibleItemScrollOffset
+        )
+        onDispose { }
+    }
     val categoryFocusRequester = remember { FocusRequester() }
 
     // G-081: Gruplarım ve "Sırala" kipi
@@ -530,7 +540,8 @@ fun LiveTvWideScreenLayout(
                     ) {
                         itemsIndexed(
                             items = finalChannels,
-                            key = { index, channel -> "ch_${channel.streamId}_${channel.categoryId}_$index" }
+                            key = { _, channel -> "ch_${channel.streamId}" },
+                            contentType = { _, _ -> "channel" }
                         ) { _, channel ->
                             val isCurrentPreview = activePreviewChannel?.streamId == channel.streamId
                             val isFavorite = favoriteIds.contains(channel.streamId.toString())
@@ -1054,7 +1065,7 @@ fun LiveTvWideScreenLayout(
                             }
                         } else {
                             Text(
-                                text = "Bu kanal için sonraki program akışı yükleniyor...",
+                                text = "Sıradaki program bilgisi yok",
                                 color = JawColors.TextMuted,
                                 fontSize = JawText.Caption,
                                 modifier = Modifier.padding(top = 4.dp)

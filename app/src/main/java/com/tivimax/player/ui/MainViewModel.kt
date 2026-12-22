@@ -26,6 +26,8 @@ import com.tivimax.player.ui.vm.toEpgProgram
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -105,9 +107,9 @@ data class PlaylistSyncState(
     val steps: List<SyncStepInfo> = listOf(
         SyncStepInfo(1, "Kategoriler alınıyor (Canlı TV, Film ve Dizi)..."),
         SyncStepInfo(2, "Canlı TV kanalları kaydediliyor..."),
-        SyncStepInfo(3, "VOD (Film) arşivi kaydediliyor..."),
-        SyncStepInfo(4, "Diziler ve bölümler kaydediliyor..."),
-        SyncStepInfo(5, "Veritabanı optimize ediliyor ve kategoriler hazırlanıyor...")
+        SyncStepInfo(3, "Filmler hazırlanıyor..."),
+        SyncStepInfo(4, "Diziler hazırlanıyor..."),
+        SyncStepInfo(5, "Son hazırlıklar yapılıyor...")
     ),
     val isCompleted: Boolean = false,
     val failedStepIndex: Int? = null,
@@ -363,6 +365,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (profileRepository.getProfiles().none { it.id == id }) return@launch
             profileRepository.setActive(id)
             lockParental() // Profil değişince +18 kilidi tekrar kapanır
+            lastPlayedLiveChannel.value = null
             _showProfileSelect.value = false
         }
     }
@@ -394,6 +397,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     flowOf(emptyList())
                 } else {
                     repository.getRecentVodStreamsFlow(excludedCategoryIds = blocked, limit = 20)
+                        .holdWhile(writingStep(SYNC_STEP_VOD))
                         .map { list -> AdultFilter.filterBlocked(list, blocked) { it.categoryId } }
                 }
             }
@@ -411,6 +415,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     flowOf(emptyList())
                 } else {
                     repository.getRecentSeriesStreamsFlow(excludedCategoryIds = blocked, limit = 20)
+                        .holdWhile(writingStep(SYNC_STEP_SERIES))
                         .map { list -> AdultFilter.filterBlocked(list, blocked) { it.categoryId } }
                 }
             }
@@ -1100,6 +1105,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
+            // Büyük listede bütün filmler, Filmler ekranı ilk açılana dek belleğe alınmaz
+            vodStreams.subscriptionCount.first { it > 0 }
+            // Ekran doğrudan aramayla açıldıysa ilk sonuç gelene dek "bulunamadı" yerine yükleniyor görünür
+            if (vodSearchQuery.value.isNotBlank()) {
+                vodLoading.value = true
+                viewModelScope.launch {
+                    vodStreamsKey.first { it != null }
+                    vodLoading.value = false
+                }
+            }
             // G-057: Açılışta Film kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
             // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
             kotlinx.coroutines.withTimeoutOrNull(2_000L) { vodCategories.first { it.isNotEmpty() } }
@@ -1131,6 +1146,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
+            // Büyük listede bütün diziler, Diziler ekranı ilk açılana dek belleğe alınmaz
+            seriesStreams.subscriptionCount.first { it > 0 }
+            // Ekran doğrudan aramayla açıldıysa ilk sonuç gelene dek "bulunamadı" yerine yükleniyor görünür
+            if (seriesSearchQuery.value.isNotBlank()) {
+                seriesLoading.value = true
+                viewModelScope.launch {
+                    seriesStreamsKey.first { it != null }
+                    seriesLoading.value = false
+                }
+            }
             // G-057: Açılışta Dizi kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
             // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
             kotlinx.coroutines.withTimeoutOrNull(2_000L) { seriesCategories.first { it.isNotEmpty() } }
@@ -1328,6 +1353,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** TV ana ekranı herkese açık olduğu için +18 içerik, kilit o an açık olsa bile yayınlanmaz. */
+    private fun neverPublishedIds(categories: List<Pair<String, String>>): Set<String> =
+        AdultFilter.blockedIds(categories, hiddenCategories.value, unlocked = false)
+
+    /**
+     * Uygulama dışından gelen açma isteklerinde (bağlantı, hatırlatıcı) engelli kategoriler.
+     * Soğuk açılışta hazır engel kümesi henüz boş olabildiği için doğrudan hesaplanır.
+     */
+    private suspend fun blockedIdsNow(categories: List<Pair<String, String>>): Set<String> =
+        AdultFilter.blockedIds(categories, preferences.lockedCategoriesFlow.first(), isParentalUnlocked.value)
+
     private suspend fun publishWatchNext(streamId: Int, positionMs: Long, durationMs: Long) {
         if (!watchNext.isSupported) return
         val ctx = watchNextContexts[streamId] ?: return
@@ -1336,14 +1372,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (episode != null) {
                 val seriesId = ctx.seriesId ?: return
                 val series = repository.getSeriesStreamsByIdsFlow(listOf(seriesId)).first().firstOrNull() ?: return
-                if (series.categoryId in blockedSeriesCategoryIds.value) {
+                val categories = seriesCategories.value.map { it.categoryId to it.categoryName }
+                if (categories.isEmpty()) return
+                if (series.categoryId in neverPublishedIds(categories)) {
                     watchNext.remove(com.tivimax.player.tv.WatchNextPublisher.episodeId(episode.id))
                     return
                 }
                 watchNext.publish(com.tivimax.player.tv.WatchNextPublisher.episodeEntry(series, episode, positionMs, durationMs))
             } else {
                 val vod = repository.getVodStreamsByIdsFlow(listOf(streamId)).first().firstOrNull() ?: return
-                if (vod.categoryId in blockedVodCategoryIds.value) {
+                val categories = vodCategories.value.map { it.categoryId to it.categoryName }
+                if (categories.isEmpty()) return
+                if (vod.categoryId in neverPublishedIds(categories)) {
                     watchNext.remove(com.tivimax.player.tv.WatchNextPublisher.vodId(streamId))
                     return
                 }
@@ -1380,14 +1420,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val vod = withContext(Dispatchers.IO) {
                             repository.getVodStreamsByIdsFlow(listOf(link.streamId)).first().firstOrNull()
                         } ?: return@launch
-                        if (vod.categoryId in blockedVodCategoryIds.value) return@launch
+                        val categories = kotlinx.coroutines.withTimeoutOrNull(2_000L) { vodCategories.first { it.isNotEmpty() } }
+                            ?: return@launch
+                        if (vod.categoryId in blockedIdsNow(categories.map { it.categoryId to it.categoryName })) return@launch
                         playVod(vod, resume = true)
                     }
                     is com.tivimax.player.tv.WatchNextPublisher.DeepLink.Episode -> {
                         val series = withContext(Dispatchers.IO) {
                             repository.getSeriesStreamsByIdsFlow(listOf(link.seriesId)).first().firstOrNull()
                         } ?: return@launch
-                        if (series.categoryId in blockedSeriesCategoryIds.value) return@launch
+                        val categories = kotlinx.coroutines.withTimeoutOrNull(2_000L) { seriesCategories.first { it.isNotEmpty() } }
+                            ?: return@launch
+                        if (series.categoryId in blockedIdsNow(categories.map { it.categoryId to it.categoryName })) return@launch
                         val info = seriesInfoCache[link.seriesId]
                             ?: repository.getSeriesInfo(link.seriesId).getOrNull()?.also { seriesInfoCache[link.seriesId] = it }
                             ?: return@launch
@@ -1521,6 +1565,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         playJob?.cancel()
         universalSearch.cancelSearch()
         epgCache.clear()
+        pastProgramsJobs.cancelChildren()
+        pastProgramsMap.value = emptyMap()
+        pastProgramsLoadedAt.clear()
+        pastProgramsLoadedFrom.clear()
+        catchupSession.value = null
         catalogPositions.clear()
         lastSelectedSeasonBySeries.clear()
         returnToEpisode = null
@@ -1629,6 +1678,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         playlistRepository.setActive(prev.id)
                         repository.updateCredentials(prev.serverUrl, prev.username, prev.password, isM3u = prev.isM3u)
                         repository.switchDatabase(prev.dbName)
+                        if (prev.isSynced) loadInitialData()
                     } catch (_: Exception) {}
                 }
                 withContext(Dispatchers.Main) {
@@ -1706,7 +1756,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 },
                 onFailure = { err ->
                     _loginLoading.value = false
-                    val errorMsg = err.message ?: "Sunucuya bağlanılamadı. Bilgilerinizi kontrol ediniz."
+                    val errorMsg = err.message ?: "Sunucuya bağlanılamadı. Bilgilerini kontrol et."
                     _loginError.value = errorMsg
                     onResult?.invoke(Result.failure(err))
                 }
@@ -1782,6 +1832,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                     val activeId = playlistRepository.getActivePlaylistId()
                     if (id == activeId) {
+                        vodInfoCache.clear()
+                        seriesInfoCache.clear()
                         repository.updateCredentials(cleanServer, newUsername, newPassword)
                         navigateTo(Screen.PlaylistSync, addToBackStack = false)
                         startPlaylistSync(fromStep = 1)
@@ -1791,7 +1843,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 },
                 onFailure = { err ->
                     _loginLoading.value = false
-                    val errorMsg = err.message ?: "Sunucuya bağlanılamadı. Bilgilerinizi kontrol ediniz."
+                    val errorMsg = err.message ?: "Sunucuya bağlanılamadı. Bilgilerini kontrol et."
                     onResult?.invoke(Result.failure(Exception(errorMsg)))
                 }
             )
@@ -1916,6 +1968,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             playlistRepository.update(updated)
             val isActive = id == playlistRepository.getActivePlaylistId()
             if (isActive && urlChanged) {
+                vodInfoCache.clear()
+                seriesInfoCache.clear()
                 navigateTo(Screen.PlaylistSync, addToBackStack = false)
                 startPlaylistSync(fromStep = 1)
             } else if (isActive && newEpg != target.epgUrl && newEpg.isNotEmpty()) {
@@ -2213,7 +2267,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             // 1. Adım: Kategoriler
             if (fromStep <= 1) {
-                updateStep(1, SyncStepStatus.IN_PROGRESS, "Kategoriler taranıyor (Canlı TV, Film ve Dizi)...", -1f)
+                updateStep(1, SyncStepStatus.IN_PROGRESS, "Kategoriler alınıyor (Canlı TV, Film ve Dizi)...", -1f)
                 val catRes = repository.syncAllCategories(onRetry = onRetryCallback)
                 if (catRes.isFailure) {
                     val ex = catRes.exceptionOrNull()
@@ -2267,7 +2321,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             // 3. Adım: VOD (Film)
             if (fromStep <= 3) {
-                updateStep(3, SyncStepStatus.IN_PROGRESS, "VOD (Film) arşivi taranıyor...", -1f)
+                updateStep(3, SyncStepStatus.IN_PROGRESS, "Filmler hazırlanıyor...", -1f)
                 val vodRes = repository.syncVodStreams(
                     onProgress = { count, status ->
                         updateStep(3, SyncStepStatus.IN_PROGRESS, status, -1f)
@@ -2289,7 +2343,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             // 4. Adım: Diziler
             if (fromStep <= 4) {
-                updateStep(4, SyncStepStatus.IN_PROGRESS, "Diziler ve bölümler taranıyor...", -1f)
+                updateStep(4, SyncStepStatus.IN_PROGRESS, "Diziler hazırlanıyor...", -1f)
                 val seriesRes = repository.syncSeriesStreams(
                     onProgress = { count, status ->
                         updateStep(4, SyncStepStatus.IN_PROGRESS, status, -1f)
@@ -2308,7 +2362,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             // 5. Adım: Optimizasyon ve Önbellek
             if (fromStep <= 5) {
-                updateStep(5, SyncStepStatus.IN_PROGRESS, "Veritabanı indeksleniyor ve hızlı önbellek hazırlanıyor...", -1f)
+                updateStep(5, SyncStepStatus.IN_PROGRESS, "Son hazırlıklar yapılıyor...", -1f)
                 val optRes = repository.optimizeAndPreload()
                 if (optRes.isFailure) {
                     val ex = optRes.exceptionOrNull()
@@ -2589,6 +2643,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun checkAndAutoStartLastChannel() {
         viewModelScope.launch {
             if (!preferences.autoStartLastChannelFlow.first()) return@launch
+            showProfileSelect.first { !it } // Son kanal, seçilen profilin son kanalıdır
             val lastStreamId = preferences.lastPlayedStreamIdFlow.first()
             if (lastStreamId <= 0) return@launch
             val channel = withContext(Dispatchers.IO) {
@@ -2982,7 +3037,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (current.size > 20) current.removeAt(current.size - 1)
         recentChannels.value = current
         viewModelScope.launch(Dispatchers.IO) {
-            preferences.saveRecentLiveChannels(current.map { it.streamId })
+            // Ekrandaki liste kilit süzgecinden geçmiştir; kayıttaki kilitli kanallar silinmesin diye yalnız bu kanal eklenir
+            preferences.addRecentLiveChannel(channel.streamId)
         }
     }
 
@@ -2993,7 +3049,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun previewChannel(channel: LiveStream) {
+    fun previewChannel(channel: LiveStream, recordRecent: Boolean = true) {
         tvZapJob?.cancel() // Bekleyen kanal geçişi, sonradan seçilen kanalın yerine geçmesin
         val t0 = SystemClock.elapsedRealtime()
         if (BuildConfig.DEBUG) {
@@ -3012,7 +3068,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         playerManager.playWithFallbacks(urls, isLive = true, t0Ms = t0)
         activePreviewChannel.value = channel
         isMiniPlayerActive.value = true
-        recordRecentChannel(channel)
+        if (recordRecent) recordRecentChannel(channel)
         loadEpgForChannel(channel.streamId)
     }
 
@@ -3053,8 +3109,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private var currentEpgStreamId = 0
+
     fun loadEpgForChannel(streamId: Int) {
         channelEpgJob?.cancel()
+        // Yeni kanalın bilgisi gelene dek önceki kanalın programları görünmesin
+        if (currentEpgStreamId != streamId) {
+            currentEpgStreamId = streamId
+            currentEpgList.value = emptyList()
+        }
         channelEpgJob = viewModelScope.launch {
             repository.getShortEpg(streamId).onSuccess { list ->
                 if (activePreviewChannel.value?.streamId == streamId) {
@@ -3139,6 +3202,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val pastProgramsMap = MutableStateFlow<Map<Int, List<EpgProgram>>>(emptyMap())
     private val pastProgramsLoadedAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     private val pastProgramsLoadedFrom = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    /** Süren geçmiş program okumaları; liste değişince hepsi birden iptal edilir. */
+    private val pastProgramsJobs = SupervisorJob(viewModelScope.coroutineContext[Job])
 
     fun isCatchupAvailable(channel: LiveStream, program: EpgProgram, nowMs: Long = System.currentTimeMillis()): Boolean =
         channel.directSource.isNullOrBlank() &&
@@ -3174,7 +3239,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (ids.isEmpty()) return
         ids.forEach { pastProgramsLoadedAt[it] = now; pastProgramsLoadedFrom[it] = from }
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + pastProgramsJobs) {
             val loaded = HashMap<Int, List<EpgProgram>>()
             for (id in ids) {
                 try {
@@ -3233,17 +3298,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         playJob?.cancel()
         stopBackgroundSyncForPlayback()
         vodPrewarmer.cancelAll("geri izleme")
-        isMiniPlayerActive.value = false
-        activePreviewChannel.value = null
-        currentPlayingEpisode.value = null
-        playerManager.stopAndClear()
 
         val startMs = program.startTimestamp * 1000L
         val endMs = program.stopTimestamp * 1000L
         val programTitle = program.getDecodedTitle().ifBlank { channel.name }
-        catchupSession.value = CatchupSession(channel, programTitle, startMs, endMs)
         playJob = viewModelScope.launch {
+            // Ağ beklenirken ekrandaki yayın sürer; önizleme ancak arşiv açılmaya hazırken kapatılır
             val zone = repository.getServerTimezone()
+            tvZapJob?.cancel()
+            zapper.cancelPendingZap()
+            isMiniPlayerActive.value = false
+            activePreviewChannel.value = null
+            currentPlayingEpisode.value = null
+            playerManager.stopAndClear()
+            catchupSession.value = CatchupSession(channel, programTitle, startMs, endMs)
             val urls = repository.buildCatchupUrl(channel.streamId, startMs, endMs, zone)
             playerManager.playWithFallbacks(urls, isLive = false)
             navigateTo(
@@ -3399,9 +3467,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Log.w("ProgramReminder", "Kanal bulunamadı (${e.javaClass.simpleName})")
                 null
             } ?: return@launch
+            showProfileSelect.first { !it }
+            val categories = kotlinx.coroutines.withTimeoutOrNull(5_000L) { liveCategories.first { it.isNotEmpty() } }
+                ?: return@launch
+            if (channel.categoryId in blockedIdsNow(categories.map { it.categoryId to it.categoryName })) {
+                UserMessages.show("Bu kanal kilitli")
+                return@launch
+            }
             playLiveChannel(channel)
-            // TV: canlı yayın tam ekran açılır (telefonda playLiveChannel zaten oynatıcıya geçer)
-            if (deviceMode.value == DeviceMode.TV) expandMiniPlayerToFullscreen()
         }
     }
 
@@ -3433,7 +3506,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val isAlreadyStopped = tvZapJob?.isActive == true
         activePreviewChannel.value = channel
         tvZapJob?.cancel()
-        if (!isAlreadyStopped) playerManager.stopAndClear()
+        // Çoklu ekranda durdurmak ikinci ekranı da kapatır; ana ekran previewChannel ile zaten yenilenir
+        if (!isAlreadyStopped && !playerManager.isDualViewActive.value) playerManager.stopAndClear()
         tvZapJob = viewModelScope.launch {
             delay(waitMs)
             previewChannel(channel)
@@ -3510,7 +3584,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     else -> repository.buildVodStreamUrls(vod.streamId, vod.containerExtension)
                 }
             } else {
-                repository.buildVodStreamUrls(vod.streamId, vod.containerExtension)
+                withContext(Dispatchers.IO) { repository.buildVodStreamUrls(vod.streamId, vod.containerExtension) }
             }
             playerManager.playWithFallbacks(urls, isLive = false, startPositionMs = startPos, t0Ms = t0)
             navigateTo(

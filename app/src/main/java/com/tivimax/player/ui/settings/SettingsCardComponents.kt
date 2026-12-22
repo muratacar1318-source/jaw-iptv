@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tivimax.player.theme.JawPalette
@@ -48,7 +47,6 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
-import java.util.Locale
 import kotlinx.coroutines.delay
 
 /**
@@ -413,7 +411,7 @@ fun SettingsCategoryListItem(
 
 /**
  * gruplanmış ayar kartı:
- * Üstte sakin büyük harfli bölüm etiketi + altında temiz yüzey kartı (iç satırlar çerçevesiz, 0.5dp ince ayırıcıyla bölünür).
+ * Üstte sakin bölüm etiketi + altında temiz yüzey kartı (iç satırlar çerçevesiz, 0.5dp ince ayırıcıyla bölünür).
  */
 @Composable
 fun SettingsGroupCard(
@@ -422,7 +420,6 @@ fun SettingsGroupCard(
     subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val trLocale = remember { Locale("tr", "TR") }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -434,11 +431,10 @@ fun SettingsGroupCard(
             ) {
                 if (title.isNotBlank()) {
                     Text(
-                        text = title.uppercase(trLocale),
+                        text = title,
                         color = JawColors.TextMuted,
                         fontSize = JawText.Caption,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.7.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() }

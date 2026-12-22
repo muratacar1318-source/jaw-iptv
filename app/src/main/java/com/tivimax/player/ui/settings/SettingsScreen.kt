@@ -2,7 +2,6 @@ package com.tivimax.player.ui.settings
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.util.Log
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -41,7 +40,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +63,7 @@ import com.tivimax.player.ui.design.JawButtonVariant
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.util.CrashLogger
 import com.tivimax.player.util.DeviceMode
@@ -204,10 +203,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
     var pinDialogError by remember { mutableStateOf<String?>(null) }
     var pinSuccessMessage by remember { mutableStateOf<String?>(null) }
 
-    val configuration = LocalConfiguration.current
-    val isWideScreen = isTv ||
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
-        configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
 
     Box(
         modifier = Modifier

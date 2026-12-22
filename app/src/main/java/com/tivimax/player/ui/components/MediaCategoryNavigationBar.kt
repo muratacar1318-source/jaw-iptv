@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 
 /**
  * Modern ve akıcı dikey konum kategori yatay gezinme çubuğu (Chips Row).
@@ -317,7 +318,7 @@ fun MediaCategoryBottomSheet(
             safeCategories
         } else {
             safeCategories.filter {
-                it.name.contains(searchQuery, ignoreCase = true)
+                TurkishStringNormalizer.matches(it.name, searchQuery)
             }
         }
     }

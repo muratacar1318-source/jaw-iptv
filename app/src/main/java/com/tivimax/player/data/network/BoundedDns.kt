@@ -86,12 +86,12 @@ class BoundedDns(
                 inFlight.remove(hostname, mine)
                 val stale = lastGood[hostname]
                 if (!stale.isNullOrEmpty()) {
-                    val msg = "DNS iş parçacığı havuzu dolu ($hostname), önbellekteki son geçerli IP kullanılıyor"
+                    val msg = "DNS iş parçacığı havuzu dolu, önbellekteki son geçerli IP kullanılıyor"
                     logWarn(msg)
                     logFallback?.invoke(msg)
                     return stale
                 }
-                throw UnknownHostException("DNS havuzu dolu: $hostname")
+                throw UnknownHostException("DNS havuzu dolu")
             }
         }
 
@@ -105,18 +105,21 @@ class BoundedDns(
             }
             return result
         } catch (e: TimeoutException) {
-            UnknownHostException("DNS zaman aşımı ($waitMs ms): $hostname")
+            UnknownHostException("DNS zaman aşımı ($waitMs ms)")
         } catch (e: java.util.concurrent.ExecutionException) {
-            e.cause as? UnknownHostException ?: UnknownHostException(hostname).apply { initCause(e.cause) }
+            // Sistemin istisna metni sunucu adını içerir; kayıtlara ve çökme raporuna sızmasın diye aktarılmaz
+            UnknownHostException("DNS sorgusu başarısız").apply {
+                if (e.cause !is UnknownHostException) initCause(e.cause)
+            }
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
-            UnknownHostException("DNS sorgusu kesildi: $hostname")
+            UnknownHostException("DNS sorgusu kesildi")
         }
 
         // DNS hatası veya zaman aşımı durumunda, hafızadaki son çalışan IP adreslerini kullan
         val stale = lastGood[hostname]
         if (!stale.isNullOrEmpty()) {
-            val msg = "DNS sorgusu başarısız ($hostname), önbellekteki son geçerli IP kullanılıyor: ${stale.map { it.hostAddress }}"
+            val msg = "DNS sorgusu başarısız, önbellekteki son geçerli IP kullanılıyor (${stale.size} adres)"
             logWarn(msg)
             logFallback?.invoke(msg)
             return stale
