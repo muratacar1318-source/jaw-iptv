@@ -5,7 +5,10 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.tivimax.player.BuildConfig
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import com.tivimax.player.util.PlaybackEventLog
+import com.tivimax.player.util.UserMessages
+import com.tivimax.player.util.isTvDevice
 import androidx.annotation.OptIn
 import androidx.core.view.doOnAttach
 import androidx.media3.ui.PlayerView
@@ -269,6 +272,18 @@ class TiviPlayerManager(private val context: Context) {
     private var exoPlayer: ExoPlayer? = null
     val player: ExoPlayer? get() = exoPlayer
 
+    /** Kullanıcı izlemek istiyor mu? Yüklenirken ve yeniden bağlanırken de true döner. */
+    val isPlaybackRequested: Boolean
+        get() {
+            val p = exoPlayer ?: return false
+            if (!p.playWhenReady) return false
+            return when (p.playbackState) {
+                Player.STATE_ENDED -> false
+                Player.STATE_IDLE -> pendingRetryJob?.isActive == true || liveSuspendedInBackground
+                else -> true
+            }
+        }
+
     private var activePlayerView: WeakReference<PlayerView>? = null
     private var isCurrentOwnerPrimary: Boolean = false
     private var pendingSecondaryView: WeakReference<PlayerView>? = null
@@ -484,6 +499,9 @@ class TiviPlayerManager(private val context: Context) {
     val isScreensSwapped: StateFlow<Boolean> = _isScreensSwapped.asStateFlow()
 
     private var secondaryUrl: String = ""
+    private var secondaryRetryAttempt = 0
+    private var lastSecondaryRetryMs = 0L
+    private var secondaryRetryJob: Job? = null
 
     private var currentUrl: String = ""
     var isLiveStream: Boolean = false
@@ -535,17 +553,18 @@ class TiviPlayerManager(private val context: Context) {
             try {
                 val display = window.decorView.display ?: return
                 val modes = display.supportedModes ?: return
-                val targetFps = if (fps in 23f..24.5f) 24f else if (fps in 29f..30.5f) 60f else fps
-                
-                val bestMode = modes.minByOrNull { mode ->
-                    kotlin.math.abs(mode.refreshRate - targetFps)
-                }
-                
-                if (bestMode != null && kotlin.math.abs(bestMode.refreshRate - display.mode.refreshRate) > 0.5f) {
+                val current = display.mode ?: return
+                val bestModeId = RefreshRatePicker.pick(
+                    current = ModeInfo(current.modeId, current.physicalWidth, current.physicalHeight, current.refreshRate),
+                    modes = modes.map { ModeInfo(it.modeId, it.physicalWidth, it.physicalHeight, it.refreshRate) },
+                    fps = fps
+                )
+
+                if (bestModeId != null) {
                     val params = window.attributes
-                    params.preferredDisplayModeId = bestMode.modeId
+                    params.preferredDisplayModeId = bestModeId
                     window.attributes = params
-                    android.util.Log.i("JawIPTV", "AFR: Ekran yenileme hızı $fps FPS yayına göre ${bestMode.refreshRate}Hz olarak eşlendi.")
+                    android.util.Log.i("JawIPTV", "AFR: Ekran yenileme hızı $fps FPS yayına göre eşlendi (kip $bestModeId).")
                 }
             } catch (e: Exception) {
                 android.util.Log.w("JawIPTV", "AFR modu değiştirme hatası", e)
@@ -656,6 +675,10 @@ class TiviPlayerManager(private val context: Context) {
             val liveBufferForPlayback = if (liveBufferSecondsState.value <= 2) 800 else liveBufferSecondsState.value * 1000
             // G-042: Takılmadan sonra en az 2,5 sn tamponla devam et (art arda takılmayı önler)
             val liveBufferForPlaybackAfterRebuffer = maxOf(2_500, if (liveBufferSecondsState.value <= 2) 1200 else liveBufferSecondsState.value * 1000 + 500)
+            // Az bellekli TV kutularında varsayılan sınır (~144 MB) fazla geliyor
+            val liveTargetBufferBytes = (Runtime.getRuntime().maxMemory() / 5)
+                .coerceIn(32L * 1024 * 1024, 80L * 1024 * 1024)
+                .toInt()
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
                     /* minBufferMs = */ 10_000,
@@ -663,6 +686,7 @@ class TiviPlayerManager(private val context: Context) {
                     /* bufferForPlaybackMs = */ liveBufferForPlayback,
                     /* bufferForPlaybackAfterRebufferMs = */ liveBufferForPlaybackAfterRebuffer
                 )
+                .setTargetBufferBytes(liveTargetBufferBytes)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .setBackBuffer(10_000, true)
                 .build()
@@ -688,8 +712,11 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     private var decoderRecoveryAttempt = 0
+    private var lastDecoderRecoveryMs = 0L
     private var networkRecoveryAttempt = 0
+    private var lastVodNetworkRecoveryPosMs = 0L
     private var liveEndRecoveries = 0
+    private var lastLiveEndRecoveryMs = 0L
     private var behindLiveWindowRetries = 0
     private var isReconnecting = false
     // G-037: Planlanmış yeniden deneme işi (yeni kanal başlarken iptal edilir)
@@ -712,6 +739,9 @@ class TiviPlayerManager(private val context: Context) {
     // (Değişken adları canlı için yazıldığı gibi kaldı; canlı + film/dizi ortak kullanır.)
     private var liveStallJob: Job? = null
     private var liveStallRecoveries = 0
+    // Donmuş görüntü ayrı sayılır: yeniden bağlanınca READY geldiği için takılma sayacı sıfırlanıyor
+    private var frozenVideoRecoveries = 0
+    private var lastFrozenVideoRecoveryMs = 0L
 
     private fun cancelFirstFrameFallbackTimer() {
         firstFrameFallbackJob?.cancel()
@@ -769,7 +799,9 @@ class TiviPlayerManager(private val context: Context) {
                 val sinceLastFrameMs = SystemClock.elapsedRealtime() - lastVideoFrameElapsedMs
                 if (sinceLastFrameMs < 12_000L) continue
 
-                if (liveStallRecoveries >= 3) {
+                // Son kurtarmadan sonra 60 sn sorunsuz görüntü geldiyse bu yeni bir donmadır
+                if (lastVideoFrameElapsedMs - lastFrozenVideoRecoveryMs > 60_000L) frozenVideoRecoveries = 0
+                if (frozenVideoRecoveries >= 3) {
                     playerAtArm.stop()
                     _isBuffering.value = false
                     _isPlaying.value = false
@@ -782,10 +814,11 @@ class TiviPlayerManager(private val context: Context) {
                     return@launch
                 }
 
-                liveStallRecoveries++
-                PlaybackEventLog.add("bekçi", "görüntü dondu (${sinceLastFrameMs} ms), deneme $liveStallRecoveries/3, evictAll")
-                Log.w("JawIPTV", "STATE_READY iken görüntü ${sinceLastFrameMs}ms dondu, yeniden bağlanılıyor (Deneme $liveStallRecoveries/3)")
-                _reconnectStatus.value = "Yayın yeniden bağlanıyor... ($liveStallRecoveries/3)"
+                frozenVideoRecoveries++
+                lastFrozenVideoRecoveryMs = SystemClock.elapsedRealtime()
+                PlaybackEventLog.add("bekçi", "görüntü dondu (${sinceLastFrameMs} ms), deneme $frozenVideoRecoveries/3, evictAll")
+                Log.w("JawIPTV", "STATE_READY iken görüntü ${sinceLastFrameMs}ms dondu, yeniden bağlanılıyor (Deneme $frozenVideoRecoveries/3)")
+                _reconnectStatus.value = "Yayın yeniden bağlanıyor... ($frozenVideoRecoveries/3)"
                 val pos = playerAtArm.currentPosition
                 playerAtArm.stop()
                 streamingHttpClient.evictAll()
@@ -978,7 +1011,12 @@ class TiviPlayerManager(private val context: Context) {
             .setMediaSourceFactory(mediaSourceFactory)
             .setLoadControl(createLoadControl(isLive))
             .setAudioAttributes(audioAttributes, true)
+            // Kulaklık çıkınca ses hoparlörden sürmesin (TV'de ses çıkışı değişimi yayını durdurmasın)
+            .setHandleAudioBecomingNoisy(!context.isTvDevice())
             .build()
+
+        // Seçili hız yeni oynatıcıda da geçerli olsun (canlı her zaman 1x)
+        if (!isLive) player.setPlaybackSpeed(_playbackSpeed.value)
 
         player.setVideoFrameMetadataListener(videoFrameMetadataListener)
         player.addAnalyticsListener(timingAnalyticsListener)
@@ -1006,7 +1044,7 @@ class TiviPlayerManager(private val context: Context) {
                     Player.STATE_READY -> {
                         cancelLiveStallWatchdog() // G-044
                         liveStallRecoveries = 0
-                        networkRecoveryAttempt = 0
+                        if (isLiveStream) networkRecoveryAttempt = 0
                         _reconnectStatus.value = null
                         if (isLiveStream) {
                             player.setSeekParameters(SeekParameters.DEFAULT)
@@ -1034,6 +1072,8 @@ class TiviPlayerManager(private val context: Context) {
                         cancelFrozenVideoWatchdog()
                         cancelFirstFrameFallbackTimer()
                         if (isLiveStream) {
+                            // Uzun süre sorunsuz oynadıktan sonraki kopuş yeni bir kopuştur
+                            if (SystemClock.elapsedRealtime() - lastLiveEndRecoveryMs > 60_000L) liveEndRecoveries = 0
                             if (liveEndRecoveries >= 1) {
                                 _isBuffering.value = false
                                 _isPlaying.value = false
@@ -1041,6 +1081,7 @@ class TiviPlayerManager(private val context: Context) {
                                 _errorMessage.value = "Yayın sona erdi veya bağlantı kesildi. Biraz sonra tekrar dene."
                             } else {
                                 liveEndRecoveries++
+                                lastLiveEndRecoveryMs = SystemClock.elapsedRealtime()
                                 _isBuffering.value = true
                                 _reconnectStatus.value = "Yayın yeniden bağlanıyor..."
                                 val gen = playbackGeneration
@@ -1085,8 +1126,7 @@ class TiviPlayerManager(private val context: Context) {
                 hasRenderedFirstFrameOrReady = true
                 lastVideoFrameElapsedMs = SystemClock.elapsedRealtime()
                 cancelFirstFrameFallbackTimer()
-                decoderRecoveryAttempt = 0
-                networkRecoveryAttempt = 0
+                if (isLiveStream) networkRecoveryAttempt = 0
                 behindLiveWindowRetries = 0
                 isReconnecting = false
                 onVodPlaybackSuccessCallback?.invoke()
@@ -1153,11 +1193,15 @@ class TiviPlayerManager(private val context: Context) {
                     }
                 }
 
+                // Sayaç ilk karede sıfırlanmaz: aynı noktada bozuk yayın sonsuz yeniden bağlanıyordu
+                if (SystemClock.elapsedRealtime() - lastDecoderRecoveryMs > 30_000L) decoderRecoveryAttempt = 0
+
                 // Donanım veya yazılım dekoder çökmesinde (ERROR_CODE_DECODING_FAILED / INIT_FAILED) yayını kaldığı saniyeden otomatik kurtar
                 if ((error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
                      error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED) &&
                     decoderRecoveryAttempt < 3) {
                     decoderRecoveryAttempt++
+                    lastDecoderRecoveryMs = SystemClock.elapsedRealtime()
                     PlaybackEventLog.add("yeniden deneme", "dekoder kurtarma $decoderRecoveryAttempt/3")
                     val currentPos = player.currentPosition
                     android.util.Log.w("JawIPTV", "Dekoder hatası algılandı, yayın ${currentPos}ms konumundan otomatik kurtarılıyor (Deneme $decoderRecoveryAttempt)...")
@@ -1174,16 +1218,23 @@ class TiviPlayerManager(private val context: Context) {
                 }
 
                 // Ağ Kopmalarında Exponential Backoff ile Otomatik Yeniden Bağlanma (Max 3 Deneme)
+                // Oynamaya başlamış filmde ağ koparsa adres doğrudur: yedeğe geçmeden önce aynı adres denenir
                 if ((error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                     error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
                     error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) &&
-                    (isLiveStream || (fallbackUrls.isEmpty() && httpStatusCode !in listOf(403, 429, 509)))) {
-                    
+                    (isLiveStream || (fallbackUrls.isEmpty() && httpStatusCode !in listOf(403, 429, 509)) ||
+                        (httpStatusCode == null && hasRenderedFirstFrameOrReady))) {
+
+                    // Film hep aynı yerde kopuyorsa sonsuz denenmesin: sayaç ancak konum 30 sn'den çok değişince sıfırlanır
+                    if (!isLiveStream && kotlin.math.abs(player.currentPosition - lastVodNetworkRecoveryPosMs) > 30_000L) {
+                        networkRecoveryAttempt = 0
+                    }
                     if (networkRecoveryAttempt < 3 && !isReconnecting) {
                         isReconnecting = true
                         networkRecoveryAttempt++
                         val liveAtSchedule = isLiveStream
                         val currentPos = player.currentPosition
+                        if (!liveAtSchedule) lastVodNetworkRecoveryPosMs = currentPos
                         val backoffDelay = when (networkRecoveryAttempt) {
                             1 -> 1500L
                             2 -> 3000L
@@ -1216,10 +1267,12 @@ class TiviPlayerManager(private val context: Context) {
                             if (liveAtSchedule) {
                                 player.seekToDefaultPosition()
                             } else {
-                                player.seekTo(currentPos)
+                                // Bekleme sırasında sarıldıysa yeni konum korunur
+                                player.seekTo(player.currentPosition)
                             }
                             player.prepare()
-                            player.play()
+                            // Film: kullanıcı bu arada duraklattıysa duraklatılmış kalsın
+                            if (liveAtSchedule) player.play()
                             isReconnecting = false
                         }
                         return
@@ -1369,6 +1422,7 @@ class TiviPlayerManager(private val context: Context) {
         cancelFirstFrameFallbackTimer()
         liveStallRecoveries = 0
         liveEndRecoveries = 0
+        frozenVideoRecoveries = 0
         behindLiveWindowRetries = 0
         networkRecoveryAttempt = 0
         decoderRecoveryAttempt = 0
@@ -1464,6 +1518,7 @@ class TiviPlayerManager(private val context: Context) {
 
     fun stopAndClear() {
         playbackGeneration++
+        liveSuspendedInBackground = false
         cancelLiveStallWatchdog() // G-044
         cancelFrozenVideoWatchdog()
         cancelFirstFrameFallbackTimer()
@@ -1479,6 +1534,7 @@ class TiviPlayerManager(private val context: Context) {
         behindLiveWindowRetries = 0
         liveStallRecoveries = 0
         networkRecoveryAttempt = 0
+        frozenVideoRecoveries = 0
         decoderRecoveryAttempt = 0
         _useTextureView.value = false
         _reconnectStatus.value = null
@@ -1498,6 +1554,13 @@ class TiviPlayerManager(private val context: Context) {
     fun retryCurrent() {
         if (currentUrl.isNotBlank()) {
             val pos = if (isLiveStream) 0L else (exoPlayer?.currentPosition ?: 0L)
+            // Hatada yedekler tükenmiş olabilir: ilk (asıl) adresten baştan başla. Hata yoksa çalışan adres kalır.
+            val restartFromFirst = _errorMessage.value != null && fallbackUrls.isNotEmpty()
+            if (restartFromFirst) {
+                fallbackAttempt = 0
+                firstUrlAuthRetried = false
+            }
+            val retryUrl = if (restartFromFirst) fallbackUrls[0] else currentUrl
             playbackGeneration++
             pendingRetryJob?.cancel()
             pendingRetryJob = null
@@ -1508,13 +1571,14 @@ class TiviPlayerManager(private val context: Context) {
             behindLiveWindowRetries = 0
             liveStallRecoveries = 0
             networkRecoveryAttempt = 0
+            frozenVideoRecoveries = 0
             decoderRecoveryAttempt = 0
             isReconnecting = false
             firstFrameRendered = false
             _useTextureView.value = false
             currentPlayingUrl = null
             PlaybackEventLog.add("yeniden deneme", "kullanıcı: tekrar dene")
-            playInternal(currentUrl, isLive = isLiveStream, startPositionMs = pos)
+            playInternal(retryUrl, isLive = isLiveStream, startPositionMs = pos)
         }
     }
 
@@ -1533,6 +1597,7 @@ class TiviPlayerManager(private val context: Context) {
             behindLiveWindowRetries = 0
             liveStallRecoveries = 0
             networkRecoveryAttempt = 0
+            frozenVideoRecoveries = 0
             decoderRecoveryAttempt = 0
             isReconnecting = false
             firstFrameRendered = false
@@ -1548,11 +1613,35 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     fun play() {
+        if (_isDualViewActive.value) playSecondary()
         if (liveSuspendedInBackground) {
             resumeLiveAfterBackground()
             return
         }
-        exoPlayer?.play()
+        val p = exoPlayer ?: return
+        // Kapatılmış yayın (medya öğesi yok) diriltilmez
+        if (p.mediaItemCount == 0) return
+        val state = p.playbackState
+        when {
+            state == Player.STATE_ENDED && !isLiveStream -> {
+                p.seekTo(0L)
+                p.play()
+            }
+            // Durdurulmuş, hatada kalmış ya da sona ermiş canlı yayında play() tek başına bir şey yapmaz
+            (state == Player.STATE_IDLE || state == Player.STATE_ENDED) &&
+                currentUrl.isNotBlank() && pendingRetryJob?.isActive != true -> retryCurrent()
+            else -> p.play()
+        }
+    }
+
+    private fun playSecondary() {
+        val p = secondaryExoPlayer ?: return
+        if (p.playbackState == Player.STATE_IDLE && p.mediaItemCount > 0 && secondaryRetryJob?.isActive != true) {
+            secondaryRetryAttempt = 0
+            p.seekToDefaultPosition()
+            p.prepare()
+        }
+        p.play()
     }
 
     /** Arka planda canlı yayın bağlantısı kapatıldı mı (dönüşte yeniden bağlanılır). */
@@ -1565,8 +1654,11 @@ class TiviPlayerManager(private val context: Context) {
      */
     fun suspendLiveForBackground() {
         if (!isLiveStream || currentUrl.isBlank() || exoPlayer == null || _isDualViewActive.value) return
+        // Zaten kapatılmış yayın askıya alınmaz; dönüşte kendiliğinden açılmasın
+        if (currentPlayingUrl == null) return
         pendingRetryJob?.cancel()
         pendingRetryJob = null
+        _reconnectStatus.value = null
         exoPlayer?.stop()
         streamingHttpClient.evictAll()
         liveSuspendedInBackground = true
@@ -1587,6 +1679,8 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     fun stop() {
+        secondaryRetryJob?.cancel()
+        secondaryRetryJob = null
         exoPlayer?.stop()
         secondaryExoPlayer?.stop()
         streamingHttpClient.evictAll()
@@ -1595,9 +1689,9 @@ class TiviPlayerManager(private val context: Context) {
     fun togglePlayPause() {
         exoPlayer?.let {
             if (it.isPlaying) {
-                it.pause()
+                pause()
             } else {
-                it.play()
+                play()
             }
         }
     }
@@ -1894,13 +1988,13 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     private fun normalizeLanguageCode(lang: String?, label: String?): String {
-        val cleanLang = lang?.trim()?.lowercase() ?: ""
-        val cleanLabel = label?.trim()?.lowercase() ?: ""
+        // "İNGİLİZCE" lowercase() ile "ing" içermiyor; Türkçe harfler sadeleştirilerek karşılaştırılır
+        val cleanLang = TurkishStringNormalizer.normalize(lang)
+        val cleanLabel = TurkishStringNormalizer.normalize(label)
         return when {
-            cleanLang in listOf("tr", "tur", "turkish") || cleanLabel.contains("türk") || cleanLabel.contains("turk") ||
+            cleanLang in listOf("tr", "tur", "turkish") || cleanLabel.contains("turk") ||
                 cleanLabel.contains("dublaj") || cleanLabel == "tr" || cleanLabel.startsWith("tr ") -> "tr"
-            cleanLang in listOf("en", "eng", "english") || cleanLabel.contains("ing") || cleanLabel.contains("eng") ||
-                cleanLabel.contains("ngiliz") -> "en" // G-046: "İngilizce" küçük harfe çevrilince "ing" aranamıyordu
+            cleanLang in listOf("en", "eng", "english") || cleanLabel.contains("ing") || cleanLabel.contains("eng") -> "en"
             cleanLang in listOf("de", "deu", "ger", "german") || cleanLabel.contains("alm") || cleanLabel.contains("ger") -> "de"
             cleanLang in listOf("fr", "fra", "fre", "french") || cleanLabel.contains("fran") || cleanLabel.contains("fren") -> "fr"
             cleanLang in listOf("es", "spa", "spanish") || cleanLabel.contains("ispan") || cleanLabel.contains("span") -> "es"
@@ -2131,7 +2225,8 @@ class TiviPlayerManager(private val context: Context) {
                 if (remaining % 60 == 0) _sleepTimerSeconds.value = remaining
             }
             _sleepTimerSeconds.value = null
-            exoPlayer?.pause()
+            pause()
+            suspendLiveForBackground()
         }
     }
 
@@ -2157,6 +2252,9 @@ class TiviPlayerManager(private val context: Context) {
         _isPrimaryAudioActive.value = true
         _isScreensSwapped.value = false
         _secondaryIsBuffering.value = true
+        secondaryRetryJob?.cancel()
+        secondaryRetryJob = null
+        secondaryRetryAttempt = 0
 
         secondaryExoPlayer?.stop()
         secondaryExoPlayer?.release()
@@ -2178,21 +2276,37 @@ class TiviPlayerManager(private val context: Context) {
             .setTrackSelector(secondaryTrackSelector)
             .setMediaSourceFactory(DefaultMediaSourceFactory(createDataSourceFactory()))
             .setLoadControl(createLoadControl(true))
+            .setHandleAudioBecomingNoisy(!context.isTvDevice())
             .build()
 
         player.volume = 0f
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                _secondaryIsBuffering.value = (playbackState == Player.STATE_BUFFERING)
+                // Yeniden deneme beklenirken (IDLE) pencere kapkara kalmasın, yükleniyor görünsün
+                _secondaryIsBuffering.value = playbackState == Player.STATE_BUFFERING ||
+                    (playbackState == Player.STATE_IDLE && secondaryRetryJob?.isActive == true)
             }
 
             override fun onPlayerError(error: PlaybackException) {
                 Log.w("JawIPTV", "DualView ikincil oynatıcı hatası: ${error.errorCodeName} (${error.errorCode})", error)
-                _secondaryIsBuffering.value = false
-                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                if (secondaryExoPlayer !== player) return
+                // Uzun süre sorunsuz oynadıktan sonraki kopuş yeni bir kopuştur
+                if (SystemClock.elapsedRealtime() - lastSecondaryRetryMs > 60_000L) secondaryRetryAttempt = 0
+                if (secondaryRetryAttempt >= 3) {
+                    _secondaryIsBuffering.value = false
+                    UserMessages.show("İkinci kanal açılamadı.")
+                    return
+                }
+                val delayMs = 1_000L shl secondaryRetryAttempt // 1, 2, 4 sn
+                secondaryRetryAttempt++
+                lastSecondaryRetryMs = SystemClock.elapsedRealtime()
+                _secondaryIsBuffering.value = true
+                secondaryRetryJob?.cancel()
+                secondaryRetryJob = scope.launch {
+                    delay(delayMs)
+                    if (secondaryExoPlayer !== player) return@launch
                     player.seekToDefaultPosition()
                     player.prepare()
-                    player.play()
                 }
             }
         })
@@ -2222,6 +2336,9 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     fun closeDualView() {
+        secondaryRetryJob?.cancel()
+        secondaryRetryJob = null
+        secondaryRetryAttempt = 0
         secondaryExoPlayer?.stop()
         secondaryExoPlayer?.release()
         secondaryExoPlayer = null
@@ -2236,6 +2353,7 @@ class TiviPlayerManager(private val context: Context) {
 
     fun release() {
         playbackGeneration++
+        liveSuspendedInBackground = false
         cancelLiveStallWatchdog() // G-044
         cancelFrozenVideoWatchdog()
         cancelFirstFrameFallbackTimer()
@@ -2256,6 +2374,7 @@ class TiviPlayerManager(private val context: Context) {
         behindLiveWindowRetries = 0
         liveStallRecoveries = 0
         networkRecoveryAttempt = 0
+        frozenVideoRecoveries = 0
         decoderRecoveryAttempt = 0
         mediaSession?.release()
         mediaSession = null

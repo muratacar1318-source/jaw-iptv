@@ -108,7 +108,7 @@ fun TiviOverlayGuide(
             if (channelSearchQuery.isBlank()) {
                 baseList
             } else {
-                baseList.filter { it.name.contains(channelSearchQuery, ignoreCase = true) }
+                baseList.filter { com.tivimax.player.ui.live.modern.TurkishStringNormalizer.matches(it.name, channelSearchQuery) }
             }
         }
 
@@ -144,7 +144,7 @@ fun TiviOverlayGuide(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -155,11 +155,10 @@ fun TiviOverlayGuide(
                                 fontWeight = FontWeight.SemiBold
                             )
                             var closeFocused by remember { mutableStateOf(false) }
+                            // Dokunma alanı 44dp, görünen daire 32dp
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(if (closeFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
+                                    .size(44.dp)
                                     .dpadFocusable(
                                         shape = CircleShape,
                                         drawFocusBorder = false,
@@ -169,12 +168,20 @@ fun TiviOverlayGuide(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Kapat",
-                                    tint = if (closeFocused) JawColors.OnAccent else JawColors.TextSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(if (closeFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Kapat",
+                                        tint = if (closeFocused) JawColors.OnAccent else JawColors.TextSecondary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -868,7 +875,7 @@ fun TiviBottomInfoCard(
                                 Text(
                                     text = "${channel.num}",
                                     color = JawColors.Accent,
-                                    fontSize = 16.sp,
+                                    fontSize = JawText.BodyProminent,
                                     fontWeight = FontWeight.Bold,
                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                 )

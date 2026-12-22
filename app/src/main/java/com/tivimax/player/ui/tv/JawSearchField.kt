@@ -35,6 +35,7 @@ import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 
@@ -108,7 +109,7 @@ internal fun JawSearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp),
+            .height(JawSizes.MinTouch),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -220,7 +221,7 @@ internal fun JawSearchField(
                 color = JawColors.SurfaceElevated,
                 border = BorderStroke(1.dp, JawColors.Border),
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(JawSizes.MinTouch)
                     .dpadFocusable(
                         shape = JawShapes.Medium,
                         focusedBorderColor = JawColors.FocusBorder,

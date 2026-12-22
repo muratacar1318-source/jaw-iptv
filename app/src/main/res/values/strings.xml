@@ -2,16 +2,16 @@
     <string name="app_name">JAW IPTV</string>
 
     <!-- Cihaz Modu (Device Mode) -->
-    <string name="device_mode_title">Cihazını Seç</string>
-    <string name="device_mode_subtitle">JAW IPTV deneyiminizi cihazınıza göre optimize edin</string>
+    <string name="device_mode_title">Cihazını seç</string>
+    <string name="device_mode_subtitle">Ekran düzeni seçtiğin cihaza göre ayarlansın</string>
     <string name="device_mode_phone">Telefon</string>
     <string name="device_mode_phone_desc">Dikey kullanım, içerik açılınca otomatik yatay</string>
     <string name="device_mode_tablet">Tablet</string>
     <string name="device_mode_tablet_desc">Geniş ekran düzeni, serbest döndürme</string>
     <string name="device_mode_tv">TV (Televizyon)</string>
     <string name="device_mode_tv_desc">Kumanda ile kullanım, tam ekran düzen</string>
-    <string name="device_mode_recommended">Önerilen Cihaz</string>
-    <string name="device_mode_continue">Devam Et</string>
+    <string name="device_mode_recommended">Önerilen cihaz</string>
+    <string name="device_mode_continue">Devam et</string>
     <string name="device_mode_info">Bu seçimi daha sonra Ayarlar > Cihaz Modu bölümünden değiştirebilirsin.</string>
     <string name="device_mode_changed">Mod değiştirildi: %1$s</string>
     <string name="device_mode_reset">Cihaz seçimini sıfırla</string>
@@ -26,15 +26,15 @@
     <string name="live_layout_classic">Klasik Düzen</string>
     <string name="live_layout_classic_desc">Kategori çipleri ve kompakt kanal listesi</string>
     <string name="live_layout_changed">Canlı TV düzeni değiştirildi: %1$s</string>
-    <string name="live_shelf_continue">Devam Et</string>
+    <string name="live_shelf_continue">Devam et</string>
     <string name="live_shelf_favorites">Favoriler</string>
     <string name="live_shelf_all_channels">Tüm kanallar</string>
-    <string name="live_shelf_see_all">Tümünü Gör</string>
+    <string name="live_shelf_see_all">Tümünü gör</string>
     <string name="live_shelf_watch">İzle</string>
     <string name="live_shelf_playing">Oynatılıyor</string>
-    <string name="live_shelf_live_badge">CANLI</string>
+    <string name="live_shelf_live_badge">Canlı</string>
     <string name="live_shelf_empty">Görüntülenecek kanal bulunamadı</string>
     <string name="live_shelf_search_hint">Kanal ara…</string>
     <string name="live_shelf_remaining_min">kalan %1$d dk</string>
-    <string name="live_shelf_channel_count">%1$d Kanal</string>
+    <string name="live_shelf_channel_count">%1$d kanal</string>
 </resources>

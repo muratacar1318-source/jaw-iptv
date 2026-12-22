@@ -1,8 +1,10 @@
 package com.tivimax.player.data.preferences
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -26,7 +28,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-val Context.appDataStore by preferencesDataStore(name = "tivimax_preferences")
+// Dosya bozulursa her açılışta çökmek yerine boş tercihlerle devam edilir
+val Context.appDataStore by preferencesDataStore(
+    name = "tivimax_preferences",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 // JSON anahtarları sabittir (G-048): v1.5.1 ve öncesinde R8'in kısalttığı adlar (a..d) okurken kabul edilir.
 data class WatchProgress(
@@ -664,6 +670,19 @@ class UserPreferences(private val context: Context) {
         val key = stringPreferencesKey(personalKey("recent_live_channels_json", plId, getActiveProfileId()))
         context.appDataStore.edit { prefs ->
             prefs[key] = gson.toJson(streamIds)
+        }
+    }
+
+    /** Kanalı son izlenenlerin başına ekler; kayıttaki öteki kanallar (kilitli olanlar dahil) korunur. */
+    suspend fun addRecentLiveChannel(streamId: Int) {
+        val key = stringPreferencesKey(personalKey("recent_live_channels_json", getActivePlaylistId(), getActiveProfileId()))
+        context.appDataStore.edit { prefs ->
+            val saved: List<Int> = try {
+                gson.fromJson<List<Int>>(prefs[key] ?: "[]", object : TypeToken<List<Int>>() {}.type) ?: emptyList()
+            } catch (e: Exception) {
+                emptyList()
+            }
+            prefs[key] = gson.toJson((listOf(streamId) + saved).distinct().take(20))
         }
     }
 

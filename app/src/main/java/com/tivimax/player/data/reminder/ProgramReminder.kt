@@ -1,16 +1,23 @@
 package com.tivimax.player.data.reminder
 
 import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 
 /**
  * G-064: "Başlayınca haber ver" hatırlatıcısı. Oynatma listesi + profil başına saklanır (UserPreferences, JSON).
  */
+// JSON anahtarları sabittir (G-048): v2.4.0 ve öncesinde R8'in kısalttığı adlar (a..e) okurken kabul edilir.
 data class ProgramReminder(
+    @SerializedName(value = "streamId", alternate = ["a"])
     val streamId: Int,
+    @SerializedName(value = "channelName", alternate = ["b"])
     val channelName: String,
+    @SerializedName(value = "title", alternate = ["c"])
     val title: String,
+    @SerializedName(value = "startMs", alternate = ["d"])
     val startMs: Long,
+    @SerializedName(value = "endMs", alternate = ["e"])
     val endMs: Long
 ) {
     /** Aynı kanalın aynı saatteki programı tek hatırlatıcıdır. */

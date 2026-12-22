@@ -65,7 +65,10 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                     viewModel.navigateTo(Screen.Home)
                 }
             } else {
-                viewModel.navigateTo(Screen.Login)
+                // Yeni liste kurulamadıysa kullanıcı giriş ekranına değil, çalışan listesine döner
+                val activeId = viewModel.playlistRepository.getActivePlaylistId()
+                val other = viewModel.playlistRepository.getPlaylists().firstOrNull { it.id != activeId && it.isSynced }
+                if (other != null) viewModel.switchPlaylist(other.id) else viewModel.navigateTo(Screen.Login)
             }
         }
     }
@@ -176,7 +179,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
 
     val activeDetail = activeStep?.detailText?.ifBlank { null }
         ?: if (syncState.isCompleted) "Tüm içerikler hazır"
-        else if (syncState.failedStepIndex != null) "İnternet bağlantını kontrol et"
+        else if (syncState.failedStepIndex != null) "İçerik alınamadı"
         else "İçerikler hazırlanıyor…"
 
     Box(

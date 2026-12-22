@@ -186,7 +186,7 @@ private fun TvBadge(text: String) {
     Text(
         text = text,
         color = Color.White.copy(alpha = 0.86f),
-        fontSize = JawText.Caption,
+        fontSize = JawText.Secondary,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         modifier = Modifier
@@ -286,7 +286,7 @@ private fun TvQuickRow(items: List<TvMenuItemUi>, focusedIndex: Int, onTap: (Int
             val isFocused = index == focusedIndex
             Column(
                 modifier = Modifier
-                    .width(88.dp)
+                    .width(96.dp)
                     .tvTap { onTap(index) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -314,8 +314,8 @@ private fun TvQuickRow(items: List<TvMenuItemUi>, focusedIndex: Int, onTap: (Int
                 Text(
                     text = item.label,
                     color = if (isFocused) Color.White else Color.White.copy(alpha = 0.66f),
-                    fontSize = JawText.Caption,
-                    lineHeight = 14.sp,
+                    fontSize = JawText.Secondary,
+                    lineHeight = 16.sp,
                     fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

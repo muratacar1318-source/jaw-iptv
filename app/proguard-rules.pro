@@ -75,7 +75,8 @@
 -keepclassmembers class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
 
--keep class androidx.compose.** { *; }
+# Simge kitaplığı hariç: kullanılmayan binlerce simge pakete girmesin (kullanılanlar zaten korunur)
+-keep class !androidx.compose.material.icons.**,androidx.compose.** { *; }
 -dontwarn androidx.compose.**
 
 # ----------------------------------------------------------------------------

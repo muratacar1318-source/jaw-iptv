@@ -90,7 +90,9 @@ class BoundedDnsAndStreamingClientTest {
             boundedDns.lookup("unknown.nonexistent.tv")
             fail("Beklenen UnknownHostException fırlatılmadı")
         } catch (e: UnknownHostException) {
-            assertTrue(e.message?.contains("unknown.nonexistent.tv") == true)
+            // Sunucu adı istisna metnine sızmamalı
+            assertEquals("DNS sorgusu başarısız", e.message)
+            assertEquals(null, e.cause)
         }
     }
 

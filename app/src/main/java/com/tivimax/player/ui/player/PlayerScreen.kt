@@ -593,7 +593,9 @@ fun PlayerScreen(
                 if (!latestIsLive && playerManager.currentPosition.value > 0L) {
                     viewModel.saveWatchProgress(latestStreamId, playerManager.currentPosition.value, playerManager.duration.value)
                 }
-                if (!inPip && !inMultiWindow) {
+                // Canlı yayını MainActivity.onStop duraklatır: burada (ondan önce) duraklatılırsa
+                // yayının sürdüğü anlaşılmaz ve dönüşte yeniden bağlanılmaz
+                if (!inPip && !inMultiWindow && !latestIsLive) {
                     playerManager.pause()
                 }
             }
@@ -604,7 +606,7 @@ fun PlayerScreen(
         }
     }
 
-    // PiP moduna geçildiğinde tüm panelleri kapat ve oynatmayı sürdür
+    // PiP moduna geçildiğinde tüm panelleri kapat (duraklatılmış video duraklatılmış kalır)
     LaunchedEffect(isInPipMode) {
         if (isInPipMode) {
             showControls = false
@@ -620,9 +622,6 @@ fun PlayerScreen(
             showSleepTimerDialog = false
             showCategoryManagementDialog = false
             showLockBanner = false
-            if (!playerManager.isPlaying.value) {
-                playerManager.play()
-            }
         }
     }
 
@@ -633,12 +632,19 @@ fun PlayerScreen(
         }
     }
 
-    // Video izlerken ekranın kapanmasını önle (KEEP_SCREEN_ON) ve çıkışta AFR + belleği temizle
-    DisposableEffect(Unit) {
+    // Video sürerken ekranın kapanmasını önle (KEEP_SCREEN_ON)
+    val keepScreenAwake = rememberKeepScreenOn(playerManager)
+    DisposableEffect(activity, keepScreenAwake) {
         val window = activity?.window
-        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (keepScreenAwake) window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (keepScreenAwake) window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    // Çıkışta AFR + belleği temizle
+    DisposableEffect(Unit) {
+        onDispose {
             playerManager.resetAutoFrameRate(activity)
             if (viewModel.currentScreen.value !is Screen.Player && !viewModel.isMiniPlayerActive.value) {
                 playerManager.stopAndClear()
@@ -841,6 +847,12 @@ fun PlayerScreen(
 
                     // EKRAN KİLİDİ AKTİFKEN:
                     if (isControlsLocked) {
+                        // Ses tuşları kilitliyken de çalışır
+                        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+                            keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+                        ) {
+                            return@onPreviewKeyEvent false
+                        }
                         registerInteraction()
                         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
                             val now = System.currentTimeMillis()
@@ -1371,7 +1383,7 @@ fun PlayerScreen(
                         Text(
                             text = reconnectStatus!!,
                             color = Color.White,
-                            fontSize = 12.sp,
+                            fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -1841,7 +1853,9 @@ fun PlayerScreen(
                                 }
 
                                 // Telefon modunda tek dokunuşla "Döndür" (yatay <-> dikey)
-                                if (deviceMode == DeviceMode.PHONE && orientationManager != null) {
+                                // Android 16, geniş ekranda (katlanır, tablet) yön isteğini yok sayar; düğme orada gösterilmez
+                                val ignoresOrientation = Build.VERSION.SDK_INT >= 36 && configuration.smallestScreenWidthDp >= 600
+                                if (deviceMode == DeviceMode.PHONE && orientationManager != null && !ignoresOrientation) {
                                     TiviTopCircleButton(
                                         icon = Icons.Default.ScreenRotation,
                                         contentDescription = "Döndür",

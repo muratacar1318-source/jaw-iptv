@@ -391,6 +391,10 @@ private fun TvGuideContent(
 
     SideEffect { videoHost.isGuideCovered = reorderTitle != null }
 
+    // Tam ekran erken çıkışından önce durur: dönüşte binlerce kanal yeniden dönüştürülmez
+    val channelItems = remember(channels, favoriteIds) { channels.map { it.toChannelUi(favoriteIds) } }
+    val reminder by viewModel.inAppReminder.collectAsState()
+
     val activeChannel = playing
     if (isFullScreen && activeChannel != null) {
         TvPlayerOverlay(
@@ -423,7 +427,12 @@ private fun TvGuideContent(
     }
 
     // Ekran görününce ve üstteki pencere kapanınca kumanda rehbere döner
-    LaunchedEffect(Unit) {
+    // Hatırlatma kartı odağı alır; kart kapanınca da geri istenir (ana menüde gezilmiyorsa)
+    var isFirstFocus by remember { mutableStateOf(true) }
+    LaunchedEffect(reminder == null) {
+        val isReturn = !isFirstFocus
+        isFirstFocus = false
+        if (isReturn && (reminder != null || isRailFocused)) return@LaunchedEffect
         repeat(5) {
             delay(50L)
             if (focusRequester.requestFocusSafely()) return@LaunchedEffect
@@ -481,7 +490,7 @@ private fun TvGuideContent(
                 } else {
                     val slotStart = state.cursor.windowStartSec
                     TvGuideGrid(
-                        channels = remember(channels, favoriteIds) { channels.map { it.toChannelUi(favoriteIds) } },
+                        channels = channelItems,
                         playingChannelId = playing?.streamId,
                         cursor = state.cursor,
                         isFocused = state.layer == TvGuideLayer.GRID && !isRailFocused,

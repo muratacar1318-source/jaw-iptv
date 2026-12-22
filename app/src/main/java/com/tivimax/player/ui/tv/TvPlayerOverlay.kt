@@ -169,6 +169,11 @@ internal fun TvPlayerOverlay(
     var secondChannel by remember { mutableStateOf<LiveStream?>(null) }
     var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
 
+    // Liste her açılışta baştan dönüştürülmez; ilk açılışta bir kez hazırlanır
+    val channelItems = remember(channels, favoriteIds) {
+        lazy(LazyThreadSafetyMode.NONE) { channels.map { it.toChannelUi(favoriteIds) } }
+    }
+
     TvScreenEffects(viewModel, active.streamId)
 
     LaunchedEffect(Unit) {
@@ -177,7 +182,13 @@ internal fun TvPlayerOverlay(
             delay(10_000L)
         }
     }
-    LaunchedEffect(Unit) {
+    // Açılışta ve odağı alan hatırlatma kartı kapanınca kumanda oynatıcıya verilir
+    val reminder by viewModel.inAppReminder.collectAsState()
+    var isFirstFocus by remember { mutableStateOf(true) }
+    LaunchedEffect(reminder == null) {
+        val isReturn = !isFirstFocus
+        isFirstFocus = false
+        if (isReturn && reminder != null) return@LaunchedEffect
         repeat(5) {
             delay(40L)
             if (focusRequester.requestFocusSafely()) return@LaunchedEffect
@@ -210,7 +221,10 @@ internal fun TvPlayerOverlay(
     }
 
     val focusedChannel = if (state.layer == TvPlayerLayer.CHANNELS) channels.getOrNull(state.channelIndex) else null
-    LaunchedEffect(active.streamId) { viewModel.loadEpgSummariesBatch(listOf(active.streamId)) }
+    LaunchedEffect(active.streamId) {
+        delay(300L) // Tuş basılı tutulup kanal gezilirken her kanal için istek gitmesin
+        viewModel.loadEpgSummariesBatch(listOf(active.streamId))
+    }
     LaunchedEffect(channelListState, channels) {
         snapshotFlow { channelListState.layoutInfo.visibleItemsInfo.mapNotNull { channels.getOrNull(it.index)?.streamId } }
             .distinctUntilChanged()
@@ -638,7 +652,7 @@ internal fun TvPlayerOverlay(
                 }
                 TvChannelsPanel(
                     title = if (channelTarget == ChannelTarget.SECOND_SCREEN) "İkinci ekran için kanal seç" else groupList.selectedName,
-                    channels = remember(channels, favoriteIds) { channels.map { it.toChannelUi(favoriteIds) } },
+                    channels = channelItems.value,
                     playingChannelId = active.streamId,
                     focusedIndex = state.channelIndex,
                     focusedColumn = if (state.layer == TvPlayerLayer.GROUPS) -1 else state.channelColumn,

@@ -174,12 +174,24 @@ fun LiveTvModernPortraitLayout(
     }
 
     // Kategorilerde aramayı ViewModel arka planda yapar; burada yalnız kısa listeler süzülür
-    val filteredChannels = remember(displayedChannels, searchQuery, selectedCategory) {
+    val uniqueChannels = remember(displayedChannels) {
+        // Kart anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir
+        displayedChannels.distinctBy { it.streamId }
+    }
+    val filteredChannels = remember(uniqueChannels, searchQuery, selectedCategory) {
         if (searchQuery.isBlank() || (selectedCategory != "favorites" && selectedCategory != "recents")) {
-            displayedChannels
+            uniqueChannels
         } else {
-            displayedChannels.filter { TurkishStringNormalizer.matches(it.name, searchQuery) }
+            uniqueChannels.filter { TurkishStringNormalizer.matches(it.name, searchQuery) }
         }
+    }
+
+    // Liste değişince eskisi gibi sıra konumu korunur. Yoksa sabit anahtar yüzünden liste, eski ilk kanalı
+    // izleyip arama, sıralama ya da kategori değişiminde ortadan açılırdı.
+    DisposableEffect(filteredChannels) {
+        listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+        gridState.requestScrollToItem(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+        onDispose { }
     }
 
     // Toplam kanal sayısı ("Tümü" çipindeki rozet seçili kategoriye göre küçülmemeli)
@@ -490,7 +502,8 @@ fun LiveTvModernPortraitLayout(
                         ) {
                             gridItemsIndexed(
                                 items = filteredChannels,
-                                key = { index, ch -> "grid_${ch.streamId}_${ch.categoryId}_$index" }
+                                key = { _, ch -> "grid_${ch.streamId}" },
+                                contentType = { _, _ -> "channel" }
                             ) { _, channel ->
                                 val isFavorite = favoriteIds.contains(channel.streamId.toString())
                                 val isCurrentPlaying = activePreviewChannel?.streamId == channel.streamId &&
@@ -521,7 +534,8 @@ fun LiveTvModernPortraitLayout(
                         ) {
                             itemsIndexed(
                                 items = filteredChannels,
-                                key = { index, ch -> "detail_${ch.streamId}_${ch.categoryId}_$index" }
+                                key = { _, ch -> "detail_${ch.streamId}" },
+                                contentType = { _, _ -> "channel" }
                             ) { _, channel ->
                                 val isFavorite = favoriteIds.contains(channel.streamId.toString())
                                 val isCurrentPlaying = activePreviewChannel?.streamId == channel.streamId &&
@@ -571,7 +585,7 @@ fun LiveTvModernPortraitLayout(
                         ) {
                             // ÜST RAFLAR (Sadece "Tümü" seçiliyken ve arama yapılmıyorken gösterilir!)
                             if (selectedCategory == "all" && searchQuery.isBlank()) {
-                                item(key = "section_shelves") {
+                                item(key = "section_shelves", contentType = "shelves") {
                                     LiveShelvesSection(
                                         recentChannels = recentChannels,
                                         favoriteChannels = favoriteChannels,
@@ -588,7 +602,8 @@ fun LiveTvModernPortraitLayout(
                             // Kanal Kartları
                             itemsIndexed(
                                 items = filteredChannels,
-                                key = { index, ch -> "compact_${ch.streamId}_${ch.categoryId}_$index" }
+                                key = { _, ch -> "compact_${ch.streamId}" },
+                                contentType = { _, _ -> "channel" }
                             ) { _, channel ->
                                 val isFavorite = favoriteIds.contains(channel.streamId.toString())
                                 val isCurrentPlaying = activePreviewChannel?.streamId == channel.streamId &&

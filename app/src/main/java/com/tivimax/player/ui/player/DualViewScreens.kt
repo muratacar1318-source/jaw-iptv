@@ -83,6 +83,7 @@ import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import kotlinx.coroutines.delay
 
 @OptIn(UnstableApi::class)
@@ -229,7 +230,7 @@ fun DualViewSplitScreen(
                 .padding(top = 10.dp)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -292,11 +293,10 @@ private fun DualViewBarIconButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
+    // Dokunma alanı 44dp, görünen daire 28dp
     Box(
         modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(if (isFocused) focusedContainerColor else Color.Transparent)
+            .size(44.dp)
             .dpadFocusable(
                 shape = CircleShape,
                 drawFocusBorder = false,
@@ -306,12 +306,20 @@ private fun DualViewBarIconButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (isFocused) focusedTint else tint,
-            modifier = Modifier.size(16.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(if (isFocused) focusedContainerColor else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (isFocused) focusedTint else tint,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 
@@ -329,6 +337,7 @@ fun DualViewSingleWindow(
     val playerInstanceVersion by playerManager.playerInstanceVersion.collectAsState()
     var localPlayerView by remember { mutableStateOf<PlayerView?>(null) }
     var isWindowFocused by remember { mutableStateOf(false) }
+    val keepScreenAwake = rememberKeepScreenOn(playerManager)
 
     LaunchedEffect(localPlayerView, isPrimary, playerInstanceVersion) {
         val view = localPlayerView ?: return@LaunchedEffect
@@ -366,7 +375,7 @@ fun DualViewSingleWindow(
                 val view = LayoutInflater.from(ctx).inflate(R.layout.player_texture_view, null, false) as PlayerView
                 view.apply {
                     useController = false
-                    keepScreenOn = true
+                    keepScreenOn = keepScreenAwake
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                     setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                     layoutParams = FrameLayout.LayoutParams(
@@ -385,6 +394,7 @@ fun DualViewSingleWindow(
                 view
             },
             update = { playerView ->
+                if (playerView.keepScreenOn != keepScreenAwake) playerView.keepScreenOn = keepScreenAwake
                 if (!isPrimary) {
                     val targetPlayer = playerManager.secondaryExoPlayer
                     if (playerView.player != targetPlayer) {
@@ -484,7 +494,7 @@ fun DualViewChannelPicker(
             liveStreams.filter { it.streamId != currentStreamId }
         } else {
             liveStreams.filter {
-                it.streamId != currentStreamId && it.name.contains(searchQuery, ignoreCase = true)
+                it.streamId != currentStreamId && TurkishStringNormalizer.matches(it.name, searchQuery)
             }
         }
     }

@@ -1,6 +1,5 @@
 package com.tivimax.player.ui.favorites
 
-import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -66,9 +66,7 @@ fun FavoritesScreen(viewModel: MainViewModel) {
     )
 
     val configuration = LocalConfiguration.current
-    val isWideScreen = isTvDevice ||
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
-        configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
     val gridColumns = if (isWideScreen) (configuration.screenWidthDp / 148).coerceIn(5, 7) else 3
     val gridSpacing = if (isWideScreen) 12.dp else 10.dp
 
@@ -285,12 +283,14 @@ private fun FavoriteLiveChannelRow(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(JawShapes.Small)
-                        .background(JawColors.SurfaceVariant),
+                        .background(JawColors.SurfaceVariant)
+                        .padding(4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     AsyncShimmerImage(
                         model = channel.streamIcon,
                         contentDescription = channel.name,
+                        contentScale = ContentScale.Fit,
                         placeholderIcon = Icons.Default.Tv,
                         modifier = Modifier.fillMaxSize()
                     )

@@ -1,5 +1,6 @@
 package com.tivimax.player.data.epg
 
+import com.tivimax.player.data.network.UrlParts
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -31,7 +32,7 @@ object CatchupUrl {
         val start = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).apply {
             timeZone = resolveZone(serverZone)
         }.format(java.util.Date(startMs))
-        return "$base/timeshift/$user/$pass/$minutes/$start/$streamId.$extension"
+        return "$base/timeshift/${UrlParts.path(user)}/${UrlParts.path(pass)}/$minutes/$start/$streamId.$extension"
     }
 
     /** Programın süresi (dakika, yukarı yuvarlanır) + [PADDING_MINUTES]. */

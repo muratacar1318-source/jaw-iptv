@@ -3,10 +3,6 @@ package com.tivimax.player.data.repository
 import android.content.Context
 import androidx.paging.PagingSource
 import com.google.gson.Gson
-import com.google.gson.GsonBuilder
-import com.google.gson.JsonParser
-import com.google.gson.TypeAdapter
-import com.google.gson.stream.JsonWriter
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
@@ -17,6 +13,8 @@ import com.tivimax.player.data.local.entity.*
 import com.tivimax.player.data.model.*
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.FailoverInterceptor
+import com.tivimax.player.data.network.UrlParts
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -58,12 +56,7 @@ data class CategorySyncResult(
 class XtreamRepository(private val context: Context? = null) {
     // Paneller sayı alanlarında sık sık "" veya "N/A" gönderiyor: o kayıt düşmesin, alan 0 sayılsın.
     // Ayrıca her kayıt önce bütünüyle okunuyor (JsonParser), böylece tek bozuk kayıt listenin geri kalanını bozmuyor.
-    private val gson: Gson = GsonBuilder()
-        .registerTypeAdapter(Int::class.javaPrimitiveType, LenientNumberAdapter { it.toInt() })
-        .registerTypeAdapter(Long::class.javaPrimitiveType, LenientNumberAdapter { it.toLong() })
-        .registerTypeAdapter(Double::class.javaPrimitiveType, LenientNumberAdapter { it })
-        .registerTypeAdapter(Float::class.javaPrimitiveType, LenientNumberAdapter { it.toFloat() })
-        .create()
+    private val gson: Gson = createXtreamGson()
 
     var database: AppDatabase? = context?.let { AppDatabase.getInstance(it) }
         private set
@@ -149,6 +142,11 @@ class XtreamRepository(private val context: Context? = null) {
     /** G-028: Uygulama açılışında önceki oturumdan kalan geçici dosyaları temizler. */
     fun cleanupSyncTempFiles() {
         syncTempDir?.let { clearSyncTempDir(it) }
+        // Rehber (EpgRepository) ve M3U (M3uSync) klasörleri: süren indirme silinmesin diye yalnız eski dosyalar
+        context?.let {
+            clearOldTempFiles(java.io.File(it.cacheDir, "epg"))
+            clearOldTempFiles(java.io.File(it.cacheDir, "m3u"))
+        }
     }
 
     private val client = OkHttpClient.Builder()
@@ -227,7 +225,7 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     private fun buildApiUrl(action: String? = null, extraParams: Map<String, String> = emptyMap()): String {
-        val base = "$serverUrl/player_api.php?username=$username&password=$password"
+        val base = "$serverUrl/player_api.php?username=${UrlParts.query(username)}&password=${UrlParts.query(password)}"
         val actionParam = if (action != null) "&action=$action" else ""
         val extra = extraParams.entries.joinToString("") { "&${it.key}=${it.value}" }
         return "$base$actionParam$extra"
@@ -238,7 +236,7 @@ class XtreamRepository(private val context: Context? = null) {
      * Adres kullanıcı adı ve şifre içerir: hiçbir log'a ya da hata metnine yazılmaz.
      */
     suspend fun downloadXmltvToFile(dir: java.io.File): java.io.File =
-        if (isM3uPlaylist) throw java.io.IOException("M3U listede sunucu rehberi yok") else downloadXmltvFromUrl("$serverUrl/xmltv.php?username=$username&password=$password", dir)
+        if (isM3uPlaylist) throw java.io.IOException("M3U listede sunucu rehberi yok") else downloadXmltvFromUrl("$serverUrl/xmltv.php?username=${UrlParts.query(username)}&password=${UrlParts.query(password)}", dir)
 
     /** G-060: Verilen program rehberi adresini (ör. M3U listesindeki harici adres) dosyaya indirir. Adres log'a yazılmaz. */
     suspend fun downloadXmltvFromUrl(url: String, dir: java.io.File): java.io.File = withContext(Dispatchers.IO) {
@@ -293,7 +291,7 @@ class XtreamRepository(private val context: Context? = null) {
                             1 -> 2L
                             2 -> 5L
                             else -> 10L
-                        }).coerceAtLeast(1L).toInt()
+                        }).coerceIn(1L, 30L).toInt()
 
                         response.close()
                         android.util.Log.w("XtreamRepository", "HTTP $code alındı, $waitSec sn sonra tekrar deneniyor ($attempt/$maxAttempts)")
@@ -331,7 +329,7 @@ class XtreamRepository(private val context: Context? = null) {
             val cleanUrl = url.trim().trimEnd('/')
             val cleanUser = user.trim()
             val cleanPass = pass.trim()
-            val apiUrl = "$cleanUrl/player_api.php?username=$cleanUser&password=$cleanPass"
+            val apiUrl = "$cleanUrl/player_api.php?username=${UrlParts.query(cleanUser)}&password=${UrlParts.query(cleanPass)}"
             val request = Request.Builder().url(apiUrl).get().build()
             val authResponse = client.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -438,25 +436,20 @@ class XtreamRepository(private val context: Context? = null) {
                     val chunk = ArrayList<LiveStreamEntity>(2000)
 
                     while (jsonReader.hasNext()) {
-                        try {
-                            val stream: LiveStream = gson.fromJson(JsonParser.parseReader(jsonReader), LiveStream::class.java)
+                        gson.readRecord(jsonReader, LiveStream::class.java) { stream ->
                             if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                                 chunk.add(stream.toEntity())
                                 seenIds.add(stream.streamId)
                             }
-
-                            if (chunk.size >= 2000) {
-                                val toInsert = ArrayList(chunk)
-                                db.withTransaction {
-                                    db.liveDao().insertStreams(toInsert)
-                                }
-                                totalSaved += toInsert.size
-                                onProgress?.invoke(totalSaved)
-                                chunk.clear()
+                        }
+                        if (chunk.size >= 2000) {
+                            val toInsert = ArrayList(chunk)
+                            db.withTransaction {
+                                db.liveDao().insertStreams(toInsert)
                             }
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
+                            totalSaved += toInsert.size
+                            onProgress?.invoke(totalSaved)
+                            chunk.clear()
                         }
                     }
 
@@ -517,32 +510,28 @@ class XtreamRepository(private val context: Context? = null) {
             jsonReader.beginArray()
             val chunk = ArrayList<VodStreamEntity>(chunkSize)
             while (jsonReader.hasNext()) {
-                try {
-                    val stream: VodStream = gson.fromJson(JsonParser.parseReader(jsonReader), VodStream::class.java)
+                gson.readRecord(jsonReader, VodStream::class.java) { stream ->
                     if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                         chunk.add(stream.toEntity())
                         onIdSeen?.invoke(stream.streamId)
                     }
-                    if (chunk.size >= chunkSize) {
-                        val toInsert = ArrayList(chunk)
-                        if (dbMutex != null) {
-                            dbMutex.withLock {
-                                db.withTransaction {
-                                    db.vodDao().insertStreams(toInsert)
-                                }
-                            }
-                        } else {
+                }
+                if (chunk.size >= chunkSize) {
+                    val toInsert = ArrayList(chunk)
+                    if (dbMutex != null) {
+                        dbMutex.withLock {
                             db.withTransaction {
                                 db.vodDao().insertStreams(toInsert)
                             }
                         }
-                        count += toInsert.size
-                        onChunkInserted(toInsert.size)
-                        chunk.clear()
+                    } else {
+                        db.withTransaction {
+                            db.vodDao().insertStreams(toInsert)
+                        }
                     }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
+                    count += toInsert.size
+                    onChunkInserted(toInsert.size)
+                    chunk.clear()
                 }
             }
             if (chunk.isNotEmpty()) {
@@ -584,32 +573,28 @@ class XtreamRepository(private val context: Context? = null) {
             jsonReader.beginArray()
             val chunk = ArrayList<SeriesStreamEntity>(chunkSize)
             while (jsonReader.hasNext()) {
-                try {
-                    val stream: SeriesStream = gson.fromJson(JsonParser.parseReader(jsonReader), SeriesStream::class.java)
+                gson.readRecord(jsonReader, SeriesStream::class.java) { stream ->
                     if (stream.seriesId > 0 && !stream.name.isNullOrBlank()) {
                         chunk.add(stream.toEntity())
                         onIdSeen?.invoke(stream.seriesId)
                     }
-                    if (chunk.size >= chunkSize) {
-                        val toInsert = ArrayList(chunk)
-                        if (dbMutex != null) {
-                            dbMutex.withLock {
-                                db.withTransaction {
-                                    db.seriesDao().insertStreams(toInsert)
-                                }
-                            }
-                        } else {
+                }
+                if (chunk.size >= chunkSize) {
+                    val toInsert = ArrayList(chunk)
+                    if (dbMutex != null) {
+                        dbMutex.withLock {
                             db.withTransaction {
                                 db.seriesDao().insertStreams(toInsert)
                             }
                         }
-                        count += toInsert.size
-                        onChunkInserted(toInsert.size)
-                        chunk.clear()
+                    } else {
+                        db.withTransaction {
+                            db.seriesDao().insertStreams(toInsert)
+                        }
                     }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
+                    count += toInsert.size
+                    onChunkInserted(toInsert.size)
+                    chunk.clear()
                 }
             }
             if (chunk.isNotEmpty()) {
@@ -654,6 +639,7 @@ class XtreamRepository(private val context: Context? = null) {
             val bulkUrl = buildApiUrl("get_vod_streams")
             var bulkAttempt = 0
             val maxBulkAttempts = 2
+            var lastBulkHttpCode = 0
 
             while (bulkAttempt < maxBulkAttempts && !bulkSucceeded) {
                 bulkAttempt++
@@ -688,6 +674,7 @@ class XtreamRepository(private val context: Context? = null) {
                                 bulkSucceeded = true
                             }
                         } else {
+                            lastBulkHttpCode = response.code
                             android.util.Log.w("XtreamRepository", "Bulk get_vod_streams attempt $bulkAttempt returned HTTP ${response.code}")
                             if (bulkAttempt < maxBulkAttempts && response.code in listOf(500, 502, 503, 504)) {
                                 delay(2000)
@@ -696,6 +683,7 @@ class XtreamRepository(private val context: Context? = null) {
                     }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
+                    lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_vod_streams attempt $bulkAttempt failed (${e.javaClass.simpleName})")
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
@@ -708,6 +696,10 @@ class XtreamRepository(private val context: Context? = null) {
             var failedCategoryCount = 0
             var totalCategoryCount = 0
             if (!bulkSucceeded) {
+                // Sunucu hesabı reddetti ya da yoğun: yüzlerce kategori isteği adres engeline yol açabilir
+                if (lastBulkHttpCode == 401 || lastBulkHttpCode == 429) {
+                    return@withContext Result.failure(Exception("HTTP Hatası: $lastBulkHttpCode"))
+                }
                 android.util.Log.i("XtreamRepository", "Switching to Category-by-Category fallback for VOD streams...")
                 seenIds.clear()
                 val categories = db.vodDao().getCategoriesList().filter { 
@@ -723,6 +715,7 @@ class XtreamRepository(private val context: Context? = null) {
                     val totalCategories = totalCategoryCount
                     val processedCategories = AtomicInteger(0)
                     val failedCategories = AtomicInteger(0)
+                    val consecutiveFailures = AtomicInteger(0)
                     val lastExceptionRef = AtomicReference<Exception?>(null)
                     val totalSavedAtomic = AtomicInteger(totalSaved)
                     val semaphore = Semaphore(3)
@@ -733,8 +726,13 @@ class XtreamRepository(private val context: Context? = null) {
                     coroutineScope {
                         categories.map { cat ->
                             async(Dispatchers.IO) {
-                                semaphore.withPermit {
+                                semaphore.withPermit<Unit> {
                                     try {
+                                        // Art arda hatalarda sunucu yanıt vermiyor demektir: kalanlara istek atma
+                                        if (consecutiveFailures.get() >= MAX_CONSECUTIVE_CATEGORY_FAILURES) {
+                                            failedCategories.incrementAndGet()
+                                            return@withPermit
+                                        }
                                         val catUrl = buildApiUrl("get_vod_streams", mapOf("category_id" to cat.categoryId))
                                         val catRequest = Request.Builder().url(catUrl).get().build()
                                         executeWithRetry(catRequest, onRetry).use { catResponse ->
@@ -764,18 +762,22 @@ class XtreamRepository(private val context: Context? = null) {
                                                     } finally {
                                                         tempFile.delete()
                                                     }
+                                                    consecutiveFailures.set(0)
                                                 } else {
                                                     failedCategories.incrementAndGet()
+                                                    consecutiveFailures.incrementAndGet()
                                                     lastExceptionRef.set(Exception("Boş sunucu yanıtı"))
                                                 }
                                             } else {
                                                 failedCategories.incrementAndGet()
+                                                consecutiveFailures.incrementAndGet()
                                                 lastExceptionRef.set(Exception("HTTP Hatası: ${catResponse.code}"))
                                             }
                                         }
                                     } catch (catEx: Exception) {
                                         if (catEx is CancellationException) throw catEx
                                         failedCategories.incrementAndGet()
+                                        consecutiveFailures.incrementAndGet()
                                         lastExceptionRef.set(catEx)
                                         android.util.Log.w("XtreamRepository", "Category ${cat.categoryName} (${cat.categoryId}) VOD sync failed (${catEx.javaClass.simpleName})")
                                     } finally {
@@ -848,6 +850,7 @@ class XtreamRepository(private val context: Context? = null) {
             val bulkUrl = buildApiUrl("get_series")
             var bulkAttempt = 0
             val maxBulkAttempts = 2
+            var lastBulkHttpCode = 0
 
             while (bulkAttempt < maxBulkAttempts && !bulkSucceeded) {
                 bulkAttempt++
@@ -882,6 +885,7 @@ class XtreamRepository(private val context: Context? = null) {
                                 bulkSucceeded = true
                             }
                         } else {
+                            lastBulkHttpCode = response.code
                             android.util.Log.w("XtreamRepository", "Bulk get_series attempt $bulkAttempt returned HTTP ${response.code}")
                             if (bulkAttempt < maxBulkAttempts && response.code in listOf(500, 502, 503, 504)) {
                                 delay(2000)
@@ -890,6 +894,7 @@ class XtreamRepository(private val context: Context? = null) {
                     }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
+                    lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_series attempt $bulkAttempt failed (${e.javaClass.simpleName})")
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
@@ -901,6 +906,10 @@ class XtreamRepository(private val context: Context? = null) {
             var failedCategoryCount = 0
             var totalCategoryCount = 0
             if (!bulkSucceeded) {
+                // Sunucu hesabı reddetti ya da yoğun: yüzlerce kategori isteği adres engeline yol açabilir
+                if (lastBulkHttpCode == 401 || lastBulkHttpCode == 429) {
+                    return@withContext Result.failure(Exception("HTTP Hatası: $lastBulkHttpCode"))
+                }
                 android.util.Log.i("XtreamRepository", "Switching to Category-by-Category fallback for Series streams...")
                 seenIds.clear()
                 val categories = db.seriesDao().getCategoriesList().filter { 
@@ -916,6 +925,7 @@ class XtreamRepository(private val context: Context? = null) {
                     val totalCategories = totalCategoryCount
                     val processedCategories = AtomicInteger(0)
                     val failedCategories = AtomicInteger(0)
+                    val consecutiveFailures = AtomicInteger(0)
                     val lastExceptionRef = AtomicReference<Exception?>(null)
                     val totalSavedAtomic = AtomicInteger(totalSaved)
                     val semaphore = Semaphore(3)
@@ -926,8 +936,13 @@ class XtreamRepository(private val context: Context? = null) {
                     coroutineScope {
                         categories.map { cat ->
                             async(Dispatchers.IO) {
-                                semaphore.withPermit {
+                                semaphore.withPermit<Unit> {
                                     try {
+                                        // Art arda hatalarda sunucu yanıt vermiyor demektir: kalanlara istek atma
+                                        if (consecutiveFailures.get() >= MAX_CONSECUTIVE_CATEGORY_FAILURES) {
+                                            failedCategories.incrementAndGet()
+                                            return@withPermit
+                                        }
                                         val catUrl = buildApiUrl("get_series", mapOf("category_id" to cat.categoryId))
                                         val catRequest = Request.Builder().url(catUrl).get().build()
                                         executeWithRetry(catRequest, onRetry).use { catResponse ->
@@ -957,18 +972,22 @@ class XtreamRepository(private val context: Context? = null) {
                                                     } finally {
                                                         tempFile.delete()
                                                     }
+                                                    consecutiveFailures.set(0)
                                                 } else {
                                                     failedCategories.incrementAndGet()
+                                                    consecutiveFailures.incrementAndGet()
                                                     lastExceptionRef.set(Exception("Boş sunucu yanıtı"))
                                                 }
                                             } else {
                                                 failedCategories.incrementAndGet()
+                                                consecutiveFailures.incrementAndGet()
                                                 lastExceptionRef.set(Exception("HTTP Hatası: ${catResponse.code}"))
                                             }
                                         }
                                     } catch (catEx: Exception) {
                                         if (catEx is CancellationException) throw catEx
                                         failedCategories.incrementAndGet()
+                                        consecutiveFailures.incrementAndGet()
                                         lastExceptionRef.set(catEx)
                                         android.util.Log.w("XtreamRepository", "Category ${cat.categoryName} (${cat.categoryId}) Series sync failed (${catEx.javaClass.simpleName})")
                                     } finally {
@@ -1087,15 +1106,11 @@ class XtreamRepository(private val context: Context? = null) {
                     }
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
-                        try {
-                            val cat: LiveCategory = gson.fromJson(JsonParser.parseReader(jsonReader), LiveCategory::class.java)
+                        gson.readRecord(jsonReader, LiveCategory::class.java) { cat ->
                             if (cat.categoryId.isNotBlank()) {
                                 categories.add(cat)
                                 seenCategoryIds.add(cat.categoryId)
                             }
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
                         }
                     }
                     try { jsonReader.endArray() } catch (_: Exception) {} // sessiz: akış sonu temizliği
@@ -1151,24 +1166,19 @@ class XtreamRepository(private val context: Context? = null) {
                         val chunk = ArrayList<LiveStreamEntity>(500)
 
                         while (jsonReader.hasNext()) {
-                            try {
-                                val stream: LiveStream = gson.fromJson(JsonParser.parseReader(jsonReader), LiveStream::class.java)
+                            gson.readRecord(jsonReader, LiveStream::class.java) { stream ->
                                 if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                                     chunk.add(stream.toEntity())
                                 }
-
-                                if (chunk.size >= 500) {
-                                    val toInsert = ArrayList(chunk)
-                                    db.withTransaction {
-                                        db.liveDao().insertStreams(toInsert)
-                                    }
-                                    count += toInsert.size
-                                    onProgress?.invoke(count)
-                                    chunk.clear()
+                            }
+                            if (chunk.size >= 500) {
+                                val toInsert = ArrayList(chunk)
+                                db.withTransaction {
+                                    db.liveDao().insertStreams(toInsert)
                                 }
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
+                                count += toInsert.size
+                                onProgress?.invoke(count)
+                                chunk.clear()
                             }
                         }
 
@@ -1231,9 +1241,9 @@ class XtreamRepository(private val context: Context? = null) {
     fun searchLiveStreamsFlow(query: String, categoryId: String? = null): Flow<List<LiveStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.liveDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(query)
+            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
         } else {
-            dao.searchStreamsInCategory(categoryId, query)
+            dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
         sourceFlow.map { list -> list.map { it.toModel() } }
     }
@@ -1244,7 +1254,7 @@ class XtreamRepository(private val context: Context? = null) {
         val cleanCat = if (categoryId.isNullOrEmpty() || categoryId == "all") null else categoryId
         val rows = when {
             // Sıralama ve arama yoksa kategori dizinini kullanan hazır sorgu çalışır (aynı sıra, daha hızlı)
-            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, query, sort)
+            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, TurkishStringNormalizer.toGlobPattern(query), sort)
             cleanCat == null -> dao.getAllStreams()
             else -> dao.getStreamsByCategory(cleanCat)
         }
@@ -1290,15 +1300,11 @@ class XtreamRepository(private val context: Context? = null) {
                     }
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
-                        try {
-                            val cat: VodCategory = gson.fromJson(JsonParser.parseReader(jsonReader), VodCategory::class.java)
+                        gson.readRecord(jsonReader, VodCategory::class.java) { cat ->
                             if (cat.categoryId.isNotBlank()) {
                                 categories.add(cat)
                                 seenCategoryIds.add(cat.categoryId)
                             }
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
                         }
                     }
                     try { jsonReader.endArray() } catch (_: Exception) {} // sessiz: akış sonu temizliği
@@ -1354,24 +1360,19 @@ class XtreamRepository(private val context: Context? = null) {
                         val chunk = ArrayList<VodStreamEntity>(500)
 
                         while (jsonReader.hasNext()) {
-                            try {
-                                val stream: VodStream = gson.fromJson(JsonParser.parseReader(jsonReader), VodStream::class.java)
+                            gson.readRecord(jsonReader, VodStream::class.java) { stream ->
                                 if (stream.streamId > 0 && !stream.name.isNullOrBlank()) {
                                     chunk.add(stream.toEntity())
                                 }
-
-                                if (chunk.size >= 500) {
-                                    val toInsert = ArrayList(chunk)
-                                    db.withTransaction {
-                                        db.vodDao().insertStreams(toInsert)
-                                    }
-                                    count += toInsert.size
-                                    onProgress?.invoke(count)
-                                    chunk.clear()
+                            }
+                            if (chunk.size >= 500) {
+                                val toInsert = ArrayList(chunk)
+                                db.withTransaction {
+                                    db.vodDao().insertStreams(toInsert)
                                 }
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
+                                count += toInsert.size
+                                onProgress?.invoke(count)
+                                chunk.clear()
                             }
                         }
 
@@ -1445,9 +1446,9 @@ class XtreamRepository(private val context: Context? = null) {
     fun searchVodStreamsFlow(query: String, categoryId: String? = null): Flow<List<VodStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.vodDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(query)
+            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
         } else {
-            dao.searchStreamsInCategory(categoryId, query)
+            dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
         sourceFlow.map { list -> list.map { it.toModel() } }
     }
@@ -1458,7 +1459,7 @@ class XtreamRepository(private val context: Context? = null) {
         val cleanCat = if (categoryId.isNullOrEmpty() || categoryId == "all") null else categoryId
         val rows = when {
             // Sıralama ve arama yoksa kategori dizinini kullanan hazır sorgu çalışır (aynı sıra, daha hızlı)
-            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, query, sort)
+            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, TurkishStringNormalizer.toGlobPattern(query), sort)
             cleanCat == null -> dao.getAllStreams()
             else -> dao.getStreamsByCategory(cleanCat)
         }
@@ -1504,15 +1505,11 @@ class XtreamRepository(private val context: Context? = null) {
                     }
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
-                        try {
-                            val cat: SeriesCategory = gson.fromJson(JsonParser.parseReader(jsonReader), SeriesCategory::class.java)
+                        gson.readRecord(jsonReader, SeriesCategory::class.java) { cat ->
                             if (cat.categoryId.isNotBlank()) {
                                 categories.add(cat)
                                 seenCategoryIds.add(cat.categoryId)
                             }
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
                         }
                     }
                     try { jsonReader.endArray() } catch (_: Exception) {} // sessiz: akış sonu temizliği
@@ -1568,24 +1565,19 @@ class XtreamRepository(private val context: Context? = null) {
                         val chunk = ArrayList<SeriesStreamEntity>(500)
 
                         while (jsonReader.hasNext()) {
-                            try {
-                                val stream: SeriesStream = gson.fromJson(JsonParser.parseReader(jsonReader), SeriesStream::class.java)
+                            gson.readRecord(jsonReader, SeriesStream::class.java) { stream ->
                                 if (stream.seriesId > 0 && !stream.name.isNullOrBlank()) {
                                     chunk.add(stream.toEntity())
                                 }
-
-                                if (chunk.size >= 500) {
-                                    val toInsert = ArrayList(chunk)
-                                    db.withTransaction {
-                                        db.seriesDao().insertStreams(toInsert)
-                                    }
-                                    count += toInsert.size
-                                    onProgress?.invoke(count)
-                                    chunk.clear()
+                            }
+                            if (chunk.size >= 500) {
+                                val toInsert = ArrayList(chunk)
+                                db.withTransaction {
+                                    db.seriesDao().insertStreams(toInsert)
                                 }
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                try { jsonReader.skipValue() } catch (_: Exception) {} // sessiz: bozuk kayıt atlanıyor; her kayıtta çalışan sıcak yol
+                                count += toInsert.size
+                                onProgress?.invoke(count)
+                                chunk.clear()
                             }
                         }
 
@@ -1659,9 +1651,9 @@ class XtreamRepository(private val context: Context? = null) {
     fun searchSeriesStreamsFlow(query: String, categoryId: String? = null): Flow<List<SeriesStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.seriesDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(query)
+            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
         } else {
-            dao.searchStreamsInCategory(categoryId, query)
+            dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
         sourceFlow.map { list -> list.map { it.toModel() } }
     }
@@ -1672,7 +1664,7 @@ class XtreamRepository(private val context: Context? = null) {
         val cleanCat = if (categoryId.isNullOrEmpty() || categoryId == "all") null else categoryId
         val rows = when {
             // Sıralama ve arama yoksa kategori dizinini kullanan hazır sorgu çalışır (aynı sıra, daha hızlı)
-            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, query, sort)
+            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, TurkishStringNormalizer.toGlobPattern(query), sort)
             cleanCat == null -> dao.getAllStreams()
             else -> dao.getStreamsByCategory(cleanCat)
         }
@@ -1770,17 +1762,17 @@ class XtreamRepository(private val context: Context? = null) {
         val firstExt = if (preferHls) "m3u8" else "ts"
         val secondExt = if (preferHls) "ts" else "m3u8"
 
-        urls.add("$serverUrl/live/$username/$password/$streamId.$firstExt")
-        urls.add("$serverUrl/live/$username/$password/$streamId.$secondExt")
-        urls.add("$serverUrl/$username/$password/$streamId")
-        urls.add("$serverUrl/live/$username/$password/$streamId")
+        urls.add("$serverUrl/live/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$firstExt")
+        urls.add("$serverUrl/live/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$secondExt")
+        urls.add("$serverUrl/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId")
+        urls.add("$serverUrl/live/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId")
 
         if (AppConfig.isJawServer(serverUrl)) {
             AppConfig.FALLBACK_DOMAINS.forEach { backup ->
                 val clean = backup.trimEnd('/')
                 if (!clean.equals(serverUrl.trimEnd('/'), ignoreCase = true)) {
-                    urls.add("$clean/live/$username/$password/$streamId.$firstExt")
-                    urls.add("$clean/live/$username/$password/$streamId.$secondExt")
+                    urls.add("$clean/live/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$firstExt")
+                    urls.add("$clean/live/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$secondExt")
                 }
             }
         }
@@ -1790,7 +1782,7 @@ class XtreamRepository(private val context: Context? = null) {
     fun buildLiveStreamUrl(streamId: Int, useHls: Boolean = false): String {
         if (isM3uPlaylist) return m3uDirectUrl(isVod = false, streamId = streamId).orEmpty()
         val ext = if (useHls) "m3u8" else "ts"
-        return "$serverUrl/live/$username/$password/$streamId.$ext"
+        return "$serverUrl/live/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$ext"
     }
 
     /**
@@ -1834,35 +1826,38 @@ class XtreamRepository(private val context: Context? = null) {
         if (isM3uPlaylist) return listOfNotNull(m3uDirectUrl(isVod = true, streamId = streamId))
         val ext = extension.trim().removePrefix(".").ifEmpty { "mp4" }
         val urls = mutableListOf<String>()
-        urls.add("$serverUrl/movie/$username/$password/$streamId.$ext")
-        if (ext != "mkv") urls.add("$serverUrl/movie/$username/$password/$streamId.mkv")
-        if (ext != "mp4") urls.add("$serverUrl/movie/$username/$password/$streamId.mp4")
-        if (ext != "ts") urls.add("$serverUrl/movie/$username/$password/$streamId.ts")
+        urls.add("$serverUrl/movie/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$ext")
+        if (ext != "mkv") urls.add("$serverUrl/movie/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.mkv")
+        if (ext != "mp4") urls.add("$serverUrl/movie/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.mp4")
+        if (ext != "ts") urls.add("$serverUrl/movie/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.ts")
         return urls
     }
 
     fun buildVodStreamUrl(streamId: Int, extension: String = "mp4"): String {
         if (isM3uPlaylist) return m3uDirectUrl(isVod = true, streamId = streamId).orEmpty()
         val ext = extension.trim().removePrefix(".").ifEmpty { "mp4" }
-        return "$serverUrl/movie/$username/$password/$streamId.$ext"
+        return "$serverUrl/movie/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$ext"
     }
 
     fun buildSeriesStreamUrls(streamId: String, extension: String = "mp4"): List<String> {
         val cleanExt = extension.trim().removePrefix(".").ifEmpty { "mp4" }
         val urls = mutableListOf<String>()
-        urls.add("$serverUrl/series/$username/$password/$streamId.$cleanExt")
-        if (cleanExt != "mkv") urls.add("$serverUrl/series/$username/$password/$streamId.mkv")
-        if (cleanExt != "mp4") urls.add("$serverUrl/series/$username/$password/$streamId.mp4")
-        if (cleanExt != "ts") urls.add("$serverUrl/series/$username/$password/$streamId.ts")
+        urls.add("$serverUrl/series/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$cleanExt")
+        if (cleanExt != "mkv") urls.add("$serverUrl/series/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.mkv")
+        if (cleanExt != "mp4") urls.add("$serverUrl/series/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.mp4")
+        if (cleanExt != "ts") urls.add("$serverUrl/series/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.ts")
         return urls
     }
 
     fun buildSeriesStreamUrl(streamId: String, extension: String = "mp4"): String {
         val cleanExt = extension.trim().removePrefix(".").ifEmpty { "mp4" }
-        return "$serverUrl/series/$username/$password/$streamId.$cleanExt"
+        return "$serverUrl/series/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId.$cleanExt"
     }
 
     companion object {
+        /** Kategori kategori indirmede bu kadar art arda hatadan sonra kalanlar denenmez. */
+        private const val MAX_CONSECUTIVE_CATEGORY_FAILURES = 5
+
         /** Hazır sorguların veremediği sıralamalar; ötekiler listenin kendi sırasıdır. */
         private val SORTED_QUERIES = setOf("NAME_ASC", "NAME_DESC", "RATING_DESC", "ADDED_DESC")
 
@@ -1968,19 +1963,19 @@ internal fun clearSyncTempDir(dir: java.io.File) {
     }
 }
 
-/** Sayı alanı için hoşgörülü okuyucu: boş, metin veya null değer 0 olur, kayıt atılmaz. */
-private class LenientNumberAdapter<T : Number>(private val convert: (Double) -> T) : TypeAdapter<T>() {
-    override fun write(out: JsonWriter, value: T?) {
-        if (value == null) out.nullValue() else out.value(value)
-    }
-
-    override fun read(reader: JsonReader): T {
-        val parsed = when (reader.peek()) {
-            JsonToken.NUMBER, JsonToken.STRING -> reader.nextString().trim().replace(',', '.').toDoubleOrNull()
-            JsonToken.BOOLEAN -> if (reader.nextBoolean()) 1.0 else 0.0
-            JsonToken.NULL -> { reader.nextNull(); null }
-            else -> { reader.skipValue(); null }
+/** Klasördeki [maxAgeMs]'den (1 saat) eski dosyaları siler; yenilere dokunmaz. Hata fırlatmaz. */
+internal fun clearOldTempFiles(
+    dir: java.io.File,
+    nowMs: Long = System.currentTimeMillis(),
+    maxAgeMs: Long = 60L * 60_000L
+) {
+    try {
+        dir.listFiles()?.forEach { if (it.isFile && nowMs - it.lastModified() > maxAgeMs) it.delete() }
+    } catch (e: Throwable) {
+        try {
+            android.util.Log.w("XtreamRepository", "Geçici klasör temizlenemedi (${e.javaClass.simpleName})")
+        } catch (_: Throwable) {
+            // sessiz: JVM birim test ortamında Android Log mock'lu olmayabilir
         }
-        return convert(parsed?.takeIf { !it.isNaN() } ?: 0.0)
     }
 }

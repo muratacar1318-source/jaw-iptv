@@ -27,10 +27,11 @@ import com.tivimax.player.R
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.DelayedSubtitleController
 import com.tivimax.player.ui.MainViewModel
+import com.tivimax.player.ui.player.rememberKeepScreenOn
 
 private const val VIEW_TAG = "TvPlayerOverlay"
 
-/** TV'de ekranı açık tutar ve yayın başlayınca ekran yenileme hızını yayına uydurur. */
+/** TV'de yayın sürerken ekranı açık tutar ve yayın başlayınca ekran yenileme hızını yayına uydurur. */
 @Composable
 internal fun TvScreenEffects(viewModel: MainViewModel, channelId: Int) {
     val playerManager = viewModel.playerManager
@@ -39,13 +40,17 @@ internal fun TvScreenEffects(viewModel: MainViewModel, channelId: Int) {
     val diagnostics by playerManager.streamDiagnostics.collectAsState()
     val playerInstanceVersion by playerManager.playerInstanceVersion.collectAsState()
 
-    DisposableEffect(activity) {
+    val keepScreenAwake = rememberKeepScreenOn(playerManager)
+
+    DisposableEffect(activity, keepScreenAwake) {
         val window = activity?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (keepScreenAwake) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            playerManager.resetAutoFrameRate(activity)
+            if (keepScreenAwake) window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+    }
+    DisposableEffect(activity) {
+        onDispose { playerManager.resetAutoFrameRate(activity) }
     }
     LaunchedEffect(isPlaying, diagnostics.frameRate, diagnostics.resolution, channelId, playerInstanceVersion) {
         if (activity != null && isPlaying) playerManager.applyAutoFrameRate(activity)
@@ -66,6 +71,7 @@ internal fun TvLiveVideo(viewModel: MainViewModel, isCompact: Boolean, modifier:
     val subtitleDelayMs by viewModel.subtitleDelayMs.collectAsState()
     val subtitleColor by viewModel.subtitleColor.collectAsState()
     val subtitleSize by viewModel.subtitleSize.collectAsState()
+    val keepScreenAwake = rememberKeepScreenOn(playerManager)
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -98,7 +104,7 @@ internal fun TvLiveVideo(viewModel: MainViewModel, isCompact: Boolean, modifier:
                 val view = LayoutInflater.from(ctx).inflate(layoutRes, null, false) as PlayerView
                 view.apply {
                     useController = false
-                    keepScreenOn = true
+                    keepScreenOn = keepScreenAwake
                     setKeepContentOnPlayerReset(true)
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                     setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -122,6 +128,7 @@ internal fun TvLiveVideo(viewModel: MainViewModel, isCompact: Boolean, modifier:
                 view
             },
             update = { view ->
+                if (view.keepScreenOn != keepScreenAwake) view.keepScreenOn = keepScreenAwake
                 // G-042: En-boy oranı (telefon oynatıcısıyla aynı eşleme); küçük görüntüde oran korunur
                 val (resizeMode, scaleX, scaleY) = when (if (isCompact) AspectRatioMode.FIT else aspectRatio) {
                     AspectRatioMode.FIT -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FIT, 1.0f, 1.0f)

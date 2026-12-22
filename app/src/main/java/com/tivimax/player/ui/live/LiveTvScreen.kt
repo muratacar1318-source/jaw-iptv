@@ -1,7 +1,6 @@
 package com.tivimax.player.ui.live
 
 import com.tivimax.player.ui.design.JawEmptyState
-import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -62,8 +61,10 @@ import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.live.modern.LiveTvModernPortraitLayout
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import com.tivimax.player.ui.live.shelf.ShelfLiveLayout
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
@@ -113,9 +114,11 @@ fun LiveTvScreen(viewModel: MainViewModel) {
     }
 
     val configuration = LocalConfiguration.current
-    val isWideScreen = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
 
     val isTvDevice = LocalIsTvDevice.current
+    // Kategori ve kanal sütunları 584dp yer tutar; daha dar ekranda önizlemeye yer kalmaz
+    val useThreeColumns = isTvDevice || (isWideScreen && configuration.screenWidthDp >= 840)
     val hasActiveCategory = selectedCategory != "all" && selectedCategory.isNotEmpty()
     val hasSearch = searchQuery.isNotBlank()
 
@@ -130,10 +133,10 @@ fun LiveTvScreen(viewModel: MainViewModel) {
     }
 
     // Geniş ekranda ilk açılışta ilk kanalı otomatik önizlemeye al
-    LaunchedEffect(isWideScreen, channels, liveLayoutMode) {
-        if (liveLayoutMode != UserPreferences.LIVE_LAYOUT_SHELF && isWideScreen && activePreviewChannel == null && channels.isNotEmpty()) {
+    LaunchedEffect(useThreeColumns, channels, liveLayoutMode) {
+        if (liveLayoutMode != UserPreferences.LIVE_LAYOUT_SHELF && useThreeColumns && activePreviewChannel == null && channels.isNotEmpty()) {
             if (viewModel.playerManager.player?.isPlaying != true) {
-                viewModel.previewChannel(channels.first())
+                viewModel.previewChannel(channels.first(), recordRecent = false)
             }
         }
     }
@@ -174,7 +177,7 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                     viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_CLASSIC)
                 }
             )
-        } else if (isWideScreen) {
+        } else if (useThreeColumns) {
             LiveTvWideScreenLayout(
                 viewModel = viewModel,
                 categories = categories,
@@ -644,7 +647,7 @@ fun LiveTvPortraitLayout(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = { viewModel.expandMiniPlayerToFullscreen() },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Fullscreen,
@@ -655,7 +658,7 @@ fun LiveTvPortraitLayout(
                             }
                             IconButton(
                                 onClick = { viewModel.closeMiniPlayer() },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
@@ -1504,16 +1507,16 @@ fun EpgTimelineRow(
 }
 
 fun getCategoryIcon(name: String): androidx.compose.ui.graphics.vector.ImageVector {
-    val lower = name.lowercase()
+    val lower = TurkishStringNormalizer.normalize(name)
     return when {
-        lower.contains("all") || lower.contains("tüm") -> Icons.Default.AllInclusive
+        lower.contains("all") || lower.contains("tum") -> Icons.Default.AllInclusive
         lower.contains("favori") -> Icons.Default.Star
         lower.contains("spor") || lower.contains("sport") -> Icons.Default.SportsSoccer
         lower.contains("sinema") || lower.contains("film") || lower.contains("movie") -> Icons.Default.Movie
         lower.contains("belgesel") || lower.contains("doc") -> Icons.Default.Public
         lower.contains("haber") || lower.contains("news") -> Icons.Default.Newspaper
-        lower.contains("çocuk") || lower.contains("kid") || lower.contains("anim") -> Icons.Default.ChildCare
-        lower.contains("müzik") || lower.contains("music") -> Icons.Default.MusicNote
+        lower.contains("cocuk") || lower.contains("kid") || lower.contains("anim") -> Icons.Default.ChildCare
+        lower.contains("muzik") || lower.contains("music") -> Icons.Default.MusicNote
         lower.contains("ulusal") || lower.contains("genel") -> Icons.Default.Tv
         else -> Icons.Default.LiveTv
     }

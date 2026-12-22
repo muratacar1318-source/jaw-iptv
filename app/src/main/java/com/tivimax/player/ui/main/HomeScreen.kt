@@ -1,6 +1,5 @@
 package com.tivimax.player.ui.main
 
-import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -41,7 +40,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +65,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.favorites.FavoritesScreen
 import com.tivimax.player.ui.live.LiveTvScreen
@@ -197,10 +196,7 @@ fun HomeScreen(viewModel: MainViewModel) {
     }
 
     val userInfo by viewModel.userInfo.collectAsState()
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val screenWidthDp = configuration.screenWidthDp
-    val isWideScreen = isLandscape || screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
 
     val expDateFormatted = remember(userInfo?.expDate) {
         val exp = userInfo?.expDate
@@ -560,7 +556,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             LinearProgressIndicator(
-                                progress = { (downloadProgress!! / 100f).coerceIn(0f, 1f) },
+                                progress = { ((downloadProgress ?: 0) / 100f).coerceIn(0f, 1f) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)

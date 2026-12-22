@@ -6,9 +6,9 @@ import com.tivimax.player.ui.catalog.rememberShelfFocusRestore
 import com.tivimax.player.ui.vm.ShelfTarget
 import com.tivimax.player.ui.catalog.rememberShelfListState
 import com.tivimax.player.ui.design.JawEmptyState
-import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -63,6 +64,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawPanel
 import com.tivimax.player.ui.main.ShelfSectionHeader
 import com.tivimax.player.util.LocalIsTvDevice
@@ -143,9 +145,8 @@ fun VodScreen(viewModel: MainViewModel) {
         movies.firstOrNull { !it.streamIcon.isNullOrBlank() }
     }
 
-    val configuration = LocalConfiguration.current
     val isTvDevice = LocalIsTvDevice.current
-    val isWideScreen = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
     val isMobilePortrait = !isTvDevice && !isWideScreen
 
     val totalVodCount = remember(categories) {
@@ -288,7 +289,8 @@ fun VodScreen(viewModel: MainViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    ParentalLockChip(viewModel, hasAdultVod)
+                    // Kategori seçiliyken yer kategori adına kalır
+                    if (!hasActiveCategory) ParentalLockChip(viewModel, hasAdultVod)
 
                     // Kompakt "Kategoriler" hapı (44.dp başparmak dokunma yüksekliği)
                     Box(
@@ -310,15 +312,17 @@ fun VodScreen(viewModel: MainViewModel) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Text(
-                                    text = "Kategoriler",
-                                    color = if (hasActiveCategory) JawColors.Accent else JawColors.TextPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                if (!hasActiveCategory) {
+                                    Text(
+                                        text = "Kategoriler",
+                                        color = JawColors.TextPrimary,
+                                        fontSize = JawText.Secondary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                                 Icon(
                                     imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = null,
+                                    contentDescription = if (hasActiveCategory) "Kategoriler" else null,
                                     tint = if (hasActiveCategory) JawColors.Accent else JawColors.TextSecondary,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -531,6 +535,8 @@ fun VodScreen(viewModel: MainViewModel) {
                 }
 
                 Row(
+                    // Dar tablette düğmeler sığmazsa ezilmek yerine yana kayar
+                    modifier = if (isTvDevice) Modifier else Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -813,7 +819,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = JawColors.Accent, modifier = Modifier.size(15.dp))
-                                Text("Raflara dön", color = JawColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Raflara dön", color = JawColors.Accent, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         Text(
@@ -975,8 +981,10 @@ private fun VodTonalPill(
                     muted -> JawColors.TextSecondary
                     else -> JawColors.TextPrimary
                 },
-                fontSize = 12.sp,
-                fontWeight = if (muted) FontWeight.Medium else FontWeight.SemiBold
+                fontSize = JawText.Secondary,
+                fontWeight = if (muted) FontWeight.Medium else FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

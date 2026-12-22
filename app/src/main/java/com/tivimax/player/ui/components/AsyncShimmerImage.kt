@@ -35,7 +35,8 @@ fun AsyncShimmerImage(
     placeholderIcon: ImageVector = Icons.Default.Image,
     crossfade: Boolean = false,
     maxDecodeWidthPx: Int? = null,
-    maxDecodeHeightPx: Int? = null
+    maxDecodeHeightPx: Int? = null,
+    alignment: Alignment = Alignment.Center
 ) {
     val context = LocalContext.current
 
@@ -114,6 +115,7 @@ fun AsyncShimmerImage(
             model = imageRequest,
             contentDescription = contentDescription,
             contentScale = contentScale,
+            alignment = alignment,
             onLoading = { loadStatus = ImageLoadStatus.LOADING },
             onSuccess = { loadStatus = ImageLoadStatus.SUCCESS },
             onError = { loadStatus = ImageLoadStatus.ERROR },

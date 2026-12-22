@@ -22,6 +22,7 @@ import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 
 /**
@@ -57,7 +58,8 @@ fun ShelfRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .heightIn(min = JawSizes.MinTouch)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -88,6 +90,7 @@ fun ShelfRow(
             if (onSeeAllClick != null && channels.size > 1) {
                 Row(
                     modifier = Modifier
+                        .heightIn(min = JawSizes.MinTouch)
                         .clip(JawShapes.Small)
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
@@ -114,8 +117,6 @@ fun ShelfRow(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(6.dp))
 
         // Yatay Kart Listesi (LazyRow)
         LazyRow(

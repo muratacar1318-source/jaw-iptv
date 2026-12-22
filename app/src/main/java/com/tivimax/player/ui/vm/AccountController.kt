@@ -107,7 +107,7 @@ class AccountController(
                 if (user.isBlank() || pass.isBlank()) {
                     _accountRefreshing.value = false
                     if (!silent) {
-                        onResult?.invoke(false, "Bilgiler alınamadı, bağlantınızı kontrol edin")
+                        onResult?.invoke(false, "Bilgiler alınamadı, bağlantını kontrol et")
                     }
                     return@launch
                 }
@@ -115,6 +115,11 @@ class AccountController(
                 val result = repository.authenticate(effectiveServer, user, pass)
                 result.fold(
                     onSuccess = { authResp ->
+                        // Sorgu sürerken liste ya da hesabı değiştiyse geç gelen yanıt yeni bilgilerin üstüne yazılmaz
+                        val current = playlistRepository.getActivePlaylist()
+                        if (current?.id != active.id || current?.serverUrl != server ||
+                            current?.username != user || current?.password != pass
+                        ) return@launch
                         lastAccountRefreshTimeMs = System.currentTimeMillis()
                         val uInfo = authResp.userInfo
                         if (uInfo != null) {
@@ -145,14 +150,14 @@ class AccountController(
                     },
                     onFailure = {
                         if (!silent) {
-                            onResult?.invoke(false, "Bilgiler alınamadı, bağlantınızı kontrol edin")
+                            onResult?.invoke(false, "Bilgiler alınamadı, bağlantını kontrol et")
                         }
                     }
                 )
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!silent) {
-                    onResult?.invoke(false, "Bilgiler alınamadı, bağlantınızı kontrol edin")
+                    onResult?.invoke(false, "Bilgiler alınamadı, bağlantını kontrol et")
                 }
             } finally {
                 _accountRefreshing.value = false

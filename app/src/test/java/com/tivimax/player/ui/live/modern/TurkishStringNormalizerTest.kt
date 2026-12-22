@@ -33,3 +33,33 @@ class TurkishStringNormalizerTest {
         assertTrue(TurkishStringNormalizer.matches("Herhangi bir metin", "   "))
     }
 }
+
+class TurkishGlobPatternTest {
+
+    @Test
+    fun bosSorguBosDesenVerir() {
+        assertEquals("", TurkishStringNormalizer.toGlobPattern("   "))
+    }
+
+    @Test
+    fun turkceHarflerButunBicimleriyleEslesir() {
+        assertEquals(
+            "*[cCçÇ][oOöÖ][cCçÇ][uUüÜûÛ][kK]*",
+            TurkishStringNormalizer.toGlobPattern("çocuk")
+        )
+        // I, İ, ı, i aynı sınıfa düşer
+        assertEquals(
+            TurkishStringNormalizer.toGlobPattern("ışık"),
+            TurkishStringNormalizer.toGlobPattern("IŞIK")
+        )
+        assertEquals(
+            TurkishStringNormalizer.toGlobPattern("isik"),
+            TurkishStringNormalizer.toGlobPattern("İŞİK")
+        )
+    }
+
+    @Test
+    fun ozelDesenKarakterleriDuzYaziSayilir() {
+        assertEquals("*[*][?][[]]1 -*", TurkishStringNormalizer.toGlobPattern("*?[]1 -"))
+    }
+}

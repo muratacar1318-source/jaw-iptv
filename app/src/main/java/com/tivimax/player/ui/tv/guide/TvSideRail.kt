@@ -165,7 +165,7 @@ private fun RailItem(
                 Text(
                     text = item.value,
                     color = content.copy(alpha = 0.7f),
-                    fontSize = JawText.Caption,
+                    fontSize = JawText.Secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 8.dp, end = 14.dp)

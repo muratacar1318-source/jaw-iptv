@@ -150,6 +150,8 @@ enum class SortOption(val displayName: String) {
 data class SeriesInfoResponse(
     @SerializedName("seasons") val seasons: List<SeriesSeason>? = null,
     @SerializedName("info") val info: SeriesInfoDetail? = null,
+    // Bazı paneller bölümleri nesne yerine dizi içinde dizi gönderiyor
+    @com.google.gson.annotations.JsonAdapter(EpisodesDeserializer::class)
     @SerializedName("episodes") val episodes: Map<String, List<SeriesEpisode>>? = null
 )
 

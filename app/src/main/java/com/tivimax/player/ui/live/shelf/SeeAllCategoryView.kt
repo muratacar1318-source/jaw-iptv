@@ -24,6 +24,7 @@ import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.tv.JawSearchField
@@ -84,7 +85,7 @@ fun SeeAllCategoryView(
                     color = if (isBackFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated,
                     border = if (isBackFocused) null else BorderStroke(1.dp, JawColors.Border),
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(JawSizes.MinTouch)
                         .dpadFocusable(
                             shape = JawShapes.Small,
                             focusedBorderColor = JawColors.FocusBorder,

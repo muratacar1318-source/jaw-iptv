@@ -2,7 +2,6 @@ package com.tivimax.player.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
@@ -16,8 +15,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.tivimax.player.theme.*
+import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
+import com.tivimax.player.ui.design.JawText
 
 @Composable
 fun GlobalSearchOptionsCard(
@@ -29,9 +30,9 @@ fun GlobalSearchOptionsCard(
     onSearchAllSeries: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = TiviCard.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, TiviCardBorder),
+        shape = JawShapes.Medium,
+        color = JawColors.Card.copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, JawColors.Border),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp, horizontal = 4.dp)
@@ -43,14 +44,14 @@ fun GlobalSearchOptionsCard(
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    tint = TiviPrimary,
+                    tint = JawColors.Accent,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "\"${query.take(20)}\" için Diğer Bölümlerde Ara",
-                    color = Color.White,
-                    fontSize = 12.sp,
+                    text = "\"${query.take(20)}\" için diğer bölümlerde ara",
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.Secondary,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -66,22 +67,22 @@ fun GlobalSearchOptionsCard(
                 // TÜM KANALLARDA ARA
                 OutlinedButton(
                     onClick = onSearchAllLive,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = JawShapes.Small,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (currentScope == "live" && isAllCategory) TiviPrimary.copy(alpha = 0.2f) else Color.Transparent
+                        containerColor = if (currentScope == "live" && isAllCategory) JawColors.Accent.copy(alpha = 0.2f) else Color.Transparent
                     ),
-                    border = BorderStroke(1.dp, if (currentScope == "live" && isAllCategory) TiviPrimary else TiviCardBorder),
+                    border = BorderStroke(1.dp, if (currentScope == "live" && isAllCategory) JawColors.Accent else JawColors.Border),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(34.dp)
+                        .height(JawSizes.MinTouch)
                 ) {
-                    Icon(Icons.Default.LiveTv, contentDescription = null, tint = TiviPrimary, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Default.LiveTv, contentDescription = null, tint = JawColors.Accent, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = if (currentScope == "live" && !isAllCategory) "Tüm Kanallarda" else "Tüm Kanallar",
-                        fontSize = 9.sp,
-                        color = Color.White,
+                        text = "Kanallar",
+                        fontSize = JawText.Caption,
+                        color = JawColors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -90,22 +91,22 @@ fun GlobalSearchOptionsCard(
                 // TÜM FİLMLERDE ARA
                 OutlinedButton(
                     onClick = onSearchAllVod,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = JawShapes.Small,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (currentScope == "vod" && isAllCategory) TiviSecondary.copy(alpha = 0.2f) else Color.Transparent
+                        containerColor = if (currentScope == "vod" && isAllCategory) JawColors.Accent.copy(alpha = 0.2f) else Color.Transparent
                     ),
-                    border = BorderStroke(1.dp, if (currentScope == "vod" && isAllCategory) TiviSecondary else TiviCardBorder),
+                    border = BorderStroke(1.dp, if (currentScope == "vod" && isAllCategory) JawColors.Accent else JawColors.Border),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(34.dp)
+                        .height(JawSizes.MinTouch)
                 ) {
-                    Icon(Icons.Default.Movie, contentDescription = null, tint = TiviSecondary, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Default.Movie, contentDescription = null, tint = JawColors.Accent, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = if (currentScope == "vod" && !isAllCategory) "Tüm Filmlerde" else "Tüm Filmler",
-                        fontSize = 9.sp,
-                        color = Color.White,
+                        text = "Filmler",
+                        fontSize = JawText.Caption,
+                        color = JawColors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -114,22 +115,22 @@ fun GlobalSearchOptionsCard(
                 // TÜM DİZİLERDE ARA
                 OutlinedButton(
                     onClick = onSearchAllSeries,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = JawShapes.Small,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (currentScope == "series" && isAllCategory) TiviGold.copy(alpha = 0.2f) else Color.Transparent
+                        containerColor = if (currentScope == "series" && isAllCategory) JawColors.Accent.copy(alpha = 0.2f) else Color.Transparent
                     ),
-                    border = BorderStroke(1.dp, if (currentScope == "series" && isAllCategory) TiviGold else TiviCardBorder),
+                    border = BorderStroke(1.dp, if (currentScope == "series" && isAllCategory) JawColors.Accent else JawColors.Border),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(34.dp)
+                        .height(JawSizes.MinTouch)
                 ) {
-                    Icon(Icons.Default.VideoLibrary, contentDescription = null, tint = TiviGold, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Default.VideoLibrary, contentDescription = null, tint = JawColors.Accent, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = if (currentScope == "series" && !isAllCategory) "Tüm Dizilerde" else "Tüm Diziler",
-                        fontSize = 9.sp,
-                        color = Color.White,
+                        text = "Diziler",
+                        fontSize = JawText.Caption,
+                        color = JawColors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

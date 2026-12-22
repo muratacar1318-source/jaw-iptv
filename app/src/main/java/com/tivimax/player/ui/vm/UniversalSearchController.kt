@@ -96,9 +96,9 @@ class UniversalSearchController(
         }
 
         val activeFilter = searchFilter.value
+        isSearching.value = true // Bekleme süresinde "sonuç yok" görünmesin
         searchJob = scope.launch(Dispatchers.IO) {
             delay(300) // 300ms debounce
-            isSearching.value = true
 
             val qLower = clean.lowercase(Locale.ROOT)
             val qUpperTr = clean.uppercase(Locale.forLanguageTag("tr-TR"))

@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.live.shelf
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,6 +30,7 @@ import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.tv.JawProgressBar
 import com.tivimax.player.util.LocalIsTvDevice
@@ -287,28 +289,35 @@ fun HeroCard(
 
         // Sağ Üst: Kardeş Favori Butonu
         var isFavFocused by remember { mutableStateOf(false) }
-        Surface(
-            shape = JawShapes.Pill,
-            color = if (isFavFocused) JawColors.SurfaceVariant else JawColors.OverlayPill,
+        // Dokunma alanı 48dp, görünen daire 36dp ve eski yerinde
+        Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(14.dp)
-                .size(36.dp)
+                .padding(8.dp)
+                .size(JawSizes.MinTouch)
                 .dpadFocusable(
-                    focusedBorderColor = JawColors.FocusBorder,
                     shape = JawShapes.Pill,
+                    drawFocusBorder = false,
                     scale = 1.06f,
                     onClick = { onFavoriteToggle(channel) },
                     onFocusStateChange = { isFavFocused = it }
-                )
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                    contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                    tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
+            Surface(
+                shape = JawShapes.Pill,
+                color = if (isFavFocused) JawColors.SurfaceVariant else JawColors.OverlayPill,
+                border = if (isFavFocused) BorderStroke(2.dp, JawColors.FocusBorder) else null,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                        contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
+                        tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

@@ -12,6 +12,9 @@
     <!-- Sesli arama: cihazın konuşma penceresi yoksa uygulama içinden dinlenir -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- TV ana ekranındaki "Sıradaki" satırına yazabilmek için (izin penceresi çıkmaz; sağlayıcısı olmayan cihazda etkisiz) -->
+    <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
+
     <!-- G-080: Sesli arama (konuşma tanıma) ve TV "Sıradaki" satırı için görünürlük -->
     <queries>
         <intent>
@@ -51,7 +54,7 @@
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|uiMode|density|fontScale|locale|layoutDirection|colorMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

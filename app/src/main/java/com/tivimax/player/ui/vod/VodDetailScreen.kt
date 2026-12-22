@@ -1,7 +1,6 @@
 package com.tivimax.player.ui.vod
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -48,9 +47,12 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.util.LocalIsTvDevice
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun VodDetailScreen(
@@ -63,8 +65,10 @@ fun VodDetailScreen(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isTv = LocalIsTvDevice.current
-    val isWideScreen = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || configuration.screenWidthDp >= 600
+    val isWideScreen = isWideLayout()
     val isMobilePortrait = !isTv && !isWideScreen
+    // Küçük tablette boşluk ve afiş küçülür ki başlık, düğmeler ve özet sığsın
+    val isCompactWide = !isTv && configuration.screenWidthDp < 840
 
     val vodDetail by viewModel.currentVodDetail.collectAsState()
     val favoriteVodIds by viewModel.favoriteVodIds.collectAsState()
@@ -80,15 +84,18 @@ fun VodDetailScreen(
         watchProgress = viewModel.preferences.getWatchProgress(movie.streamId)
     }
 
-    // Akıllı ön ısıtma
-    DisposableEffect(movie.streamId) {
+    // Akıllı ön ısıtma. Adres bazı listelerde veritabanından okunur; ekranı bekletmesin diye arka planda hazırlanır
+    LaunchedEffect(movie.streamId) {
         if (movie.streamId !in listOf(101, 102, 103, 201)) {
-            val urls = viewModel.repository.buildVodStreamUrls(movie.streamId, movie.containerExtension)
-            val firstUrl = urls.firstOrNull()
+            val firstUrl = withContext(Dispatchers.IO) {
+                viewModel.repository.buildVodStreamUrls(movie.streamId, movie.containerExtension).firstOrNull()
+            }
             if (!firstUrl.isNullOrBlank()) {
                 viewModel.vodPrewarmer.schedulePrewarm(firstUrl, movie.streamId)
             }
         }
+    }
+    DisposableEffect(movie.streamId) {
         onDispose {
             viewModel.vodPrewarmer.cancelAll("ekrandan çıkıldı")
         }
@@ -325,7 +332,7 @@ fun VodDetailScreen(
                             }
                             MobileSecondaryActionButton(
                                 label = if (isFavorite) "Favoride" else "Favori",
-                                icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                 isHighlighted = isFavorite,
                                 highlightColor = JawColors.Gold,
                                 onClick = { viewModel.toggleFavoriteVod(movie.streamId.toString()) },
@@ -444,7 +451,7 @@ fun VodDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
-                contentPadding = PaddingValues(horizontal = 52.dp, vertical = 28.dp),
+                contentPadding = PaddingValues(horizontal = if (isCompactWide) 24.dp else 52.dp, vertical = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
                 item(key = "vod_back") {
@@ -457,14 +464,14 @@ fun VodDetailScreen(
                 item(key = "vod_hero_wide") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(34.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isCompactWide) 20.dp else 34.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
                         // SOL: Çerçevesiz temiz 2:3 afiş
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 modifier = Modifier
-                                    .width(220.dp)
+                                    .width(if (isCompactWide) 160.dp else 220.dp)
                                     .aspectRatio(2f / 3f)
                                     .clip(JawShapes.Large)
                                     .background(JawColors.SurfaceElevated)
@@ -484,7 +491,7 @@ fun VodDetailScreen(
                                     color = JawColors.Accent,
                                     trackColor = JawColors.SurfaceVariant,
                                     modifier = Modifier
-                                        .width(204.dp)
+                                        .width(if (isCompactWide) 144.dp else 204.dp)
                                         .height(3.5.dp)
                                         .clip(JawShapes.Pill)
                                 )
@@ -661,7 +668,9 @@ internal fun DetailDotMetadataRow(
                 fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                // Uzayabilen tek öğe olan tür hep sonda; puanı ve kalite rozetini itmesin
+                modifier = if (idx == items.lastIndex) Modifier.weight(1f, fill = false) else Modifier
             )
             if (idx < items.lastIndex || rating != null) {
                 Text(
@@ -928,7 +937,7 @@ private fun VodActionRow(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
                         tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
                         modifier = Modifier.size(20.dp)
