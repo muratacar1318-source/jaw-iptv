@@ -63,6 +63,7 @@ fun ShelfRow(
         ) {
             // Sol: Kategori Adı ve Kanal Sayısı
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -70,7 +71,10 @@ fun ShelfRow(
                     text = title,
                     color = JawColors.TextPrimary,
                     fontSize = JawText.SectionTitle,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Text(
                     text = "(${channels.size})",

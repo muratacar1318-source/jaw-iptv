@@ -90,23 +90,12 @@ fun LiveTvScreen(viewModel: MainViewModel) {
     val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
     val currentEpgList by viewModel.currentEpgList.collectAsState()
 
-    val globalQuery by viewModel.globalSearchQuery.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
+    // Arama metninin tek yeri ViewModel'dir; oynatıcıdan dönünce liste ve kutu aynı kalır
+    val searchQuery by viewModel.liveSearchQuery.collectAsState()
 
     var showCategoryManagerDialog by remember { mutableStateOf(false) }
     var showParentalPinDialog by remember { mutableStateOf(false) }
     var selectedProgramDetail by remember { mutableStateOf<Pair<LiveStream, EpgProgram>?>(null) }
-
-    LaunchedEffect(globalQuery) {
-        if (globalQuery.isNotBlank() && searchQuery != globalQuery) {
-            searchQuery = globalQuery
-            viewModel.setLiveSearchQuery(globalQuery)
-        }
-    }
-
-    LaunchedEffect(searchQuery) {
-        viewModel.setLiveSearchQuery(searchQuery)
-    }
 
     // Raf düzenine geçildiğinde canlı önizleme sesini ve bağlantısını anında durdur
     LaunchedEffect(liveLayoutMode) {
@@ -134,7 +123,6 @@ fun LiveTvScreen(viewModel: MainViewModel) {
         enabled = !isTvDevice && isWideScreen && (hasSearch || hasActiveCategory)
     ) {
         if (hasSearch) {
-            searchQuery = ""
             viewModel.setLiveSearchQuery("")
         } else if (hasActiveCategory) {
             viewModel.loadLiveStreams("all")
@@ -182,9 +170,6 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                 onLoadEpg = { streamId ->
                     viewModel.loadEpgSummary(streamId)
                 },
-                onRefresh = {
-                    viewModel.refreshLiveChannels()
-                },
                 onToggleLayout = {
                     viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_CLASSIC)
                 }
@@ -226,7 +211,6 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                 searchQuery = searchQuery,
                 isParentalUnlocked = isParentalUnlocked,
                 onSearchQueryChange = {
-                    searchQuery = it
                     viewModel.setLiveSearchQuery(it)
                 },
                 onOpenCategoryManager = { showCategoryManagerDialog = true },

@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
@@ -91,7 +92,7 @@ fun PlayerSidePanel(
         if (visible) {
             repeat(4) {
                 delay(60)
-                val ok = runCatching { focusToUse.requestFocus() }.isSuccess
+                val ok = focusToUse.requestFocusSafely()
                 if (ok) return@LaunchedEffect
             }
         }

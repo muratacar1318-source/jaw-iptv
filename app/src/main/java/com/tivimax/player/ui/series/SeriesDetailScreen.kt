@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -119,10 +120,6 @@ fun SeriesDetailScreen(
     val episodesForSeason = remember(episodesMap, selectedSeason) {
         episodesMap[selectedSeason] ?: emptyList()
     }
-    var visibleEpisodeLimit by remember(series.seriesId, selectedSeason) { mutableIntStateOf(60) }
-    val pagedEpisodes = remember(episodesForSeason, visibleEpisodeLimit) {
-        episodesForSeason.take(visibleEpisodeLimit)
-    }
     val primaryEp = resumeEpisode ?: episodesForSeason.firstOrNull()
     val primaryProg = primaryEp?.let { watchProgressMap[it.id] }
     val hasPrimaryProg = primaryProg != null &&
@@ -214,12 +211,35 @@ fun SeriesDetailScreen(
     }
 
     // 1-Tık Kumanda Garantisi: TV / geniş ekranda kullanıcı odağı başka öğeye taşımadıysa Oynat / Devam et butonuna güvenli odak ver
+    val isTvDevice = com.tivimax.player.util.LocalIsTvDevice.current
+    val detailListState = rememberLazyListState()
+    val returnEpisodeFocusRequester = remember { FocusRequester() }
+    val returnEpisodeId = remember(series.seriesId, episodesForSeason) {
+        viewModel.returnToEpisode?.takeIf { it.first == series.seriesId }?.second?.let { openedId ->
+            // Kendiliğinden sonraki bölüme geçildiyse en son oynayan bölüm esas alınır
+            val lastPlayedId = viewModel.currentPlayingEpisode.value?.first?.id
+            episodesForSeason.firstOrNull { it.id == lastPlayedId }?.id ?: openedId
+        }
+    }
     var userMovedFocus by remember(series.seriesId) { mutableStateOf(false) }
     var initialFocusApplied by remember(series.seriesId) { mutableStateOf(false) }
     LaunchedEffect(series.seriesId, primaryEp?.id, isMobilePortrait) {
         if (isMobilePortrait) return@LaunchedEffect
         if (primaryEp != null && !initialFocusApplied && !userMovedFocus) {
-            repeat(3) {
+            // Bölümden dönüldüyse odak o bölümde kalır; bölüm listede değilse en üstteki Oynat düğmesine gidilir
+            if (isTvDevice && returnEpisodeId != null) {
+                repeat(12) {
+                    withFrameNanos { }
+                    if (returnEpisodeFocusRequester.requestFocusSafely()) {
+                        initialFocusApplied = true
+                        viewModel.returnToEpisode = null
+                        return@LaunchedEffect
+                    }
+                }
+                viewModel.returnToEpisode = null
+                detailListState.scrollToItem(0)
+            }
+            repeat(6) {
                 withFrameNanos { }
                 delay(80)
                 if (userMovedFocus) return@LaunchedEffect
@@ -566,7 +586,7 @@ fun SeriesDetailScreen(
                         )
                     }
                 } else {
-                    itemsIndexed(pagedEpisodes, key = { idx, it -> "mob_ep_${it.id}_${it.episodeNum}_$idx" }) { idx, episode ->
+                    itemsIndexed(episodesForSeason, key = { idx, it -> "mob_ep_${it.id}_${it.episodeNum}_$idx" }) { idx, episode ->
                         val epProgress = watchProgressMap[episode.id]
                         val canResumeEpisode = epProgress != null && !epProgress.isWatched && epProgress.positionMs > 10_000L
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -588,24 +608,6 @@ fun SeriesDetailScreen(
                         }
                     }
 
-                    if (episodesForSeason.size > visibleEpisodeLimit) {
-                        val remainingCount = episodesForSeason.size - visibleEpisodeLimit
-                        item(key = "episodes_load_more_mobile_$visibleEpisodeLimit") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                JawButton(
-                                    text = "Daha fazla bölüm göster ($remainingCount)",
-                                    variant = JawButtonVariant.SECONDARY,
-                                    icon = Icons.Default.ExpandMore,
-                                    onClick = { visibleEpisodeLimit += 60 }
-                                )
-                            }
-                        }
-                    }
                 }
 
                 // 6. İNCE ÇİZGİLİ DİZİ BİLGİLERİ (Kutusuz)
@@ -691,6 +693,7 @@ fun SeriesDetailScreen(
 
             // 2. AKICI LAZYCOLUMN
             LazyColumn(
+                state = detailListState,
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
@@ -1027,37 +1030,28 @@ fun SeriesDetailScreen(
                         )
                     }
                 } else {
-                    itemsIndexed(pagedEpisodes, key = { idx, it -> "ep_${it.id}_${it.episodeNum}_$idx" }) { _, episode ->
+                    itemsIndexed(episodesForSeason, key = { idx, it -> "ep_${it.id}_${it.episodeNum}_$idx" }) { _, episode ->
                         val epProgress = watchProgressMap[episode.id]
                         val canResumeEpisode = epProgress != null && !epProgress.isWatched && epProgress.positionMs > 10_000L
-                        TvEpisodeRowCard(
-                            episode = episode,
-                            fallbackCover = coverUrl,
-                            watchProgress = epProgress,
-                            isResumeTarget = resumeEpisode?.id == episode.id,
-                            onClick = { viewModel.playSeriesEpisode(episode, series.name, resume = canResumeEpisode) },
-                            onLongClick = { watchMenuEpisode = episode }
-                        )
-                    }
-
-                    if (episodesForSeason.size > visibleEpisodeLimit) {
-                        val remainingCount = episodesForSeason.size - visibleEpisodeLimit
-                        item(key = "episodes_load_more_$visibleEpisodeLimit") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                JawButton(
-                                    text = "Daha fazla bölüm göster ($remainingCount)",
-                                    variant = JawButtonVariant.SECONDARY,
-                                    icon = Icons.Default.ExpandMore,
-                                    onClick = { visibleEpisodeLimit += 60 }
-                                )
-                            }
+                        Box(
+                            modifier = if (episode.id == returnEpisodeId) {
+                                Modifier.focusRequester(returnEpisodeFocusRequester)
+                            } else Modifier
+                        ) {
+                            TvEpisodeRowCard(
+                                episode = episode,
+                                fallbackCover = coverUrl,
+                                watchProgress = epProgress,
+                                isResumeTarget = resumeEpisode?.id == episode.id,
+                                onClick = {
+                                    viewModel.returnToEpisode = series.seriesId to episode.id
+                                    viewModel.playSeriesEpisode(episode, series.name, resume = canResumeEpisode)
+                                },
+                                onLongClick = { watchMenuEpisode = episode }
+                            )
                         }
                     }
+
                 }
 
                 item(key = "series_bottom_space") {
@@ -1076,6 +1070,15 @@ private fun SeriesDetailStatusBlock(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isTvDevice = com.tivimax.player.util.LocalIsTvDevice.current
+    val retryFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (!isTvDevice) return@LaunchedEffect
+        repeat(6) {
+            delay(60)
+            if (retryFocusRequester.requestFocusSafely()) return@LaunchedEffect
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1113,6 +1116,7 @@ private fun SeriesDetailStatusBlock(
             text = "Tekrar dene",
             variant = JawButtonVariant.PRIMARY,
             icon = Icons.Default.Refresh,
+            modifier = Modifier.focusRequester(retryFocusRequester),
             onClick = onRetry
         )
     }

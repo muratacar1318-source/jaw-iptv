@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -96,11 +97,6 @@ fun LiveTvWideScreenLayout(
     val finalChannels = displayedChannels
     val filteredCategories = categories
 
-    var visibleLimit by remember(finalChannels) { mutableIntStateOf(50) }
-    val pagedChannels = remember(finalChannels, visibleLimit) {
-        finalChannels.take(visibleLimit)
-    }
-
     val channelListState = rememberLazyListState()
     val categoryFocusRequester = remember { FocusRequester() }
 
@@ -118,17 +114,25 @@ fun LiveTvWideScreenLayout(
         categoryFocusRequester.requestFocusSafely()
     }
 
-    // Tam ekrandan dönüldüğünde veya önizleme kanalı değiştiğinde kanal listesini o kanala kaydır
-    LaunchedEffect(activePreviewChannel?.streamId, finalChannels) {
-        val targetId = activePreviewChannel?.streamId ?: return@LaunchedEffect
-        val idx = finalChannels.indexOfFirst { it.streamId == targetId }
-        if (idx >= 0) {
-            if (idx >= visibleLimit) {
-                visibleLimit = (idx + 20).coerceAtMost(finalChannels.size)
-                delay(30L)
-            }
-            runCatching { channelListState.animateScrollToItem((idx - 2).coerceAtLeast(0)) }
+    // Favoriler ve son izlenenler ayrı kaynaktan gelir; ötekilerde yeni kategorinin listesi okunana dek beklenir
+    val listKey by viewModel.liveStreamsKey.collectAsState()
+    val isListReady = selectedCategory == "favorites" || selectedCategory == "recents" || listKey?.first == selectedCategory
+
+    // Kategori değişince liste baştan (önizlenen kanal oradaysa ondan) açılır. Tam ekrandan dönüldüğünde veya
+    // önizleme kanalı değiştiğinde kanal görünmüyorsa liste ona kayar.
+    var shownCategory by rememberSaveable { mutableStateOf(selectedCategory) }
+    LaunchedEffect(activePreviewChannel?.streamId, selectedCategory, isListReady) {
+        if (!isListReady) return@LaunchedEffect
+        val targetId = activePreviewChannel?.streamId
+        val idx = if (targetId == null) -1 else finalChannels.indexOfFirst { it.streamId == targetId }
+        if (shownCategory != selectedCategory) {
+            shownCategory = selectedCategory
+            channelListState.scrollToItem((idx - 2).coerceAtLeast(0))
+            return@LaunchedEffect
         }
+        // Kanal zaten görünüyorsa dokunulan satır yerinden oynatılmaz
+        if (idx < 0 || channelListState.layoutInfo.visibleItemsInfo.any { it.index == idx }) return@LaunchedEffect
+        runCatching { channelListState.animateScrollToItem((idx - 2).coerceAtLeast(0)) }
     }
 
     Row(
@@ -525,7 +529,7 @@ fun LiveTvWideScreenLayout(
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         itemsIndexed(
-                            items = pagedChannels,
+                            items = finalChannels,
                             key = { index, channel -> "ch_${channel.streamId}_${channel.categoryId}_$index" }
                         ) { _, channel ->
                             val isCurrentPreview = activePreviewChannel?.streamId == channel.streamId
@@ -541,6 +545,11 @@ fun LiveTvWideScreenLayout(
                                 } else {
                                     viewModel.previewChannel(channel)
                                 }
+                            }
+
+                            LaunchedEffect(channel.streamId) {
+                                delay(150) // Hızlı kaydırırken geçilen satırlar için istek atılmasın
+                                viewModel.loadEpgSummary(channel.streamId)
                             }
 
                             var isRowFocused by remember { mutableStateOf(false) }
@@ -685,7 +694,7 @@ fun LiveTvWideScreenLayout(
                                         color = JawColors.SurfaceElevated,
                                         border = BorderStroke(1.dp, JawColors.Border),
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .size(44.dp)
                                             .dpadFocusable(
                                                 focusedBorderColor = JawColors.FocusBorder,
                                                 shape = JawShapes.Small,
@@ -706,26 +715,6 @@ fun LiveTvWideScreenLayout(
                             }
                         }
 
-                        // Sonsuz Kaydırma Sayfalama Tetikleyici
-                        if (visibleLimit < finalChannels.size) {
-                            item(key = "more_$visibleLimit") {
-                                LaunchedEffect(visibleLimit) {
-                                    visibleLimit += 50
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(8.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = JawColors.Accent,
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -918,7 +907,7 @@ fun LiveTvWideScreenLayout(
                                 imageVector = Icons.Default.Tv,
                                 contentDescription = null,
                                 tint = JawColors.TextMuted,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(44.dp)
                             )
                             Text(
                                 text = "Canlı önizleme",
@@ -1134,7 +1123,7 @@ private fun WideHeaderIconAction(
         color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated,
         border = if (isFocused) null else BorderStroke(1.dp, JawColors.Border),
         modifier = Modifier
-            .size(34.dp)
+            .size(44.dp)
             .dpadFocusable(
                 shape = JawShapes.Small,
                 focusedBorderColor = JawColors.FocusBorder,

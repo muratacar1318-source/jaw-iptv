@@ -158,37 +158,6 @@ fun LoginScreen(viewModel: MainViewModel) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        AnimatedVisibility(visible = errorMessage != null) {
-            errorMessage?.let { error ->
-                Surface(
-                    color = JawColors.Danger.copy(alpha = 0.14f),
-                    border = BorderStroke(0.75.dp, JawColors.Danger.copy(alpha = 0.4f)),
-                    shape = JawShapes.Medium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ErrorOutline,
-                            contentDescription = null,
-                            tint = JawColors.Danger,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = error,
-                            color = JawColors.TextPrimary,
-                            fontSize = JawText.Secondary
-                        )
-                    }
-                }
-            }
-        }
-
         OutlinedTextField(
             value = playlistName,
             onValueChange = { playlistName = it },
@@ -459,6 +428,38 @@ fun LoginScreen(viewModel: MainViewModel) {
 
         Spacer(modifier = Modifier.height(22.dp))
 
+        // Hata düğmenin hemen üstünde: form kaydırılmış olsa da görünür
+        AnimatedVisibility(visible = errorMessage != null) {
+            errorMessage?.let { error ->
+                Surface(
+                    color = JawColors.Danger.copy(alpha = 0.14f),
+                    border = BorderStroke(0.75.dp, JawColors.Danger.copy(alpha = 0.4f)),
+                    shape = JawShapes.Medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ErrorOutline,
+                            contentDescription = null,
+                            tint = JawColors.Danger,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = error,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary
+                        )
+                    }
+                }
+            }
+        }
+
         Surface(
             shape = JawShapes.Medium,
             color = if (canSubmit) JawColors.Accent else JawColors.SurfaceVariant,
@@ -468,7 +469,8 @@ fun LoginScreen(viewModel: MainViewModel) {
                 .fillMaxWidth()
                 .height(if (isWideScreen) 48.dp else 50.dp)
                 .then(
-                    if (canSubmit) {
+                    // Kontrol sürerken de odaklı kalır; giriş başarısızsa kumanda odağı kaybolmaz
+                    if (canSubmit || isLoading) {
                         Modifier.dpadFocusable(
                             shape = JawShapes.Medium,
                             focusedBorderColor = Color.White,

@@ -1,5 +1,8 @@
 package com.tivimax.player.ui.catalog
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -29,6 +32,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -37,6 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.ui.components.dpadFocusable
+import com.tivimax.player.ui.components.requestFocusSafely
+import com.tivimax.player.ui.vm.ShelfTarget
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
@@ -92,8 +99,22 @@ fun <T> TvPosterShelf(
     itemKey: (Int, T) -> Any,
     posterWidth: Dp,
     onSeeAllClick: (() -> Unit)?,
+    restoreIndex: Int? = null,
+    onFocusRestored: () -> Unit = {},
     itemContent: @Composable (T) -> Unit
 ) {
+    val restoreRequester = remember { FocusRequester() }
+    LaunchedEffect(restoreIndex) {
+        if (restoreIndex == null) return@LaunchedEffect
+        repeat(20) {
+            withFrameNanos { }
+            if (restoreRequester.requestFocusSafely()) {
+                onFocusRestored()
+                return@LaunchedEffect
+            }
+        }
+        onFocusRestored()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         var headerFocused by remember { mutableStateOf(false) }
         Row(
@@ -103,6 +124,9 @@ fun <T> TvPosterShelf(
                     if (onSeeAllClick != null) {
                         Modifier
                             .background(if (headerFocused) JawColors.Accent.copy(alpha = 0.16f) else Color.Transparent)
+                            .then(
+                                if (restoreIndex == ShelfTarget.HEADER) Modifier.focusRequester(restoreRequester) else Modifier
+                            )
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 focusedBorderColor = JawColors.FocusBorder,
@@ -153,14 +177,20 @@ fun <T> TvPosterShelf(
         }
 
         val rowSpec = LocalRowBringIntoViewSpec.current
+        val rowState = rememberLazyListState(initialFirstVisibleItemIndex = restoreIndex?.coerceAtLeast(0) ?: 0)
         val row: @Composable () -> Unit = {
             LazyRow(
+                state = rowState,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                 modifier = Modifier.fillMaxWidth().focusRestorer()
             ) {
-                itemsIndexed(items, key = { idx, item -> itemKey(idx, item) }) { _, item ->
-                    Box(modifier = Modifier.width(posterWidth)) {
+                itemsIndexed(items, key = { idx, item -> itemKey(idx, item) }) { idx, item ->
+                    Box(
+                        modifier = Modifier
+                            .width(posterWidth)
+                            .then(if (idx == restoreIndex) Modifier.focusRequester(restoreRequester) else Modifier)
+                    ) {
                         itemContent(item)
                     }
                 }

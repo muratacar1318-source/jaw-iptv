@@ -1113,6 +1113,8 @@ class XtreamRepository(private val context: Context? = null) {
                         db.liveDao().deleteCategoriesByIds(chunk)
                     }
                 }
+                // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
+                db.liveDao().updateAllCategoryItemCounts()
             }
 
             Result.success(categories)
@@ -1240,7 +1242,13 @@ class XtreamRepository(private val context: Context? = null) {
     fun getLiveStreamsFilteredFlow(categoryId: String? = null, query: String = "", sort: String = "DEFAULT"): Flow<List<LiveStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.liveDao() ?: return@flatMapLatest flowOf(emptyList())
         val cleanCat = if (categoryId.isNullOrEmpty() || categoryId == "all") null else categoryId
-        dao.getStreamsFiltered(cleanCat, query, sort).map { list -> list.map { it.toModel() } }
+        val rows = when {
+            // Sıralama ve arama yoksa kategori dizinini kullanan hazır sorgu çalışır (aynı sıra, daha hızlı)
+            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, query, sort)
+            cleanCat == null -> dao.getAllStreams()
+            else -> dao.getStreamsByCategory(cleanCat)
+        }
+        rows.map { list -> list.map { it.toModel() } }
     }
 
     fun getPagedLiveStreams(categoryId: String? = null): PagingSource<Int, LiveStreamEntity>? {
@@ -1308,6 +1316,8 @@ class XtreamRepository(private val context: Context? = null) {
                         db.vodDao().deleteCategoriesByIds(chunk)
                     }
                 }
+                // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
+                db.vodDao().updateAllCategoryItemCounts()
             }
 
             Result.success(categories)
@@ -1446,7 +1456,13 @@ class XtreamRepository(private val context: Context? = null) {
     fun getVodStreamsFilteredFlow(categoryId: String? = null, query: String = "", sort: String = "DEFAULT"): Flow<List<VodStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.vodDao() ?: return@flatMapLatest flowOf(emptyList())
         val cleanCat = if (categoryId.isNullOrEmpty() || categoryId == "all") null else categoryId
-        dao.getStreamsFiltered(cleanCat, query, sort).map { list -> list.map { it.toModel() } }
+        val rows = when {
+            // Sıralama ve arama yoksa kategori dizinini kullanan hazır sorgu çalışır (aynı sıra, daha hızlı)
+            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, query, sort)
+            cleanCat == null -> dao.getAllStreams()
+            else -> dao.getStreamsByCategory(cleanCat)
+        }
+        rows.map { list -> list.map { it.toModel() } }
     }
 
     fun getPagedVodStreams(categoryId: String? = null): PagingSource<Int, VodStreamEntity>? {
@@ -1514,6 +1530,8 @@ class XtreamRepository(private val context: Context? = null) {
                         db.seriesDao().deleteCategoriesByIds(chunk)
                     }
                 }
+                // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
+                db.seriesDao().updateAllCategoryItemCounts()
             }
 
             Result.success(categories)
@@ -1652,7 +1670,13 @@ class XtreamRepository(private val context: Context? = null) {
     fun getSeriesStreamsFilteredFlow(categoryId: String? = null, query: String = "", sort: String = "DEFAULT"): Flow<List<SeriesStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.seriesDao() ?: return@flatMapLatest flowOf(emptyList())
         val cleanCat = if (categoryId.isNullOrEmpty() || categoryId == "all") null else categoryId
-        dao.getStreamsFiltered(cleanCat, query, sort).map { list -> list.map { it.toModel() } }
+        val rows = when {
+            // Sıralama ve arama yoksa kategori dizinini kullanan hazır sorgu çalışır (aynı sıra, daha hızlı)
+            query.isNotBlank() || sort in SORTED_QUERIES -> dao.getStreamsFiltered(cleanCat, query, sort)
+            cleanCat == null -> dao.getAllStreams()
+            else -> dao.getStreamsByCategory(cleanCat)
+        }
+        rows.map { list -> list.map { it.toModel() } }
     }
 
     fun getPagedSeriesStreams(categoryId: String? = null): PagingSource<Int, SeriesStreamEntity>? {
@@ -1839,6 +1863,9 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     companion object {
+        /** Hazır sorguların veremediği sıralamalar; ötekiler listenin kendi sırasıdır. */
+        private val SORTED_QUERIES = setOf("NAME_ASC", "NAME_DESC", "RATING_DESC", "ADDED_DESC")
+
         /**
          * Eski içerik/kategori silme için ortak güvenlik filtresi:
          * - Görülen kimlikler boşsa silme yapılmaz (boş liste döner).

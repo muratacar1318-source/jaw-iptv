@@ -20,6 +20,7 @@ fun BackgroundSyncBanner(
     status: BackgroundSyncStatus,
     percentage: Int,
     isTv: Boolean,
+    errorMessage: String?,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -29,9 +30,9 @@ fun BackgroundSyncBanner(
         BackgroundSyncStatus.RUNNING -> "Liste güncelleniyor… %$percentage"
         BackgroundSyncStatus.DONE -> "Liste güncellendi"
         BackgroundSyncStatus.FAILED ->
-            if (isTv) "Liste güncellenemedi. Ayarlar'dan tekrar dene." else "Liste güncellenemedi. Tekrar dene"
+            if (isTv) errorMessage ?: "Liste güncellenemedi." else errorMessage ?: "Liste güncellenemedi. Dokunup yeniden dene."
         BackgroundSyncStatus.STOPPED ->
-            if (isTv) "Güncelleme durduruldu. Ayarlar'dan tekrar dene." else "Güncelleme durduruldu. Tekrar dene"
+            if (isTv) "Güncelleme durdu. Ayarlar'dan sürdürebilirsin." else "Güncelleme durdu. Dokun, kaldığı yerden sürsün."
         else -> ""
     }
     val canRetry = !isTv && (status == BackgroundSyncStatus.FAILED || status == BackgroundSyncStatus.STOPPED)

@@ -17,8 +17,8 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 | Tam ekranda uzun OK / Menü: altta hızlı menü | Yapıldı |
 | Tam ekranda ◀: kanal listesi, kanalın program akışı, küçülen yayın | Yapıldı |
 | Çoklu ekran | 2 ekran (TiviMate'te daha fazla) |
-| Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı (bölümde durunca içeriği açılır; yön tuşlarının, basılı tutmanın ve renkli tuşların tam ekrandaki işi seçilebilir) |
-| Listeyi belirli aralıkla kendiliğinden güncelleme | Yapıldı (Ayarlar > Listelerim; varsayılan her gün, kapatılabilir, uygulama açıkken çalışır) |
+| Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı. Sıra telefon ve tablette de aynı: Listelerim, Hesabım, Profiller, Oynatıcı, Görünüm, Kumanda (yalnız TV), Ebeveyn Kilidi, Uygulama ve Destek (bölümde durunca içeriği açılır; yön tuşlarının, basılı tutmanın ve renkli tuşların tam ekrandaki işi seçilebilir) |
+| Listeyi belirli aralıkla kendiliğinden güncelleme | Yapıldı (Ayarlar > Listelerim, elle güncelleme de orada; varsayılan her gün, kapatılabilir, uygulama açıkken çalışır) |
 
 ## Kumanda
 

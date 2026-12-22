@@ -51,4 +51,12 @@ object PlaylistAutoUpdate {
         if (lastUpdateMs <= 0L) return true
         return abs(nowMs - lastUpdateMs) >= interval * 3_600_000L
     }
+
+    /** Güncelleme aralığın iki katından çok gecikti mi? (İzlerken ertelenen güncelleme süresiz beklemesin.) */
+    fun isOverdue(lastUpdateMs: Long, hours: Int, nowMs: Long): Boolean {
+        val interval = normalize(hours)
+        if (interval == OFF) return false
+        if (lastUpdateMs <= 0L) return true
+        return abs(nowMs - lastUpdateMs) >= 2 * interval * 3_600_000L
+    }
 }

@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
@@ -71,7 +72,7 @@ internal fun PlayerErrorOverlay(
     LaunchedEffect(Unit) {
         repeat(4) {
             delay(60)
-            if (runCatching { retryFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (retryFocus.requestFocusSafely()) return@LaunchedEffect
         }
     }
 
@@ -349,7 +350,7 @@ internal fun SleepTimerDialog(
     LaunchedEffect(Unit) {
         repeat(4) {
             delay(60)
-            if (runCatching { firstOptionFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (firstOptionFocus.requestFocusSafely()) return@LaunchedEffect
         }
     }
 

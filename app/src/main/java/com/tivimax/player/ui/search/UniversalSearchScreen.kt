@@ -19,6 +19,7 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -93,6 +94,8 @@ fun UniversalSearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchFocusRequester = remember { FocusRequester() }
     val firstResultFocusRequester = remember { FocusRequester() }
+    var openedResultKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val openedResultFocusRequester = remember { FocusRequester() }
     var isSearchFocused by remember { mutableStateOf(false) }
 
     val configuration = LocalConfiguration.current
@@ -210,6 +213,19 @@ fun UniversalSearchScreen(
     val showVoiceButton = isTv || canVoiceSearch || speechRecognizer != null
 
     LaunchedEffect(Unit) {
+        // Telefonda sonuçtan dönünce klavye sonuçların üstüne açılmasın
+        if (!isTv && searchQuery.isNotEmpty()) return@LaunchedEffect
+        // TV'de odak açılan sonuca döner; sonuç artık yoksa arama kutusuna gider
+        if (openedResultKey != null) {
+            repeat(20) {
+                withFrameNanos { }
+                if (openedResultFocusRequester.requestFocusSafely()) {
+                    openedResultKey = null
+                    return@LaunchedEffect
+                }
+            }
+            openedResultKey = null
+        }
         delay(200)
         searchFocusRequester.requestFocusSafely()
     }
@@ -467,16 +483,22 @@ fun UniversalSearchScreen(
                         vodResults = vodResults,
                         seriesResults = seriesResults,
                         firstResultFocusRequester = firstResultFocusRequester,
+                        openedResultModifier = { key ->
+                            if (isTv && key == openedResultKey) Modifier.focusRequester(openedResultFocusRequester) else Modifier
+                        },
                         onChannelClick = { channel ->
                             viewModel.saveRecentSearch(searchQuery)
+                            openedResultKey = "live_${channel.streamId}"
                             viewModel.playLiveChannel(channel)
                         },
                         onVodClick = { vod ->
                             viewModel.saveRecentSearch(searchQuery)
+                            openedResultKey = "vod_${vod.streamId}"
                             viewModel.loadVodDetail(vod)
                         },
                         onSeriesClick = { series ->
                             viewModel.saveRecentSearch(searchQuery)
+                            openedResultKey = "series_${series.seriesId}"
                             viewModel.loadSeriesDetail(series)
                         },
                         onSeeAllLive = {
@@ -703,6 +725,7 @@ private fun SearchResultsContent(
     vodResults: List<VodStream>,
     seriesResults: List<SeriesStream>,
     firstResultFocusRequester: FocusRequester,
+    openedResultModifier: (String) -> Modifier,
     onChannelClick: (LiveStream) -> Unit,
     onVodClick: (VodStream) -> Unit,
     onSeriesClick: (SeriesStream) -> Unit,
@@ -737,7 +760,8 @@ private fun SearchResultsContent(
                             channel = channel,
                             showDivider = idx < previewLive.lastIndex,
                             onClick = { onChannelClick(channel) },
-                            modifier = if (firstInLive && idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier
+                            modifier = openedResultModifier("live_${channel.streamId}")
+                                .then(if (firstInLive && idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
                         )
                     }
                 }
@@ -761,6 +785,7 @@ private fun SearchResultsContent(
                                     modifier = Modifier
                                         .width(if (isWideScreen) 126.dp else 108.dp)
                                         .then(if (firstInVod && idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
+                                        .then(openedResultModifier("vod_${vod.streamId}"))
                                 ) {
                                     MediaPosterCard(
                                         imageUrl = vod.streamIcon,
@@ -796,6 +821,7 @@ private fun SearchResultsContent(
                                     modifier = Modifier
                                         .width(if (isWideScreen) 126.dp else 108.dp)
                                         .then(if (firstInSeries && idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
+                                        .then(openedResultModifier("series_${series.seriesId}"))
                                 ) {
                                     MediaPosterCard(
                                         imageUrl = series.cover,
@@ -822,7 +848,8 @@ private fun SearchResultsContent(
                         channel = channel,
                         showDivider = idx < liveResults.lastIndex,
                         onClick = { onChannelClick(channel) },
-                        modifier = if (idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier
+                        modifier = openedResultModifier("live_${channel.streamId}")
+                            .then(if (idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
                     )
                 }
             }
@@ -837,7 +864,10 @@ private fun SearchResultsContent(
                 modifier = Modifier.fillMaxSize()
             ) {
                 itemsIndexed(vodResults, key = { idx, item -> "search_vod_tab_${item.streamId}_$idx" }) { idx, vod ->
-                    Box(modifier = if (idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier) {
+                    Box(
+                        modifier = openedResultModifier("vod_${vod.streamId}")
+                            .then(if (idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
+                    ) {
                         MediaPosterCard(
                             imageUrl = vod.streamIcon,
                             title = vod.name,
@@ -860,7 +890,10 @@ private fun SearchResultsContent(
             ) {
                 itemsIndexed(seriesResults, key = { idx, item -> "search_series_tab_${item.seriesId}_$idx" }) { idx, series ->
                     val releaseYear = series.releaseDate?.trim()?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
-                    Box(modifier = if (idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier) {
+                    Box(
+                        modifier = openedResultModifier("series_${series.seriesId}")
+                            .then(if (idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
+                    ) {
                         MediaPosterCard(
                             imageUrl = series.cover,
                             title = series.name,

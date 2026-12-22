@@ -53,4 +53,14 @@ class PlaylistAutoUpdateTest {
         assertEquals(0L, PlaylistAutoUpdate.parseSyncTime(""))
         assertEquals(0L, PlaylistAutoUpdate.parseSyncTime(null))
     }
+
+    @Test
+    fun `izlerken ertelenen guncelleme iki aralik gecince beklemez`() {
+        val hour = 3_600_000L
+        val now = 1_000L * hour
+        org.junit.Assert.assertFalse(PlaylistAutoUpdate.isOverdue(now - 30 * hour, 24, now))
+        org.junit.Assert.assertTrue(PlaylistAutoUpdate.isOverdue(now - 48 * hour, 24, now))
+        org.junit.Assert.assertTrue(PlaylistAutoUpdate.isOverdue(0L, 24, now))
+        org.junit.Assert.assertFalse(PlaylistAutoUpdate.isOverdue(0L, PlaylistAutoUpdate.OFF, now))
+    }
 }

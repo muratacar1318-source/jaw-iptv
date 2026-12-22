@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -44,10 +46,10 @@ private class PendingClickHolder(
 
 /**
  * Güvenli odak istemi yardımcısı.
- * Öğe henüz yerleşmediyse çökme yerine sessizce false döner.
+ * Yalnız odak gerçekten alındıysa true döner; öğe henüz ekranda değilse çağıran yeniden deneyebilir.
  */
 fun FocusRequester.requestFocusSafely(): Boolean =
-    runCatching { requestFocus(); true }.getOrDefault(false)
+    runCatching { requestFocus(FocusDirection.Enter) }.getOrDefault(false)
 
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dpadFocusable(
@@ -61,18 +63,19 @@ fun Modifier.dpadFocusable(
 ): Modifier = composed {
     val isTv = LocalIsTvDevice.current
 
-    // Mobil cihazlarda sıfır GPU katmanı, sıfır Animatable, sıfır tuş dinleyici maliyeti
+    // Mobil cihazlarda sıfır GPU katmanı, sıfır Animatable, sıfır tuş dinleyici maliyeti;
+    // yalnız dokunma tepkisi (dalga) gösterilir
     if (!isTv) {
         return@composed when {
-            onLongClick != null -> this.combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+            onLongClick != null -> this.clip(shape).combinedClickable(
+                interactionSource = null,
+                indication = LocalIndication.current,
                 onClick = { onClick?.invoke() },
                 onLongClick = onLongClick
             )
-            onClick != null -> this.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+            onClick != null -> this.clip(shape).clickable(
+                interactionSource = null,
+                indication = LocalIndication.current,
                 onClick = onClick
             )
             else -> this

@@ -91,13 +91,14 @@ fun FavoritesScreen(viewModel: MainViewModel) {
     }
 
     DisposableEffect(positionKey) {
+        val shownTab = selectedTab // onDispose çalışırken selectedTab yeni sekmedir
         onDispose {
-            if (selectedTab == 0) {
-                positionStore.save(positionKey, liveListState.firstVisibleItemIndex, liveListState.firstVisibleItemScrollOffset, 0)
+            if (shownTab == 0) {
+                positionStore.save(positionKey, liveListState.firstVisibleItemIndex, liveListState.firstVisibleItemScrollOffset)
             } else {
-                positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset, 0)
+                positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
             }
-            positionStore.save("fav:sekme", selectedTab, 0, 0)
+            positionStore.save("fav:sekme", selectedTab, 0)
         }
     }
 
@@ -120,7 +121,6 @@ fun FavoritesScreen(viewModel: MainViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (!isWideScreen) Modifier.statusBarsPadding() else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         // Üst Başlık ve Segmentli Filtre Sekmeleri (Canlı / Filmler / Diziler)
@@ -145,14 +145,7 @@ fun FavoritesScreen(viewModel: MainViewModel) {
                 )
             }
         } else {
-            Text(
-                text = "Favoriler",
-                color = JawColors.TextPrimary,
-                fontSize = JawText.ScreenTitle,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
-            )
-            Spacer(modifier = Modifier.height(10.dp))
+            // Başlık üst çubukta yazıyor
             FavoritesSegmentedTabs(
                 tabs = tabs,
                 selectedTab = selectedTab,

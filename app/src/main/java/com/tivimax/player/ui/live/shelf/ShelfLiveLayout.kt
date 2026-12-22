@@ -14,9 +14,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.tivimax.player.ui.live.channelSearchResults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,10 @@ import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.tv.JawSearchField
 import kotlinx.coroutines.delay
 
+private const val SEE_ALL_RECENT = "raf:son"
+private const val SEE_ALL_FAVORITES = "raf:favori"
+private const val SEE_ALL_CHANNELS = "raf:tumu"
+
 /**
  * JAW IPTV Raf Düzeni.
  * Öne çıkan kanal alanı, yatay raflar, hızlı arama ızgarası, yenileme ve düzen değiştirici içerir.
@@ -55,12 +60,10 @@ fun ShelfLiveLayout(
     onChannelClick: (LiveStream) -> Unit,
     onFavoriteToggle: (LiveStream) -> Unit,
     onLoadEpg: (Int) -> Unit,
-    onRefresh: () -> Unit,
     onToggleLayout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    val listState = rememberLazyListState()
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     var nowEpochSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
     LaunchedEffect(Unit) {
@@ -72,40 +75,6 @@ fun ShelfLiveLayout(
 
     BackHandler(enabled = searchQuery.isNotBlank()) {
         searchQuery = ""
-    }
-
-    var selectedSeeAllCategory by remember { mutableStateOf<Pair<String, List<LiveStream>>?>(null) }
-
-    if (selectedSeeAllCategory != null) {
-        val (catTitle, catChannels) = selectedSeeAllCategory!!
-        SeeAllCategoryView(
-            categoryTitle = catTitle,
-            channels = catChannels,
-            epgSummaryMap = epgSummaryMap,
-            favoriteIds = favoriteIds,
-            currentPlayingId = currentPlayingId,
-            onChannelClick = onChannelClick,
-            onFavoriteToggle = onFavoriteToggle,
-            onLoadEpg = onLoadEpg,
-            onBack = { selectedSeeAllCategory = null },
-            modifier = modifier,
-            nowEpochSec = nowEpochSec
-        )
-        return
-    }
-
-    val isSearching = searchQuery.isNotBlank()
-    val searchResults = remember(allLiveStreams, searchQuery) {
-        if (!isSearching) emptyList()
-        else {
-            val q = searchQuery.trim().lowercase()
-            allLiveStreams.filter { it.name.lowercase().contains(q) }
-        }
-    }
-
-    var searchVisibleLimit by remember(searchResults) { mutableIntStateOf(50) }
-    val pagedSearchResults = remember(searchResults, searchVisibleLimit) {
-        searchResults.take(searchVisibleLimit)
     }
 
     val streamsByCategory = remember(allLiveStreams) {
@@ -121,19 +90,41 @@ fun ShelfLiveLayout(
             .distinctBy { it.categoryId }
     }
 
-    var categoryVisibleLimit by remember(contentCategories) { mutableIntStateOf(15) }
-    val pagedContentCategories = remember(contentCategories, categoryVisibleLimit) {
-        contentCategories.take(categoryVisibleLimit)
-    }
-
     val favoriteChannels = remember(allLiveStreams, favoriteIds) {
         allLiveStreams.filter { favoriteIds.contains(it.streamId.toString()) }
     }
 
-    val nowPlayingChannels = remember(allLiveStreams, epgSummaryMap) {
-        val withEpg = allLiveStreams.filter { epgSummaryMap.containsKey(it.streamId) }
-        if (withEpg.isNotEmpty()) withEpg else allLiveStreams.take(20)
+    // "Tümünü gör" ile açılan rafın kimliği; oynatıcıdan dönünce aynı ekran açık kalır
+    var seeAllId by rememberSaveable { mutableStateOf<String?>(null) }
+    val seeAll: Pair<String, List<LiveStream>>? = when (val id = seeAllId) {
+        null -> null
+        SEE_ALL_RECENT -> "Son izlenenler" to recentChannels
+        SEE_ALL_FAVORITES -> "Favori kanallar" to favoriteChannels
+        SEE_ALL_CHANNELS -> "Tüm kanallar" to allLiveStreams
+        else -> contentCategories.firstOrNull { it.categoryId == id }
+            ?.let { it.categoryName to streamsByCategory[id].orEmpty() }
     }
+    val listState = rememberLazyListState()
+
+    if (seeAll != null) {
+        SeeAllCategoryView(
+            categoryTitle = seeAll.first,
+            channels = seeAll.second,
+            epgSummaryMap = epgSummaryMap,
+            favoriteIds = favoriteIds,
+            currentPlayingId = currentPlayingId,
+            onChannelClick = onChannelClick,
+            onFavoriteToggle = onFavoriteToggle,
+            onLoadEpg = onLoadEpg,
+            onBack = { seeAllId = null },
+            modifier = modifier,
+            nowEpochSec = nowEpochSec
+        )
+        return
+    }
+
+    val isSearching = searchQuery.isNotBlank()
+    val searchResults by channelSearchResults(allLiveStreams, searchQuery)
 
     val heroChannel = remember(recentChannels, favoriteChannels, allLiveStreams) {
         recentChannels.firstOrNull() ?: favoriteChannels.firstOrNull() ?: allLiveStreams.firstOrNull()
@@ -169,12 +160,6 @@ fun ShelfLiveLayout(
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     ShelfTopActionButton(
-                        icon = Icons.Default.Refresh,
-                        contentDescription = "Yenile",
-                        tint = JawColors.TextSecondary,
-                        onClick = onRefresh
-                    )
-                    ShelfTopActionButton(
                         icon = Icons.AutoMirrored.Filled.ViewList,
                         contentDescription = "Liste düzenine geç",
                         tint = JawColors.Accent,
@@ -191,7 +176,12 @@ fun ShelfLiveLayout(
 
         // Arama Sonuçları veya Raflar
         if (isSearching) {
-            if (searchResults.isEmpty()) {
+            val results = searchResults
+            if (results == null) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
+                }
+            } else if (results.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -213,7 +203,7 @@ fun ShelfLiveLayout(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     gridItemsIndexed(
-                        items = pagedSearchResults,
+                        items = results,
                         key = { index, ch -> "shelf_search_${ch.streamId}_${ch.categoryId}_$index" }
                     ) { _, channel ->
                         val isFav = favoriteIds.contains(channel.streamId.toString())
@@ -232,28 +222,6 @@ fun ShelfLiveLayout(
                         )
                     }
 
-                    if (searchVisibleLimit < searchResults.size) {
-                        item(
-                            key = "more_search_$searchVisibleLimit",
-                            span = { GridItemSpan(maxLineSpan) }
-                        ) {
-                            LaunchedEffect(searchVisibleLimit) {
-                                searchVisibleLimit += 50
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    color = JawColors.Accent,
-                                    modifier = Modifier.size(24.dp),
-                                    strokeWidth = 2.dp
-                                )
-                            }
-                        }
-                    }
                 }
             }
         } else if (isLoading && allLiveStreams.isEmpty()) {
@@ -332,7 +300,7 @@ fun ShelfLiveLayout(
                             onFavoriteToggle = onFavoriteToggle,
                             onLoadEpg = onLoadEpg,
                             onSeeAllClick = {
-                                selectedSeeAllCategory = Pair("Son İzlenenler", recentChannels)
+                                seeAllId = SEE_ALL_RECENT
                             },
                             nowEpochSec = nowEpochSec
                         )
@@ -351,18 +319,18 @@ fun ShelfLiveLayout(
                             onFavoriteToggle = onFavoriteToggle,
                             onLoadEpg = onLoadEpg,
                             onSeeAllClick = {
-                                selectedSeeAllCategory = Pair("Favori Kanallar", favoriteChannels)
+                                seeAllId = SEE_ALL_FAVORITES
                             },
                             nowEpochSec = nowEpochSec
                         )
                     }
                 }
 
-                if (nowPlayingChannels.isNotEmpty()) {
-                    item(key = "shelf_now_playing") {
+                if (allLiveStreams.isNotEmpty()) {
+                    item(key = "shelf_all_channels") {
                         ShelfRow(
-                            title = stringResource(R.string.live_shelf_now_playing),
-                            channels = nowPlayingChannels,
+                            title = stringResource(R.string.live_shelf_all_channels),
+                            channels = allLiveStreams,
                             epgSummaryMap = epgSummaryMap,
                             favoriteIds = favoriteIds,
                             currentPlayingId = currentPlayingId,
@@ -370,7 +338,7 @@ fun ShelfLiveLayout(
                             onFavoriteToggle = onFavoriteToggle,
                             onLoadEpg = onLoadEpg,
                             onSeeAllClick = {
-                                selectedSeeAllCategory = Pair("Şu An Canlı", nowPlayingChannels)
+                                seeAllId = SEE_ALL_CHANNELS
                             },
                             nowEpochSec = nowEpochSec
                         )
@@ -378,7 +346,7 @@ fun ShelfLiveLayout(
                 }
 
                 itemsIndexed(
-                    items = pagedContentCategories,
+                    items = contentCategories,
                     key = { index, cat -> "shelf_cat_${cat.categoryId}_$index" }
                 ) { _, cat ->
                     val catChannels = streamsByCategory[cat.categoryId] ?: emptyList()
@@ -393,32 +361,13 @@ fun ShelfLiveLayout(
                             onFavoriteToggle = onFavoriteToggle,
                             onLoadEpg = onLoadEpg,
                             onSeeAllClick = {
-                                selectedSeeAllCategory = Pair(cat.categoryName, catChannels)
+                                seeAllId = cat.categoryId
                             },
                             nowEpochSec = nowEpochSec
                         )
                     }
                 }
 
-                if (categoryVisibleLimit < contentCategories.size) {
-                    item(key = "more_shelf_cats_$categoryVisibleLimit") {
-                        LaunchedEffect(categoryVisibleLimit) {
-                            categoryVisibleLimit += 15
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                color = JawColors.Accent,
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
-                    }
-                }
             }
         }
     }
@@ -435,7 +384,7 @@ private fun ShelfTopActionButton(
 
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(JawShapes.Pill)
             .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
             .dpadFocusable(

@@ -2,6 +2,7 @@
 
 package com.tivimax.player.ui.catalog
 
+import com.tivimax.player.ui.vm.ShelfTarget
 import com.tivimax.player.ui.design.JawEmptyState
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -60,6 +61,48 @@ private data class SeriesShelfData(
     val isReady: Boolean = false
 )
 
+/** Son hesaplanan raflar. Ekrana dönünce liste aynıysa bekleme simgesi olmadan hemen çizilir. */
+private var lastShelfData: Triple<List<SeriesStream>, List<CategoryUiItem>, SeriesShelfData>? = null
+
+/** Kategori raflarını arka planda hazırlar. */
+@Composable
+private fun rememberSeriesShelfData(seriesList: List<SeriesStream>, uiCategories: List<CategoryUiItem>): SeriesShelfData {
+    val shelfData by produceState(
+        initialValue = lastShelfData
+            ?.takeIf { it.first === seriesList && it.second == uiCategories }
+            ?.third ?: SeriesShelfData(),
+        seriesList,
+        uiCategories
+    ) {
+        val cached = lastShelfData
+        if (cached != null && cached.first === seriesList && cached.second == uiCategories) {
+            value = cached.third
+            return@produceState
+        }
+        val computed = withContext(Dispatchers.Default) {
+            val grouped = seriesList.groupBy { it.categoryId }
+            SeriesShelfData(
+                topRated = seriesList
+                    .distinctBy { it.seriesId }
+                    .sortedByDescending {
+                        it.rating?.replace(',', '.')?.toFloatOrNull()
+                            ?: (it.rating5Based?.toFloat()?.times(2f) ?: 0f)
+                    }
+                    .take(18),
+                categories = uiCategories.mapNotNull { cat ->
+                    val list = grouped[cat.id]?.distinctBy { it.seriesId }?.take(16)
+                    if (!list.isNullOrEmpty()) cat to list else null
+                },
+                countsByCat = grouped.mapValues { it.value.size },
+                isReady = true
+            )
+        }
+        lastShelfData = Triple(seriesList, uiCategories, computed)
+        value = computed
+    }
+    return shelfData
+}
+
 @Composable
 fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     val categories by viewModel.visibleSeriesCategories.collectAsState()
@@ -108,6 +151,10 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     val searchQuery by viewModel.seriesSearchQuery.collectAsState()
     val hasActiveCategory = selectedCategory != "all" && selectedCategory.isNotEmpty()
     val hasSearch = searchQuery.isNotBlank()
+
+    // Kategoriden raflara dönerken bütün liste okunana dek eski kategorinin listesi durur; raflar onunla çizilmez
+    val listKey by viewModel.seriesStreamsKey.collectAsState()
+    val isListReady = listKey?.first == selectedCategory && listKey?.second.isNullOrBlank()
 
     val useShelfMode by viewModel.seriesUseShelfMode.collectAsState()
     val favoriteSeriesIds by viewModel.favoriteSeriesIds.collectAsState()
@@ -190,9 +237,10 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         }
                     }
                     Text(
-                        text = if (hasActiveCategory) selectedCategoryName else "Diziler",
+                        // Bölüm adı üst çubukta yazıyor; burada seçili kategori görünür
+                        text = if (hasActiveCategory) selectedCategoryName else "Tüm diziler",
                         color = JawColors.TextPrimary,
-                        fontSize = if (hasActiveCategory) 19.sp else JawText.ScreenTitle,
+                        fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -298,39 +346,9 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 }
             }
 
-            if (showMobileShelf && !isLoading && seriesList.isNotEmpty()) {
+            if (showMobileShelf && !isLoading && (seriesList.isNotEmpty() || !isListReady)) {
                 // MOBİL RAF GÖRÜNÜMÜ (Kutusuz editoryal kategori şeritleri)
-                val shelfData by produceState(
-                    initialValue = SeriesShelfData(),
-                    key1 = seriesList,
-                    key2 = uiCategories
-                ) {
-                    value = withContext(Dispatchers.Default) {
-                        val grouped = seriesList.groupBy { it.categoryId }
-                        val counts = grouped.mapValues { it.value.size }
-                        val top = seriesList
-                            .distinctBy { it.seriesId }
-                            .sortedByDescending {
-                                it.rating?.replace(',', '.')?.toFloatOrNull()
-                                    ?: (it.rating5Based?.toFloat()?.times(2f) ?: 0f)
-                            }
-                            .take(18)
-                        val shelves = uiCategories.mapNotNull { cat ->
-                            val list = grouped[cat.id]?.distinctBy { it.seriesId }?.take(16)
-                            if (!list.isNullOrEmpty()) cat to list else null
-                        }
-                        SeriesShelfData(
-                            topRated = top,
-                            categories = shelves,
-                            countsByCat = counts,
-                            isReady = true
-                        )
-                    }
-                }
-                var visibleShelfCats by remember(shelfData.categories) { mutableIntStateOf(10) }
-                val visibleShelfCategories = remember(shelfData.categories, visibleShelfCats) {
-                    shelfData.categories.take(visibleShelfCats)
-                }
+                val shelfData = if (isListReady) rememberSeriesShelfData(seriesList, uiCategories) else SeriesShelfData()
 
                 if (!shelfData.isReady) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -338,6 +356,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     }
                 } else {
                     LazyColumn(
+                        state = rememberShelfListState(viewModel.catalogPositions, "series:raf"),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 6.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(22.dp)
@@ -375,7 +394,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                             }
                         }
 
-                        itemsIndexed(visibleShelfCategories, key = { idx, pair -> "mob_ser_shelf_${pair.first.id}_$idx" }) { _, (cat, catSeries) ->
+                        itemsIndexed(shelfData.categories, key = { idx, pair -> "mob_ser_shelf_${pair.first.id}_$idx" }) { _, (cat, catSeries) ->
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 MobileSeriesShelfHeader(
                                     title = cat.name,
@@ -403,25 +422,6 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                             }
                         }
 
-                        if (visibleShelfCats < shelfData.categories.size) {
-                            item(key = "mob_ser_shelf_more_$visibleShelfCats") {
-                                LaunchedEffect(visibleShelfCats) {
-                                    visibleShelfCats += 10
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 16.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = JawColors.Accent,
-                                        strokeWidth = 2.dp,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             } else {
@@ -448,40 +448,10 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 }
             }
         }
-    } else if (useShelfMode && !hasActiveCategory && !hasSearch && !isLoading && seriesList.isNotEmpty()) {
+    } else if (useShelfMode && !hasActiveCategory && !hasSearch && !isLoading && (seriesList.isNotEmpty() || !isListReady)) {
         // TV & GENİŞ EKRAN SİNEMA DİZİ RAFLARI GÖRÜNÜMÜ (Default dispatcher'da gruplama)
-        val shelfData by produceState(
-            initialValue = SeriesShelfData(),
-            key1 = seriesList,
-            key2 = uiCategories
-        ) {
-            value = withContext(Dispatchers.Default) {
-                val grouped = seriesList.groupBy { it.categoryId }
-                val counts = grouped.mapValues { it.value.size }
-                val top = seriesList
-                    .distinctBy { it.seriesId }
-                    .sortedByDescending {
-                        it.rating?.replace(',', '.')?.toFloatOrNull()
-                            ?: (it.rating5Based?.toFloat()?.times(2f) ?: 0f)
-                    }
-                    .take(18)
-                val shelves = uiCategories.mapNotNull { cat ->
-                    val list = grouped[cat.id]?.distinctBy { it.seriesId }?.take(16)
-                    if (!list.isNullOrEmpty()) cat to list else null
-                }
-                SeriesShelfData(
-                    topRated = top,
-                    categories = shelves,
-                    countsByCat = counts,
-                    isReady = true
-                )
-            }
-        }
+        val shelfData = if (isListReady) rememberSeriesShelfData(seriesList, uiCategories) else SeriesShelfData()
         val topSeries = shelfData.topRated
-        var visibleShelfCats by remember(shelfData.categories) { mutableIntStateOf(10) }
-        val visibleShelfCategories = remember(shelfData.categories, visibleShelfCats) {
-            shelfData.categories.take(visibleShelfCats)
-        }
         val shelfPosterWidth = if (isTvDevice) 132.dp else 148.dp
         val topPosterWidth = if (isTvDevice) 132.dp else 152.dp
 
@@ -582,8 +552,23 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 shelfControls()
             }
         }
+        // Kayıtlı konum kısa "yükleniyor" listesinde sıfırlanmasın diye liste ancak raflar hazır olunca kurulur
+        if (!shelfData.isReady) {
+            if (!isTvDevice) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { shelfControls() }
+            }
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
+            }
+        } else {
+        val shelfListState = rememberShelfListState(viewModel.catalogPositions, "series:raf")
+        val shelfIds = remember(shelfData) {
+            listOfNotNull(ShelfTarget.TOP_SHELF.takeIf { topSeries.isNotEmpty() }) + shelfData.categories.map { it.first.id }
+        }
+        val shelfFocus = rememberShelfFocusRestore("series", viewModel.catalogPositions, isTvDevice, shelfListState, shelfIds)
         TvPinnedShelfScroll(enabled = isTvDevice) {
         LazyColumn(
+            state = shelfListState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = if (isTvDevice) 24.dp else 16.dp),
@@ -594,117 +579,97 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 item(key = "series_shelf_controls") { shelfControls() }
             }
 
-            if (!shelfData.isReady) {
-                item(key = "series_shelf_loading") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center
+            if (topSeries.isNotEmpty() && isTvDevice) {
+                item(key = "series_shelf_top") {
+                    TvPosterShelf(
+                        title = "Öne çıkanlar",
+                        count = null,
+                        items = topSeries.take(TV_SHELF_MAX_ITEMS),
+                        itemKey = { idx, it -> "top_ser_${it.seriesId}_$idx" },
+                        posterWidth = topPosterWidth,
+                        onSeeAllClick = null,
+                        restoreIndex = shelfFocus.target?.indexIn(ShelfTarget.TOP_SHELF, topSeries.map { it.seriesId }),
+                        onFocusRestored = shelfFocus::done
+                    ) { series ->
+                        SeriesShelfPoster(series, favoriteSeriesIds, viewModel) {
+                            shelfFocus.remember(ShelfTarget.TOP_SHELF, series.seriesId)
+                        }
+                    }
+                }
+            } else if (topSeries.isNotEmpty()) {
+                item(key = "series_shelf_top") {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().focusRestorer()
                     ) {
-                        CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
-                    }
-                }
-            } else {
-                if (topSeries.isNotEmpty() && isTvDevice) {
-                    item(key = "series_shelf_top") {
-                        TvPosterShelf(
-                            title = "Öne çıkanlar",
-                            count = null,
-                            items = topSeries.take(TV_SHELF_MAX_ITEMS),
-                            itemKey = { idx, it -> "top_ser_${it.seriesId}_$idx" },
-                            posterWidth = topPosterWidth,
-                            onSeeAllClick = null
-                        ) { series ->
-                            SeriesShelfPoster(series, favoriteSeriesIds, viewModel)
-                        }
-                    }
-                } else if (topSeries.isNotEmpty()) {
-                    item(key = "series_shelf_top") {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                            modifier = Modifier.fillMaxWidth().focusRestorer()
-                        ) {
-                            itemsIndexed(topSeries, key = { idx, it -> "top_ser_${it.seriesId}_$idx" }) { _, series ->
-                                Box(modifier = Modifier.width(topPosterWidth)) {
-                                    MediaPosterCard(
-                                        imageUrl = series.cover,
-                                        title = series.name,
-                                        subtitle = "",
-                                        rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
-                                        isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
-                                        onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
-                                        onClick = { viewModel.loadSeriesDetail(series) }
-                                    )
-                                }
+                        itemsIndexed(topSeries, key = { idx, it -> "top_ser_${it.seriesId}_$idx" }) { _, series ->
+                            Box(modifier = Modifier.width(topPosterWidth)) {
+                                MediaPosterCard(
+                                    imageUrl = series.cover,
+                                    title = series.name,
+                                    subtitle = "",
+                                    rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+                                    isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+                                    onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
+                                    onClick = { viewModel.loadSeriesDetail(series) }
+                                )
                             }
-                        }
-                    }
-                }
-
-                itemsIndexed(visibleShelfCategories, key = { idx, pair -> "ser_shelf_${pair.first.id}_$idx" }) { _, (cat, catSeries) ->
-                    val catTotalCount = cat.count.takeIf { it > 0 } ?: shelfData.countsByCat[cat.id]
-                    if (isTvDevice) {
-                        TvPosterShelf(
-                            title = cat.name,
-                            count = catTotalCount,
-                            items = catSeries.take(TV_SHELF_MAX_ITEMS),
-                            itemKey = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" },
-                            posterWidth = shelfPosterWidth,
-                            onSeeAllClick = { viewModel.loadSeriesStreams(cat.id) }
-                        ) { series ->
-                            SeriesShelfPoster(series, favoriteSeriesIds, viewModel)
-                        }
-                    } else
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ShelfSectionHeader(
-                            title = cat.name,
-                            count = catTotalCount,
-                            onSeeAllClick = { viewModel.loadSeriesStreams(cat.id) }
-                        )
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                            modifier = Modifier.fillMaxWidth().focusRestorer()
-                        ) {
-                            itemsIndexed(catSeries, key = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" }) { _, series ->
-                                Box(modifier = Modifier.width(shelfPosterWidth)) {
-                                    MediaPosterCard(
-                                        imageUrl = series.cover,
-                                        title = series.name,
-                                        subtitle = "",
-                                        rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
-                                        isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
-                                        onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
-                                        onClick = { viewModel.loadSeriesDetail(series) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (visibleShelfCats < shelfData.categories.size) {
-                    item(key = "shelf_more_$visibleShelfCats") {
-                        LaunchedEffect(visibleShelfCats) {
-                            visibleShelfCats += 10
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                color = JawColors.Accent,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(24.dp)
-                            )
                         }
                     }
                 }
             }
+
+            itemsIndexed(shelfData.categories, key = { idx, pair -> "ser_shelf_${pair.first.id}_$idx" }) { _, (cat, catSeries) ->
+                val catTotalCount = cat.count.takeIf { it > 0 } ?: shelfData.countsByCat[cat.id]
+                if (isTvDevice) {
+                    TvPosterShelf(
+                        title = cat.name,
+                        count = catTotalCount,
+                        items = catSeries.take(TV_SHELF_MAX_ITEMS),
+                        itemKey = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" },
+                        posterWidth = shelfPosterWidth,
+                        onSeeAllClick = {
+                            shelfFocus.remember(cat.id, null)
+                            viewModel.loadSeriesStreams(cat.id)
+                        },
+                        restoreIndex = shelfFocus.target?.indexIn(cat.id, catSeries.map { it.seriesId }),
+                        onFocusRestored = shelfFocus::done
+                    ) { series ->
+                        SeriesShelfPoster(series, favoriteSeriesIds, viewModel) {
+                            shelfFocus.remember(cat.id, series.seriesId)
+                        }
+                    }
+                } else
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ShelfSectionHeader(
+                        title = cat.name,
+                        count = catTotalCount,
+                        onSeeAllClick = { viewModel.loadSeriesStreams(cat.id) }
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                    ) {
+                        itemsIndexed(catSeries, key = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" }) { _, series ->
+                            Box(modifier = Modifier.width(shelfPosterWidth)) {
+                                MediaPosterCard(
+                                    imageUrl = series.cover,
+                                    title = series.name,
+                                    subtitle = "",
+                                    rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+                                    isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
+                                    onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
+                                    onClick = { viewModel.loadSeriesDetail(series) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
         }
         }
         }
@@ -839,7 +804,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
 private fun SeriesShelfPoster(
     series: SeriesStream,
     favoriteSeriesIds: Set<String>,
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    onOpen: () -> Unit
 ) {
     MediaPosterCard(
         imageUrl = series.cover,
@@ -848,7 +814,10 @@ private fun SeriesShelfPoster(
         rating = series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
         isFavorite = favoriteSeriesIds.contains(series.seriesId.toString()),
         onFocusChange = { if (it) viewModel.prefetchSeriesDetail(series) },
-        onClick = { viewModel.loadSeriesDetail(series) }
+        onClick = {
+            onOpen()
+            viewModel.loadSeriesDetail(series)
+        }
     )
 }
 
@@ -1261,28 +1230,25 @@ private fun JawMediaContentGrid(
     // G-034: Dizi ızgarası kaydırma konumu ve sonsuz kaydırma sınırı bellekte saklanır; detaydan dönünce aynı yerden başlar
     val positionKey = if (searchQuery.isBlank()) "series:$selectedCategory" else "series:$selectedCategory:q:$searchQuery"
     val savedPosition = remember(positionKey) { positionStore.get(positionKey) }
-    var visibleLimit by remember(seriesList) { mutableIntStateOf(maxOf(40, savedPosition?.visibleLimit ?: 0)) }
-    val pagedSeries = remember(seriesList, visibleLimit) { seriesList.take(visibleLimit) }
     val gridState = androidx.compose.runtime.saveable.rememberSaveable(
         positionKey,
         saver = androidx.compose.foundation.lazy.grid.LazyGridState.Saver
     ) {
         androidx.compose.foundation.lazy.grid.LazyGridState(savedPosition?.firstIndex ?: 0, savedPosition?.offset ?: 0)
     }
-    val latestVisibleLimit by rememberUpdatedState(visibleLimit)
     DisposableEffect(positionKey) {
         onDispose {
-            positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset, latestVisibleLimit)
+            positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
         }
     }
     // G-034: TV'de dönüşte son açılan afişe odak ver
     val isTvForRestore = LocalIsTvDevice.current
     val restoreFocusKey = remember(positionKey) { if (isTvForRestore) positionStore.lastOpenedItemKey else null }
     val restoreFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(restoreFocusKey, pagedSeries.isEmpty()) {
+    LaunchedEffect(restoreFocusKey, seriesList.isEmpty()) {
         val targetKey = restoreFocusKey ?: return@LaunchedEffect
-        if (pagedSeries.isEmpty()) return@LaunchedEffect
-        val index = pagedSeries.indexOfFirst { "series_${it.seriesId}_${it.num}" == targetKey }
+        if (seriesList.isEmpty()) return@LaunchedEffect
+        val index = seriesList.indexOfFirst { "series_${it.seriesId}_${it.num}" == targetKey }
         if (index >= 0) {
             withFrameNanos { }
             if (gridState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
@@ -1447,9 +1413,9 @@ private fun JawMediaContentGrid(
                 }
             }
         } else {
-            val restoreTargetIndex = remember(pagedSeries, restoreFocusKey) {
+            val restoreTargetIndex = remember(seriesList, restoreFocusKey) {
                 if (restoreFocusKey == null) -1
-                else pagedSeries.indexOfFirst { "series_${it.seriesId}_${it.num}" == restoreFocusKey }
+                else seriesList.indexOfFirst { "series_${it.seriesId}_${it.num}" == restoreFocusKey }
             }
             val gridSpacing = if (isMobileCompact) 10.dp else 12.dp
             val gridHorizontalPadding = if (isMobileCompact) 10.dp else 8.dp
@@ -1461,7 +1427,7 @@ private fun JawMediaContentGrid(
                 contentPadding = PaddingValues(top = 6.dp, start = gridHorizontalPadding, end = gridHorizontalPadding, bottom = 96.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                itemsIndexed(pagedSeries, key = { idx, it -> "series_grid_${it.seriesId}_${it.num}_$idx" }) { idx, series ->
+                itemsIndexed(seriesList, key = { idx, it -> "series_grid_${it.seriesId}_${it.num}_$idx" }) { idx, series ->
                     val itemKey = "series_${series.seriesId}_${series.num}"
                     JawMediaCard(
                         series = series,
@@ -1479,21 +1445,6 @@ private fun JawMediaContentGrid(
                     )
                 }
 
-                if (visibleLimit < seriesList.size) {
-                    item(key = "series_more_$visibleLimit", span = { GridItemSpan(maxLineSpan) }) {
-                        LaunchedEffect(visibleLimit) {
-                            visibleLimit += 30
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-                        }
-                    }
-                }
 
                 if (searchQuery.isNotBlank()) {
                     item(key = "series_global_search", span = { GridItemSpan(maxLineSpan) }) {

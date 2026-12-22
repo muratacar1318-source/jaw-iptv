@@ -262,7 +262,7 @@ fun CategoryManagementDialog(
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         itemsIndexed(
                             filteredCategories,
-                            key = { idx, item -> "cat_mgmt_${selectedTab}_${item.first}_$idx" }
+                            key = { _, item -> "cat_mgmt_${selectedTab}_${item.first}" }
                         ) { idx, (catId, catName, count) ->
                             val isHidden = hiddenCats.contains(catId)
                             val isPinned = pinnedCats.contains(catId)

@@ -358,7 +358,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
     )
     DisposableEffect(Unit) {
         onDispose {
-            positionStore.save("home:scroll", listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, 0)
+            positionStore.save("home:scroll", listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
         }
     }
 
@@ -611,7 +611,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         title = "Favori Filmler",
                         count = favoriteVodList.size,
                         onSeeAllClick = {
-                            viewModel.catalogPositions.save("fav:sekme", 2, 0, 0)
+                            viewModel.catalogPositions.save("fav:sekme", 1, 0)
                             viewModel.setSelectedHomeTab(HomeTab.FAVORITES)
                         }
                     )
@@ -656,7 +656,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         title = "Favori Diziler",
                         count = favoriteSeriesList.size,
                         onSeeAllClick = {
-                            viewModel.catalogPositions.save("fav:sekme", 2, 0, 0)
+                            viewModel.catalogPositions.save("fav:sekme", 2, 0)
                             viewModel.setSelectedHomeTab(HomeTab.FAVORITES)
                         }
                     )
