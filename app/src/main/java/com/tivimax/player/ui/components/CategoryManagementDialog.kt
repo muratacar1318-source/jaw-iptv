@@ -255,7 +255,7 @@ fun CategoryManagementDialog(
                 Surface(
                     shape = JawShapes.Medium,
                     color = JawColors.Surface,
-                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                    border = BorderStroke(0.75.dp, JawColors.Border),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -410,7 +410,7 @@ private fun CategoryManagementRow(
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 12.dp),
-                color = JawColors.Border.copy(alpha = 0.5f),
+                color = JawColors.Hairline,
                 thickness = 0.5.dp
             )
         }

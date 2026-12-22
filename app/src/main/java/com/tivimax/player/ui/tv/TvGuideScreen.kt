@@ -442,10 +442,16 @@ private fun TvGuideContent(
     BackHandler(enabled = !isRailFocused) { currentPress(TvKey.BACK, false) }
 
     val row = channels.getOrNull(state.cursor.row)
-    val focusedBlock = row?.let { GuideTimeline.blockAt(blocksOf(it), state.cursor.anchorSec) }
     val epgPrograms by viewModel.epgProgramsMap.collectAsState()
     val epgSummaries by viewModel.epgSummaryMap.collectAsState()
     val pastPrograms by viewModel.pastProgramsMap.collectAsState()
+    // Program bilgisi ekran açıldıktan sonra gelirse üstteki başlık da yenilenir
+    val focusedBlock = row?.let {
+        remember(
+            it, state.cursor, nowSec / 60L,
+            epgPrograms[it.streamId], epgSummaries[it.streamId], pastPrograms[it.streamId]
+        ) { GuideTimeline.blockAt(blocksOf(it), state.cursor.anchorSec) }
+    }
     val reminders by viewModel.programReminders.collectAsState()
 
     Box(

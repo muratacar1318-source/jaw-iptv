@@ -194,7 +194,7 @@ fun SettingsPlaylistsSection(
             Surface(
                 shape = JawShapes.Large,
                 color = JawColors.Surface,
-                border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                border = BorderStroke(0.75.dp, JawColors.Border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -288,7 +288,7 @@ private fun PlaylistUpdateCard(
             }
         )
         if (isSyncing) {
-            LinearProgressIndicator(
+            JawProgressBar(
                 progress = { syncState.overallPercentage / 100f },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -336,7 +336,7 @@ private fun PlaylistCard(
         color = JawColors.Surface,
         border = BorderStroke(
             width = if (isActive) 1.dp else 0.75.dp,
-            color = if (isActive) JawColors.Accent.copy(alpha = 0.55f) else JawColors.Border.copy(alpha = 0.65f)
+            color = if (isActive) JawColors.Accent.copy(alpha = 0.55f) else JawColors.Border
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -437,7 +437,7 @@ private fun PlaylistCard(
                 )
                 SettingsActionButton(
                     text = "Sil",
-                    variant = JawButtonVariant.DANGER,
+                    variant = JawButtonVariant.DANGER_QUIET,
                     icon = Icons.Default.DeleteOutline,
                     onClick = onDelete,
                     modifier = if (isActive) Modifier.weight(1f) else Modifier

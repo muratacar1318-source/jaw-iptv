@@ -12,9 +12,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +36,8 @@ enum class JawButtonVariant {
     PRIMARY,
     SECONDARY,
     DANGER,
+    // Liste içindeki silme: yazısı kırmızı, zemini sakin. Dolu kırmızı yalnız onay penceresinde.
+    DANGER_QUIET,
     TEXT
 }
 
@@ -54,6 +62,7 @@ fun JawButton(
         JawButtonVariant.PRIMARY -> JawColors.Accent
         JawButtonVariant.SECONDARY -> if (isFocused) JawColors.SurfaceElevated else JawColors.Surface
         JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.DANGER_QUIET -> if (isFocused) JawColors.SurfaceElevated else JawColors.Surface
         JawButtonVariant.TEXT -> if (isFocused) JawColors.SurfaceElevated else Color.Transparent
     }
 
@@ -61,11 +70,12 @@ fun JawButton(
         JawButtonVariant.PRIMARY -> JawColors.OnAccent
         JawButtonVariant.SECONDARY -> JawColors.TextPrimary
         JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.DANGER_QUIET -> JawColors.Danger
         JawButtonVariant.TEXT -> JawColors.Accent
     }
 
     val border = when (variant) {
-        JawButtonVariant.SECONDARY -> if (!isFocused) BorderStroke(0.75.dp, JawColors.Border) else null
+        JawButtonVariant.SECONDARY, JawButtonVariant.DANGER_QUIET -> if (!isFocused) BorderStroke(0.75.dp, JawColors.Border) else null
         else -> null
     }
 
@@ -118,6 +128,47 @@ fun JawButton(
             )
         }
     }
+}
+
+/**
+ * Belirli ilerleme çubuğu: kesintisiz iz + dolu kısım. Material'ın varsayılan boşluğu ve uçtaki
+ * noktası ince çubukta kopukluk gibi durduğu için kullanılmaz.
+ */
+@Composable
+fun JawProgressBar(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    color: Color = JawColors.Accent,
+    trackColor: Color = JawColors.SurfaceAccent
+) {
+    fun safeProgress(): Float = progress().let { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) }
+    Box(
+        modifier = modifier
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(safeProgress(), 0f..1f) }
+            .defaultMinSize(minHeight = 3.dp)
+            .drawBehind {
+                val radius = CornerRadius(size.height / 2f)
+                drawRoundRect(color = trackColor, cornerRadius = radius)
+                val fraction = safeProgress()
+                if (fraction > 0f) {
+                    drawRoundRect(
+                        color = color,
+                        size = Size((size.width * fraction).coerceAtLeast(size.height), size.height),
+                        cornerRadius = radius
+                    )
+                }
+            }
+    )
+}
+
+@Composable
+fun JawProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    color: Color = JawColors.Accent,
+    trackColor: Color = JawColors.SurfaceAccent
+) {
+    JawProgressBar(progress = { progress }, modifier = modifier, color = color, trackColor = trackColor)
 }
 
 /**

@@ -39,9 +39,11 @@ import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.components.AsyncShimmerImage
+import com.tivimax.player.ui.components.PosterAmbience
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawButton
 import com.tivimax.player.ui.design.JawButtonVariant
 import com.tivimax.player.ui.design.JawColors
@@ -53,12 +55,17 @@ import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.vod.DetailDotMetadataRow
 import com.tivimax.player.ui.vod.DetailHairlineMetaList
 import com.tivimax.player.ui.vod.DetailMobileBackButton
+import com.tivimax.player.ui.vod.DetailPosterHero
+import com.tivimax.player.ui.vod.DetailScrolledBar
 import com.tivimax.player.ui.vod.MobileSecondaryActionButton
 import com.tivimax.player.ui.vod.JawBackButton
 import com.tivimax.player.ui.vod.DetailHeading
 import com.tivimax.player.ui.vod.DetailInfoPanel
 import com.tivimax.player.ui.vod.DetailFactRow
+import com.tivimax.player.ui.vod.formatVodDuration
 import com.tivimax.player.util.LocalIsTvDevice
+import com.tivimax.player.util.episodeNameOnly
+import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
 
 @Composable
@@ -260,6 +267,9 @@ fun SeriesDetailScreen(
         ?: info?.cover
         ?: series.cover
     val coverUrl = info?.cover ?: series.cover
+    val mediaTitle = remember(seriesTitle) { splitMediaTitle(seriesTitle) }
+    // Yatay görsel yoksa dikey kapak kırpılmaz; film detayındaki gibi yanında bilgiyle gösterilir
+    val hasBackdrop = backdropUrl != null && backdropUrl != info?.cover && backdropUrl != series.cover
     val qualityBadges = remember(series.name, info?.name) {
         extractQualityBadges(series.name + " " + (info?.name ?: ""))
     }
@@ -296,79 +306,105 @@ fun SeriesDetailScreen(
                 .fillMaxSize()
                 .background(JawColors.Background)
         ) {
+            val mobileListState = rememberLazyListState()
+            val scrolledPastHero by remember { derivedStateOf { mobileListState.firstVisibleItemIndex > 0 } }
             LazyColumn(
+                state = mobileListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 48.dp)
             ) {
                 // 1. TAM GENİŞLİK SİNEMA GÖRSELİ + BAŞLIK & META
                 item(key = "series_hero_mobile") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(308.dp)
-                    ) {
-                        AsyncShimmerImage(
-                            model = backdropUrl,
-                            contentDescription = seriesTitle,
-                            contentScale = ContentScale.Crop,
-                            placeholderIcon = Icons.Default.VideoLibrary,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    val metaItems = buildList {
+                        (releaseYear ?: mediaTitle.year)?.let { add(it) }
+                        if (seasonKeys.isNotEmpty()) {
+                            add("${seasonKeys.size} sezon")
+                        }
+                        if (totalEpisodeCount > 0) {
+                            add("$totalEpisodeCount bölüm")
+                        }
+                    }
+                    if (hasBackdrop) {
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to Color.Black.copy(alpha = 0.28f),
-                                            0.32f to Color.Transparent,
-                                            0.64f to JawColors.Background.copy(alpha = 0.72f),
-                                            0.90f to JawColors.Background.copy(alpha = 0.96f),
-                                            1.0f to JawColors.Background
+                                .fillMaxWidth()
+                                .height(308.dp)
+                        ) {
+                            AsyncShimmerImage(
+                                model = backdropUrl,
+                                contentDescription = seriesTitle,
+                                contentScale = ContentScale.Crop,
+                                placeholderIcon = Icons.Default.VideoLibrary,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colorStops = arrayOf(
+                                                0.0f to Color.Black.copy(alpha = 0.28f),
+                                                0.32f to Color.Transparent,
+                                                0.64f to JawColors.Background.copy(alpha = 0.72f),
+                                                0.90f to JawColors.Background.copy(alpha = 0.96f),
+                                                1.0f to JawColors.Background
+                                            )
                                         )
                                     )
-                                )
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = seriesTitle,
-                                color = JawColors.TextPrimary,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.4).sp,
-                                lineHeight = 29.sp,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
                             )
 
-                            val metaItems = buildList {
-                                releaseYear?.let { add(it) }
-                                if (seasonKeys.isNotEmpty()) {
-                                    add("${seasonKeys.size} Sezon")
-                                }
-                                if (totalEpisodeCount > 0) {
-                                    add("$totalEpisodeCount Bölüm")
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = mediaTitle.name,
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.ScreenTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-0.4).sp,
+                                    lineHeight = 29.sp,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                DetailDotMetadataRow(
+                                    items = metaItems,
+                                    rating = ratingShort,
+                                    qualityBadges = qualityBadges
+                                )
+
+                                if (!genreText.isNullOrBlank()) {
+                                    Text(
+                                        text = genreText,
+                                        color = JawColors.TextMuted,
+                                        fontSize = JawText.Secondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
+                        }
+                    } else {
+                        DetailPosterHero(
+                            posterUrl = coverUrl,
+                            title = mediaTitle.name,
+                            placeholderIcon = Icons.Default.VideoLibrary
+                        ) {
                             DetailDotMetadataRow(
-                                items = metaItems,
+                                items = metaItems.take(1),
                                 rating = ratingShort,
                                 qualityBadges = qualityBadges
                             )
-
-                            if (!genreText.isNullOrBlank()) {
+                            listOfNotNull(metaItems.drop(1).joinToString(" · ").ifBlank { null }, genreText).forEach { line ->
                                 Text(
-                                    text = genreText,
-                                    color = JawColors.TextMuted,
+                                    text = line,
+                                    color = JawColors.TextSecondary,
                                     fontSize = JawText.Secondary,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -521,7 +557,7 @@ fun SeriesDetailScreen(
                                 }
                             }
                             HorizontalDivider(
-                                color = JawColors.Border.copy(alpha = 0.35f),
+                                color = JawColors.Hairline,
                                 thickness = 0.5.dp
                             )
                         }
@@ -594,7 +630,7 @@ fun SeriesDetailScreen(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             if (idx > 0) {
                                 HorizontalDivider(
-                                    color = JawColors.Border.copy(alpha = 0.3f),
+                                    color = JawColors.Hairline,
                                     thickness = 0.5.dp,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
@@ -634,6 +670,8 @@ fun SeriesDetailScreen(
                 }
             }
 
+            DetailScrolledBar(visible = scrolledPastHero, title = mediaTitle.name, modifier = Modifier.align(Alignment.TopStart))
+
             // YÜZEN YARI SAYDAM YUVARLAK GERİ DÜĞMESİ
             DetailMobileBackButton(
                 onClick = onBack,
@@ -657,13 +695,17 @@ fun SeriesDetailScreen(
                     .height(480.dp)
                     .align(Alignment.TopCenter)
             ) {
-                AsyncShimmerImage(
-                    model = backdropUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    placeholderIcon = Icons.Default.VideoLibrary,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (hasBackdrop) {
+                    AsyncShimmerImage(
+                        model = backdropUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        placeholderIcon = Icons.Default.VideoLibrary,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    PosterAmbience(model = coverUrl, modifier = Modifier.fillMaxSize())
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -737,7 +779,7 @@ fun SeriesDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Text(
-                                text = seriesTitle,
+                                text = mediaTitle.name,
                                 color = JawColors.TextPrimary,
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -748,11 +790,11 @@ fun SeriesDetailScreen(
                             )
 
                             val metaList = buildList {
-                                releaseYear?.let { add(it) }
+                                (releaseYear ?: mediaTitle.year)?.let { add(it) }
                                 if (seasonKeys.isNotEmpty()) {
                                     add(
-                                        if (totalEpisodeCount > 0) "${seasonKeys.size} Sezon · $totalEpisodeCount Bölüm"
-                                        else "${seasonKeys.size} Sezon"
+                                        if (totalEpisodeCount > 0) "${seasonKeys.size} sezon · $totalEpisodeCount bölüm"
+                                        else "${seasonKeys.size} sezon"
                                     )
                                 }
                                 genreText?.let { add(it) }
@@ -1150,7 +1192,7 @@ private fun MobileEpisodeRow(
     val epCode = "B${episode.episodeNum}"
     val rawTitle = episode.title.trim()
     val fullCode = "S${episode.season.toString().padStart(2, '0')}B${episode.episodeNum.toString().padStart(2, '0')}"
-    val cleanTitle = rawTitle.takeIf {
+    val cleanTitle = episodeNameOnly(rawTitle, episode.episodeNum).takeIf {
         it.isNotBlank() && !it.equals(epCode, ignoreCase = true) && !it.equals(fullCode, ignoreCase = true)
     }
 
@@ -1199,7 +1241,7 @@ private fun MobileEpisodeRow(
                 )
             }
             if (progressFraction > 0.01f) {
-                LinearProgressIndicator(
+                JawProgressBar(
                     progress = { progressFraction },
                     color = if (isWatched) JawColors.Success else JawColors.Accent,
                     trackColor = Color.Black.copy(alpha = 0.5f),
@@ -1224,7 +1266,7 @@ private fun MobileEpisodeRow(
                 overflow = TextOverflow.Ellipsis
             )
 
-            val duration = episode.info?.duration?.takeIf { it.isNotBlank() }
+            val duration = formatVodDuration(episode.info?.duration, null, null)
             val statusText = when {
                 hasProgress -> {
                     val mins = watchProgress!!.positionMs / 60000L
@@ -1366,7 +1408,7 @@ private fun TvEpisodeRowCard(
                 }
 
                 if (progressFraction > 0.01f) {
-                    LinearProgressIndicator(
+                    JawProgressBar(
                         progress = { progressFraction },
                         color = if (isWatched) JawColors.Success else JawColors.Accent,
                         trackColor = Color.Black.copy(alpha = 0.55f),
@@ -1383,7 +1425,7 @@ private fun TvEpisodeRowCard(
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 val epCode = "S${episode.season.toString().padStart(2, '0')}B${episode.episodeNum.toString().padStart(2, '0')}"
-                val cleanTitle = episode.title.trim().takeIf { it.isNotBlank() && !it.equals(epCode, ignoreCase = true) }
+                val cleanTitle = episodeNameOnly(episode.title.trim(), episode.episodeNum).takeIf { it.isNotBlank() && !it.equals(epCode, ignoreCase = true) }
                 Text(
                     text = if (cleanTitle != null) "$epCode · $cleanTitle" else epCode,
                     color = JawColors.TextPrimary,
@@ -1397,7 +1439,7 @@ private fun TvEpisodeRowCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    episode.info?.duration?.takeIf { it.isNotBlank() }?.let { dur ->
+                    formatVodDuration(episode.info?.duration, null, null)?.let { dur ->
                         Text(
                             text = dur,
                             color = JawColors.TextMuted,

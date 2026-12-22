@@ -3,9 +3,7 @@ package com.tivimax.player.ui.tv
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -239,39 +236,5 @@ internal fun JawSearchField(
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun JawProgressBar(
-    progress: Float,
-    modifier: Modifier = Modifier
-) {
-    val clamped = progress.coerceIn(0f, 1f)
-    BoxWithConstraints(
-        modifier = modifier.height(8.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .clip(JawShapes.Pill)
-                .background(JawColors.SurfaceAccent)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(clamped)
-                .height(3.dp)
-                .clip(JawShapes.Pill)
-                .background(JawColors.Accent)
-        )
-        Box(
-            modifier = Modifier
-                .offset(x = (maxWidth * clamped - 3.dp).coerceIn(0.dp, (maxWidth - 6.dp).coerceAtLeast(0.dp)))
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(JawColors.FocusBorder)
-        )
     }
 }

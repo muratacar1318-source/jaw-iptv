@@ -202,7 +202,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                 Surface(
                     shape = JawShapes.Large,
                     color = JawColors.Surface,
-                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                    border = BorderStroke(0.75.dp, JawColors.Border),
                     modifier = Modifier.width(300.dp)
                 ) {
                     Column(
@@ -256,7 +256,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                                 modifier = Modifier.fillMaxSize(),
                                 strokeWidth = 7.dp,
                                 color = statusColor,
-                                trackColor = JawColors.Border.copy(alpha = 0.55f)
+                                trackColor = JawColors.Border
                             )
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
@@ -307,7 +307,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                 Surface(
                     shape = JawShapes.Large,
                     color = JawColors.Surface,
-                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                    border = BorderStroke(0.75.dp, JawColors.Border),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
@@ -320,7 +320,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             if (idx < syncState.steps.lastIndex) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = JawColors.Border.copy(alpha = 0.5f),
+                                    color = JawColors.Hairline,
                                     thickness = 0.5.dp
                                 )
                             }
@@ -403,14 +403,14 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    LinearProgressIndicator(
+                    JawProgressBar(
                         progress = { overallProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp)),
                         color = statusColor,
-                        trackColor = JawColors.Border.copy(alpha = 0.55f)
+                        trackColor = JawColors.Border
                     )
                 }
 
@@ -419,7 +419,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                 Surface(
                     shape = JawShapes.Large,
                     color = JawColors.Surface,
-                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                    border = BorderStroke(0.75.dp, JawColors.Border),
                     modifier = Modifier
                         .widthIn(max = 520.dp)
                         .fillMaxWidth()
@@ -434,7 +434,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             if (idx < syncState.steps.lastIndex) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = JawColors.Border.copy(alpha = 0.5f),
+                                    color = JawColors.Hairline,
                                     thickness = 0.5.dp
                                 )
                             }
@@ -631,14 +631,14 @@ private fun SyncStepRow(step: SyncStepInfo) {
         if (isActive) {
             Spacer(modifier = Modifier.height(8.dp))
             if (step.progress > 0f) {
-                LinearProgressIndicator(
+                JawProgressBar(
                     progress = { step.progress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp)),
                     color = JawColors.Accent,
-                    trackColor = JawColors.Border.copy(alpha = 0.55f)
+                    trackColor = JawColors.Border
                 )
             } else {
                 LinearProgressIndicator(
@@ -647,7 +647,7 @@ private fun SyncStepRow(step: SyncStepInfo) {
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp)),
                     color = JawColors.Accent,
-                    trackColor = JawColors.Border.copy(alpha = 0.55f)
+                    trackColor = JawColors.Border
                 )
             }
         }

@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.catalog
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,6 +37,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +89,49 @@ fun TvPinnedShelfScroll(
 }
 
 /**
+ * TV ana sayfası: odak vitrindeyken liste en üstte durur. Varsayılan davranış düğmeyi ekranın üst
+ * bölümüne çeker ve vitrinin üstünü keser; öteki satırlarda varsayılan davranış sürer.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TvHeroTopScroll(
+    enabled: Boolean,
+    listState: LazyListState,
+    isHeroFocused: () -> Boolean,
+    content: @Composable () -> Unit
+) {
+    if (!enabled) {
+        content()
+        return
+    }
+    val defaultSpec = LocalBringIntoViewSpec.current
+    val spec = remember(defaultSpec, listState) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+                if (isHeroFocused() && listState.firstVisibleItemIndex == 0) {
+                    -listState.firstVisibleItemScrollOffset.toFloat()
+                } else {
+                    defaultSpec.calculateScrollDistance(offset, size, containerSize)
+                }
+        }
+    }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = content)
+}
+
+/** TV içerik alanının sağ boşluğu (HomeScreen). */
+val TvContentEndPadding = 24.dp
+
+/** TV rafını sağdaki boşluğun üstünden ekran kenarına uzatır; son afiş boşlukta dik kesilmez. */
+fun Modifier.tvBleedEnd(): Modifier = layout { measurable, constraints ->
+    val width = constraints.maxWidth + TvContentEndPadding.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(0, 0) }
+}
+
+/** TV rafının ekran kenarına uzaklığı; afişler kenardan kenara kayar, kenarda kesik durmaz. */
+private val TvShelfEdge = 24.dp
+
+/**
  * Netflix benzeri TV rafı: başlık bir düğmedir (kategori adı + sayı + "Tümü ›" yazısı); basınca
  * kategorinin bütün içeriği açılır. Altında tek satır afiş.
  */
@@ -119,6 +164,7 @@ fun <T> TvPosterShelf(
         var headerFocused by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier
+                .padding(horizontal = TvShelfEdge - 2.dp)
                 .clip(JawShapes.Small)
                 .then(
                     if (onSeeAllClick != null) {
@@ -182,8 +228,13 @@ fun <T> TvPosterShelf(
             LazyRow(
                 state = rowState,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                modifier = Modifier.fillMaxWidth().focusRestorer()
+                contentPadding = PaddingValues(
+                    start = TvShelfEdge + 4.dp,
+                    end = TvShelfEdge + 4.dp + TvContentEndPadding,
+                    top = 6.dp,
+                    bottom = 6.dp
+                ),
+                modifier = Modifier.tvBleedEnd().fillMaxWidth().focusRestorer()
             ) {
                 itemsIndexed(items, key = { idx, item -> itemKey(idx, item) }) { idx, item ->
                     Box(

@@ -85,7 +85,7 @@ internal fun PlayerErrorOverlay(
         Surface(
             shape = JawShapes.Medium,
             color = JawColors.OverlayPanel,
-            border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f)),
+            border = BorderStroke(0.5.dp, JawColors.Border),
             modifier = Modifier
                 .padding(24.dp)
                 .widthIn(max = 420.dp)
@@ -358,7 +358,7 @@ internal fun SleepTimerDialog(
         Surface(
             shape = JawShapes.Medium,
             color = JawColors.OverlayPanel,
-            border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f)),
+            border = BorderStroke(0.5.dp, JawColors.Border),
             modifier = Modifier.widthIn(min = 280.dp, max = 336.dp)
         ) {
             Column(modifier = Modifier.padding(vertical = 14.dp)) {
@@ -382,7 +382,7 @@ internal fun SleepTimerDialog(
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.45f))
+                HorizontalDivider(thickness = 0.5.dp, color = JawColors.Hairline)
 
                 val options = listOf(15, 30, 45, 60, 90)
                 options.forEachIndexed { idx, mins ->
@@ -438,12 +438,12 @@ internal fun SleepTimerDialog(
                     }
 
                     if (idx < options.lastIndex) {
-                        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.35f))
+                        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Hairline)
                     }
                 }
 
                 if (sleepTimerSeconds != null) {
-                    HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.45f))
+                    HorizontalDivider(thickness = 0.5.dp, color = JawColors.Hairline)
                     var cancelFocused by remember { mutableStateOf(false) }
                     Row(
                         modifier = Modifier
@@ -478,7 +478,7 @@ internal fun SleepTimerDialog(
                     }
                 }
 
-                HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.45f))
+                HorizontalDivider(thickness = 0.5.dp, color = JawColors.Hairline)
 
                 var dismissFocused by remember { mutableStateOf(false) }
                 Row(

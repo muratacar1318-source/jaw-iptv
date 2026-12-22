@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tivimax.player.theme.JawPalette
@@ -199,7 +200,7 @@ fun SettingsMobileTopBar(
             )
         }
         HorizontalDivider(
-            color = JawColors.Border.copy(alpha = 0.55f),
+            color = JawColors.Hairline,
             thickness = 0.5.dp
         )
     }
@@ -240,7 +241,8 @@ fun SettingsBackPill(
                 color = JawColors.TextPrimary,
                 fontSize = JawText.Body,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -313,7 +315,7 @@ fun SettingsRailItem(
                         text = subtitle,
                         color = JawColors.TextMuted,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -340,7 +342,7 @@ fun SettingsCategoryListItem(
         shape = if (inGroup) JawShapes.Small else JawShapes.Large,
         containerColor = if (inGroup) Color.Transparent else JawColors.Surface,
         focusedContainerColor = JawColors.SurfaceElevated,
-        border = if (inGroup) null else BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.7f)),
+        border = if (inGroup) null else BorderStroke(0.75.dp, JawColors.Border),
         focusedBorderColor = JawColors.Accent,
         role = Role.Button,
         modifier = modifier.fillMaxWidth()
@@ -384,7 +386,8 @@ fun SettingsCategoryListItem(
                         text = subtitle,
                         color = JawColors.TextMuted,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        lineHeight = 15.sp,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -396,7 +399,7 @@ fun SettingsCategoryListItem(
                     fontSize = JawText.Secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 120.dp)
+                    modifier = Modifier.widthIn(max = 104.dp)
                 )
             }
             Icon(
@@ -445,7 +448,7 @@ fun SettingsGroupCard(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -454,7 +457,7 @@ fun SettingsGroupCard(
         Surface(
             shape = JawShapes.Large,
             color = JawColors.Surface,
-            border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+            border = BorderStroke(0.75.dp, JawColors.Border),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -474,7 +477,7 @@ fun SettingsGroupCard(
 fun SettingsGroupDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 14.dp),
-        color = JawColors.Border.copy(alpha = 0.55f),
+        color = JawColors.Hairline,
         thickness = 0.5.dp
     )
 }
@@ -550,7 +553,7 @@ fun SettingsToggleRow(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -637,7 +640,7 @@ fun SettingsValueRow(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -743,7 +746,7 @@ fun SettingsActionRow(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -834,22 +837,25 @@ fun SettingsActionButton(
         JawButtonVariant.PRIMARY -> JawColors.Accent
         JawButtonVariant.SECONDARY -> JawColors.SurfaceVariant
         JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.DANGER_QUIET -> JawColors.SurfaceVariant
         JawButtonVariant.TEXT -> Color.Transparent
     }
     val focusedContainer = when (variant) {
         JawButtonVariant.PRIMARY -> JawColors.FocusBorder
         JawButtonVariant.SECONDARY -> JawColors.SurfaceElevated
         JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.DANGER_QUIET -> JawColors.SurfaceElevated
         JawButtonVariant.TEXT -> JawColors.Accent.copy(alpha = 0.14f)
     }
     val contentColor = when (variant) {
         JawButtonVariant.PRIMARY -> JawColors.OnAccent
         JawButtonVariant.SECONDARY -> JawColors.TextPrimary
         JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.DANGER_QUIET -> JawColors.Danger
         JawButtonVariant.TEXT -> JawColors.Accent
     }
     val restingBorder = when (variant) {
-        JawButtonVariant.SECONDARY -> BorderStroke(0.75.dp, JawColors.Border)
+        JawButtonVariant.SECONDARY, JawButtonVariant.DANGER_QUIET -> BorderStroke(0.75.dp, JawColors.Border)
         else -> null
     }
     val focusedBorder = when (variant) {
@@ -970,7 +976,7 @@ fun SettingsChoiceChip(
         shape = JawShapes.Small,
         containerColor = if (selected) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant,
         focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.24f) else JawColors.SurfaceElevated,
-        border = BorderStroke(1.dp, if (selected) JawColors.Accent else JawColors.Border.copy(alpha = 0.7f)),
+        border = BorderStroke(1.dp, if (selected) JawColors.Accent else JawColors.Border),
         focusedBorderColor = JawColors.Accent,
         role = Role.RadioButton,
         modifier = modifier
@@ -1027,7 +1033,7 @@ fun SettingsOptionCard(
         focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.20f) else JawColors.SurfaceElevated,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 0.75.dp,
-            color = if (selected) JawColors.Accent else JawColors.Border.copy(alpha = 0.7f)
+            color = if (selected) JawColors.Accent else JawColors.Border
         ),
         focusedBorderColor = JawColors.Accent,
         role = Role.RadioButton,
@@ -1143,7 +1149,7 @@ fun SettingsThemePreviewCard(
         focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.20f) else JawColors.SurfaceElevated,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 0.75.dp,
-            color = if (selected) JawColors.Accent else JawColors.Border.copy(alpha = 0.7f)
+            color = if (selected) JawColors.Accent else JawColors.Border
         ),
         focusedBorderColor = JawColors.Accent,
         role = Role.RadioButton,
@@ -1360,7 +1366,7 @@ fun <T> SettingsSelectionDialog(
                 Surface(
                     shape = JawShapes.Medium,
                     color = JawColors.Surface,
-                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                    border = BorderStroke(0.75.dp, JawColors.Border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -1374,7 +1380,7 @@ fun <T> SettingsSelectionDialog(
                             if (index > 0) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 14.dp),
-                                    color = JawColors.Border.copy(alpha = 0.55f),
+                                    color = JawColors.Hairline,
                                     thickness = 0.5.dp
                                 )
                             }

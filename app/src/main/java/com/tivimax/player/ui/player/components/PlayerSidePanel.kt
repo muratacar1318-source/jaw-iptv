@@ -174,7 +174,7 @@ fun PlayerSidePanel(
                         Spacer(modifier = Modifier.height(10.dp))
                         HorizontalDivider(
                             thickness = 0.5.dp,
-                            color = JawColors.Border.copy(alpha = 0.45f)
+                            color = JawColors.Hairline
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
@@ -187,7 +187,7 @@ fun PlayerSidePanel(
                             modifier = Modifier
                                 .width(0.5.dp)
                                 .fillMaxHeight()
-                                .background(JawColors.Border.copy(alpha = 0.50f))
+                                .background(JawColors.Hairline)
                         )
 
                         Column(
@@ -209,7 +209,7 @@ fun PlayerSidePanel(
                             Spacer(modifier = Modifier.height(10.dp))
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = JawColors.Border.copy(alpha = 0.45f)
+                                color = JawColors.Hairline
                             )
                             Spacer(modifier = Modifier.height(8.dp))
 

@@ -26,6 +26,8 @@ object JawColors {
     val Danger: Color = Color(0xFFFF4B4B)
     val Live: Color get() = ActivePaletteHolder.current.live
     val Gold: Color get() = ActivePaletteHolder.current.gold
+    // Yalnız altyazı rengi seçeneği: oynatıcıdaki mavi altyazıyla aynı ton
+    val SubtitleBlue: Color = Color(0xFF40C4FF)
     // TV rehberi: oynayan kanal, şu anki saat çizgisi ve programın geçen kısmı
     val OnAir: Color get() = ActivePaletteHolder.current.onAir
     val Success: Color get() = ActivePaletteHolder.current.success
@@ -39,6 +41,8 @@ object JawColors {
     val SurfaceAccent: Color get() = ActivePaletteHolder.current.surfaceAccent
     val Card: Color get() = ActivePaletteHolder.current.surfaceElevated
     val Border: Color get() = ActivePaletteHolder.current.border
+    // Satır ayırıcı çizgi: çerçeveden de sönük, varlığı ancak aranınca fark edilir
+    val Hairline: Color = Color(0x12FFFFFF)
 
     // Metin renkleri
     val TextPrimary: Color get() = ActivePaletteHolder.current.textPrimary
@@ -71,6 +75,8 @@ object JawSizes {
     val ButtonHeightTv = 48.dp
     val MinTouch = 48.dp
     val IconButton = 48.dp
+    // Telefon ve tablette ekran kenarı: başlık, raf ve ızgara hep aynı hizadan başlar
+    val ScreenEdge = 16.dp
 }
 
 /**

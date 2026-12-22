@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.XtreamUserInfo
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
@@ -99,7 +100,7 @@ private fun ProfileCard(
     Surface(
         shape = JawShapes.Large,
         color = JawColors.Surface,
-        border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+        border = BorderStroke(0.75.dp, JawColors.Border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -220,7 +221,7 @@ private fun SubscriptionCard(userInfo: XtreamUserInfo?) {
             userInfo?.expDate
         )
         if (subProgress != null) {
-            LinearProgressIndicator(
+            JawProgressBar(
                 progress = { subProgress },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -228,7 +229,7 @@ private fun SubscriptionCard(userInfo: XtreamUserInfo?) {
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp)),
                 color = JawColors.Accent,
-                trackColor = JawColors.Border.copy(alpha = 0.6f)
+                trackColor = JawColors.Border
             )
         }
 
@@ -284,7 +285,7 @@ private fun ContentSummaryCard(contentCounts: Triple<Int, Int, Int>?) {
                 modifier = Modifier
                     .width(0.5.dp)
                     .fillMaxHeight()
-                    .background(JawColors.Border.copy(alpha = 0.55f))
+                    .background(JawColors.Hairline)
             )
             ContentCountColumn(
                 title = "Film",
@@ -296,7 +297,7 @@ private fun ContentSummaryCard(contentCounts: Triple<Int, Int, Int>?) {
                 modifier = Modifier
                     .width(0.5.dp)
                     .fillMaxHeight()
-                    .background(JawColors.Border.copy(alpha = 0.55f))
+                    .background(JawColors.Hairline)
             )
             ContentCountColumn(
                 title = "Dizi",

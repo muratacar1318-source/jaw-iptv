@@ -353,7 +353,7 @@ private fun FavoriteLiveChannelRow(
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(start = 60.dp, end = 8.dp),
-                color = JawColors.Border.copy(alpha = 0.45f),
+                color = JawColors.Hairline,
                 thickness = 0.5.dp
             )
         }
@@ -370,7 +370,7 @@ private fun FavoritesSegmentedTabs(
     Surface(
         shape = JawShapes.Pill,
         color = JawColors.Surface,
-        border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+        border = BorderStroke(0.75.dp, JawColors.Border),
         modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
     ) {
         Row(

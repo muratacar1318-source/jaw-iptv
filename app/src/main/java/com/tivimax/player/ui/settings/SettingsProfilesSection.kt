@@ -168,7 +168,7 @@ private fun ProfileCard(
         color = JawColors.Surface,
         border = BorderStroke(
             width = if (isActive) 1.dp else 0.75.dp,
-            color = if (isActive) JawColors.Accent.copy(alpha = 0.55f) else JawColors.Border.copy(alpha = 0.65f)
+            color = if (isActive) JawColors.Accent.copy(alpha = 0.55f) else JawColors.Border
         ),
         modifier = Modifier.fillMaxWidth()
     ) {

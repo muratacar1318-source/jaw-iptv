@@ -70,7 +70,7 @@ fun SeeAllCategoryView(
         // Üst Bar
         Surface(
             color = JawColors.Surface.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, JawColors.Border.copy(alpha = 0.6f)),
+            border = BorderStroke(1.dp, JawColors.Border),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(

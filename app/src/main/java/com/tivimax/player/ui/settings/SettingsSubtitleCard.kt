@@ -12,7 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tivimax.player.theme.AppThemes
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
@@ -37,7 +36,7 @@ internal fun SettingsSubtitleCard(
         val previewColor = when (subtitleColor) {
             "SARI" -> JawColors.Gold
             "YESIL" -> JawColors.Success
-            "MAVI" -> AppThemes.ClassicBlue.brand
+            "MAVI" -> JawColors.SubtitleBlue
             else -> Color.White
         }
 
@@ -50,7 +49,7 @@ internal fun SettingsSubtitleCard(
             Surface(
                 shape = JawShapes.Medium,
                 color = JawColors.Background,
-                border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                border = BorderStroke(0.75.dp, JawColors.Border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -110,7 +109,7 @@ internal fun SettingsSubtitleCard(
                     Triple("BEYAZ", "Beyaz", Color.White),
                     Triple("SARI", "Sarı", JawColors.Gold),
                     Triple("YESIL", "Yeşil", JawColors.Success),
-                    Triple("MAVI", "Mavi", AppThemes.ClassicBlue.brand)
+                    Triple("MAVI", "Mavi", JawColors.SubtitleBlue)
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

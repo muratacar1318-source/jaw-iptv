@@ -12,7 +12,7 @@
     <string name="device_mode_tv_desc">Kumanda ile kullanım, tam ekran düzen</string>
     <string name="device_mode_recommended">Önerilen cihaz</string>
     <string name="device_mode_continue">Devam et</string>
-    <string name="device_mode_info">Bu seçimi daha sonra Ayarlar > Cihaz Modu bölümünden değiştirebilirsin.</string>
+    <string name="device_mode_info">Bu seçimi daha sonra Ayarlar > Görünüm bölümünden değiştirebilirsin.</string>
     <string name="device_mode_changed">Mod değiştirildi: %1$s</string>
     <string name="device_mode_reset">Cihaz seçimini sıfırla</string>
     <string name="device_mode_help">Ekran yönü ve düzen seçilen moda göre ayarlanır.</string>

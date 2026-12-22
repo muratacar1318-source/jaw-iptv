@@ -103,7 +103,7 @@ fun QuickPlaylistSwitchDialog(
                 Surface(
                     shape = JawShapes.Medium,
                     color = JawColors.Surface,
-                    border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
+                    border = BorderStroke(0.75.dp, JawColors.Border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -119,7 +119,7 @@ fun QuickPlaylistSwitchDialog(
                             if (idx > 0) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 14.dp),
-                                    color = JawColors.Border.copy(alpha = 0.5f),
+                                    color = JawColors.Hairline,
                                     thickness = 0.5.dp
                                 )
                             }

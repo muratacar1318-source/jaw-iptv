@@ -170,7 +170,7 @@ fun ShelfLiveLayout(
 
             HorizontalDivider(
                 thickness = 0.5.dp,
-                color = JawColors.Border.copy(alpha = 0.55f)
+                color = JawColors.Hairline
             )
         }
 

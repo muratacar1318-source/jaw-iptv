@@ -125,7 +125,7 @@ fun LiveMorePanel(
 private fun MoreHairlineDivider() {
     HorizontalDivider(
         thickness = 0.5.dp,
-        color = JawColors.Border.copy(alpha = 0.35f)
+        color = JawColors.Hairline
     )
 }
 
@@ -198,6 +198,7 @@ private fun MoreActionRow(
                 fontSize = JawText.Secondary,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(end = 6.dp)
             )
         } else {

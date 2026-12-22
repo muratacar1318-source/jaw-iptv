@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.LiveCategory
 import com.tivimax.player.ui.components.dpadFocusable
@@ -197,7 +198,7 @@ fun CategoryChipsRow(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border.copy(alpha = 0.55f)
+            color = JawColors.Hairline
         )
     }
 }
@@ -259,7 +260,8 @@ private fun CategoryChipItem(
                 fontSize = JawText.Secondary,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
-                softWrap = false
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 220.dp)
             )
 
             if (count > 0) {

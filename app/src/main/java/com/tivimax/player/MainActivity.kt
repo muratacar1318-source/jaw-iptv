@@ -12,6 +12,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
+import androidx.activity.SystemBarStyle
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -124,7 +125,11 @@ class MainActivity : FragmentActivity() {
         }
 
         orientationManager = OrientationManager(this)
-        enableEdgeToEdge()
+        // Uygulama hep koyu: telefon açık temadayken ekran dönünce saat ve pil simgeleri siyaha dönmesin
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         if (savedInstanceState == null) handleReminderIntent(intent) // G-064
         // G-080: TV ana ekranındaki "Sıradaki" satırından açılış (yeniden oluşturmada tekrar oynatılmaz)

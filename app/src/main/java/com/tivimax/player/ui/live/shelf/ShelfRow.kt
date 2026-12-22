@@ -110,7 +110,7 @@ fun ShelfRow(
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                        contentDescription = "Tümünü Gör",
+                        contentDescription = "Tümünü gör",
                         tint = JawColors.Accent,
                         modifier = Modifier.size(11.dp)
                     )

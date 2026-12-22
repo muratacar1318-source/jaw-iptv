@@ -21,6 +21,7 @@ import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
@@ -246,7 +247,7 @@ fun ChannelDetailedCard(
 
                         if (progress != null) {
                             Spacer(modifier = Modifier.height(6.dp))
-                            LinearProgressIndicator(
+                            JawProgressBar(
                                 progress = { progress },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -375,7 +376,7 @@ fun ChannelDetailedCard(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border.copy(alpha = 0.6f),
+            color = JawColors.Hairline,
             modifier = Modifier.padding(start = 78.dp)
         )
     }

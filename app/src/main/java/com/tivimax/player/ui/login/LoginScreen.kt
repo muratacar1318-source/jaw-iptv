@@ -541,7 +541,7 @@ fun LoginScreen(viewModel: MainViewModel) {
             Surface(
                 shape = JawShapes.Large,
                 color = JawColors.Surface,
-                border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.7f)),
+                border = BorderStroke(0.75.dp, JawColors.Border),
                 modifier = Modifier
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()

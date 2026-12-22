@@ -4,23 +4,26 @@ package com.tivimax.player.ui.main
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -34,13 +37,21 @@ import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.data.model.VodStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
+import com.tivimax.player.ui.catalog.TvContentEndPadding
+import com.tivimax.player.ui.catalog.TvHeroTopScroll
+import com.tivimax.player.ui.catalog.tvBleedEnd
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.MediaPosterCard
+import com.tivimax.player.ui.components.PosterAmbience
+import com.tivimax.player.ui.components.UncroppedPoster
 import com.tivimax.player.ui.components.dpadFocusable
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
+import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
 
 private sealed class ContinueWatchingItem {
@@ -54,7 +65,7 @@ private sealed class ContinueWatchingItem {
         val movie: VodStream
     ) : ContinueWatchingItem() {
         override val key: String get() = "prog_vod_${movie.streamId}"
-        override val title: String get() = movie.name
+        override val title: String get() = splitMediaTitle(movie.name).name
         override val imageUrl: String? get() = movie.streamIcon
     }
 
@@ -62,10 +73,11 @@ private sealed class ContinueWatchingItem {
         override val progress: WatchProgress,
         val episode: SeriesEpisode,
         val seriesTitle: String,
-        val backdropUrl: String?
+        val backdropUrl: String?,
+        val coverUrl: String?
     ) : ContinueWatchingItem() {
         override val key: String get() = "prog_ep_${episode.id}"
-        override val title: String get() = "$seriesTitle · S${episode.season} B${episode.episodeNum}"
+        override val title: String get() = "${splitMediaTitle(seriesTitle).name} · S${episode.season} B${episode.episodeNum}"
         override val imageUrl: String?
             get() = backdropUrl?.takeIf { it.isNotBlank() } ?: episode.info?.movieImage?.takeIf { it.isNotBlank() }
     }
@@ -75,7 +87,7 @@ private sealed class ContinueWatchingItem {
         val series: SeriesStream
     ) : ContinueWatchingItem() {
         override val key: String get() = "prog_ser_${series.seriesId}"
-        override val title: String get() = series.name
+        override val title: String get() = splitMediaTitle(series.name).name
         override val imageUrl: String?
             get() = series.backdropPath?.firstOrNull { it.isNotBlank() } ?: series.cover
     }
@@ -89,7 +101,8 @@ private sealed class SpotlightContent {
         val progress: WatchProgress,
         val episode: SeriesEpisode,
         val seriesTitle: String,
-        val backdropUrl: String?
+        val backdropUrl: String?,
+        val coverUrl: String?
     ) : SpotlightContent()
     data class SeriesProgress(val progress: WatchProgress, val series: SeriesStream) : SpotlightContent()
 
@@ -104,38 +117,39 @@ private sealed class SpotlightContent {
 
     val title: String
         get() = when (this) {
-            is Movie -> movie.name
-            is Series -> series.name
-            is Progress -> movie.name
-            is EpisodeProgress -> "$seriesTitle · S${episode.season} B${episode.episodeNum}"
-            is SeriesProgress -> series.name
+            is Movie -> splitMediaTitle(movie.name).name
+            is Series -> splitMediaTitle(series.name).name
+            is Progress -> splitMediaTitle(movie.name).name
+            is EpisodeProgress -> "${splitMediaTitle(seriesTitle).name} · S${episode.season} B${episode.episodeNum}"
+            is SeriesProgress -> splitMediaTitle(series.name).name
         }
 
-    val imageUrl: String?
+    /** Dikey (2:3) kapak; vitrinde kesilmeden gösterilir. */
+    val posterUrl: String?
         get() = when (this) {
             is Movie -> movie.streamIcon
-            is Series -> series.backdropPath?.firstOrNull { it.isNotBlank() } ?: series.cover
+            is Series -> series.cover
             is Progress -> movie.streamIcon
+            is EpisodeProgress -> coverUrl
+            is SeriesProgress -> series.cover
+        }?.takeIf { it.isNotBlank() }
+
+    /** Yatay görsel; filmlerde sunucu vermez. */
+    val backdropUrlOrNull: String?
+        get() = when (this) {
+            is Movie, is Progress -> null
+            is Series -> series.backdropPath?.firstOrNull { it.isNotBlank() }
             is EpisodeProgress -> backdropUrl?.takeIf { it.isNotBlank() } ?: episode.info?.movieImage?.takeIf { it.isNotBlank() }
-            is SeriesProgress -> series.backdropPath?.firstOrNull { it.isNotBlank() } ?: series.cover
-        }
-
-    val mobileImageUrl: String?
-        get() = when (this) {
-            is Movie -> movie.streamIcon
-            is Series -> series.cover?.takeIf { it.isNotBlank() } ?: series.backdropPath?.firstOrNull { it.isNotBlank() }
-            is Progress -> movie.streamIcon
-            is EpisodeProgress -> episode.info?.movieImage?.takeIf { it.isNotBlank() } ?: backdropUrl?.takeIf { it.isNotBlank() }
-            is SeriesProgress -> series.cover?.takeIf { it.isNotBlank() } ?: series.backdropPath?.firstOrNull { it.isNotBlank() }
+            is SeriesProgress -> series.backdropPath?.firstOrNull { it.isNotBlank() }
         }
 
     val year: String?
         get() = when (this) {
-            is Movie -> extractReleaseYear(null, movie.name)
-            is Series -> extractReleaseYear(series.releaseDate, series.name)
-            is Progress -> extractReleaseYear(null, movie.name)
-            is EpisodeProgress -> extractReleaseYear(null, seriesTitle)
-            is SeriesProgress -> extractReleaseYear(series.releaseDate, series.name)
+            is Movie -> splitMediaTitle(movie.name).year
+            is Series -> releaseYear(series.releaseDate, series.name)
+            is Progress -> splitMediaTitle(movie.name).year
+            is EpisodeProgress -> splitMediaTitle(seriesTitle).year
+            is SeriesProgress -> releaseYear(series.releaseDate, series.name)
         }
 
     val rating: String?
@@ -151,7 +165,7 @@ private sealed class SpotlightContent {
         get() = when (this) {
             is Movie -> "Film"
             is Series -> "Dizi"
-            is Progress, is EpisodeProgress, is SeriesProgress -> "Kaldığın Yerden"
+            is Progress, is EpisodeProgress, is SeriesProgress -> "Kaldığın yerden"
         }
 
     val categorySubtitle: String?
@@ -188,13 +202,8 @@ private sealed class SpotlightContent {
         }
 }
 
-private val YEAR_REGEX = Regex("\\b(19\\d{2}|20\\d{2})\\b")
-
-private fun extractReleaseYear(releaseDate: String?, fallbackName: String): String? {
-    val fromDate = releaseDate?.trim()?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
-    if (fromDate != null) return fromDate
-    return YEAR_REGEX.find(fallbackName)?.value
-}
+private fun releaseYear(releaseDate: String?, name: String): String? =
+    releaseDate?.trim()?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) } ?: splitMediaTitle(name).year
 
 private fun formatRemainingDuration(progress: WatchProgress): String {
     return if (progress.durationMs > progress.positionMs) {
@@ -298,7 +307,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             if (prog != null && prog.positionMs > 10_000L && !prog.isWatched && usedStreamIds.add(prog.streamId)) {
                 val backdrop = currentSeriesInfo?.info?.backdropPath?.firstOrNull { it.isNotBlank() }
                     ?: episode.info?.movieImage
-                merged.add(ContinueWatchingItem.Episode(prog, episode, seriesTitle, backdrop))
+                merged.add(ContinueWatchingItem.Episode(prog, episode, seriesTitle, backdrop, currentSeriesInfo?.info?.cover))
             }
         }
 
@@ -322,7 +331,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
                 firstContinue.progress,
                 firstContinue.episode,
                 firstContinue.seriesTitle,
-                firstContinue.backdropUrl
+                firstContinue.backdropUrl,
+                firstContinue.coverUrl
             )
             is ContinueWatchingItem.Series -> SpotlightContent.SeriesProgress(firstContinue.progress, firstContinue.series)
             null -> {
@@ -363,17 +373,35 @@ fun DashboardScreen(viewModel: MainViewModel) {
         }
     }
 
-    val posterWidth = if (isTvDevice) 160.dp else 132.dp
-    val shelfSpacing = if (isTvDevice) 24.dp else 20.dp
-    val rowItemSpacing = if (isTvDevice) 14.dp else 12.dp
-    val horizontalPadding = if (isTvDevice) 8.dp else 16.dp
+    // Vitrin raflardan sonra hazır olursa liste ona kaymaz, vitrin yukarıda gizli kalırdı
+    val heroReady = activeSpotlight != null
+    val heroCameLate = remember { !heroReady }
+    LaunchedEffect(heroReady) {
+        if (!heroReady || !heroCameLate) return@LaunchedEffect
+        withFrameNanos { }
+        if (listState.firstVisibleItemIndex <= 1 && !listState.isScrollInProgress) listState.scrollToItem(0)
+    }
 
+    val posterWidth = if (isTvDevice) 160.dp else 132.dp
+    val shelfSpacing = if (isTvDevice) 24.dp else 12.dp
+    val rowItemSpacing = if (isTvDevice) 14.dp else 12.dp
+    // Kenar payı listenin değil satırların: raflar ekran kenarına kadar kayar, kartlar kenarda kesik durmaz
+    val edge = if (isTvDevice) 12.dp else JawSizes.ScreenEdge
+    val headerGap = if (isTvDevice) 10.dp else 0.dp
+    val rowPadding = if (isTvDevice) {
+        PaddingValues(start = edge, end = edge + TvContentEndPadding, top = 8.dp, bottom = 8.dp)
+    } else {
+        PaddingValues(horizontal = edge)
+    }
+    val rowModifier = (if (isTvDevice) Modifier.tvBleedEnd() else Modifier).fillMaxWidth().focusRestorer()
+    val headerModifier = Modifier.padding(start = edge, end = edge - 8.dp)
+
+    var heroFocused by remember { mutableStateOf(false) }
+    TvHeroTopScroll(enabled = isTvDevice, listState = listState, isHeroFocused = { heroFocused }) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = horizontalPadding,
-            end = horizontalPadding,
             top = if (isTvDevice) 10.dp else 12.dp,
             bottom = if (isTvDevice) 28.dp else 24.dp
         ),
@@ -384,6 +412,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             item(key = "hero", contentType = "hero") {
                 HeroPanel(
                     spotlight = activeSpotlight,
+                    modifier = Modifier.padding(horizontal = edge).onFocusChanged { heroFocused = it.hasFocus },
                     onPlayClick = {
                         when (activeSpotlight) {
                             is SpotlightContent.Movie -> viewModel.playVod(activeSpotlight.movie, resume = false)
@@ -415,19 +444,22 @@ fun DashboardScreen(viewModel: MainViewModel) {
         }
 
         // 2. KALDIĞIN YERDEN DEVAM ET RAFI (Filmler + Diziler)
-        if (continueWatchingItems.isNotEmpty()) {
+        // Telefonda ilk kayıt zaten vitrinde; aynı kart hemen altında tekrarlanmaz
+        val continueShelf = if (isTvDevice || displayedSpotlight != null) continueWatchingItems else continueWatchingItems.drop(1)
+        if (continueShelf.isNotEmpty()) {
             item(key = "continue_watching", contentType = "progress_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
                     ShelfSectionHeader(
-                        title = "Kaldığın Yerden Devam Et",
-                        count = continueWatchingItems.size
+                        modifier = headerModifier,
+                        title = "Kaldığın yerden devam et",
+                        count = continueShelf.size
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
                     ) {
-                        items(continueWatchingItems, key = { it.key }) { item ->
+                        items(continueShelf, key = { it.key }) { item ->
                             DashboardProgressCard(
                                 title = item.title,
                                 imageUrl = item.imageUrl,
@@ -440,7 +472,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
                                                 item.progress,
                                                 item.episode,
                                                 item.seriesTitle,
-                                                item.backdropUrl
+                                                item.backdropUrl,
+                                                item.coverUrl
                                             )
                                             is ContinueWatchingItem.Series -> SpotlightContent.SeriesProgress(item.progress, item.series)
                                         }
@@ -467,9 +500,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 3. FAVORİ KANALLAR RAFI (DashboardChannelCard)
         if (favoriteChannels.isNotEmpty()) {
             item(key = "favorite_channels", contentType = "channel_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
                     ShelfSectionHeader(
-                        title = "Favori Kanallar",
+                        modifier = headerModifier,
+                        title = "Favori kanallar",
                         count = favoriteChannelsAll.size,
                         onSeeAllClick = {
                             viewModel.selectedLiveCategory.value = "favorites"
@@ -478,8 +512,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
                     ) {
                         items(favoriteChannels.distinctBy { it.streamId }, key = { "fav_ch_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
@@ -499,16 +533,17 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 4. SON İZLENEN CANLI KANALLAR RAFI
         if (recentChannelsLimited.isNotEmpty()) {
             item(key = "recent_channels", contentType = "channel_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
                     ShelfSectionHeader(
-                        title = "Son İzlenen Canlı Kanallar",
+                        modifier = headerModifier,
+                        title = "Son izlenen canlı kanallar",
                         count = recentChannels.size,
                         onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.LIVE_TV) }
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
                     ) {
                         items(recentChannelsLimited.distinctBy { it.streamId }, key = { "recent_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
@@ -528,16 +563,17 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 5. SON EKLENEN FİLMLER RAFI
         if (newlyAddedVodList.isNotEmpty()) {
             item(key = "recent_vod", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
                     ShelfSectionHeader(
-                        title = "Son Eklenen Filmler",
+                        modifier = headerModifier,
+                        title = "Son eklenen filmler",
                         count = totalVodCount,
                         onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.MOVIES) }
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
                     ) {
                         items(newlyAddedVodList, key = { "new_vod_${it.streamId}" }) { movie ->
                             val prog = watchProgressMap[movie.streamId.toString()]
@@ -570,16 +606,17 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 6. POPÜLER VE YENİ DİZİLER RAFI
         if (newlyAddedSeriesList.isNotEmpty()) {
             item(key = "recent_series", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
                     ShelfSectionHeader(
-                        title = "Popüler ve Yeni Diziler",
+                        modifier = headerModifier,
+                        title = "Popüler ve yeni diziler",
                         count = totalSeriesCount,
                         onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.SERIES) }
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
                     ) {
                         items(newlyAddedSeriesList, key = { "new_series_${it.seriesId}" }) { series ->
                             Box(modifier = Modifier.width(posterWidth)) {
@@ -607,9 +644,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 7. FAVORİ FİLMLER RAFI
         if (favoriteVodList.isNotEmpty()) {
             item(key = "favorite_vod", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
                     ShelfSectionHeader(
-                        title = "Favori Filmler",
+                        modifier = headerModifier,
+                        title = "Favori filmler",
                         count = favoriteVodList.size,
                         onSeeAllClick = {
                             viewModel.catalogPositions.save("fav:sekme", 1, 0)
@@ -618,8 +656,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
                     ) {
                         items(favoriteVodList.take(18), key = { "fav_vod_${it.streamId}" }) { movie ->
                             val prog = watchProgressMap[movie.streamId.toString()]
@@ -652,9 +690,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 8. FAVORİ DİZİLER RAFI
         if (favoriteSeriesList.isNotEmpty()) {
             item(key = "favorite_series", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
                     ShelfSectionHeader(
-                        title = "Favori Diziler",
+                        modifier = headerModifier,
+                        title = "Favori diziler",
                         count = favoriteSeriesList.size,
                         onSeeAllClick = {
                             viewModel.catalogPositions.save("fav:sekme", 2, 0)
@@ -663,8 +702,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
                     ) {
                         items(favoriteSeriesList.take(18), key = { "fav_series_${it.seriesId}" }) { series ->
                             Box(modifier = Modifier.width(posterWidth)) {
@@ -689,6 +728,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             }
         }
     }
+    }
 }
 
 /**
@@ -699,12 +739,14 @@ fun ShelfSectionHeader(
     title: String,
     subtitle: String? = null,
     count: Int? = null,
+    modifier: Modifier = Modifier.padding(start = JawSizes.ScreenEdge, end = 8.dp),
     onSeeAllClick: (() -> Unit)? = null
 ) {
+    val minHeight = if (LocalIsTvDevice.current) 0.dp else JawSizes.MinTouch
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 2.dp),
+            .heightIn(min = minHeight),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -758,7 +800,9 @@ fun ShelfSectionHeader(
                         onClick = onSeeAllClick,
                         onFocusStateChange = { isFocused = it }
                     )
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .heightIn(min = minHeight)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -783,174 +827,151 @@ fun ShelfSectionHeader(
 }
 
 /**
+ * Vitrin düğmesi: birincil dolu, ikincil tonlu. Yazı büyütülünce yükseklik uzar, ad sığmazsa kısalır.
+ */
+@Composable
+private fun HeroButton(
+    text: String,
+    icon: ImageVector,
+    primary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val contentColor = if (primary) JawColors.OnAccent else JawColors.TextPrimary
+    Surface(
+        shape = JawShapes.Medium,
+        color = if (primary) JawColors.Accent else JawColors.TextPrimary.copy(alpha = 0.14f),
+        modifier = modifier
+            .heightIn(min = JawSizes.ButtonHeight)
+            .dpadFocusable(
+                focusedBorderColor = if (primary) Color.White else JawColors.FocusBorder,
+                shape = JawShapes.Medium,
+                scale = 1.03f,
+                onClick = onClick
+            )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = text,
+                color = contentColor,
+                fontSize = JawText.Body,
+                fontWeight = if (primary) FontWeight.Bold else FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
  * Vitrin paneli:
- * - Mobil (!isTv): uzun sinematik Hero kartı (360.dp, 18.dp köşe,
- *   tam boy afiş, yumuşak alt gradyan, nokta ayrımlı üst veri ve yan yana İzle / Detay butonları).
- * - TV (isTv): Crossfade olmadan 60fps keskin geçişli yatay sinematik vitrin.
+ * - Telefon ve tablet: kapak bütün hâliyle solda, ad ve bilgiler yanında, düğmeler altta.
+ * - TV: yatay görsel varsa tam zemin; yoksa kapağın renkleri zemin, kapağın kendisi sağda.
  */
 @Composable
 private fun HeroPanel(
     spotlight: SpotlightContent,
     onPlayClick: () -> Unit,
-    onDetailClick: () -> Unit
+    onDetailClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isTvDevice = LocalIsTvDevice.current
+    val poster = spotlight.posterUrl ?: spotlight.backdropUrlOrNull
 
     if (!isTvDevice) {
-        val mobileShape = RoundedCornerShape(18.dp)
-        // Geniş ekranda dikey kapak aşırı büyür; yatay görsel varsa o kullanılır
         val wide = LocalConfiguration.current.screenWidthDp >= 600
+        val posterWidth = if (wide) 152.dp else 116.dp
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .height(if (wide) 300.dp else 360.dp)
-                .clip(mobileShape)
+                .clip(JawShapes.Hero)
                 .background(JawColors.SurfaceElevated)
         ) {
-            AsyncShimmerImage(
-                model = if (wide) {
-                    spotlight.imageUrl ?: spotlight.mobileImageUrl
-                } else {
-                    spotlight.mobileImageUrl ?: spotlight.imageUrl
-                },
-                alignment = if (wide) Alignment.TopCenter else Alignment.Center,
-                contentDescription = spotlight.title,
-                contentScale = ContentScale.Crop,
-                placeholderIcon = Icons.Default.Movie,
-                modifier = Modifier.fillMaxSize()
-            )
-
-            // Alt kısımda okunaklılık sağlayan pürüzsüz dikey karartma
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Transparent,
-                                0.36f to Color.Black.copy(alpha = 0.08f),
-                                0.66f to Color.Black.copy(alpha = 0.72f),
-                                0.88f to Color.Black.copy(alpha = 0.92f),
-                                1.0f to Color.Black.copy(alpha = 0.96f)
-                            )
-                        )
-                    )
-            )
-
+            PosterAmbience(model = poster, modifier = Modifier.matchParentSize())
             Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-
-                Text(
-                    text = spotlight.title,
-                    color = Color.White,
-                    fontSize = JawText.ScreenTitle,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.4).sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 27.sp
-                )
-
-                // Nokta ayrımlı öz üst veri (ör. 2024 · ★ 8.4 · Aksiyon)
-                SpotlightMetadataLine(
-                    year = spotlight.year,
-                    rating = spotlight.rating,
-                    subtitle = spotlight.categorySubtitle ?: spotlight.eyebrow
-                )
-
-                spotlight.progressFraction?.let { frac ->
-                    LinearProgressIndicator(
-                        progress = { frac },
-                        color = JawColors.Accent,
-                        trackColor = Color.White.copy(alpha = 0.22f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(JawShapes.Pill)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Başparmak dostu yan yana tam genişlikli İzle ve Detay butonları
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = JawShapes.Medium,
-                        color = JawColors.Accent,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .dpadFocusable(
-                                focusedBorderColor = Color.White,
-                                shape = JawShapes.Medium,
-                                scale = 1.02f,
-                                onClick = onPlayClick
-                            )
+                    UncroppedPoster(
+                        model = poster,
+                        contentDescription = null,
+                        modifier = Modifier.width(posterWidth)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = JawColors.OnAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = spotlight.title,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.ScreenTitle,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 27.sp
+                        )
+                        SpotlightMetadataLine(year = spotlight.year, rating = spotlight.rating)
+                        if (wide) {
+                            spotlight.description?.let { desc ->
+                                Text(
+                                    text = desc,
+                                    color = JawColors.TextSecondary,
+                                    fontSize = JawText.Secondary,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    lineHeight = 19.sp
+                                )
+                            }
+                        }
+                        spotlight.categorySubtitle?.let { info ->
                             Text(
-                                text = spotlight.primaryActionLabel,
-                                color = JawColors.OnAccent,
-                                fontSize = JawText.Body,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                text = info,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                        }
+                        spotlight.progressFraction?.let { frac ->
+                            JawProgressBar(
+                                progress = { frac },
+                                color = JawColors.Accent,
+                                trackColor = JawColors.TextPrimary.copy(alpha = 0.2f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(3.dp)
+                            )
+                        }
+                        if (wide) {
+                            Row(
+                                modifier = Modifier.padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick)
+                                HeroButton("Detay", Icons.Default.Info, false, onDetailClick)
+                            }
                         }
                     }
-
-                    Surface(
-                        shape = JawShapes.Medium,
-                        color = JawColors.OverlayPill,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .dpadFocusable(
-                                focusedBorderColor = JawColors.FocusBorder,
-                                shape = JawShapes.Medium,
-                                scale = 1.02f,
-                                onClick = onDetailClick
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Detay",
-                                color = Color.White,
-                                fontSize = JawText.Body,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
+                }
+                if (!wide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick, Modifier.weight(1.3f))
+                        HeroButton("Detay", Icons.Default.Info, false, onDetailClick, Modifier.weight(1f))
                     }
                 }
             }
@@ -959,51 +980,62 @@ private fun HeroPanel(
     }
 
     // TV Yatay Vitrin (Crossfade yok -> hızlı D-pad kaydırmada 60fps akıcılık)
+    val backdrop = spotlight.backdropUrlOrNull
     Card(
         shape = JawShapes.Hero,
         colors = CardDefaults.cardColors(containerColor = JawColors.SurfaceElevated),
-        border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.6f)),
-        modifier = Modifier
+        border = BorderStroke(0.5.dp, JawColors.Border),
+        modifier = modifier
             .fillMaxWidth()
             .height(288.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AsyncShimmerImage(
-                model = spotlight.imageUrl,
-                contentDescription = spotlight.title,
-                contentScale = ContentScale.Crop,
-                placeholderIcon = Icons.Default.Movie,
-                modifier = Modifier.fillMaxSize()
-            )
-
-            // Yatay ve dikey derin gece karartması
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            colorStops = arrayOf(
-                                0.0f to JawColors.Background.copy(alpha = 0.96f),
-                                0.42f to JawColors.Surface.copy(alpha = 0.84f),
-                                0.72f to JawColors.Surface.copy(alpha = 0.28f),
-                                1.0f to Color.Transparent
+            if (backdrop != null) {
+                AsyncShimmerImage(
+                    model = backdrop,
+                    contentDescription = spotlight.title,
+                    contentScale = ContentScale.Crop,
+                    placeholderIcon = Icons.Default.Movie,
+                    modifier = Modifier.fillMaxSize()
+                )
+                // Yazının geldiği sol ve alt bölge için karartma
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to JawColors.Background.copy(alpha = 0.92f),
+                                    0.45f to JawColors.Background.copy(alpha = 0.72f),
+                                    0.8f to Color.Transparent
+                                )
                             )
                         )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                JawColors.Background.copy(alpha = 0.52f),
-                                JawColors.Background.copy(alpha = 0.92f)
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.4f to Color.Transparent,
+                                    1.0f to JawColors.Background.copy(alpha = 0.7f)
+                                )
                             )
                         )
-                    )
-            )
+                )
+            } else {
+                PosterAmbience(model = poster, modifier = Modifier.fillMaxSize())
+                UncroppedPoster(
+                    model = poster,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(vertical = 22.dp)
+                        .padding(end = 28.dp)
+                        .fillMaxHeight()
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -1044,7 +1076,7 @@ private fun HeroPanel(
                     }
 
                     spotlight.progressFraction?.let { frac ->
-                        LinearProgressIndicator(
+                        JawProgressBar(
                             progress = { frac },
                             color = JawColors.Accent,
                             trackColor = JawColors.SurfaceAccent,
@@ -1058,75 +1090,9 @@ private fun HeroPanel(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = JawShapes.Medium,
-                        color = JawColors.Accent,
-                        modifier = Modifier
-                            .height(46.dp)
-                            .dpadFocusable(
-                                focusedBorderColor = Color.White,
-                                shape = JawShapes.Medium,
-                                scale = 1.045f,
-                                onClick = onPlayClick
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 22.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = JawColors.OnAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = spotlight.primaryActionLabel,
-                                color = JawColors.OnAccent,
-                                fontSize = JawText.Body,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = JawShapes.Medium,
-                        color = JawColors.SurfaceAccent,
-                        modifier = Modifier
-                            .height(46.dp)
-                            .dpadFocusable(
-                                focusedBorderColor = JawColors.FocusBorder,
-                                shape = JawShapes.Medium,
-                                scale = 1.045f,
-                                onClick = onDetailClick
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = JawColors.TextPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Detay",
-                                color = JawColors.TextPrimary,
-                                fontSize = JawText.Secondary,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick)
+                    HeroButton("Detay", Icons.Default.Info, false, onDetailClick)
                 }
             }
         }
@@ -1242,11 +1208,10 @@ private fun DashboardChannelCard(
         border = if (isFocused) {
             BorderStroke(2.dp, JawColors.FocusBorder)
         } else {
-            BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.55f))
+            BorderStroke(0.5.dp, JawColors.Border)
         },
         modifier = Modifier
-            .width(if (isTv) 212.dp else 188.dp)
-            .height(if (isTv) 120.dp else 112.dp)
+            .width(if (isTv) 212.dp else 176.dp)
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
@@ -1256,96 +1221,68 @@ private fun DashboardChannelCard(
                 drawFocusBorder = false
             )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            if (isFocused) JawColors.SurfaceVariant.copy(alpha = 0.85f) else JawColors.SurfaceElevated,
-                            JawColors.Surface
-                        )
-                    )
-                )
-        ) {
-            AsyncShimmerImage(
-                model = channel.streamIcon,
-                contentDescription = channel.name,
-                contentScale = ContentScale.Fit,
-                placeholderIcon = Icons.Default.Tv,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(10.dp)
-                    .size(42.dp)
-                    .clip(JawShapes.Small)
-                    .background(JawColors.SurfaceAccent)
-                    .padding(5.dp)
-            )
-
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                AsyncShimmerImage(
+                    model = channel.streamIcon,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    placeholderIcon = Icons.Default.Tv,
+                    modifier = Modifier
+                        .size(width = 60.dp, height = 42.dp)
+                        .clip(JawShapes.Small)
+                        .background(JawColors.SurfaceAccent)
+                        .padding(5.dp)
+                )
+                Spacer(modifier = Modifier.weight(1f))
                 if (isFavorite) {
                     Icon(
                         imageVector = Icons.Default.Star,
-                        contentDescription = null,
+                        contentDescription = "Favori",
                         tint = JawColors.Gold,
                         modifier = Modifier.size(13.dp)
                     )
                 }
                 Box(
                     modifier = Modifier
+                        .padding(top = 3.dp)
                         .size(7.dp)
                         .clip(CircleShape)
                         .background(JawColors.Live)
                 )
             }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = channel.name,
-                    color = JawColors.TextPrimary,
-                    fontSize = JawText.Secondary,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = programTitle?.takeIf { it.isNotBlank() } ?: "Canlı",
-                    color = JawColors.TextSecondary,
-                    fontSize = JawText.Caption,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (progress != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
-                        color = JawColors.Accent,
-                        trackColor = JawColors.SurfaceAccent,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .clip(JawShapes.Pill)
-                    )
-                }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = channel.name,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.Secondary,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = programTitle?.takeIf { it.isNotBlank() } ?: "Canlı",
+                color = JawColors.TextSecondary,
+                fontSize = JawText.Caption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            // Program bilgisi yoksa da çubuğun yeri korunur: raftaki kartlar aynı boyda kalır
+            Spacer(modifier = Modifier.height(6.dp))
+            if (progress != null) {
+                JawProgressBar(progress = progress, modifier = Modifier.fillMaxWidth().height(3.dp))
+            } else {
+                Spacer(modifier = Modifier.height(3.dp))
             }
         }
     }
 }
 
 /**
- * KALDIĞIN YERDEN DEVAM ET KARTI (16:9)
+ * KALDIĞIN YERDEN DEVAM ET KARTI: 16:9 görsel, altında ad ve kalan süre. Görselin üstüne yazı binmez.
  */
 @Composable
 private fun DashboardProgressCard(
@@ -1355,30 +1292,12 @@ private fun DashboardProgressCard(
     onFocusChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
-    val progressFraction = if (progress.durationMs > 0) {
-        (progress.positionMs.toFloat() / progress.durationMs.toFloat()).coerceIn(0f, 1f)
-    } else 0f
-
-    val remainingText = if (progress.durationMs > progress.positionMs) {
-        val diffMs = progress.durationMs - progress.positionMs
-        val mins = (diffMs / 60000L).toInt()
-        if (mins > 60) "${mins / 60} sa ${mins % 60} dk kaldı" else "$mins dk kaldı"
-    } else "Kaldığın yer"
-
     val cardShape = JawShapes.Medium
     var isFocused by remember { mutableStateOf(false) }
 
-    Card(
-        shape = cardShape,
-        colors = CardDefaults.cardColors(containerColor = JawColors.SurfaceElevated),
-        border = if (isFocused) {
-            BorderStroke(2.dp, JawColors.FocusBorder)
-        } else {
-            BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.55f))
-        },
+    Column(
         modifier = Modifier
-            .width(224.dp)
-            .height(126.dp)
+            .width(if (LocalIsTvDevice.current) 240.dp else 208.dp)
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
@@ -1391,75 +1310,65 @@ private fun DashboardProgressCard(
                 drawFocusBorder = false
             )
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(cardShape)
+                .background(JawColors.Surface)
+                .then(if (isFocused) Modifier.border(2.dp, JawColors.FocusBorder, cardShape) else Modifier)
+        ) {
             AsyncShimmerImage(
                 model = imageUrl,
-                contentDescription = title,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
+                // Dikey kapakta yüzler üst yarıdadır; ortadan kırpılınca kesiliyordu
+                alignment = BiasAlignment(0f, -0.55f),
                 placeholderIcon = Icons.Default.Movie,
                 modifier = Modifier.fillMaxSize()
             )
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.48f),
-                                Color.Black.copy(alpha = 0.90f)
-                            )
-                        )
-                    )
-            )
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(if (isFocused) 40.dp else 36.dp)
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, bottom = 12.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
-                    .background(JawColors.Accent.copy(alpha = if (isFocused) 1f else 0.90f)),
+                    .background(if (isFocused) JawColors.Accent else JawColors.OverlayPanel),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
-                    tint = JawColors.OnAccent,
-                    modifier = Modifier.size(22.dp)
+                    tint = if (isFocused) JawColors.OnAccent else Color.White,
+                    modifier = Modifier.size(18.dp)
                 )
             }
-
-            Column(
+            JawProgressBar(
+                progress = progressFractionOf(progress) ?: 0f,
+                trackColor = Color.Black.copy(alpha = 0.55f),
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = JawText.Secondary,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = remainingText,
-                    color = JawColors.TextSecondary,
-                    fontSize = JawText.Caption,
-                    maxLines = 1
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                LinearProgressIndicator(
-                    progress = { progressFraction },
-                    color = JawColors.Accent,
-                    trackColor = Color.White.copy(alpha = 0.22f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.5.dp)
-                        .clip(JawShapes.Pill)
-                )
-            }
+                    .height(3.dp)
+            )
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = title,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.Secondary,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp)
+        )
+        Text(
+            text = formatRemainingDuration(progress),
+            color = JawColors.TextMuted,
+            fontSize = JawText.Caption,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp)
+        )
     }
 }

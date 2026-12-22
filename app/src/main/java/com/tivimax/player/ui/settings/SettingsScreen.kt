@@ -83,8 +83,8 @@ enum class SettingsSection(val title: String, val icon: ImageVector, val subtitl
     PLAYER("Oynatıcı", Icons.Default.Tune, "Dil, altyazı ve görüntü"),
     APPEARANCE("Görünüm", Icons.Default.Palette, "Tema, ekran düzeni ve cihaz türü"),
     REMOTE("Kumanda", Icons.Default.SettingsRemote, "Tuşların TV rehberinde ve tam ekranda yaptığı işler"),
-    PARENTAL("Ebeveyn Kilidi", Icons.Default.Security, "Yetişkin içerik koruması"),
-    BACKUP_APP("Uygulama ve Destek", Icons.Default.SystemUpdate, "Yeni sürüm, önbellek ve sorun bildirme")
+    PARENTAL("Ebeveyn kilidi", Icons.Default.Security, "Yetişkin içerik koruması"),
+    BACKUP_APP("Uygulama ve destek", Icons.Default.SystemUpdate, "Yeni sürüm, önbellek ve sorun bildirme")
 }
 
 private val ListSections = listOf(SettingsSection.PLAYLISTS, SettingsSection.ACCOUNT, SettingsSection.PROFILES)
@@ -320,7 +320,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .width(0.5.dp)
                         .fillMaxHeight()
-                        .background(JawColors.Border.copy(alpha = 0.6f))
+                        .background(JawColors.Hairline)
                 )
 
                 // SAĞ İÇERİK PANELİ
@@ -424,7 +424,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             color = JawColors.TextPrimary,
                             fontSize = JawText.ScreenTitle,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(vertical = 4.dp)
                         )
 
                         val summaryOf: (SettingsSection) -> String = { section ->

@@ -269,7 +269,8 @@ private fun MediaChipItem(
                 color = textColor,
                 fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             if (count > 0) {
                 val badgeBg = if (isSelected) JawColors.OnAccent.copy(alpha = 0.16f) else JawColors.SurfaceVariant
@@ -428,7 +429,7 @@ fun MediaCategoryBottomSheet(
                     item(key = "bottom_sheet_cat_all") {
                         val isSelected = selectedCategoryId == "all" || selectedCategoryId.isEmpty()
                         CategorySheetItem(
-                            name = "Tüm İçerikler",
+                            name = "Tüm içerikler",
                             count = totalCount,
                             icon = Icons.Default.GridView,
                             isSelected = isSelected,
@@ -539,8 +540,8 @@ fun CategoryNavStyleToggleButton(
     var expanded by remember { mutableStateOf(false) }
 
     val (label, icon) = when (currentStyle) {
-        UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR -> Pair("Sol Panel", Icons.AutoMirrored.Filled.ViewSidebar)
-        UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN -> Pair("Açılır Menü", Icons.Default.ExpandCircleDown)
+        UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR -> Pair("Sol panel", Icons.AutoMirrored.Filled.ViewSidebar)
+        UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN -> Pair("Açılır menü", Icons.Default.ExpandCircleDown)
         else -> Pair("Çipler", Icons.AutoMirrored.Filled.ViewList)
     }
 
@@ -560,7 +561,7 @@ fun CategoryNavStyleToggleButton(
                 text = {
                     Column {
                         Text(
-                            text = "Yatay Çipler (Tam Ekran)",
+                            text = "Üstte kaydırmalı",
                             color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_CHIPS) JawColors.Accent else JawColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -590,7 +591,7 @@ fun CategoryNavStyleToggleButton(
                 text = {
                     Column {
                         Text(
-                            text = "Klasik Sol Panel",
+                            text = "Sol panel",
                             color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR) JawColors.Accent else JawColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -620,7 +621,7 @@ fun CategoryNavStyleToggleButton(
                 text = {
                     Column {
                         Text(
-                            text = "Kompakt Açılır Menü",
+                            text = "Açılır menü",
                             color = if (currentStyle == UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN) JawColors.Accent else JawColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold

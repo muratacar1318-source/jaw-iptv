@@ -345,7 +345,7 @@ fun TiviOverlayGuide(
                                 if (index < displayedChannels.lastIndex) {
                                     HorizontalDivider(
                                         thickness = 0.5.dp,
-                                        color = JawColors.Border.copy(alpha = 0.28f)
+                                        color = JawColors.Hairline
                                     )
                                 }
                             }
@@ -778,6 +778,7 @@ fun TiviBottomInfoCard(
                                             fontSize = JawText.Caption,
                                             fontWeight = FontWeight.Medium,
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                         )
                                     }
@@ -1004,7 +1005,7 @@ fun TiviBottomInfoCard(
                     ) {
                         HorizontalDivider(
                             thickness = 0.5.dp,
-                            color = JawColors.Border.copy(alpha = 0.5f)
+                            color = JawColors.Hairline
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
@@ -1144,6 +1145,7 @@ fun TechBadge(text: String, isHighlight: Boolean = false) {
         fontWeight = if (isHighlight) FontWeight.SemiBold else FontWeight.Medium,
         letterSpacing = 0.3.sp,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         softWrap = false,
         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
     )
@@ -1305,7 +1307,7 @@ fun TiviRecentChannelsBar(
                     }
                 }
             }
-            HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.5f))
+            HorizontalDivider(thickness = 0.5.dp, color = JawColors.Hairline)
         }
     }
 }
