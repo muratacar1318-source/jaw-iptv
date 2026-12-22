@@ -36,6 +36,8 @@ import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.data.model.VodStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
+import com.tivimax.player.ui.catalog.TvContentEndPadding
+import com.tivimax.player.ui.catalog.tvBleedEnd
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.MediaPosterCard
 import com.tivimax.player.ui.components.PosterAmbience
@@ -369,13 +371,27 @@ fun DashboardScreen(viewModel: MainViewModel) {
         }
     }
 
+    // Vitrin raflardan sonra hazır olursa liste ona kaymaz, vitrin yukarıda gizli kalırdı
+    val heroReady = activeSpotlight != null
+    val heroCameLate = remember { !heroReady }
+    LaunchedEffect(heroReady) {
+        if (!heroReady || !heroCameLate) return@LaunchedEffect
+        withFrameNanos { }
+        if (listState.firstVisibleItemIndex <= 1 && !listState.isScrollInProgress) listState.scrollToItem(0)
+    }
+
     val posterWidth = if (isTvDevice) 160.dp else 132.dp
     val shelfSpacing = if (isTvDevice) 24.dp else 12.dp
     val rowItemSpacing = if (isTvDevice) 14.dp else 12.dp
     // Kenar payı listenin değil satırların: raflar ekran kenarına kadar kayar, kartlar kenarda kesik durmaz
     val edge = if (isTvDevice) 12.dp else JawSizes.ScreenEdge
     val headerGap = if (isTvDevice) 10.dp else 0.dp
-    val rowPadding = PaddingValues(horizontal = edge, vertical = if (isTvDevice) 8.dp else 0.dp)
+    val rowPadding = if (isTvDevice) {
+        PaddingValues(start = edge, end = edge + TvContentEndPadding, top = 8.dp, bottom = 8.dp)
+    } else {
+        PaddingValues(horizontal = edge)
+    }
+    val rowModifier = (if (isTvDevice) Modifier.tvBleedEnd() else Modifier).fillMaxWidth().focusRestorer()
     val headerModifier = Modifier.padding(start = edge, end = edge - 8.dp)
 
     LazyColumn(
@@ -437,7 +453,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
                         contentPadding = rowPadding,
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        modifier = rowModifier
                     ) {
                         items(continueShelf, key = { it.key }) { item ->
                             DashboardProgressCard(
@@ -493,7 +509,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
                         contentPadding = rowPadding,
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        modifier = rowModifier
                     ) {
                         items(favoriteChannels.distinctBy { it.streamId }, key = { "fav_ch_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
@@ -523,7 +539,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
                         contentPadding = rowPadding,
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        modifier = rowModifier
                     ) {
                         items(recentChannelsLimited.distinctBy { it.streamId }, key = { "recent_${it.streamId}" }) { channel ->
                             val epg = epgSummaryMap[channel.streamId]
@@ -553,7 +569,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
                         contentPadding = rowPadding,
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        modifier = rowModifier
                     ) {
                         items(newlyAddedVodList, key = { "new_vod_${it.streamId}" }) { movie ->
                             val prog = watchProgressMap[movie.streamId.toString()]
@@ -596,7 +612,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
                         contentPadding = rowPadding,
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        modifier = rowModifier
                     ) {
                         items(newlyAddedSeriesList, key = { "new_series_${it.seriesId}" }) { series ->
                             Box(modifier = Modifier.width(posterWidth)) {
@@ -637,7 +653,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
                         contentPadding = rowPadding,
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        modifier = rowModifier
                     ) {
                         items(favoriteVodList.take(18), key = { "fav_vod_${it.streamId}" }) { movie ->
                             val prog = watchProgressMap[movie.streamId.toString()]
@@ -683,7 +699,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
                         contentPadding = rowPadding,
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
+                        modifier = rowModifier
                     ) {
                         items(favoriteSeriesList.take(18), key = { "fav_series_${it.seriesId}" }) { series ->
                             Box(modifier = Modifier.width(posterWidth)) {

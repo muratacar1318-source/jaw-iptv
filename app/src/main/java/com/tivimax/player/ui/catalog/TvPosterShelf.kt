@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +85,16 @@ fun TvPinnedShelfScroll(
         LocalRowBringIntoViewSpec provides defaultSpec,
         content = content
     )
+}
+
+/** TV içerik alanının sağ boşluğu (HomeScreen). */
+val TvContentEndPadding = 24.dp
+
+/** TV rafını sağdaki boşluğun üstünden ekran kenarına uzatır; son afiş boşlukta dik kesilmez. */
+fun Modifier.tvBleedEnd(): Modifier = layout { measurable, constraints ->
+    val width = constraints.maxWidth + TvContentEndPadding.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(0, 0) }
 }
 
 /** TV rafının ekran kenarına uzaklığı; afişler kenardan kenara kayar, kenarda kesik durmaz. */
@@ -186,8 +197,13 @@ fun <T> TvPosterShelf(
             LazyRow(
                 state = rowState,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = TvShelfEdge + 4.dp, vertical = 6.dp),
-                modifier = Modifier.fillMaxWidth().focusRestorer()
+                contentPadding = PaddingValues(
+                    start = TvShelfEdge + 4.dp,
+                    end = TvShelfEdge + 4.dp + TvContentEndPadding,
+                    top = 6.dp,
+                    bottom = 6.dp
+                ),
+                modifier = Modifier.tvBleedEnd().fillMaxWidth().focusRestorer()
             ) {
                 itemsIndexed(items, key = { idx, item -> itemKey(idx, item) }) { idx, item ->
                     Box(

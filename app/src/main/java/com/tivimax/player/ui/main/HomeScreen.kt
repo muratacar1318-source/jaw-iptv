@@ -57,6 +57,7 @@ import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.theme.*
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
+import com.tivimax.player.ui.catalog.TvContentEndPadding
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.BackgroundSyncBanner
 import com.tivimax.player.ui.components.QuickPlaylistSwitchDialog
@@ -257,7 +258,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(start = 12.dp, end = 24.dp, top = 12.dp)
+                            .padding(start = 12.dp, end = TvContentEndPadding, top = 12.dp)
                             .focusRequester(tvContentFocusRequester)
                             .focusRestorer()
                             .focusGroup()
