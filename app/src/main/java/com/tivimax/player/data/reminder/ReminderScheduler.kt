@@ -18,8 +18,9 @@ import com.tivimax.player.MainActivity
 /**
  * G-064: Hatırlatıcı alarmlarını kurar/kaldırır ve arka planda sistem bildirimini gösterir.
  *
- * - `AlarmManager.setAndAllowWhileIdle` (kesin alarm izni istenmez), başlangıçtan 1 dk önce.
- * - Cihaz yeniden başlayınca alarmlar silinir; uygulama bir sonraki açılışta yeniden kurar (BOOT alıcısı yok).
+ * - Başlangıçtan 1 dk önce, sistem izin veriyorsa tam saatinde (`setExactAndAllowWhileIdle`); kullanıcıya izin
+ *   penceresi gösterilmez. İzin yoksa `setAndAllowWhileIdle` ile kurulur (sistem birkaç dakika geciktirebilir).
+ * - Cihaz yeniden başlayınca alarmlar silinir; [ReminderBootReceiver] kayıtlı hatırlatıcılardan yeniden kurar.
  */
 object ReminderScheduler {
     const val ACTION_FIRE = "com.tivimax.player.REMINDER_FIRE"
@@ -39,11 +40,18 @@ object ReminderScheduler {
         if (!ReminderRules.shouldSchedule(reminder, nowMs)) return
         try {
             val alarm = context.getSystemService(AlarmManager::class.java) ?: return
-            alarm.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                ReminderRules.triggerAtMs(reminder, nowMs),
-                alarmIntent(context, reminder)
-            )
+            val triggerAt = ReminderRules.triggerAtMs(reminder, nowMs)
+            val intent = alarmIntent(context, reminder)
+            if (canScheduleExact(alarm)) {
+                try {
+                    alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, intent)
+                    return
+                } catch (e: SecurityException) {
+                    // İzin bu arada geri alınmış: aşağıda izinsiz yolla kurulur
+                    Log.w(TAG, "Tam saatli alarm kurulamadı (${e.javaClass.simpleName})")
+                }
+            }
+            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, intent)
         } catch (e: Exception) {
             Log.w(TAG, "Hatırlatıcı kurulamadı (${e.javaClass.simpleName})")
         }
@@ -60,6 +68,19 @@ object ReminderScheduler {
     /** Uygulama açılışında: listedeki gelecek hatırlatıcıların alarmlarını (yeniden) kurar. */
     fun scheduleAll(context: Context, reminders: List<ProgramReminder>, nowMs: Long = System.currentTimeMillis()) {
         reminders.forEach { schedule(context, it, nowMs) }
+    }
+
+    /**
+     * Liste ya da profil silinince: silinen kayıtların alarmlarını kaldırır. Aynı hatırlatıcı başka bir listede
+     * ya da profilde duruyorsa alarmına dokunmaz.
+     */
+    fun cancelRemoved(context: Context, removed: List<ProgramReminder>, remaining: List<ProgramReminder>) {
+        ReminderRules.orphaned(removed, remaining).forEach { cancel(context, it) }
+    }
+
+    private fun canScheduleExact(alarm: AlarmManager): Boolean {
+        val allowed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarm.canScheduleExactAlarms()
+        return ReminderRules.useExactAlarm(Build.VERSION.SDK_INT, allowed)
     }
 
     private fun alarmIntent(context: Context, reminder: ProgramReminder): PendingIntent {

@@ -2005,8 +2005,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            // 2. Tercihleri sil
+            // 2. Tercihleri sil (silinen listenin hatırlatıcı alarmları da kaldırılır)
+            val removedReminders = preferences.storedProgramReminders(playlistId = id)
             preferences.removePlaylistPreferences(id)
+            com.tivimax.player.data.reminder.ReminderScheduler.cancelRemoved(
+                getApplication(), removedReminders, preferences.storedProgramReminders()
+            )
 
             // 3. PlaylistRepository'den kaldır
             val nextActive = playlistRepository.remove(id)

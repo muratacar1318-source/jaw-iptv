@@ -131,7 +131,12 @@ class ProfileRepository(private val context: Context) {
                 prefs[KEY_ACTIVE_PROFILE_ID] = MAIN_PROFILE_ID
             }
         }
+        // Silinen profilin hatırlatıcı alarmları da kaldırılır
+        val removedReminders = userPrefs.storedProgramReminders(profileId = id)
         userPrefs.clearProfileData(id)
+        com.tivimax.player.data.reminder.ReminderScheduler.cancelRemoved(
+            context, removedReminders, userPrefs.storedProgramReminders()
+        )
     }
 
     suspend fun setActive(id: String) {
