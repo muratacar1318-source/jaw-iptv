@@ -86,6 +86,9 @@ fun TvPinnedShelfScroll(
     )
 }
 
+/** TV rafının ekran kenarına uzaklığı; afişler kenardan kenara kayar, kenarda kesik durmaz. */
+private val TvShelfEdge = 24.dp
+
 /**
  * Netflix benzeri TV rafı: başlık bir düğmedir (kategori adı + sayı + "Tümü ›" yazısı); basınca
  * kategorinin bütün içeriği açılır. Altında tek satır afiş.
@@ -119,6 +122,7 @@ fun <T> TvPosterShelf(
         var headerFocused by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier
+                .padding(horizontal = TvShelfEdge - 2.dp)
                 .clip(JawShapes.Small)
                 .then(
                     if (onSeeAllClick != null) {
@@ -182,7 +186,7 @@ fun <T> TvPosterShelf(
             LazyRow(
                 state = rowState,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = TvShelfEdge + 4.dp, vertical = 6.dp),
                 modifier = Modifier.fillMaxWidth().focusRestorer()
             ) {
                 itemsIndexed(items, key = { idx, item -> itemKey(idx, item) }) { idx, item ->

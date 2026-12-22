@@ -209,7 +209,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = if (hasActiveCategory) 4.dp else 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = if (hasActiveCategory) 4.dp else JawSizes.ScreenEdge, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -373,11 +373,11 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                         color = JawColors.TextPrimary,
                                         fontSize = JawText.SectionTitle,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                        modifier = Modifier.padding(horizontal = JawSizes.ScreenEdge)
                                     )
                                     LazyRow(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp),
+                                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         itemsIndexed(shelfData.topRated, key = { idx, it -> "mob_top_ser_${it.seriesId}_$idx" }) { _, series ->
@@ -406,7 +406,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                 )
                                 LazyRow(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                    contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     itemsIndexed(catSeries, key = { idx, it -> "mob_shelf_${cat.id}_${it.seriesId}_$idx" }) { _, series ->
@@ -576,13 +576,14 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
         LazyColumn(
             state = shelfListState,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = if (isTvDevice) 24.dp else 16.dp),
+                .fillMaxSize(),
             contentPadding = PaddingValues(top = 10.dp, bottom = if (isTvDevice) 320.dp else 40.dp),
             verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 18.dp else 22.dp)
         ) {
             if (!isTvDevice) {
-                item(key = "series_shelf_controls") { shelfControls() }
+                item(key = "series_shelf_controls") {
+                    Box(modifier = Modifier.padding(horizontal = JawSizes.ScreenEdge)) { shelfControls() }
+                }
             }
 
             if (topSeries.isNotEmpty() && isTvDevice) {
@@ -606,7 +607,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 item(key = "series_shelf_top") {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge, vertical = 4.dp),
                         modifier = Modifier.fillMaxWidth().focusRestorer()
                     ) {
                         itemsIndexed(topSeries, key = { idx, it -> "top_ser_${it.seriesId}_$idx" }) { _, series ->
@@ -647,7 +648,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         }
                     }
                 } else
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ShelfSectionHeader(
                         title = cat.name,
                         count = catTotalCount,
@@ -655,7 +656,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge, vertical = 4.dp),
                         modifier = Modifier.fillMaxWidth().focusRestorer()
                     ) {
                         itemsIndexed(catSeries, key = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" }) { _, series ->
@@ -835,7 +836,7 @@ private fun MobileSeriesShelfHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 6.dp),
+            .padding(start = JawSizes.ScreenEdge, end = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -920,6 +921,7 @@ private fun SeriesTonalPill(
                 fontSize = JawText.Secondary,
                 fontWeight = if (muted) FontWeight.Medium else FontWeight.SemiBold,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 softWrap = false
             )
         }
@@ -1426,12 +1428,12 @@ private fun JawMediaContentGrid(
                 else seriesList.indexOfFirst { "series_${it.seriesId}_${it.num}" == restoreFocusKey }
             }
             val gridSpacing = if (isMobileCompact) 10.dp else 12.dp
-            val gridHorizontalPadding = if (isMobileCompact) 10.dp else 8.dp
+            val gridHorizontalPadding = if (isMobileCompact) JawSizes.ScreenEdge else 8.dp
             LazyVerticalGrid(
                 columns = gridCells,
                 state = gridState,
                 horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-                verticalArrangement = Arrangement.spacedBy(if (isMobileCompact) 10.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(top = 6.dp, start = gridHorizontalPadding, end = gridHorizontalPadding, bottom = 96.dp),
                 modifier = Modifier.fillMaxSize()
             ) {

@@ -256,7 +256,7 @@ fun UniversalSearchScreen(
                         color = if (isSearchFocused) JawColors.SurfaceElevated else JawColors.SurfaceVariant.copy(alpha = 0.72f),
                         border = BorderStroke(
                             width = if (isSearchFocused) 1.5.dp else 0.75.dp,
-                            color = if (isSearchFocused) JawColors.FocusBorder else JawColors.Border.copy(alpha = 0.65f)
+                            color = if (isSearchFocused) JawColors.FocusBorder else JawColors.Border
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -403,7 +403,7 @@ fun UniversalSearchScreen(
                     )
                 } else {
                     HorizontalDivider(
-                        color = JawColors.Border.copy(alpha = 0.55f),
+                        color = JawColors.Hairline,
                         thickness = 0.5.dp
                     )
                 }
@@ -663,7 +663,7 @@ private fun RecentSearchChip(
         Surface(
             shape = JawShapes.Pill,
             color = if (pillFocused) JawColors.SurfaceElevated else JawColors.Surface,
-            border = if (!pillFocused) BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)) else null,
+            border = if (!pillFocused) BorderStroke(0.75.dp, JawColors.Border) else null,
             modifier = Modifier.dpadFocusable(
                 shape = JawShapes.Pill,
                 focusedBorderColor = JawColors.FocusBorder,
@@ -1072,7 +1072,7 @@ private fun UniversalSearchChannelRow(
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(start = 66.dp, end = 16.dp),
-                color = JawColors.Border.copy(alpha = 0.45f),
+                color = JawColors.Hairline,
                 thickness = 0.5.dp
             )
         }

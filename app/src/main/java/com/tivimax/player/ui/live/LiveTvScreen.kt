@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.live
 
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawEmptyState
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -300,7 +301,7 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                     val progress = program.getProgressFraction()
                     if (progress != null) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(
+                        JawProgressBar(
                             progress = { progress },
                             color = JawColors.Accent,
                             trackColor = JawColors.SurfaceAccent,
@@ -1064,7 +1065,8 @@ fun LiveTvPortraitLayout(
                                         color = JawColors.TextPrimary,
                                         fontSize = JawText.Caption,
                                         fontWeight = FontWeight.Medium,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1306,7 +1308,7 @@ fun EpgChannelCard(
             if (progress != null) {
                 Spacer(modifier = Modifier.height(6.dp))
 
-                LinearProgressIndicator(
+                JawProgressBar(
                     progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1472,7 +1474,7 @@ fun EpgTimelineRow(
 
                         val progFraction = epg.getProgressFraction()
                         if (progFraction != null) {
-                            LinearProgressIndicator(
+                            JawProgressBar(
                                 progress = { progFraction },
                                 color = JawColors.Accent,
                                 trackColor = JawColors.SurfaceAccent,

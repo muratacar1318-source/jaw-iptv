@@ -2242,7 +2242,7 @@ fun PlayerScreen(
                                 ) {
                                     HorizontalDivider(
                                         thickness = 0.5.dp,
-                                        color = JawColors.Border.copy(alpha = 0.55f)
+                                        color = JawColors.Hairline
                                     )
 
                                     Column(
@@ -2634,7 +2634,8 @@ fun PlayerScreen(
                                     fontSize = JawText.Caption,
                                     fontWeight = if (isSel || isCatFocused) FontWeight.Bold else FontWeight.Normal,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -2939,7 +2940,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(0.5.dp)
-                                .background(JawColors.Border.copy(alpha = 0.55f))
+                                .background(JawColors.Hairline)
                         )
 
                         Column(
@@ -2986,7 +2987,7 @@ fun PlayerScreen(
 
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = JawColors.Border.copy(alpha = 0.45f)
+                                color = JawColors.Hairline
                             )
 
                             // Sade Sezon Sekmeleri
@@ -3036,7 +3037,7 @@ fun PlayerScreen(
 
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = JawColors.Border.copy(alpha = 0.45f)
+                                    color = JawColors.Hairline
                                 )
                             }
 
@@ -3148,7 +3149,7 @@ fun PlayerScreen(
 
                                         HorizontalDivider(
                                             thickness = 0.5.dp,
-                                            color = JawColors.Border.copy(alpha = 0.35f)
+                                            color = JawColors.Hairline
                                         )
                                     }
                                 }

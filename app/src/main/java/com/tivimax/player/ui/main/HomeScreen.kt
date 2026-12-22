@@ -3,12 +3,15 @@ package com.tivimax.player.ui.main
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.lazy.LazyRow
@@ -42,6 +45,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +65,7 @@ import com.tivimax.player.ui.components.ProfileTopBarBadge
 import com.tivimax.player.data.profile.Profile
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.requestFocusSafely
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
@@ -555,7 +560,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
-                            LinearProgressIndicator(
+                            JawProgressBar(
                                 progress = { ((downloadProgress ?: 0) / 100f).coerceIn(0f, 1f) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -908,7 +913,7 @@ private fun HomeTopBar(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border.copy(alpha = 0.55f)
+            color = JawColors.Hairline
         )
     }
 }
@@ -965,28 +970,29 @@ fun JawBottomNavigationBar(
     ) {
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border
+            color = JawColors.Hairline
         )
         Row(
             modifier = Modifier
                 .navigationBarsPadding()
                 .fillMaxWidth()
-                .height(60.dp)
                 .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             bottomTabs.forEach { (tab, label) ->
                 val isSelected = activeTab == tab
+                val interactionSource = remember { MutableInteractionSource() }
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .clip(JawShapes.Small)
-                        .dpadFocusable(
-                            shape = JawShapes.Small,
-                            focusedBorderColor = JawColors.FocusBorder,
-                            scale = 1.02f,
+                        .heightIn(min = 60.dp)
+                        // Dokunma alanı bütün sekme, dalga yalnız simgenin hapında
+                        .selectable(
+                            selected = isSelected,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Tab,
                             onClick = { onTabSelected(tab) }
                         )
                         .padding(vertical = 5.dp),
@@ -995,18 +1001,19 @@ fun JawBottomNavigationBar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(50.dp)
+                            .width(56.dp)
                             .height(28.dp)
                             .clip(JawShapes.Pill)
                             .background(
                                 if (isSelected) JawColors.Accent.copy(alpha = 0.16f)
                                 else Color.Transparent
-                            ),
+                            )
+                            .indication(interactionSource, LocalIndication.current),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = tab.icon,
-                            contentDescription = label,
+                            contentDescription = null,
                             tint = if (isSelected) JawColors.Accent else JawColors.TextMuted,
                             modifier = Modifier.size(21.dp)
                         )
@@ -1198,7 +1205,7 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Kaldığın Yerden Devam Et",
+                    text = "Kaldığın yerden devam et",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = JawColors.TextPrimary
@@ -1243,7 +1250,7 @@ fun ResumeAndRecentDashboard(viewModel: MainViewModel) {
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Son İzlenen Canlı Kanallar",
+                    text = "Son izlenen canlı kanallar",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = JawColors.TextPrimary
@@ -1361,7 +1368,7 @@ fun ResumeWatchingCard(
             }
 
             // İlerleme Çubuğu (Progress Bar)
-            LinearProgressIndicator(
+            JawProgressBar(
                 progress = { progressFraction },
                 modifier = Modifier
                     .fillMaxWidth()

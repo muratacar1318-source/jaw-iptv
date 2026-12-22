@@ -42,6 +42,7 @@ import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawButton
 import com.tivimax.player.ui.design.JawButtonVariant
 import com.tivimax.player.ui.design.JawColors
@@ -521,7 +522,7 @@ fun SeriesDetailScreen(
                                 }
                             }
                             HorizontalDivider(
-                                color = JawColors.Border.copy(alpha = 0.35f),
+                                color = JawColors.Hairline,
                                 thickness = 0.5.dp
                             )
                         }
@@ -594,7 +595,7 @@ fun SeriesDetailScreen(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             if (idx > 0) {
                                 HorizontalDivider(
-                                    color = JawColors.Border.copy(alpha = 0.3f),
+                                    color = JawColors.Hairline,
                                     thickness = 0.5.dp,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
@@ -1199,7 +1200,7 @@ private fun MobileEpisodeRow(
                 )
             }
             if (progressFraction > 0.01f) {
-                LinearProgressIndicator(
+                JawProgressBar(
                     progress = { progressFraction },
                     color = if (isWatched) JawColors.Success else JawColors.Accent,
                     trackColor = Color.Black.copy(alpha = 0.5f),
@@ -1366,7 +1367,7 @@ private fun TvEpisodeRowCard(
                 }
 
                 if (progressFraction > 0.01f) {
-                    LinearProgressIndicator(
+                    JawProgressBar(
                         progress = { progressFraction },
                         color = if (isWatched) JawColors.Success else JawColors.Accent,
                         trackColor = Color.Black.copy(alpha = 0.55f),

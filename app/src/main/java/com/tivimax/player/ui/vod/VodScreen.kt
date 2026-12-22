@@ -246,7 +246,7 @@ fun VodScreen(viewModel: MainViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = if (hasActiveCategory) 4.dp else 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = if (hasActiveCategory) 4.dp else JawSizes.ScreenEdge, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -413,11 +413,11 @@ fun VodScreen(viewModel: MainViewModel) {
                                         color = JawColors.TextPrimary,
                                         fontSize = JawText.SectionTitle,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                        modifier = Modifier.padding(horizontal = JawSizes.ScreenEdge)
                                     )
                                     LazyRow(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp),
+                                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         itemsIndexed(shelfData.topRated, key = { idx, it -> "mob_top_vod_${it.streamId}_$idx" }) { _, movie ->
@@ -451,7 +451,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                 )
                                 LazyRow(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                    contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     itemsIndexed(catMovies, key = { idx, it -> "mob_shelf_${cat.id}_${it.streamId}_$idx" }) { _, movie ->
@@ -630,14 +630,15 @@ fun VodScreen(viewModel: MainViewModel) {
         LazyColumn(
             state = shelfListState,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = if (isTvDevice) 24.dp else 16.dp),
+                .fillMaxSize(),
             contentPadding = PaddingValues(top = 10.dp, bottom = if (isTvDevice) 320.dp else 40.dp),
             verticalArrangement = Arrangement.spacedBy(if (isTvDevice) 18.dp else 22.dp)
         ) {
             // Dingin çerçevesiz üst kontrol şeridi
             if (!isTvDevice) {
-                item(key = "vod_shelf_controls") { shelfControls() }
+                item(key = "vod_shelf_controls") {
+                    Box(modifier = Modifier.padding(horizontal = JawSizes.ScreenEdge)) { shelfControls() }
+                }
             }
 
             if (topRatedMovies.isNotEmpty() && isTvDevice) {
@@ -661,7 +662,7 @@ fun VodScreen(viewModel: MainViewModel) {
                 item(key = "vod_shelf_top") {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge, vertical = 4.dp),
                         modifier = Modifier.fillMaxWidth().focusRestorer()
                     ) {
                         itemsIndexed(topRatedMovies, key = { idx, it -> "top_vod_${it.streamId}_$idx" }) { _, movie ->
@@ -707,7 +708,7 @@ fun VodScreen(viewModel: MainViewModel) {
                         }
                     }
                 } else
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ShelfSectionHeader(
                         title = cat.name,
                         count = catTotalCount,
@@ -715,7 +716,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge, vertical = 4.dp),
                         modifier = Modifier.fillMaxWidth().focusRestorer()
                     ) {
                         itemsIndexed(catMovies, key = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" }) { _, movie ->
@@ -899,7 +900,7 @@ private fun MobileVodShelfHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 6.dp),
+            .padding(start = JawSizes.ScreenEdge, end = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -984,6 +985,7 @@ private fun VodTonalPill(
                 fontSize = JawText.Secondary,
                 fontWeight = if (muted) FontWeight.Medium else FontWeight.SemiBold,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 softWrap = false
             )
         }
@@ -1586,14 +1588,14 @@ private fun VodMediaContentGrid(
                         else filteredMovies.indexOfFirst { "${it.streamId}_${it.num}" == restoreFocusKey }
                     }
                     val gridSpacing = if (isMobileCompact) 10.dp else 12.dp
-                    val gridHorizontalPadding = if (isMobileCompact) 10.dp else 8.dp
+                    val gridHorizontalPadding = if (isMobileCompact) JawSizes.ScreenEdge else 8.dp
                     LazyVerticalGrid(
                         columns = gridCells,
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = gridHorizontalPadding, end = gridHorizontalPadding, top = 6.dp, bottom = 96.dp),
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-                        verticalArrangement = Arrangement.spacedBy(if (isMobileCompact) 10.dp else 14.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         itemsIndexed(
                             items = filteredMovies,

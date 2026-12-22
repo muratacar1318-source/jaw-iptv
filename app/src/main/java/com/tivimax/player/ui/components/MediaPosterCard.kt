@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.util.splitMediaTitle
 
 private val PosterShape = RoundedCornerShape(10.dp)
 private val PosterBadgeShape = RoundedCornerShape(6.dp)
@@ -29,8 +30,7 @@ private val PosterBadgeShape = RoundedCornerShape(6.dp)
  * Sinematik 2:3 Afiş Kartı
  * - Tam kenarlıksız 2:3 afiş, 10dp keskin köşe yuvarlaklığı
  * - Odaklanmadığında sıfır çerçeve, odaklandığında net 2dp odak çerçevesi
- * - Puan > 0 olduğunda sağ üstte minimal koyu yarı saydam puan rozeti
- * - Afiş altında tek satır net başlık ve isteğe bağlı sade alt bilgi
+ * - Afişin üstüne yazı binmez; ad altta, yıl ve puan onun altındaki tek satırda
  */
 @Composable
 fun MediaPosterCard(
@@ -73,6 +73,8 @@ internal fun MediaPosterCardBox(
     modifier: Modifier = Modifier
 ) {
     val cleanRating = remember(rating) { formatRatingBadge(rating) }
+    val mediaTitle = remember(title) { splitMediaTitle(title) }
+    val caption = remember(mediaTitle, subtitle) { posterCaption(mediaTitle.year, subtitle) }
     var isFocused by remember { mutableStateOf(false) }
 
     Column(
@@ -111,34 +113,6 @@ internal fun MediaPosterCardBox(
                 placeholderIcon = Icons.Default.Movie,
                 modifier = Modifier.fillMaxSize()
             )
-
-            // Sağ Üst: Minimal koyu yarı saydam puan rozeti (yalnızca puan > 0)
-            if (cleanRating != null) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .clip(PosterBadgeShape)
-                        .background(JawColors.OverlayPill)
-                        .padding(horizontal = 5.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = JawColors.Gold,
-                        modifier = Modifier.size(10.dp)
-                    )
-                    Text(
-                        text = cleanRating,
-                        color = JawColors.TextPrimary,
-                        fontSize = JawText.Caption,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                }
-            }
 
             // Sol Üst: Sade favori yıldızı
             if (isFavorite) {
@@ -181,7 +155,7 @@ internal fun MediaPosterCardBox(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = title,
+            text = mediaTitle.name,
             color = if (isFocused) JawColors.TextPrimary else JawColors.TextPrimary.copy(alpha = 0.90f),
             fontSize = JawText.Secondary,
             fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
@@ -191,18 +165,52 @@ internal fun MediaPosterCardBox(
             modifier = Modifier.padding(horizontal = 2.dp)
         )
 
-        if (subtitle.isNotBlank() && subtitle != "Film" && subtitle != "Dizi") {
-            Text(
-                text = subtitle,
-                color = JawColors.TextMuted,
-                fontSize = JawText.Caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 14.sp,
-                modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp)
-            )
+        // Bilgi olmasa da satır yeri korunur: raf kaydırılırken yükseklik oynamaz
+        Row(
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (caption.isNotEmpty() || cleanRating == null) {
+                Text(
+                    text = caption,
+                    color = JawColors.TextMuted,
+                    fontSize = JawText.Caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+            }
+            if (cleanRating != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = "Puan",
+                        tint = JawColors.Gold,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Text(
+                        text = cleanRating,
+                        color = JawColors.TextSecondary,
+                        fontSize = JawText.Caption,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        lineHeight = 14.sp
+                    )
+                }
+            }
         }
     }
+}
+
+/** Yıl + alt bilgi; yıl alt bilgide zaten varsa ve "Film"/"Dizi" gibi ekrandan belli olan türler yazılmaz. */
+private fun posterCaption(year: String?, subtitle: String): String {
+    val parts = subtitle.split('•', '·').map { it.trim() }.filter { it.isNotEmpty() && it != "Film" && it != "Dizi" }
+    return (if (year == null || year in parts) parts else listOf(year) + parts).joinToString(" · ")
 }
 
 private fun formatRatingBadge(raw: String?): String? {

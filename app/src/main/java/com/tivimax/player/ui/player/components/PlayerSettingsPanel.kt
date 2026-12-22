@@ -177,7 +177,7 @@ fun PlayerSettingsPanel(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border.copy(alpha = 0.45f)
+            color = JawColors.Hairline
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -306,7 +306,7 @@ private fun SettingsSelectionRow(
 private fun SettingsHairlineDivider() {
     HorizontalDivider(
         thickness = 0.5.dp,
-        color = JawColors.Border.copy(alpha = 0.35f)
+        color = JawColors.Hairline
     )
 }
 
@@ -396,7 +396,7 @@ private fun SubtitleTabContent(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border.copy(alpha = 0.50f),
+            color = JawColors.Hairline,
             modifier = Modifier.padding(vertical = 6.dp)
         )
 
@@ -745,7 +745,7 @@ internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
     ) {
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border.copy(alpha = 0.45f)
+            color = JawColors.Hairline
         )
         Row(
             modifier = Modifier

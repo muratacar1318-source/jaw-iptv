@@ -269,7 +269,8 @@ private fun MediaChipItem(
                 color = textColor,
                 fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             if (count > 0) {
                 val badgeBg = if (isSelected) JawColors.OnAccent.copy(alpha = 0.16f) else JawColors.SurfaceVariant

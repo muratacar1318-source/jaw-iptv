@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.live
 
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawEmptyState
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -52,7 +53,6 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawPanel
-import com.tivimax.player.ui.tv.JawProgressBar
 import com.tivimax.player.ui.live.groups.AddToGroupDialog
 import com.tivimax.player.ui.live.groups.ChannelReorderPane
 import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
@@ -308,7 +308,7 @@ fun LiveTvWideScreenLayout(
                     }
                     item(key = "wide_groups_divider") {
                         HorizontalDivider(
-                            color = JawColors.Border.copy(alpha = 0.5f),
+                            color = JawColors.Hairline,
                             thickness = 0.5.dp,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
@@ -674,7 +674,7 @@ fun LiveTvWideScreenLayout(
 
                                                 if (progress != null && progress > 0f) {
                                                     Spacer(modifier = Modifier.height(3.dp))
-                                                    LinearProgressIndicator(
+                                                    JawProgressBar(
                                                         progress = { progress },
                                                         modifier = Modifier
                                                             .fillMaxWidth()

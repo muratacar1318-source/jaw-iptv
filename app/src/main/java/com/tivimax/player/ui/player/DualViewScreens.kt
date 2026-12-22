@@ -139,7 +139,7 @@ fun DualViewSplitScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(JawColors.Border.copy(alpha = 0.7f))
+                        .background(JawColors.Hairline)
                 )
 
                 // İkinci Pencere (Alt)
@@ -191,7 +191,7 @@ fun DualViewSplitScreen(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(1.dp)
-                        .background(JawColors.Border.copy(alpha = 0.7f))
+                        .background(JawColors.Hairline)
                 )
 
                 // İkinci Pencere (Sağ)
@@ -223,7 +223,7 @@ fun DualViewSplitScreen(
         Surface(
             shape = JawShapes.Small,
             color = JawColors.OverlayPanel.copy(alpha = 0.88f),
-            border = BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.65f)),
+            border = BorderStroke(0.5.dp, JawColors.Border),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .displayCutoutPadding()
@@ -252,7 +252,7 @@ fun DualViewSplitScreen(
                     modifier = Modifier
                         .width(0.5.dp)
                         .height(14.dp)
-                        .background(JawColors.Border.copy(alpha = 0.55f))
+                        .background(JawColors.Hairline)
                 )
 
                 DualViewBarIconButton(
@@ -439,7 +439,7 @@ fun DualViewSingleWindow(
             color = JawColors.OverlayPanel.copy(alpha = 0.78f),
             border = BorderStroke(
                 width = 0.5.dp,
-                color = if (hasAudio) JawColors.Accent.copy(alpha = 0.65f) else JawColors.Border.copy(alpha = 0.4f)
+                color = if (hasAudio) JawColors.Accent.copy(alpha = 0.65f) else JawColors.Border
             ),
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -550,7 +550,7 @@ fun DualViewChannelPicker(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(0.5.dp)
-                        .background(JawColors.Border.copy(alpha = 0.55f))
+                        .background(JawColors.Hairline)
                 )
 
                 Column(
@@ -614,7 +614,7 @@ fun DualViewChannelPicker(
 
                     HorizontalDivider(
                         thickness = 0.5.dp,
-                        color = JawColors.Border.copy(alpha = 0.45f)
+                        color = JawColors.Hairline
                     )
 
                     // Sade Arama Alanı
@@ -659,7 +659,7 @@ fun DualViewChannelPicker(
                             shape = JawShapes.Small,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = JawColors.Accent,
-                                unfocusedBorderColor = JawColors.Border.copy(alpha = 0.6f),
+                                unfocusedBorderColor = JawColors.Border,
                                 focusedContainerColor = JawColors.SurfaceVariant,
                                 unfocusedContainerColor = JawColors.SurfaceVariant,
                                 focusedTextColor = JawColors.TextPrimary,
@@ -670,7 +670,7 @@ fun DualViewChannelPicker(
 
                     HorizontalDivider(
                         thickness = 0.5.dp,
-                        color = JawColors.Border.copy(alpha = 0.45f)
+                        color = JawColors.Hairline
                     )
 
                     // İnce 0.5dp çizgiyle ayrılmış Kanal Satırları
@@ -734,7 +734,7 @@ fun DualViewChannelPicker(
 
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = JawColors.Border.copy(alpha = 0.35f)
+                                    color = JawColors.Hairline
                                 )
                             }
                         }

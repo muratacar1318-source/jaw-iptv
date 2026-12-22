@@ -930,7 +930,7 @@ fun JawPlayerPortraitMenuArea(
             }
         }
 
-        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Border.copy(alpha = 0.40f))
+        HorizontalDivider(thickness = 0.5.dp, color = JawColors.Hairline)
         Spacer(modifier = Modifier.height(8.dp))
 
         when (selectedTab) {

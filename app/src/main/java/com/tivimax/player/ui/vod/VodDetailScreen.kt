@@ -41,6 +41,7 @@ import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawButton
 import com.tivimax.player.ui.design.JawButtonVariant
 import com.tivimax.player.ui.design.JawColors
@@ -263,7 +264,7 @@ fun VodDetailScreen(
                     ) {
                         if (hasResume && resumeFraction > 0.01f) {
                             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                LinearProgressIndicator(
+                                JawProgressBar(
                                     progress = { resumeFraction },
                                     color = JawColors.Accent,
                                     trackColor = JawColors.SurfaceVariant,
@@ -486,7 +487,7 @@ fun VodDetailScreen(
                             }
                             if (hasResume && resumeFraction > 0.01f) {
                                 Spacer(modifier = Modifier.height(10.dp))
-                                LinearProgressIndicator(
+                                JawProgressBar(
                                     progress = { resumeFraction },
                                     color = JawColors.Accent,
                                     trackColor = JawColors.SurfaceVariant,
@@ -715,7 +716,7 @@ internal fun DetailHairlineMetaList(
         rows.forEachIndexed { idx, (label, value) ->
             if (idx > 0) {
                 HorizontalDivider(
-                    color = JawColors.Border.copy(alpha = 0.4f),
+                    color = JawColors.Hairline,
                     thickness = 0.5.dp
                 )
             }

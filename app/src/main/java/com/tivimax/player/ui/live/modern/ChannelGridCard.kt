@@ -81,7 +81,7 @@ fun ChannelGridCard(
             border = when {
                 isFocused -> null
                 isPlaying -> BorderStroke(1.dp, JawColors.Accent.copy(alpha = 0.7f))
-                else -> BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f))
+                else -> BorderStroke(0.5.dp, JawColors.Border)
             }
         ) {
             Column(

@@ -163,7 +163,8 @@ private fun GroupListRow(
                     color = trailingColor,
                     fontSize = JawText.Caption,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

@@ -305,7 +305,7 @@ fun ParentalLockRow(viewModel: MainViewModel, hasAdultCategory: Boolean, modifie
     Surface(
         shape = JawShapes.Medium,
         color = if (isFocused) JawColors.SurfaceElevated else JawColors.Surface,
-        border = if (!isFocused) BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)) else null,
+        border = if (!isFocused) BorderStroke(0.75.dp, JawColors.Border) else null,
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 44.dp)

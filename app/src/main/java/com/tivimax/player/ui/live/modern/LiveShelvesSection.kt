@@ -25,6 +25,7 @@ import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
+import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
@@ -70,7 +71,7 @@ fun LiveShelvesSection(
 
         HorizontalDivider(
             thickness = 0.5.dp,
-            color = JawColors.Border.copy(alpha = 0.55f),
+            color = JawColors.Hairline,
             modifier = Modifier.padding(top = 2.dp)
         )
     }
@@ -138,7 +139,7 @@ private fun ShelfBlock(
                     border = when {
                         isFocused -> null
                         isPlaying -> BorderStroke(1.dp, JawColors.Accent.copy(alpha = 0.7f))
-                        else -> BorderStroke(0.5.dp, JawColors.Border.copy(alpha = 0.45f))
+                        else -> BorderStroke(0.5.dp, JawColors.Border)
                     },
                     modifier = Modifier
                         .width(146.dp)
@@ -210,7 +211,7 @@ private fun ShelfBlock(
                         }
 
                         if (progress != null) {
-                            LinearProgressIndicator(
+                            JawProgressBar(
                                 progress = { progress },
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
