@@ -56,12 +56,12 @@ import com.tivimax.player.ui.vod.DetailDotMetadataRow
 import com.tivimax.player.ui.vod.DetailHairlineMetaList
 import com.tivimax.player.ui.vod.DetailMobileBackButton
 import com.tivimax.player.ui.vod.DetailPosterHero
+import com.tivimax.player.ui.vod.DetailScrolledBar
 import com.tivimax.player.ui.vod.MobileSecondaryActionButton
 import com.tivimax.player.ui.vod.JawBackButton
 import com.tivimax.player.ui.vod.DetailHeading
 import com.tivimax.player.ui.vod.DetailInfoPanel
 import com.tivimax.player.ui.vod.DetailFactRow
-import com.tivimax.player.ui.vod.StatusBarShade
 import com.tivimax.player.ui.vod.formatVodDuration
 import com.tivimax.player.util.LocalIsTvDevice
 import com.tivimax.player.util.episodeNameOnly
@@ -670,7 +670,7 @@ fun SeriesDetailScreen(
                 }
             }
 
-            StatusBarShade(visible = scrolledPastHero, modifier = Modifier.align(Alignment.TopStart))
+            DetailScrolledBar(visible = scrolledPastHero, title = mediaTitle.name, modifier = Modifier.align(Alignment.TopStart))
 
             // YÜZEN YARI SAYDAM YUVARLAK GERİ DÜĞMESİ
             DetailMobileBackButton(

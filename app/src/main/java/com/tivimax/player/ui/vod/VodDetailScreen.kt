@@ -362,7 +362,7 @@ fun VodDetailScreen(
                 }
             }
 
-            StatusBarShade(visible = scrolledPastHero, modifier = Modifier.align(Alignment.TopStart))
+            DetailScrolledBar(visible = scrolledPastHero, title = mediaTitle.name, modifier = Modifier.align(Alignment.TopStart))
 
             // YÜZEN YARI SAYDAM YUVARLAK GERİ DÜĞMESİ (Sol üst, statusBarsPadding)
             DetailMobileBackButton(
@@ -599,16 +599,37 @@ internal fun DetailPosterHero(
     }
 }
 
-/** İçerik üst görselin ötesine kaydırılınca saat ve pil simgelerinin altına zemin serer. */
+/**
+ * İçerik üst görselin ötesine kaydırılınca beliren üst çubuk: saat, pil simgeleri ve yüzen geri
+ * düğmesi kayan yazıların üstüne binmez, hangi içerikte olunduğu görünür kalır.
+ */
 @Composable
-internal fun StatusBarShade(visible: Boolean, modifier: Modifier = Modifier) {
+internal fun DetailScrolledBar(visible: Boolean, title: String, modifier: Modifier = Modifier) {
     if (!visible) return
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .windowInsetsTopHeight(WindowInsets.statusBars)
             .background(JawColors.Background)
-    )
+            .statusBarsPadding()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(JawSizes.IconButton + 20.dp)
+                .padding(start = JawSizes.IconButton + 28.dp, end = JawSizes.ScreenEdge),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = title,
+                color = JawColors.TextPrimary,
+                fontSize = JawText.SectionTitle,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        HorizontalDivider(color = JawColors.Hairline, thickness = 1.dp)
+    }
 }
 
 @Composable
