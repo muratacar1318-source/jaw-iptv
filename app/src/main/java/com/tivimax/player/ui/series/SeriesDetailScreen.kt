@@ -39,6 +39,7 @@ import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.components.AsyncShimmerImage
+import com.tivimax.player.ui.components.PosterAmbience
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
@@ -694,13 +695,17 @@ fun SeriesDetailScreen(
                     .height(480.dp)
                     .align(Alignment.TopCenter)
             ) {
-                AsyncShimmerImage(
-                    model = backdropUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    placeholderIcon = Icons.Default.VideoLibrary,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (hasBackdrop) {
+                    AsyncShimmerImage(
+                        model = backdropUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        placeholderIcon = Icons.Default.VideoLibrary,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    PosterAmbience(model = coverUrl, modifier = Modifier.fillMaxSize())
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -774,7 +779,7 @@ fun SeriesDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Text(
-                                text = seriesTitle,
+                                text = mediaTitle.name,
                                 color = JawColors.TextPrimary,
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -785,11 +790,11 @@ fun SeriesDetailScreen(
                             )
 
                             val metaList = buildList {
-                                releaseYear?.let { add(it) }
+                                (releaseYear ?: mediaTitle.year)?.let { add(it) }
                                 if (seasonKeys.isNotEmpty()) {
                                     add(
-                                        if (totalEpisodeCount > 0) "${seasonKeys.size} Sezon · $totalEpisodeCount Bölüm"
-                                        else "${seasonKeys.size} Sezon"
+                                        if (totalEpisodeCount > 0) "${seasonKeys.size} sezon · $totalEpisodeCount bölüm"
+                                        else "${seasonKeys.size} sezon"
                                     )
                                 }
                                 genreText?.let { add(it) }

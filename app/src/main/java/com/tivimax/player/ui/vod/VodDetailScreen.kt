@@ -109,7 +109,6 @@ fun VodDetailScreen(
     val info = vodDetail?.info
     val movieTitle = info?.name?.takeIf { it.isNotBlank() } ?: movie.name
     val mediaTitle = remember(movieTitle) { splitMediaTitle(movieTitle) }
-    val backdropUrl = info?.movieImage ?: info?.coverBig ?: movie.streamIcon
     val posterUrl = info?.coverBig ?: info?.movieImage ?: movie.streamIcon
 
     val qualityBadges = remember(movie.name, info?.name) {
@@ -388,13 +387,8 @@ fun VodDetailScreen(
                     .height(480.dp)
                     .align(Alignment.TopCenter)
             ) {
-                AsyncShimmerImage(
-                    model = backdropUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    placeholderIcon = Icons.Default.Movie,
-                    modifier = Modifier.fillMaxSize()
-                )
+                // Listelerde filmin yalnız dikey kapağı var: büyütülmez, renkleri zemin olur
+                PosterAmbience(model = posterUrl, modifier = Modifier.fillMaxSize())
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -482,7 +476,7 @@ fun VodDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Text(
-                                text = movieTitle,
+                                text = mediaTitle.name,
                                 color = JawColors.TextPrimary,
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -493,7 +487,7 @@ fun VodDetailScreen(
                             )
 
                             DetailDotMetadataRow(
-                                items = listOfNotNull(releaseYear, durationText, genreText),
+                                items = listOfNotNull(releaseYear ?: mediaTitle.year, durationText, genreText),
                                 rating = ratingShort,
                                 qualityBadges = qualityBadges
                             )
