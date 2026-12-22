@@ -282,20 +282,36 @@ fun VodDetailScreen(
                             }
                         }
 
-                        // İkincil aksiyon satırı: Baştan izle, Favori, Fragman
+                        // İkincil düğmeler ikişerli: üç dört düğme tek satırda sıkışıp yazıları kesilmesin
+                        if (hasResume || !trailerUrl.isNullOrBlank()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (hasResume) {
+                                    MobileSecondaryActionButton(
+                                        label = "Baştan izle",
+                                        icon = Icons.Default.Replay,
+                                        onClick = { viewModel.playVod(movie, resume = false) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (!trailerUrl.isNullOrBlank()) {
+                                    MobileSecondaryActionButton(
+                                        label = "Fragman",
+                                        icon = Icons.Default.PlayCircleOutline,
+                                        onClick = { openTrailer(context, trailerUrl) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (hasResume) {
-                                MobileSecondaryActionButton(
-                                    label = "Baştan izle",
-                                    icon = Icons.Default.Replay,
-                                    onClick = { viewModel.playVod(movie, resume = false) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
                             MobileSecondaryActionButton(
                                 label = if (isFavorite) "Favoride" else "Favori",
                                 icon = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
@@ -304,24 +320,16 @@ fun VodDetailScreen(
                                 onClick = { viewModel.toggleFavoriteVod(movie.streamId.toString()) },
                                 modifier = Modifier.weight(1f)
                             )
-                            if (!trailerUrl.isNullOrBlank()) {
-                                MobileSecondaryActionButton(
-                                    label = "Fragman",
-                                    icon = Icons.Default.PlayCircleOutline,
-                                    onClick = { openTrailer(context, trailerUrl) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                            // G-080: Elle izlendi işareti
+                            MobileSecondaryActionButton(
+                                label = if (isWatched) "İzlendi" else "İzlendi yap",
+                                icon = if (isWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
+                                isHighlighted = isWatched,
+                                highlightColor = JawColors.Success,
+                                onClick = onToggleWatched,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-
-                        // G-080: Elle izlendi işareti
-                        JawButton(
-                            text = if (isWatched) "İzlenmedi yap" else "İzlendi olarak işaretle",
-                            icon = if (isWatched) Icons.Default.RemoveCircleOutline else Icons.Default.CheckCircleOutline,
-                            variant = JawButtonVariant.SECONDARY,
-                            onClick = onToggleWatched,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
                 }
 
@@ -341,10 +349,12 @@ fun VodDetailScreen(
                 }
 
                 // 4. İNCE ÇİZGİLİ META SATIRLARI (Kutusuz — Yönetmen, Oyuncular, Tür...)
-                if (factRows.isNotEmpty()) {
+                // Tür ve süre üstte, adın altında zaten yazıyor
+                val mobileFacts = factRows.filter { it.first != "Tür" && it.first != "Süre" }
+                if (mobileFacts.isNotEmpty()) {
                     item(key = "vod_facts_mobile") {
                         DetailHairlineMetaList(
-                            rows = factRows,
+                            rows = mobileFacts,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
@@ -603,7 +613,7 @@ internal fun StatusBarShade(visible: Boolean, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsTopHeight(WindowInsets.statusBars)
-            .background(JawColors.Background.copy(alpha = 0.92f))
+            .background(JawColors.Background)
     )
 }
 

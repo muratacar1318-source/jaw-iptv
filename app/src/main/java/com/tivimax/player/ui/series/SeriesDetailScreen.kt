@@ -63,6 +63,7 @@ import com.tivimax.player.ui.vod.DetailFactRow
 import com.tivimax.player.ui.vod.StatusBarShade
 import com.tivimax.player.ui.vod.formatVodDuration
 import com.tivimax.player.util.LocalIsTvDevice
+import com.tivimax.player.util.episodeNameOnly
 import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
 
@@ -1186,7 +1187,7 @@ private fun MobileEpisodeRow(
     val epCode = "B${episode.episodeNum}"
     val rawTitle = episode.title.trim()
     val fullCode = "S${episode.season.toString().padStart(2, '0')}B${episode.episodeNum.toString().padStart(2, '0')}"
-    val cleanTitle = rawTitle.takeIf {
+    val cleanTitle = episodeNameOnly(rawTitle, episode.episodeNum).takeIf {
         it.isNotBlank() && !it.equals(epCode, ignoreCase = true) && !it.equals(fullCode, ignoreCase = true)
     }
 
@@ -1419,7 +1420,7 @@ private fun TvEpisodeRowCard(
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 val epCode = "S${episode.season.toString().padStart(2, '0')}B${episode.episodeNum.toString().padStart(2, '0')}"
-                val cleanTitle = episode.title.trim().takeIf { it.isNotBlank() && !it.equals(epCode, ignoreCase = true) }
+                val cleanTitle = episodeNameOnly(episode.title.trim(), episode.episodeNum).takeIf { it.isNotBlank() && !it.equals(epCode, ignoreCase = true) }
                 Text(
                     text = if (cleanTitle != null) "$epCode · $cleanTitle" else epCode,
                     color = JawColors.TextPrimary,

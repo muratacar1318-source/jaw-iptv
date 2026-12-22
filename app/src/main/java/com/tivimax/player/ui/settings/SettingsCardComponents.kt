@@ -315,7 +315,7 @@ fun SettingsRailItem(
                         text = subtitle,
                         color = JawColors.TextMuted,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -448,7 +448,7 @@ fun SettingsGroupCard(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -553,7 +553,7 @@ fun SettingsToggleRow(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -640,7 +640,7 @@ fun SettingsValueRow(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -746,7 +746,7 @@ fun SettingsActionRow(
                         text = subtitle,
                         color = JawColors.TextSecondary,
                         fontSize = JawText.Caption,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

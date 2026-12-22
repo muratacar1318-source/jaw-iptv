@@ -19,4 +19,13 @@ class MediaTitleTest {
         assertEquals(MediaTitle("(2012)", null), splitMediaTitle("(2012)"))
         assertEquals(MediaTitle("Ay Işığı (Dublaj)", null), splitMediaTitle("Ay Işığı (Dublaj)"))
     }
+
+    @Test
+    fun `bolum adindaki tekrar eden numara atilir`() {
+        assertEquals("Karanlık", episodeNameOnly("Bölüm 3 - Karanlık", 3))
+        assertEquals("", episodeNameOnly("Bölüm 3", 3))
+        assertEquals("Bölüm 4 - Karanlık", episodeNameOnly("Bölüm 4 - Karanlık", 3))
+        assertEquals("Bölüm 3 Kere", episodeNameOnly("Bölüm 3 Kere", 3))
+        assertEquals("Karanlık", episodeNameOnly("Karanlık", 1))
+    }
 }

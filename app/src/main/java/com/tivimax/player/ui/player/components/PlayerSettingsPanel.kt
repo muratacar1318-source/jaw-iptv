@@ -551,7 +551,7 @@ private fun SubtitleTabContent(
                     "BEYAZ" to Color.White,
                     "SARI" to JawColors.Gold,
                     "YESIL" to JawColors.Success,
-                    "MAVI" to JawColors.Accent
+                    "MAVI" to JawColors.SubtitleBlue
                 )
 
                 colorOptions.forEach { (colorKey, colorVal) ->
