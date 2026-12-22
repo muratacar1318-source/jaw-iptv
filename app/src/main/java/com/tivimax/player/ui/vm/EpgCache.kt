@@ -13,14 +13,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -40,6 +41,9 @@ class EpgCache(
         private const val EMPTY_TTL_MS = 5 * 60 * 1000L
         private const val PAST_GRACE_MS = 15L * 60_000L
         private const val AHEAD_MS = 24L * 3600_000L
+
+        /** Bu süre içinde gelen kanallar ekrana tek seferde yansır; her kanal ayrı çizim başlatmaz. */
+        private const val PUBLISH_WINDOW_MS = 48L
     }
 
     val epgSummaryMap = MutableStateFlow<Map<Int, EpgProgram>>(emptyMap())
@@ -50,6 +54,11 @@ class EpgCache(
     private val emptyIds = ConcurrentHashMap<Int, Long>()
     private val activeJobs = CopyOnWriteArrayList<Job>()
     private val generation = AtomicLong(0L)
+
+    private class PendingEpg(val current: EpgProgram, val list: List<EpgProgram>, val generation: Long)
+
+    private val pending = ConcurrentHashMap<Int, PendingEpg>()
+    private val isFlushScheduled = AtomicBoolean(false)
 
     fun loadEpgSummary(streamId: Int) {
         if (streamId <= 0) return
@@ -118,6 +127,7 @@ class EpgCache(
         activeJobs.clear()
         inFlightIds.clear()
         emptyIds.clear()
+        pending.clear()
         epgSummaryMap.value = emptyMap()
         epgProgramsMap.value = emptyMap()
     }
@@ -138,6 +148,7 @@ class EpgCache(
     }
 
     private fun isCacheFresh(streamId: Int, nowSec: Long): Boolean {
+        if (pending.containsKey(streamId)) return true
         val cached = epgSummaryMap.value[streamId] ?: return false
         if (cached.stopTimestamp in 1 until nowSec) {
             return false
@@ -172,6 +183,7 @@ class EpgCache(
                     val currentProgram = list.firstOrNull {
                         it.nowPlaying == 1 || (it.startTimestamp > 0 && it.stopTimestamp > 0 && nowSec in it.startTimestamp..it.stopTimestamp)
                     } ?: list.first()
+                    list.forEach { it.warmText() }
 
                     publish(streamId, currentProgram, list, expectedGen)
                     if (BuildConfig.DEBUG) {
@@ -187,12 +199,27 @@ class EpgCache(
         }
     }
 
-    private suspend fun publish(streamId: Int, current: EpgProgram, list: List<EpgProgram>, expectedGen: Long) {
-        withContext(Dispatchers.Main) {
-            if (generation.get() != expectedGen) return@withContext
-            epgSummaryMap.update { putCapped(it, streamId, current) }
-            epgProgramsMap.update { putCapped(it, streamId, list) }
+    private fun publish(streamId: Int, current: EpgProgram, list: List<EpgProgram>, expectedGen: Long) {
+        if (generation.get() != expectedGen) return
+        pending[streamId] = PendingEpg(current, list, expectedGen)
+        if (!isFlushScheduled.compareAndSet(false, true)) return
+        scope.launch(Dispatchers.Main) {
+            delay(PUBLISH_WINDOW_MS)
+            isFlushScheduled.set(false)
+            flushPending()
         }
+    }
+
+    private fun flushPending() {
+        val currentGen = generation.get()
+        val batch = LinkedHashMap<Int, PendingEpg>()
+        for (streamId in pending.keys.toList()) {
+            val item = pending.remove(streamId) ?: continue
+            if (item.generation == currentGen) batch[streamId] = item
+        }
+        if (batch.isEmpty()) return
+        epgSummaryMap.update { current -> putCapped(current, batch.mapValues { it.value.current }) }
+        epgProgramsMap.update { current -> putCapped(current, batch.mapValues { it.value.list }) }
     }
 
     /** Kanalın şu anki programı ve şimdiden 24 saat ilerisi (15 dk geriden başlar); veri yoksa null. */
@@ -215,11 +242,13 @@ class EpgCache(
         }
     }
 
-    private fun <V> putCapped(current: Map<Int, V>, key: Int, value: V): Map<Int, V> {
-        val next = LinkedHashMap<Int, V>(current.size + 1)
+    private fun <V> putCapped(current: Map<Int, V>, added: Map<Int, V>): Map<Int, V> {
+        val next = LinkedHashMap<Int, V>(current.size + added.size)
         next.putAll(current)
-        next.remove(key)
-        next[key] = value
+        added.forEach { (key, value) ->
+            next.remove(key)
+            next[key] = value
+        }
         while (next.size > MAX_CACHE_ENTRIES) {
             val oldestKey = next.keys.firstOrNull() ?: break
             next.remove(oldestKey)
@@ -228,13 +257,17 @@ class EpgCache(
     }
 }
 
+private val epgDateFormat = object : ThreadLocal<java.text.SimpleDateFormat>() {
+    override fun initialValue() = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+}
+
 /**
  * G-060: Veritabanı programını mevcut arayüzün kullandığı `EpgProgram`'a çevirir. Arayüz başlık/açıklamayı
  * `decodeBase64IfNeeded` ile çözdüğü için düz metin Base64 olarak verilir (ör. "News" yanlışlıkla çözülmesin).
  */
 internal fun EpgProgramEntity.toEpgProgram(nowMs: Long): EpgProgram {
     fun b64(text: String) = android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
-    val format = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+    val format = epgDateFormat.get() ?: java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
     return EpgProgram(
         id = id.toString(),
         epgId = channelEpgId,
@@ -245,5 +278,5 @@ internal fun EpgProgramEntity.toEpgProgram(nowMs: Long): EpgProgram {
         startTimestamp = startMs / 1000L,
         stopTimestamp = endMs / 1000L,
         nowPlaying = if (nowMs in startMs until endMs) 1 else 0
-    )
+    ).withPlainText(title, description)
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +67,8 @@ fun TvSideRail(
     modifier: Modifier = Modifier
 ) {
     var isExpanded by remember { mutableStateOf(false) }
-    val width by animateDpAsState(
+    // Genişlik yalnız yerleşimde okunur; açılıp kapanırken menü her karede yeniden çizilmez
+    val width = animateDpAsState(
         targetValue = if (isExpanded) TvRailExpandedWidth else TvRailCollapsedWidth,
         animationSpec = tween(140),
         label = "tvRailWidth"
@@ -74,7 +76,11 @@ fun TvSideRail(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .width(width)
+            .layout { measurable, constraints ->
+                val widthPx = width.value.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minWidth = widthPx, maxWidth = widthPx))
+                layout(widthPx, placeable.height) { placeable.place(0, 0) }
+            }
             .background(JawColors.Surface)
             .onFocusChanged {
                 isExpanded = it.hasFocus

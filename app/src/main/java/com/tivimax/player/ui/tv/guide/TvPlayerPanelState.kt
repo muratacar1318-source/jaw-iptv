@@ -15,6 +15,8 @@ sealed interface TvPlayerIntent {
     data object OpenGuide : TvPlayerIntent
     data object OpenSearch : TvPlayerIntent
     data object ChannelsOpened : TvPlayerIntent
+    /** Kumanda ayarından tuşa atanan, panel durumunu değiştirmeyen iş. */
+    data class RunAction(val action: TvRemoteAction) : TvPlayerIntent
     data class CardSelected(val index: Int) : TvPlayerIntent
     data class QuickSelected(val index: Int) : TvPlayerIntent
     data class ChannelSelected(val index: Int) : TvPlayerIntent
@@ -40,11 +42,12 @@ data class TvPlayerCounts(
 
 /**
  * Tam ekran oynatıcının panel ve kumanda durumu.
- * Panel yokken: OK bilgi, uzun OK/Menü hızlı menü, ▲▼ kanal, ◀ kanal listesi, ▶ önceki kanal,
- * uzun ▶ program bilgisi, uzun ▼ arama, Geri rehber.
+ * Panel yokken OK bilgi, Menü hızlı menü, Geri rehber açar; yön tuşlarının, uzun OK'un ve renkli
+ * tuşların işi [remote] düzeninden gelir (varsayılanı bkz. [TvRemoteSlot]).
  */
 @Stable
 class TvPlayerPanelState {
+    var remote by mutableStateOf(TvRemoteMap())
     var layer by mutableStateOf(TvPlayerLayer.NONE)
         private set
     /** Bilgi panelinde odak kartlarda mı (0), seçenek simgelerinde mi (1)? */
@@ -99,10 +102,14 @@ class TvPlayerPanelState {
     }
 
     fun hasLongPress(key: TvKey): Boolean = when (layer) {
-        TvPlayerLayer.NONE -> key == TvKey.OK || key == TvKey.DOWN || key == TvKey.RIGHT
+        TvPlayerLayer.NONE -> remote.action(key, isLong = true) != TvRemoteAction.NONE
         TvPlayerLayer.CHANNELS -> key == TvKey.OK
         else -> false
     }
+
+    /** Panel yokken basılı tutulan yön tuşu yalnız kanal geziyorsa tekrarlar. */
+    fun canRepeat(key: TvKey): Boolean =
+        layer != TvPlayerLayer.NONE || key !in DirectionKeys || remote.action(key, isLong = false).canRepeat
 
     fun onKey(key: TvKey, long: Boolean, counts: TvPlayerCounts): TvPlayerIntent? {
         when (key) {
@@ -110,6 +117,7 @@ class TvPlayerPanelState {
             TvKey.CHANNEL_DOWN -> if (layer != TvPlayerLayer.CHANNELS && layer != TvPlayerLayer.GROUPS) return TvPlayerIntent.ChannelDown
             TvKey.LAST_CHANNEL -> return TvPlayerIntent.PreviousChannel
             TvKey.GUIDE -> return TvPlayerIntent.OpenGuide
+            in TvColorKeys -> return if (layer in ListLayers) null else runRemote(remote.action(key, isLong = false), counts)
             else -> Unit
         }
         return when (layer) {
@@ -128,19 +136,35 @@ class TvPlayerPanelState {
 
     private fun onPlainKey(key: TvKey, long: Boolean, counts: TvPlayerCounts): TvPlayerIntent? {
         when (key) {
-            TvKey.OK -> if (long) showQuickMenu() else showInfo()
+            TvKey.OK -> if (long) return runRemote(remote.action(key, isLong = true), counts) else showInfo()
             TvKey.MENU -> showQuickMenu()
             TvKey.INFO -> showInfo()
-            TvKey.UP, TvKey.PAGE_UP -> return TvPlayerIntent.ChannelUp
+            TvKey.PAGE_UP -> return TvPlayerIntent.ChannelUp
             TvKey.PAGE_DOWN -> return TvPlayerIntent.ChannelDown
-            TvKey.DOWN -> return if (long) TvPlayerIntent.OpenSearch else TvPlayerIntent.ChannelDown
-            TvKey.LEFT -> {
+            TvKey.BACK -> return TvPlayerIntent.OpenGuide
+            in DirectionKeys -> return runRemote(remote.action(key, long), counts)
+            else -> Unit
+        }
+        return null
+    }
+
+    private fun runRemote(action: TvRemoteAction, counts: TvPlayerCounts): TvPlayerIntent? {
+        when (action) {
+            TvRemoteAction.NONE -> Unit
+            TvRemoteAction.NEXT_CHANNEL -> return TvPlayerIntent.ChannelUp
+            TvRemoteAction.PREVIOUS_CHANNEL -> return TvPlayerIntent.ChannelDown
+            TvRemoteAction.LAST_CHANNEL -> return TvPlayerIntent.PreviousChannel
+            TvRemoteAction.GUIDE -> return TvPlayerIntent.OpenGuide
+            TvRemoteAction.SEARCH -> return TvPlayerIntent.OpenSearch
+            TvRemoteAction.INFO -> showInfo()
+            TvRemoteAction.QUICK_MENU -> showQuickMenu()
+            TvRemoteAction.PROGRAM_INFO -> showProgramInfo()
+            TvRemoteAction.CHANNEL_LIST -> {
                 showChannels(counts.playingChannelIndex)
                 return TvPlayerIntent.ChannelsOpened
             }
-            TvKey.RIGHT -> if (long) showProgramInfo() else return TvPlayerIntent.PreviousChannel
-            TvKey.BACK -> return TvPlayerIntent.OpenGuide
-            else -> Unit
+            TvRemoteAction.PLAY_PAUSE, TvRemoteAction.AUDIO, TvRemoteAction.SUBTITLE,
+            TvRemoteAction.ASPECT, TvRemoteAction.FAVORITE, TvRemoteAction.SLEEP -> return TvPlayerIntent.RunAction(action)
         }
         return null
     }
@@ -224,4 +248,9 @@ class TvPlayerPanelState {
 
     private fun step(index: Int, delta: Int, count: Int): Int =
         if (count <= 0) 0 else (index + delta).coerceIn(0, count - 1)
+
+    private companion object {
+        val DirectionKeys = setOf(TvKey.UP, TvKey.DOWN, TvKey.LEFT, TvKey.RIGHT)
+        val ListLayers = setOf(TvPlayerLayer.CHANNELS, TvPlayerLayer.GROUPS, TvPlayerLayer.OPTIONS)
+    }
 }
