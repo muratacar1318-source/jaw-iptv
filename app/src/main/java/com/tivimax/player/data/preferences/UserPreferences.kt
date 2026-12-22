@@ -106,6 +106,25 @@ class UserPreferences(private val context: Context) {
             return if (profileId.isBlank() || profileId == MAIN_PROFILE) key else "${key}__p_${profileId}"
         }
 
+        private const val REMINDERS_BASE = "program_reminders_json"
+
+        /**
+         * Bir tercih anahtarı hatırlatıcı kaydı mı. Liste verilirse yalnız o listenin (bütün profilleriyle),
+         * profil verilirse yalnız o profilin, ikisi de verilmezse bütün hatırlatıcı kayıtları eşleşir.
+         */
+        fun isReminderKey(name: String, playlistId: String? = null, profileId: String? = null): Boolean {
+            if (name != REMINDERS_BASE && !name.startsWith("${REMINDERS_BASE}__")) return false
+            if (playlistId != null) {
+                val target = keyFor(REMINDERS_BASE, playlistId)
+                if (name != target && !name.startsWith("${target}__p_")) return false
+            }
+            if (profileId != null) {
+                if (profileId.isBlank() || profileId == MAIN_PROFILE) return false
+                if (!name.endsWith("__p_$profileId")) return false
+            }
+            return true
+        }
+
         val KEY_ACTIVE_PLAYLIST_ID = stringPreferencesKey("active_playlist_id")
 
         val KEY_USERNAME = stringPreferencesKey("username")
@@ -665,6 +684,21 @@ class UserPreferences(private val context: Context) {
         context.appDataStore.edit { it[key] = json }
     }
 
+    /**
+     * Kayıtlı hatırlatıcılar: liste verilirse o listenin (bütün profilleriyle), profil verilirse o profilin,
+     * ikisi de verilmezse bütün listelerin ve profillerin. Alarmlar listeden bağımsız olduğu için cihaz yeniden
+     * açılınca hepsini yeniden kurmak ve liste/profil silinince alarmlarını kaldırmak için kullanılır.
+     */
+    suspend fun storedProgramReminders(
+        playlistId: String? = null,
+        profileId: String? = null
+    ): List<com.tivimax.player.data.reminder.ProgramReminder> {
+        val prefs = context.appDataStore.data.first()
+        return prefs.asMap().entries
+            .filter { isReminderKey(it.key.name, playlistId, profileId) }
+            .flatMap { com.tivimax.player.data.reminder.ReminderRules.fromJson(it.value as? String) }
+    }
+
     suspend fun saveRecentLiveChannels(streamIds: List<Int>, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
         val key = stringPreferencesKey(personalKey("recent_live_channels_json", plId, getActiveProfileId()))
@@ -1047,6 +1081,7 @@ class UserPreferences(private val context: Context) {
             "pinned_categories",
             "recent_live_channels_json",
             "recent_searches_json",
+            REMINDERS_BASE,
             "live_channel_groups_json", "favorite_live_order_json", // G-081
             "last_played_stream_id",
             "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "playlist_full_sync",

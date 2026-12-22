@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- G-064: Program hatırlatıcı bildirimi (Android 13+ çalışma anında istenir) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Hatırlatıcı tam saatinde gelsin: Android 12'de kurulumla verilir, 13 ve sonrasında kendiliğinden verilir (izin penceresi çıkmaz) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Cihaz yeniden açılınca hatırlatıcı alarmlarını yeniden kurmak için -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Sesli arama: cihazın konuşma penceresi yoksa uygulama içinden dinlenir -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
@@ -82,6 +87,17 @@
         <receiver
             android:name=".data.reminder.ReminderReceiver"
             android:exported="false" />
+
+        <!-- Cihaz yeniden açılınca / uygulama güncellenince hatırlatıcı alarmlarını yeniden kurar (yalnız sistem yayınları) -->
+        <receiver
+            android:name=".data.reminder.ReminderBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

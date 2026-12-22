@@ -67,6 +67,21 @@ object ReminderRules {
     /** Alarm kurulmalı mı: program henüz başlamadıysa. */
     fun shouldSchedule(reminder: ProgramReminder, nowMs: Long): Boolean = reminder.startMs > nowMs
 
+    /**
+     * Alarm tam saatinde kurulabilir mi. Android 12 öncesinde izin gerekmez; sonrasında sistem izin veriyorsa.
+     * İzin yoksa alarm yine kurulur ama sistem birkaç dakika geciktirebilir.
+     */
+    fun useExactAlarm(sdkInt: Int, canScheduleExact: Boolean): Boolean = sdkInt < 31 || canScheduleExact
+
+    /**
+     * Kayıtlardan silinen hatırlatıcılardan alarmı kaldırılacak olanlar. Aynı kanalın aynı saatteki programı
+     * başka bir listede ya da profilde hâlâ kayıtlıysa alarm ortaktır, kaldırılmaz.
+     */
+    fun orphaned(removed: List<ProgramReminder>, remaining: List<ProgramReminder>): List<ProgramReminder> {
+        val kept = remaining.mapTo(HashSet()) { it.key }
+        return removed.filter { it.key !in kept }.distinctBy { it.key }
+    }
+
     fun toJson(list: List<ProgramReminder>): String = gson.toJson(list)
 
     /** Bozuk metin → boş liste (sessiz). */
