@@ -152,6 +152,11 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     val searchQuery by viewModel.seriesSearchQuery.collectAsState()
     val hasActiveCategory = selectedCategory != "all" && selectedCategory.isNotEmpty()
     val hasSearch = searchQuery.isNotBlank()
+    // Kilit kapanınca ya da kategori gizlenince seçim boş ekranda kalmasın
+    val isSelectionGone = hasActiveCategory && categories.isNotEmpty() && selectedCategoryItem == null
+    LaunchedEffect(isSelectionGone) {
+        if (isSelectionGone) viewModel.loadSeriesStreams("all")
+    }
 
     // Kategoriden raflara dönerken bütün liste okunana dek eski kategorinin listesi durur; raflar onunla çizilmez
     val listKey by viewModel.seriesStreamsKey.collectAsState()

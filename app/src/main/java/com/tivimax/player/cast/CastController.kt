@@ -26,6 +26,8 @@ object CastController {
 
     private var castContext: CastContext? = null
     private var initTried = false
+    /** TV'ye en son gönderilen adres; konum yalnız bu içerik TV'de açıkken geçerlidir. */
+    private var loadedUrl: String? = null
 
     private val _isAvailable = MutableStateFlow(false)
     /** Cast kullanılabilir mi (yansıtma düğmesi yalnız bu true iken gösterilir). */
@@ -105,9 +107,15 @@ object CastController {
         _deviceName.value = ""
     }
 
-    /** Canlı kanalı HLS olarak TV'ye gönderir. */
-    fun castLive(channelName: String, logoUrl: String?, url: String): Boolean =
-        load(channelName, logoUrl, url, CastMediaKind.HLS, isLive = true, startMs = 0L)
+    /** Canlı kanalı TV'ye gönderir; gönderilemeyen biçimde (ham .ts) false döner ve bildirim gösterir. */
+    fun castLive(channelName: String, logoUrl: String?, url: String): Boolean {
+        val kind = CastMediaFormat.kindForLiveUrl(url)
+        if (kind == null) {
+            UserMessages.show("Bu kanal TV'ye gönderilemiyor.")
+            return false
+        }
+        return load(channelName, logoUrl, url, kind, isLive = true, startMs = 0L)
+    }
 
     /** Film/bölümü TV'ye gönderir; gönderilemeyen biçimde (mkv/avi/ts) false döner ve bildirim gösterir. */
     fun castVod(title: String, posterUrl: String?, url: String, startMs: Long): Boolean {
@@ -143,7 +151,14 @@ object CastController {
                 .setAutoplay(true)
                 .setCurrentTime(startMs.coerceAtLeast(0L))
                 .build()
-            client.load(request)
+            loadedUrl = url
+            client.load(request).setResultCallback { result ->
+                // Yerine yeni yayın gönderilmiş ya da yansıtma bitmişse eski isteğin sonucu gösterilmez
+                if (!result.status.isSuccess && loadedUrl == url && _isCasting.value) {
+                    Log.w(TAG, "TV yayını açamadı: ${result.status.statusCode}")
+                    UserMessages.show("TV'ye gönderilemedi.")
+                }
+            }
             true
         } catch (t: Throwable) {
             Log.w(TAG, "Yayın TV'ye gönderilemedi", t)
@@ -155,6 +170,25 @@ object CastController {
     fun play() = remote { it.play() }
     fun pause() = remote { it.pause() }
     fun togglePlayPause() = remote { it.togglePlayback() }
+
+    /** Gönderilen içeriğin TV'deki konumu; oturum yoksa ya da TV'de başka içerik açıksa 0. */
+    fun positionMs(): Long = try {
+        activeClient()?.approximateStreamPosition ?: 0L
+    } catch (t: Throwable) {
+        Log.w(TAG, "TV konumu okunamadı", t)
+        0L
+    }
+
+    /** Gönderilen içeriğin TV'deki süresi; bilinmiyorsa 0. */
+    fun durationMs(): Long = try {
+        (activeClient()?.streamDuration ?: 0L).coerceAtLeast(0L)
+    } catch (t: Throwable) {
+        Log.w(TAG, "TV süresi okunamadı", t)
+        0L
+    }
+
+    private fun activeClient(): RemoteMediaClient? =
+        currentSession()?.remoteMediaClient?.takeIf { loadedUrl != null && it.mediaInfo?.contentId == loadedUrl }
 
     /** Yansıtmayı bitirir (TV'deki oynatma da durur). */
     fun stopCasting() {

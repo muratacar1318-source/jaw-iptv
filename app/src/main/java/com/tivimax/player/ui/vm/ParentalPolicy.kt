@@ -21,11 +21,25 @@ object AdultFilter {
         "+18", "18+", "+ 18", "18 +", "xxx", "adult", "for adults", "yetişkin", "erotik", "porn"
     )
     private val turkish = java.util.Locale.forLanguageTag("tr-TR")
+    private val foldedKeywords = keywords.map { fold(it) }
+
+    /** Küçük harfli metindeki Türkçe harfleri katlar: "YETISKIN" ile "yetişkin" aynı sayılır. */
+    private fun fold(lower: String): String = lower
+        .replace("\u0307", "")
+        .replace('ı', 'i')
+        .replace('ş', 's')
+        .replace('ğ', 'g')
+        .replace('ü', 'u')
+        .replace('ö', 'o')
+        .replace('ç', 'c')
 
     /** Kategori adı yetişkin içeriği işaret ediyor mu? ("YETİŞKİN" gibi Türkçe büyük harfler de yakalanır.) */
     fun isAdult(name: String): Boolean {
         val forms = listOf(name.lowercase(turkish), name.lowercase(java.util.Locale.ROOT))
-        return forms.any { lower -> keywords.any { lower.contains(it) } }
+        return forms.any { lower ->
+            val folded = fold(lower)
+            foldedKeywords.any { folded.contains(it) }
+        }
     }
 
     /** Engellenen kategori kimlikleri: kullanıcının gizledikleri ∪ (kilit kapalıysa) yetişkin olanlar. */

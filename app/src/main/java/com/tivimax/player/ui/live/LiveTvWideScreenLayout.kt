@@ -494,8 +494,9 @@ fun LiveTvWideScreenLayout(
                 if (isReorderMode) {
                     ChannelReorderPane(
                         title = activeCategoryNameFor(selectedCategory, liveGroupCategories),
+                        categoryId = selectedCategory,
                         channels = finalChannels,
-                        onSave = { ids -> viewModel.saveLiveChannelOrder(selectedCategory, ids) },
+                        onSave = { cat, ids -> viewModel.saveLiveChannelOrder(cat, ids) },
                         onDone = { isReorderMode = false },
                         modifier = Modifier
                             .fillMaxWidth()

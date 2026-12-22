@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,6 +36,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -60,8 +63,10 @@ import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.GlobalSearchOptionsCard
+import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
 import kotlinx.coroutines.delay
@@ -388,27 +393,72 @@ fun LiveTvModernPortraitLayout(
         )
 
         // G-081: Favoriler ve özel gruplarda "Sırala" düğmesi
-        if (!isReorderMode && LiveGroups.isReorderable(selectedCategory) &&
+        val showSortButton = LiveGroups.isReorderable(selectedCategory) &&
             searchQuery.isBlank() && filteredChannels.size > 1
-        ) {
+        // G-075: +18 kilit düğmesi yalnız listede +18 kategori varken görünür; çocuk profilinde hiç görünmez.
+        val showParentalButton by viewModel.hasAdultLiveCategory.collectAsState()
+        if (!isReorderMode && (showSortButton || showParentalButton)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 8.dp, top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${filteredChannels.size} kanal",
-                    color = JawColors.TextMuted,
-                    fontSize = JawText.Caption,
-                    modifier = Modifier.weight(1f)
-                )
-                JawButton(
-                    text = "Sırala",
-                    onClick = { isReorderMode = true },
-                    variant = JawButtonVariant.TEXT,
-                    icon = Icons.Default.SwapVert
-                )
+                if (showParentalButton) {
+                    Box(
+                        modifier = Modifier
+                            .height(JawSizes.MinTouch)
+                            .dpadFocusable(
+                                focusedBorderColor = JawColors.FocusBorder,
+                                shape = JawShapes.Small,
+                                onClick = {
+                                    if (isParentalUnlocked) viewModel.lockParental()
+                                    else onOpenParentalDialog()
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = JawShapes.Small,
+                            color = if (isParentalUnlocked) JawColors.Danger.copy(alpha = 0.18f) else JawColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, if (isParentalUnlocked) JawColors.Danger else JawColors.Border)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isParentalUnlocked) Icons.Default.LockOpen else Icons.Default.Lock,
+                                    contentDescription = null,
+                                    tint = if (isParentalUnlocked) JawColors.Danger else JawColors.TextSecondary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = if (isParentalUnlocked) "+18 açık (kilitle)" else "+18 korumalı",
+                                    color = if (isParentalUnlocked) JawColors.Danger else JawColors.TextSecondary,
+                                    fontSize = JawText.Caption,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
+                if (showSortButton) {
+                    Text(
+                        text = "${filteredChannels.size} kanal",
+                        color = JawColors.TextMuted,
+                        fontSize = JawText.Caption,
+                        modifier = Modifier.weight(1f)
+                    )
+                    JawButton(
+                        text = "Sırala",
+                        onClick = { isReorderMode = true },
+                        variant = JawButtonVariant.TEXT,
+                        icon = Icons.Default.SwapVert
+                    )
+                }
             }
         }
 
@@ -424,8 +474,9 @@ fun LiveTvModernPortraitLayout(
                         selectedCategory == "favorites" -> "Favoriler"
                         else -> liveGroupCategories.firstOrNull { it.categoryId == selectedCategory }?.categoryName ?: "Grup"
                     },
+                    categoryId = selectedCategory,
                     channels = filteredChannels,
-                    onSave = { ids -> viewModel.saveLiveChannelOrder(selectedCategory, ids) },
+                    onSave = { cat, ids -> viewModel.saveLiveChannelOrder(cat, ids) },
                     onDone = { isReorderMode = false },
                     modifier = Modifier
                         .fillMaxSize()

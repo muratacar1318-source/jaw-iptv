@@ -69,12 +69,15 @@ import kotlinx.coroutines.delay
 @Composable
 fun ChannelReorderPane(
     title: String,
+    categoryId: String,
     channels: List<LiveStream>,
-    onSave: (List<Int>) -> Unit,
+    onSave: (String, List<Int>) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isTv = LocalIsTvDevice.current
+    // Kip açıkken grup değişirse sıra, başladığı gruba kaydedilir.
+    val targetCategory = remember { categoryId }
     var items by remember { mutableStateOf(channels.distinctBy { it.streamId }) }
     var movingId by remember { mutableStateOf<Int?>(null) }
     var isDirty by remember { mutableStateOf(false) }
@@ -90,7 +93,7 @@ fun ChannelReorderPane(
     fun saveIfNeeded() {
         if (!isSaved && latestDirty) {
             isSaved = true
-            latestOnSave(latestItems.map { it.streamId })
+            latestOnSave(targetCategory, latestItems.map { it.streamId })
         }
     }
 

@@ -27,6 +27,7 @@ object ReminderScheduler {
     /** Bildirime dokununca MainActivity bu eylemle açılır; kanal oynatılır. */
     const val ACTION_OPEN = "com.tivimax.player.REMINDER_OPEN"
     const val EXTRA_STREAM_ID = "reminder_stream_id"
+    const val EXTRA_PLAYLIST_ID = "reminder_playlist_id"
     private const val EXTRA_CHANNEL = "reminder_channel"
     private const val EXTRA_TITLE = "reminder_title"
     private const val EXTRA_START = "reminder_start"
@@ -93,6 +94,7 @@ object ReminderScheduler {
             putExtra(EXTRA_TITLE, reminder.title)
             putExtra(EXTRA_START, reminder.startMs)
             putExtra(EXTRA_END, reminder.endMs)
+            putExtra(EXTRA_PLAYLIST_ID, reminder.playlistId)
         }
         return PendingIntent.getBroadcast(context, reminder.requestCode, intent, immutableFlags)
     }
@@ -107,7 +109,8 @@ object ReminderScheduler {
             channelName = intent.getStringExtra(EXTRA_CHANNEL).orEmpty(),
             title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
             startMs = start,
-            endMs = intent.getLongExtra(EXTRA_END, 0L)
+            endMs = intent.getLongExtra(EXTRA_END, 0L),
+            playlistId = intent.getStringExtra(EXTRA_PLAYLIST_ID).orEmpty()
         )
     }
 
@@ -128,6 +131,7 @@ object ReminderScheduler {
             val open = Intent(context, MainActivity::class.java).apply {
                 action = ACTION_OPEN
                 putExtra(EXTRA_STREAM_ID, reminder.streamId)
+                putExtra(EXTRA_PLAYLIST_ID, reminder.playlistId)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
             val contentIntent = PendingIntent.getActivity(context, reminder.requestCode, open, immutableFlags)

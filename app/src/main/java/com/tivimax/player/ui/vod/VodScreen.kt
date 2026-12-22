@@ -140,7 +140,8 @@ fun VodScreen(viewModel: MainViewModel) {
 
     val filteredMovies = movies
 
-    var selectedHeroMovie by remember { mutableStateOf<VodStream?>(null) }
+    // Liste değişince (kategori, sıralama, kilit) eski seçim şeritte kalmasın
+    var selectedHeroMovie by remember(movies) { mutableStateOf<VodStream?>(null) }
     val featuredMovie = remember(movies) {
         movies.firstOrNull { !it.streamIcon.isNullOrBlank() }
     }
@@ -180,6 +181,11 @@ fun VodScreen(viewModel: MainViewModel) {
 
     val hasActiveCategory = selectedCategory != "all" && selectedCategory.isNotEmpty()
     val hasSearch = searchQuery.isNotBlank()
+    // Kilit kapanınca ya da kategori gizlenince seçim boş ekranda kalmasın
+    val isSelectionGone = hasActiveCategory && categories.isNotEmpty() && selectedCategoryItem == null
+    LaunchedEffect(isSelectionGone) {
+        if (isSelectionGone) viewModel.loadVodStreams("all")
+    }
 
     // Kategoriden raflara dönerken bütün liste okunana dek eski kategorinin listesi durur; raflar onunla çizilmez
     val listKey by viewModel.vodStreamsKey.collectAsState()

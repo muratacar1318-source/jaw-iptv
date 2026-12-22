@@ -415,8 +415,9 @@ private fun TvGuideContent(
     if (title != null) {
         ChannelReorderPane(
             title = title,
+            categoryId = selectedCategory,
             channels = channels,
-            onSave = { ids -> viewModel.saveLiveChannelOrder(selectedCategory, ids) },
+            onSave = { cat, ids -> viewModel.saveLiveChannelOrder(cat, ids) },
             onDone = { reorderTitle = null },
             modifier = Modifier
                 .fillMaxSize()

@@ -398,6 +398,15 @@ class XtreamRepository(private val context: Context? = null) {
         }
     }
 
+    /**
+     * Bir türün içeriği indirilmeden önce kategorileri hazır olmalı: kategorisiz inen içerikte +18 süzgeci çalışmaz.
+     * İlk istekte alınamayan kategoriler burada yeniden istenir; yine alınamazsa hata döner, o türün içeriği inmez.
+     */
+    private suspend fun missingCategoriesError(localIds: List<String>, fetch: suspend () -> Result<*>): Throwable? {
+        if (localIds.isNotEmpty()) return null
+        return fetch().exceptionOrNull()
+    }
+
     suspend fun syncLiveStreams(
         onProgress: ((savedCount: Int) -> Unit)? = null,
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
@@ -407,6 +416,8 @@ class XtreamRepository(private val context: Context? = null) {
         if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
+            missingCategoriesError(db.liveDao().getAllCategoryIds()) { fetchAndSaveLiveCategories(onRetry) }
+                ?.let { return@withContext Result.failure(it) }
             val url = buildApiUrl("get_live_streams")
             val request = Request.Builder().url(url).get().build()
             var totalSaved = 0
@@ -630,6 +641,8 @@ class XtreamRepository(private val context: Context? = null) {
         if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
+            missingCategoriesError(db.vodDao().getAllCategoryIds()) { fetchAndSaveVodCategories(onRetry) }
+                ?.let { return@withContext Result.failure(it) }
             var totalSaved = 0
             var bulkSucceeded = false
             val seenIds = HashSet<Int>()
@@ -842,6 +855,8 @@ class XtreamRepository(private val context: Context? = null) {
         if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
+            missingCategoriesError(db.seriesDao().getAllCategoryIds()) { fetchAndSaveSeriesCategories(onRetry) }
+                ?.let { return@withContext Result.failure(it) }
             var totalSaved = 0
             var bulkSucceeded = false
             val seenIds = HashSet<Int>()
@@ -1107,9 +1122,12 @@ class XtreamRepository(private val context: Context? = null) {
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
                         gson.readRecord(jsonReader, LiveCategory::class.java) { cat ->
-                            if (cat.categoryId.isNotBlank()) {
-                                categories.add(cat)
-                                seenCategoryIds.add(cat.categoryId)
+                            // Gson açık null'u null olamaz alana yazar; adsız kategori bütün kaydı düşürmesin
+                            val id: String? = cat.categoryId
+                            val name: String? = cat.categoryName
+                            if (!id.isNullOrBlank()) {
+                                categories.add(LiveCategory(id, name ?: "", cat.parentId, cat.itemCount))
+                                seenCategoryIds.add(id)
                             }
                         }
                     }
@@ -1301,9 +1319,12 @@ class XtreamRepository(private val context: Context? = null) {
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
                         gson.readRecord(jsonReader, VodCategory::class.java) { cat ->
-                            if (cat.categoryId.isNotBlank()) {
-                                categories.add(cat)
-                                seenCategoryIds.add(cat.categoryId)
+                            // Gson açık null'u null olamaz alana yazar; adsız kategori bütün kaydı düşürmesin
+                            val id: String? = cat.categoryId
+                            val name: String? = cat.categoryName
+                            if (!id.isNullOrBlank()) {
+                                categories.add(VodCategory(id, name ?: "", cat.parentId, cat.itemCount))
+                                seenCategoryIds.add(id)
                             }
                         }
                     }
@@ -1506,9 +1527,12 @@ class XtreamRepository(private val context: Context? = null) {
                     jsonReader.beginArray()
                     while (jsonReader.hasNext()) {
                         gson.readRecord(jsonReader, SeriesCategory::class.java) { cat ->
-                            if (cat.categoryId.isNotBlank()) {
-                                categories.add(cat)
-                                seenCategoryIds.add(cat.categoryId)
+                            // Gson açık null'u null olamaz alana yazar; adsız kategori bütün kaydı düşürmesin
+                            val id: String? = cat.categoryId
+                            val name: String? = cat.categoryName
+                            if (!id.isNullOrBlank()) {
+                                categories.add(SeriesCategory(id, name ?: "", cat.parentId, cat.itemCount))
+                                seenCategoryIds.add(id)
                             }
                         }
                     }
@@ -1696,14 +1720,14 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_vod_info", mapOf("vod_id" to vodId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val vodInfo = client.newCall(request).execute().use { response ->
+            val vodInfo: VodInfoResponse? = client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
                 val body = response.body?.string() ?: "{}"
                 gson.fromJson(body, VodInfoResponse::class.java)
             }
-            Result.success(vodInfo)
+            Result.success(vodInfo ?: VodInfoResponse())
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Result.failure(e)
@@ -1716,14 +1740,14 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_series_info", mapOf("series_id" to seriesId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val seriesInfo = client.newCall(request).execute().use { response ->
+            val seriesInfo: SeriesInfoResponse? = client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
                 val body = response.body?.string() ?: "{}"
                 gson.fromJson(body, SeriesInfoResponse::class.java)
             }
-            Result.success(seriesInfo)
+            if (seriesInfo != null) Result.success(seriesInfo) else Result.failure(Exception("Boş yanıt"))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Result.failure(e)

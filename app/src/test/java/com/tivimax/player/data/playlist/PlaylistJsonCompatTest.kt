@@ -5,6 +5,7 @@ import com.google.gson.reflect.TypeToken
 import com.tivimax.player.data.preferences.WatchProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,6 +47,47 @@ class PlaylistJsonCompatTest {
         assertFalse(json.contains("\"e\":"))
         val geri: List<Playlist> = gson.fromJson(json, playlistListType)
         assertEquals(listOf(p), geri)
+    }
+
+    private fun eskiKayit(id: String, dbName: String) =
+        """{"id":"$id","name":"Liste $id","serverUrl":"http://s.example","username":"u","password":"p",
+            |"dbName":"$dbName","createdAt":1700000000000,"isSynced":true,"lastSyncAt":"dün"}""".trimMargin()
+
+    @Test
+    fun `tur alanlari olmayan 2_0_x kayitlari kaybolmadan okunur`() {
+        val json = "[" + eskiKayit("p1", "vega_pl_p1.db") + "," + eskiKayit("p2", "jaw_pl_p2.db") + "]"
+        val liste = PlaylistRepository.parsePlaylistsJson(json, gson)!!
+        assertEquals(listOf("p1", "p2"), liste.map { it.id })
+        assertEquals(listOf("jaw_pl_p1.db", "jaw_pl_p2.db"), liste.map { it.dbName })
+        liste.forEach {
+            assertEquals("xtream", it.type)
+            assertEquals("", it.m3uUrl)
+            assertEquals("", it.epgUrl)
+            assertEquals("http://s.example", it.serverUrl)
+            assertEquals(1700000000000L, it.createdAt)
+            assertTrue(it.isSynced)
+            assertEquals("dün", it.lastSyncAt)
+        }
+    }
+
+    @Test
+    fun `okunamayan liste verisi null, bos veri bos liste doner`() {
+        assertNull(PlaylistRepository.parsePlaylistsJson("bozuk", gson))
+        assertNull(PlaylistRepository.parsePlaylistsJson("[{\"id\":\"p1\",", gson))
+        assertNull(PlaylistRepository.parsePlaylistsJson("[{\"name\":\"Kimliksiz\"}]", gson))
+        assertEquals(emptyList<Playlist>(), PlaylistRepository.parsePlaylistsJson(null, gson))
+        assertEquals(emptyList<Playlist>(), PlaylistRepository.parsePlaylistsJson("", gson))
+        assertEquals(emptyList<Playlist>(), PlaylistRepository.parsePlaylistsJson("[]", gson))
+    }
+
+    @Test
+    fun `kimliksiz kayit atlanir, null metin alanlari bos olur`() {
+        val json = """[{"name":"Kimliksiz","dbName":"jaw_pl_x.db"},{"id":"p2","name":null,"dbName":"jaw_pl_p2.db"}]"""
+        val p = PlaylistRepository.parsePlaylistsJson(json, gson)!!.single()
+        assertEquals("p2", p.id)
+        assertEquals("", p.name)
+        assertEquals("", p.serverUrl)
+        assertEquals("", p.lastSyncAt)
     }
 
     @Test

@@ -19,6 +19,16 @@ class AdultFilterTest {
         }
     }
 
+    @Test
+    fun `Turkce harfsiz yazilan yetiskin adi da taninir`() {
+        listOf("YETISKIN", "Yetiskin Filmler", "YETİŞKİN", "yetişkin").forEach {
+            assertTrue("$it yetişkin sayılmalı", AdultFilter.isAdult(it))
+        }
+        listOf("Belgesel", "Yetenek Yarışması").forEach {
+            assertFalse("$it yetişkin sayılmamalı", AdultFilter.isAdult(it))
+        }
+    }
+
     private val cats = listOf(
         "all" to "Tümü",
         "1" to "Belgesel",

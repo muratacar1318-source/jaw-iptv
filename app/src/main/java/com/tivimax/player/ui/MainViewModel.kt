@@ -262,6 +262,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val userInfo = MutableStateFlow<XtreamUserInfo?>(null)
 
+    /** Oturum her sıfırlandığında (liste değişimi, çıkış) artar; içerik akışları kategorileri yeniden bekler. */
+    private val sessionEpoch = MutableStateFlow(0)
+
+    /**
+     * Liste değişince (oturum sıfırlanır ya da veritabanı değişir) kategoriler yeniden gelene dek içerik gösterilmez:
+     * kategorisi bilinmeyen içerikte +18 süzgeci çalışmaz. Değişim başına bir kez, en fazla 2 sn beklenir
+     * (kategorisi olmayan liste takılmaz).
+     */
+    private inner class CategoryGate(
+        private val categories: StateFlow<List<Any>>,
+        private val clearContent: () -> Unit
+    ) {
+        private var seenEpoch = sessionEpoch.value
+        private var seenDb: Any? = repository.activeDbFlow.value
+
+        suspend fun await(epoch: Int, db: Any?) {
+            val isNewDb = db != null && db !== seenDb
+            if (epoch == seenEpoch && !isNewDb) return
+            if (categories.value.isEmpty()) {
+                clearContent()
+                kotlinx.coroutines.withTimeoutOrNull(2_000L) { categories.first { it.isNotEmpty() } }
+            }
+            seenEpoch = epoch
+            if (db != null) seenDb = db
+        }
+    }
+
     // Canlı TV Verileri
     val liveCategories = MutableStateFlow<List<LiveCategory>>(emptyList())
     val liveStreams = MutableStateFlow<List<LiveStream>>(emptyList())
@@ -532,6 +559,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Aktif Dizi Bölümü (Binge-Watching & Otomatik Sonraki Bölüm Geçişi)
     val currentPlayingEpisode = MutableStateFlow<Pair<SeriesEpisode, String>?>(null)
+    /** Oynatılan bölümün dizisinin kategorisi; ana sayfadaki "Devam et" kartı kilide buna göre bakar. */
+    val currentEpisodeCategoryId = MutableStateFlow("")
 
     // Son İzlenen Önceki Canlı Kanal (Zapping Recall - Tek tuşla önceki kanala dönüş)
     val lastPlayedLiveChannel = MutableStateFlow<LiveStream?>(null)
@@ -1060,17 +1089,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
 
+        // Kilit ya da gizli kategori değişince arama sonuçları yeniden süzülür
+        viewModelScope.launch {
+            combine(blockedLiveCategoryIds, blockedVodCategoryIds, blockedSeriesCategoryIds) { live, vod, series ->
+                Triple(live, vod, series)
+            }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { (live, vod, series) -> universalSearch.onBlockedCategoriesChanged(live, vod, series) }
+        }
+        viewModelScope.launch {
+            activeProfile.map { it.id }.distinctUntilChanged().drop(1).collect { setUniversalSearchQuery("") }
+        }
+        // Önizlenen kanalın kategorisi engellenirse önizleme durur. Tam ekran izlemeye dokunulmaz;
+        // tam ekrandan çıkılınca engelli kanalın önizlemesi de durur.
+        viewModelScope.launch {
+            combine(blockedLiveCategoryIds, _isVideoFullscreen, _currentScreen) { blocked, fullscreen, screen ->
+                Triple(blocked, fullscreen, screen)
+            }.collect { (blocked, fullscreen, screen) ->
+                val preview = activePreviewChannel.value ?: return@collect
+                if (preview.categoryId !in blocked) return@collect
+                if (fullscreen || screen is Screen.Player) return@collect
+                detachMiniPlayer()
+            }
+        }
+
         // Reaktif Room DB Akışları (Arama & Kategori & Sıralama Değişimlerinde SQL Index Tabanlı Anlık Filtreleme)
         // Debounce yalnızca arama metnine uygulanır; kategori veya sıralama geçişleri anlıktır.
         viewModelScope.launch {
             // G-057: Açılışta Canlı kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
             // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
             kotlinx.coroutines.withTimeoutOrNull(2_000L) { liveCategories.first { it.isNotEmpty() } }
+            val categoryGate = CategoryGate(liveCategories) { liveStreams.value = emptyList() }
             val debouncedLiveQuery = liveSearchQuery.debounce { if (it.isBlank()) 0L else 300L }
-            combine(selectedLiveCategory, debouncedLiveQuery, liveSortOption, repository.activeDbFlow) { cat, q, sort, _ ->
-                Triple(cat, q, sort)
+            combine(selectedLiveCategory, debouncedLiveQuery, liveSortOption, repository.activeDbFlow, sessionEpoch) { cat, q, sort, db, epoch ->
+                Triple(Triple(cat, q, sort), db, epoch)
             }
-            .collectLatest { (cat, q, sort) ->
+            .collectLatest { (selection, db, epoch) ->
+                val (cat, q, sort) = selection
+                // Liste değişince de aynı bekleme (bkz. CategoryGate)
+                categoryGate.await(epoch, db)
                 val filterCat = if (q.isNotBlank() || cat == "all" || cat == "favorites" || cat == "recents") null else cat
                 // G-081: Özel grup seçiliyse liste grubun kendi sırasıdır (kilit süzgeci grup listesinde uygulanmış).
                 val groupId = com.tivimax.player.ui.live.groups.LiveGroups.groupIdOf(cat)
@@ -1118,11 +1176,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // G-057: Açılışta Film kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
             // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
             kotlinx.coroutines.withTimeoutOrNull(2_000L) { vodCategories.first { it.isNotEmpty() } }
+            val categoryGate = CategoryGate(vodCategories) { vodStreams.value = emptyList() }
             val debouncedVodQuery = vodSearchQuery.debounce { if (it.isBlank()) 0L else 300L }
-            combine(selectedVodCategory, debouncedVodQuery, vodSortOption, repository.activeDbFlow) { cat, q, sort, _ ->
-                Triple(cat, q, sort)
+            combine(selectedVodCategory, debouncedVodQuery, vodSortOption, repository.activeDbFlow, sessionEpoch) { cat, q, sort, db, epoch ->
+                Triple(Triple(cat, q, sort), db, epoch)
             }
-            .collectLatest { (cat, q, sort) ->
+            .collectLatest { (selection, db, epoch) ->
+                val (cat, q, sort) = selection
+                // Liste değişince de aynı bekleme (bkz. CategoryGate)
+                categoryGate.await(epoch, db)
                 val filterCat = if (q.isNotBlank() || cat == "all") null else cat
                 combine(
                     repository.getVodStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_VOD)),
@@ -1159,11 +1221,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // G-057: Açılışta Dizi kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
             // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
             kotlinx.coroutines.withTimeoutOrNull(2_000L) { seriesCategories.first { it.isNotEmpty() } }
+            val categoryGate = CategoryGate(seriesCategories) { seriesStreams.value = emptyList() }
             val debouncedSeriesQuery = seriesSearchQuery.debounce { if (it.isBlank()) 0L else 300L }
-            combine(selectedSeriesCategory, debouncedSeriesQuery, seriesSortOption, repository.activeDbFlow) { cat, q, sort, _ ->
-                Triple(cat, q, sort)
+            combine(selectedSeriesCategory, debouncedSeriesQuery, seriesSortOption, repository.activeDbFlow, sessionEpoch) { cat, q, sort, db, epoch ->
+                Triple(Triple(cat, q, sort), db, epoch)
             }
-            .collectLatest { (cat, q, sort) ->
+            .collectLatest { (selection, db, epoch) ->
+                val (cat, q, sort) = selection
+                // Liste değişince de aynı bekleme (bkz. CategoryGate)
+                categoryGate.await(epoch, db)
                 val filterCat = if (q.isNotBlank() || cat == "all") null else cat
                 combine(
                     repository.getSeriesStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_SERIES)),
@@ -1548,6 +1614,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         activePreviewChannel.value = null
         lastPlayedLiveChannel.value = null
         currentPlayingEpisode.value = null
+        currentEpisodeCategoryId.value = ""
         isDemoMode = false
 
         liveStreamJob?.cancel()
@@ -1574,6 +1641,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         lastSelectedSeasonBySeries.clear()
         returnToEpisode = null
 
+        sessionEpoch.value += 1
         liveCategories.value = emptyList()
         liveStreams.value = emptyList()
         selectedLiveCategory.value = "all"
@@ -3148,6 +3216,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (currentChannel != null && currentChannel.streamId != channel.streamId) {
             lastPlayedLiveChannel.value = currentChannel
         }
+        saveCurrentVodProgressBeforeSwitch()
         currentPlayingEpisode.value = null
         recordRecentChannel(channel)
         viewModelScope.launch {
@@ -3313,6 +3382,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             zapper.cancelPendingZap()
             isMiniPlayerActive.value = false
             activePreviewChannel.value = null
+            saveCurrentVodProgressBeforeSwitch()
             currentPlayingEpisode.value = null
             playerManager.stopAndClear()
             catchupSession.value = CatchupSession(channel, programTitle, startMs, endMs)
@@ -3409,7 +3479,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             channelName = channel.name,
             title = program.getDecodedTitle().ifBlank { channel.name },
             startMs = startMs,
-            endMs = program.stopTimestamp * 1000L
+            endMs = program.stopTimestamp * 1000L,
+            playlistId = activePlaylist.value?.id.orEmpty()
         )
         val context = getApplication<Application>()
         val current = programReminders.value
@@ -3449,20 +3520,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Uygulama içi karttaki "İzle": kanalın canlı yayını. */
     fun watchReminder(reminder: com.tivimax.player.data.reminder.ProgramReminder) {
         inAppReminder.value = null
-        openReminderChannel(reminder.streamId, waitForHome = false)
+        openReminderChannel(reminder.streamId, reminder.playlistId, waitForHome = false)
     }
 
     /**
      * Bildirime dokunulunca (ya da karttan) kanalı oynatır. Soğuk açılışta ana ekran hazır olana kadar bekler.
      * Kanal bu listede yoksa (liste değişmiş) uygulama yalnızca açılır.
+     * [playlistId] eski kayıtlarda boştur; o zaman liste denetimi yapılmaz.
      */
-    fun openReminderChannel(streamId: Int, waitForHome: Boolean = true) {
+    fun openReminderChannel(streamId: Int, playlistId: String = "", waitForHome: Boolean = true) {
         if (streamId <= 0) return
         viewModelScope.launch {
             if (waitForHome) {
                 kotlinx.coroutines.withTimeoutOrNull(20_000L) {
-                    currentScreen.first { it is Screen.Home || it is Screen.Player }
+                    currentScreen.first {
+                        it is Screen.Home || it is Screen.Player || it is Screen.VodDetail ||
+                            it is Screen.SeriesDetail || it is Screen.Search
+                    }
                 } ?: return@launch
+            }
+            if (playlistId.isNotEmpty() && playlistId != playlistRepository.getActivePlaylist()?.id) {
+                UserMessages.show("Bu hatırlatıcı başka bir listeye ait")
+                return@launch
             }
             val channel = try {
                 withContext(Dispatchers.IO) { repository.database?.liveDao()?.getStreamById(streamId)?.toModel() }
@@ -3619,6 +3698,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         isMiniPlayerActive.value = false
         activePreviewChannel.value = null
         saveCurrentVodProgressBeforeSwitch()
+        // Oynatıcıdan ya da ana sayfadan açılan bölüm aynı dizidendir; bilinen kategori korunur
+        (currentScreen.value as? Screen.SeriesDetail)?.let { currentEpisodeCategoryId.value = it.seriesStream.categoryId }
         currentPlayingEpisode.value = Pair(episode, seriesTitle)
         catchupSession.value = null
         playerManager.stopAndClear()

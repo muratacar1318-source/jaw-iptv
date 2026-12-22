@@ -27,4 +27,14 @@ object CastMediaFormat {
         }
 
     fun kindForUrl(url: String): CastMediaKind? = kindForExtension(extensionOf(url))
+
+    /**
+     * Canlı yayın adresinden tür. Uzantısı olmayan ya da tanınmayan adres HLS sayılır (canlı yayın çoğunlukla
+     * böyle verilir); ham aktarım akışı (.ts) alıcıda oynamadığı için gönderilmez.
+     */
+    fun kindForLiveUrl(url: String): CastMediaKind? {
+        val extension = extensionOf(url)
+        if (extension == "ts") return null
+        return kindForExtension(extension) ?: CastMediaKind.HLS
+    }
 }
