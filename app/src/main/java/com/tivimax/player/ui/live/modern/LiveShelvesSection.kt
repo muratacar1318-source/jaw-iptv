@@ -51,7 +51,7 @@ fun LiveShelvesSection(
     ) {
         if (recentChannels.isNotEmpty()) {
             ShelfBlock(
-                title = "Son İzlenenler",
+                title = "Son izlenenler",
                 channels = recentChannels,
                 epgSummaryMap = epgSummaryMap,
                 currentPlayingId = currentPlayingId,
@@ -61,7 +61,7 @@ fun LiveShelvesSection(
 
         if (favoriteChannels.isNotEmpty()) {
             ShelfBlock(
-                title = "Favori Kanallar",
+                title = "Favori kanallar",
                 channels = favoriteChannels,
                 epgSummaryMap = epgSummaryMap,
                 currentPlayingId = currentPlayingId,

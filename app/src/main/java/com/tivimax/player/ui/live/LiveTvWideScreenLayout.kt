@@ -241,7 +241,7 @@ fun LiveTvWideScreenLayout(
                 Spacer(modifier = Modifier.height(3.dp))
 
                 WideQuickCategoryRow(
-                    title = "Son İzlenenler",
+                    title = "Son izlenenler",
                     icon = Icons.Default.History,
                     count = recentChannels.size,
                     isSelected = isRecentSelected,
@@ -253,7 +253,7 @@ fun LiveTvWideScreenLayout(
                 Spacer(modifier = Modifier.height(3.dp))
 
                 WideQuickCategoryRow(
-                    title = "Tüm Kanallar",
+                    title = "Tüm kanallar",
                     icon = Icons.Default.AllInclusive,
                     count = totalChannelsCount,
                     isSelected = isAllSelected,
@@ -404,8 +404,8 @@ fun LiveTvWideScreenLayout(
                     val activeCategoryName = remember(selectedCategory, categories, liveGroupCategories) {
                         when (selectedCategory) {
                             "favorites" -> "Favoriler"
-                            "recents" -> "Son İzlenenler"
-                            "all" -> "Tüm Kanallar"
+                            "recents" -> "Son izlenenler"
+                            "all" -> "Tüm kanallar"
                             else -> categories.firstOrNull { it.categoryId == selectedCategory }?.categoryName
                                 ?: liveGroupCategories.firstOrNull { it.categoryId == selectedCategory }?.categoryName
                                 ?: "Kanallar"

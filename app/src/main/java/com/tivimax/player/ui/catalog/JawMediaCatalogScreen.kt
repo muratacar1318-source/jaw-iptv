@@ -129,9 +129,9 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
         else categories.firstOrNull { it.categoryId == selectedCategory }
     }
     val selectedCategoryName = if (selectedCategory == "all" || selectedCategory.isEmpty()) {
-        "Tüm Diziler"
+        "Tüm diziler"
     } else {
-        selectedCategoryItem?.categoryName ?: "Tüm Diziler"
+        selectedCategoryItem?.categoryName ?: "Tüm diziler"
     }
 
     val uiCategories = remember(categories) {
@@ -177,7 +177,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
 
     if (showCategorySheet) {
         MediaCategoryBottomSheet(
-            title = "Dizi Kategorileri",
+            title = "Dizi kategorileri",
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             totalCount = totalSeriesCount,
@@ -189,7 +189,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     if (showShelfCategoryPicker) {
         SeriesCategoryPickerDialog(
             title = "Dizi kategorileri",
-            allLabel = "Tüm Diziler",
+            allLabel = "Tüm diziler",
             totalCount = totalSeriesCount,
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
@@ -706,7 +706,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     onCategorySelected = { viewModel.loadSeriesStreams(it) },
                     title = "Kategoriler",
                     totalCount = totalSeriesCount,
-                    allLabel = "Tüm Diziler",
+                    allLabel = "Tüm diziler",
                     tvFocusBehavior = isTvDevice,
                     footer = if (isTvDevice) {
                         {

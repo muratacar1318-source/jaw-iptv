@@ -158,9 +158,9 @@ fun VodScreen(viewModel: MainViewModel) {
         else categories.firstOrNull { it.categoryId == selectedCategory }
     }
     val selectedCategoryName = if (selectedCategory == "all" || selectedCategory.isEmpty()) {
-        "Tüm Filmler"
+        "Tüm filmler"
     } else {
-        selectedCategoryItem?.categoryName ?: "Tüm Filmler"
+        selectedCategoryItem?.categoryName ?: "Tüm filmler"
     }
 
     val uiCategories = remember(categories) {
@@ -205,7 +205,7 @@ fun VodScreen(viewModel: MainViewModel) {
 
     if (showCategorySheet) {
         MediaCategoryBottomSheet(
-            title = "Film Türleri",
+            title = "Film türleri",
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             totalCount = totalVodCount,
@@ -217,7 +217,7 @@ fun VodScreen(viewModel: MainViewModel) {
     if (showShelfCategoryPicker) {
         VodCategoryPickerDialog(
             title = "Film kategorileri",
-            allLabel = "Tüm Filmler",
+            allLabel = "Tüm filmler",
             totalCount = totalVodCount,
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
@@ -771,7 +771,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     onCategorySelected = { viewModel.loadVodStreams(it) },
                     title = "Türler",
                     totalCount = totalVodCount,
-                    allLabel = "Tüm Filmler",
+                    allLabel = "Tüm filmler",
                     onFilterClick = { showCategoryDialog = true },
                     tvFocusBehavior = isTvDevice,
                     footer = if (isTvDevice) {

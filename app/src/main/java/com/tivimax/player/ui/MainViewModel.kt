@@ -2701,7 +2701,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { cats ->
                     if (cats.isNotEmpty()) {
                         val totalLive = cats.sumOf { it.itemCount }
-                        val allCat = LiveCategory(categoryId = "all", categoryName = "Tüm Kanallar", itemCount = totalLive)
+                        val allCat = LiveCategory(categoryId = "all", categoryName = "Tüm kanallar", itemCount = totalLive)
                         liveCategories.value = listOf(allCat) + cats
                     }
                 }
@@ -2755,7 +2755,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { cats ->
                     if (cats.isNotEmpty()) {
                         val totalVod = cats.sumOf { it.itemCount }
-                        val allCat = VodCategory(categoryId = "all", categoryName = "Tüm Filmler", itemCount = totalVod)
+                        val allCat = VodCategory(categoryId = "all", categoryName = "Tüm filmler", itemCount = totalVod)
                         vodCategories.value = listOf(allCat) + cats
                     }
                 }
@@ -2845,7 +2845,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { cats ->
                     if (cats.isNotEmpty()) {
                         val totalSeries = cats.sumOf { it.itemCount }
-                        val allCat = SeriesCategory(categoryId = "all", categoryName = "Tüm Diziler", itemCount = totalSeries)
+                        val allCat = SeriesCategory(categoryId = "all", categoryName = "Tüm diziler", itemCount = totalSeries)
                         seriesCategories.value = listOf(allCat) + cats
                     }
                 }
@@ -2939,7 +2939,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         // Mock Canlı TV Kanalları (Gerçek HLS Akışları)
         liveCategories.value = listOf(
-            LiveCategory("all", "Tüm Kanallar"),
+            LiveCategory("all", "Tüm kanallar"),
             LiveCategory("spor", "Spor Kanalları"),
             LiveCategory("ulusal", "Ulusal Kanallar"),
             LiveCategory("belgesel", "Belgesel & Haber")
@@ -2978,7 +2978,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         // Mock VOD Filmler (Gerçek MP4 Akışları)
         vodCategories.value = listOf(
-            VodCategory("all", "Tüm Filmler"),
+            VodCategory("all", "Tüm filmler"),
             VodCategory("aksiyon", "Aksiyon & Bilim Kurgu"),
             VodCategory("animasyon", "Animasyon & Macera")
         )
@@ -3012,7 +3012,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         // Mock Diziler
         seriesCategories.value = listOf(
-            SeriesCategory("all", "Tüm Diziler"),
+            SeriesCategory("all", "Tüm diziler"),
             SeriesCategory("yerli", "Yerli Diziler")
         )
 

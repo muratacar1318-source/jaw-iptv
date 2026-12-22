@@ -64,7 +64,7 @@ fun CategorySelectorBottomSheet(
             ) {
                 Column {
                     Text(
-                        text = "Tüm Kategoriler",
+                        text = "Tüm kategoriler",
                         color = JawColors.TextPrimary,
                         fontSize = JawText.SectionTitle,
                         fontWeight = FontWeight.Bold
