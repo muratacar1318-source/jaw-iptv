@@ -9,6 +9,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,7 +38,9 @@ import com.tivimax.player.data.model.VodStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.components.AsyncShimmerImage
+import com.tivimax.player.ui.components.PosterAmbience
 import com.tivimax.player.ui.components.QualityBadge
+import com.tivimax.player.ui.components.UncroppedPoster
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
@@ -51,6 +54,7 @@ import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.util.LocalIsTvDevice
+import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -104,6 +108,7 @@ fun VodDetailScreen(
 
     val info = vodDetail?.info
     val movieTitle = info?.name?.takeIf { it.isNotBlank() } ?: movie.name
+    val mediaTitle = remember(movieTitle) { splitMediaTitle(movieTitle) }
     val backdropUrl = info?.movieImage ?: info?.coverBig ?: movie.streamIcon
     val posterUrl = info?.coverBig ?: info?.movieImage ?: movie.streamIcon
 
@@ -182,74 +187,34 @@ fun VodDetailScreen(
                 .fillMaxSize()
                 .background(JawColors.Background)
         ) {
+            val mobileListState = rememberLazyListState()
+            val scrolledPastHero by remember { derivedStateOf { mobileListState.firstVisibleItemIndex > 0 } }
             LazyColumn(
+                state = mobileListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 44.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 // 1. TAM GENİŞLİK SİNEMA GÖRSELİ + BAŞLIK & NOKTALI META
                 item(key = "vod_hero_mobile") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(312.dp)
+                    DetailPosterHero(
+                        posterUrl = posterUrl,
+                        title = mediaTitle.name,
+                        placeholderIcon = Icons.Default.Movie
                     ) {
-                        AsyncShimmerImage(
-                            model = backdropUrl,
-                            contentDescription = movieTitle,
-                            contentScale = ContentScale.Crop,
-                            placeholderIcon = Icons.Default.Movie,
-                            modifier = Modifier.fillMaxSize()
+                        DetailDotMetadataRow(
+                            items = listOfNotNull(releaseYear ?: mediaTitle.year),
+                            rating = ratingShort,
+                            qualityBadges = qualityBadges
                         )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to Color.Black.copy(alpha = 0.28f),
-                                            0.32f to Color.Transparent,
-                                            0.64f to JawColors.Background.copy(alpha = 0.72f),
-                                            0.90f to JawColors.Background.copy(alpha = 0.96f),
-                                            1.0f to JawColors.Background
-                                        )
-                                    )
-                                )
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        listOfNotNull(durationText, genreText).forEach { line ->
                             Text(
-                                text = movieTitle,
-                                color = JawColors.TextPrimary,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.4).sp,
-                                lineHeight = 29.sp,
-                                maxLines = 3,
+                                text = line,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
-
-                            DetailDotMetadataRow(
-                                items = listOfNotNull(releaseYear, durationText),
-                                rating = ratingShort,
-                                qualityBadges = qualityBadges
-                            )
-
-                            if (!genreText.isNullOrBlank()) {
-                                Text(
-                                    text = genreText,
-                                    color = JawColors.TextMuted,
-                                    fontSize = JawText.Secondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                         }
                     }
                 }
@@ -387,6 +352,8 @@ fun VodDetailScreen(
                     }
                 }
             }
+
+            StatusBarShade(visible = scrolledPastHero, modifier = Modifier.align(Alignment.TopStart))
 
             // YÜZEN YARI SAYDAM YUVARLAK GERİ DÜĞMESİ (Sol üst, statusBarsPadding)
             DetailMobileBackButton(
@@ -571,6 +538,73 @@ fun VodDetailScreen(
             }
         }
     }
+}
+
+/**
+ * Telefon detayının üst bölümü (yatay görsel yoksa): kapak kesilmeden solda, ad ve bilgiler yanında.
+ * Zemin kapağın kendi renklerinden gelir ve aşağıda sayfa zeminine erir.
+ */
+@Composable
+internal fun DetailPosterHero(
+    posterUrl: String?,
+    title: String,
+    placeholderIcon: ImageVector,
+    modifier: Modifier = Modifier,
+    details: @Composable ColumnScope.() -> Unit
+) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        PosterAmbience(model = posterUrl, modifier = Modifier.matchParentSize())
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(0.45f to Color.Transparent, 1.0f to JawColors.Background)
+                )
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = JawSizes.ScreenEdge, end = JawSizes.ScreenEdge, top = 68.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            UncroppedPoster(
+                model = posterUrl,
+                contentDescription = null,
+                placeholderIcon = placeholderIcon,
+                modifier = Modifier.width(136.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = JawColors.TextPrimary,
+                    fontSize = JawText.ScreenTitle,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp,
+                    lineHeight = 27.sp,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+                details()
+            }
+        }
+    }
+}
+
+/** İçerik üst görselin ötesine kaydırılınca saat ve pil simgelerinin altına zemin serer. */
+@Composable
+internal fun StatusBarShade(visible: Boolean, modifier: Modifier = Modifier) {
+    if (!visible) return
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsTopHeight(WindowInsets.statusBars)
+            .background(JawColors.Background.copy(alpha = 0.92f))
+    )
 }
 
 @Composable
@@ -1119,7 +1153,7 @@ private fun formatDuration(millis: Long): String {
     }
 }
 
-private fun formatVodDuration(durationStr: String?, minutesStr: String?, durationSecs: Long?): String? {
+internal fun formatVodDuration(durationStr: String?, minutesStr: String?, durationSecs: Long?): String? {
     if (durationSecs != null && durationSecs > 0) {
         val h = durationSecs / 3600
         val m = (durationSecs % 3600) / 60

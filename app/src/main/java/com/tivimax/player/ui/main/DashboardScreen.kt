@@ -2,7 +2,6 @@
 
 package com.tivimax.player.ui.main
 
-import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,24 +18,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.size.Precision
 import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.data.model.SeriesEpisode
@@ -46,6 +38,8 @@ import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.MediaPosterCard
+import com.tivimax.player.ui.components.PosterAmbience
+import com.tivimax.player.ui.components.UncroppedPoster
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
@@ -859,64 +853,6 @@ private fun HeroButton(
 }
 
 /**
- * Kapağın kendi renklerinden zemin: çok küçük örneklenen kapak büyütülüp yumuşatılır, üstü karartılır.
- * Yazı kapağın değil bu düz zeminin üstüne geldiği için parlak kapakta da okunur.
- */
-@Composable
-private fun PosterAmbience(
-    model: String?,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val saturate = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) }) }
-    Box(modifier = modifier.clip(JawShapes.Hero)) {
-        if (!model.isNullOrBlank()) {
-            val request = remember(model) {
-                ImageRequest.Builder(context)
-                    .data(model)
-                    .size(18, 27)
-                    .precision(Precision.EXACT)
-                    .memoryCacheKey("zemin:$model")
-                    .build()
-            }
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                colorFilter = saturate,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(32.dp) else Modifier)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(JawColors.Background.copy(alpha = 0.66f))
-        )
-    }
-}
-
-/** Kesilmeden gösterilen 2:3 kapak. */
-@Composable
-private fun HeroPoster(
-    model: String?,
-    contentDescription: String?,
-    modifier: Modifier = Modifier
-) {
-    AsyncShimmerImage(
-        model = model,
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        placeholderIcon = Icons.Default.Movie,
-        modifier = modifier
-            .aspectRatio(2f / 3f)
-            .clip(JawShapes.Medium)
-            .border(0.5.dp, JawColors.Border, JawShapes.Medium)
-    )
-}
-
-/**
  * Vitrin paneli:
  * - Telefon ve tablet: kapak bütün hâliyle solda, ad ve bilgiler yanında, düğmeler altta.
  * - TV: yatay görsel varsa tam zemin; yoksa kapağın renkleri zemin, kapağın kendisi sağda.
@@ -949,7 +885,7 @@ private fun HeroPanel(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HeroPoster(
+                    UncroppedPoster(
                         model = poster,
                         contentDescription = null,
                         modifier = Modifier.width(posterWidth)
@@ -981,13 +917,15 @@ private fun HeroPanel(
                                 )
                             }
                         }
-                        Text(
-                            text = spotlight.categorySubtitle ?: spotlight.eyebrow,
-                            color = JawColors.TextSecondary,
-                            fontSize = JawText.Secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        spotlight.categorySubtitle?.let { info ->
+                            Text(
+                                text = info,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         spotlight.progressFraction?.let { frac ->
                             JawProgressBar(
                                 progress = { frac },
@@ -1067,7 +1005,7 @@ private fun HeroPanel(
                 )
             } else {
                 PosterAmbience(model = poster, modifier = Modifier.fillMaxSize())
-                HeroPoster(
+                UncroppedPoster(
                     model = poster,
                     contentDescription = null,
                     modifier = Modifier

@@ -36,6 +36,8 @@ enum class JawButtonVariant {
     PRIMARY,
     SECONDARY,
     DANGER,
+    // Liste içindeki silme: yazısı kırmızı, zemini sakin. Dolu kırmızı yalnız onay penceresinde.
+    DANGER_QUIET,
     TEXT
 }
 
@@ -60,6 +62,7 @@ fun JawButton(
         JawButtonVariant.PRIMARY -> JawColors.Accent
         JawButtonVariant.SECONDARY -> if (isFocused) JawColors.SurfaceElevated else JawColors.Surface
         JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.DANGER_QUIET -> if (isFocused) JawColors.SurfaceElevated else JawColors.Surface
         JawButtonVariant.TEXT -> if (isFocused) JawColors.SurfaceElevated else Color.Transparent
     }
 
@@ -67,11 +70,12 @@ fun JawButton(
         JawButtonVariant.PRIMARY -> JawColors.OnAccent
         JawButtonVariant.SECONDARY -> JawColors.TextPrimary
         JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.DANGER_QUIET -> JawColors.Danger
         JawButtonVariant.TEXT -> JawColors.Accent
     }
 
     val border = when (variant) {
-        JawButtonVariant.SECONDARY -> if (!isFocused) BorderStroke(0.75.dp, JawColors.Border) else null
+        JawButtonVariant.SECONDARY, JawButtonVariant.DANGER_QUIET -> if (!isFocused) BorderStroke(0.75.dp, JawColors.Border) else null
         else -> null
     }
 

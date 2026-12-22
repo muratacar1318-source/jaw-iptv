@@ -837,22 +837,25 @@ fun SettingsActionButton(
         JawButtonVariant.PRIMARY -> JawColors.Accent
         JawButtonVariant.SECONDARY -> JawColors.SurfaceVariant
         JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.DANGER_QUIET -> JawColors.SurfaceVariant
         JawButtonVariant.TEXT -> Color.Transparent
     }
     val focusedContainer = when (variant) {
         JawButtonVariant.PRIMARY -> JawColors.FocusBorder
         JawButtonVariant.SECONDARY -> JawColors.SurfaceElevated
         JawButtonVariant.DANGER -> JawColors.Danger
+        JawButtonVariant.DANGER_QUIET -> JawColors.SurfaceElevated
         JawButtonVariant.TEXT -> JawColors.Accent.copy(alpha = 0.14f)
     }
     val contentColor = when (variant) {
         JawButtonVariant.PRIMARY -> JawColors.OnAccent
         JawButtonVariant.SECONDARY -> JawColors.TextPrimary
         JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.DANGER_QUIET -> JawColors.Danger
         JawButtonVariant.TEXT -> JawColors.Accent
     }
     val restingBorder = when (variant) {
-        JawButtonVariant.SECONDARY -> BorderStroke(0.75.dp, JawColors.Border)
+        JawButtonVariant.SECONDARY, JawButtonVariant.DANGER_QUIET -> BorderStroke(0.75.dp, JawColors.Border)
         else -> null
     }
     val focusedBorder = when (variant) {

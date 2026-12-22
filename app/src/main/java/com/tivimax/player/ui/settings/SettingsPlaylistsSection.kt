@@ -437,7 +437,7 @@ private fun PlaylistCard(
                 )
                 SettingsActionButton(
                     text = "Sil",
-                    variant = JawButtonVariant.DANGER,
+                    variant = JawButtonVariant.DANGER_QUIET,
                     icon = Icons.Default.DeleteOutline,
                     onClick = onDelete,
                     modifier = if (isActive) Modifier.weight(1f) else Modifier
