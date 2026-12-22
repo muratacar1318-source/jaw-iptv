@@ -255,7 +255,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                                                 if (event.nativeKeyEvent.repeatCount == 0) enterContent(focusedSection ?: selectedSection)
                                                 true
                                             }
-                                            Key.DirectionUp, Key.DirectionDown -> {
+                                            Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.Back -> {
                                                 enterContentJob.value?.cancel()
                                                 false
                                             }

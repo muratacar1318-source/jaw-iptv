@@ -148,7 +148,7 @@ class EpgCache(
     }
 
     private fun isCacheFresh(streamId: Int, nowSec: Long): Boolean {
-        if (pending.containsKey(streamId)) return true
+        if (pending[streamId]?.generation == generation.get()) return true
         val cached = epgSummaryMap.value[streamId] ?: return false
         if (cached.stopTimestamp in 1 until nowSec) {
             return false
