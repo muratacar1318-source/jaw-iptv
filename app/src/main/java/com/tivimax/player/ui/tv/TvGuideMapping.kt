@@ -26,24 +26,38 @@ import com.tivimax.player.ui.tv.guide.TvProgramUi
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private val Turkish = Locale("tr", "TR")
 private const val PLAYLIST_PREFIX = "playlist:"
 private const val PARENTAL_ID = "parental"
 
-internal fun hourText(sec: Long): String = SimpleDateFormat("HH:mm", Turkish).format(Date(sec * 1000L))
+/** Saat ve tarih metni her satırda gerekir; biçimleyici bir kez kurulur, saat dilimi değişirse yenilenir. */
+private class DateText(private val pattern: String) {
+    private val holder = ThreadLocal<SimpleDateFormat>()
 
-internal fun dateTimeText(sec: Long): String = SimpleDateFormat("d MMM EEE HH:mm", Turkish).format(Date(sec * 1000L))
-
-internal fun dayText(sec: Long, nowSec: Long): String {
-    val format = SimpleDateFormat("yyyyMMdd", Turkish)
-    val day = format.format(Date(sec * 1000L))
-    return when (day) {
-        format.format(Date(nowSec * 1000L)) -> "Bugün"
-        format.format(Date((nowSec + 86_400L) * 1000L)) -> "Yarın"
-        format.format(Date((nowSec - 86_400L) * 1000L)) -> "Dün"
-        else -> SimpleDateFormat("d MMMM EEEE", Turkish).format(Date(sec * 1000L))
+    fun of(sec: Long): String {
+        val zone = TimeZone.getDefault()
+        val format = holder.get() ?: SimpleDateFormat(pattern, Turkish).also { holder.set(it) }
+        if (format.timeZone != zone) format.timeZone = zone
+        return format.format(Date(sec * 1000L))
     }
+}
+
+private val HourFormat = DateText("HH:mm")
+private val DateTimeFormat = DateText("d MMM EEE HH:mm")
+private val DayKeyFormat = DateText("yyyyMMdd")
+private val LongDayFormat = DateText("d MMMM EEEE")
+
+internal fun hourText(sec: Long): String = HourFormat.of(sec)
+
+internal fun dateTimeText(sec: Long): String = DateTimeFormat.of(sec)
+
+internal fun dayText(sec: Long, nowSec: Long): String = when (DayKeyFormat.of(sec)) {
+    DayKeyFormat.of(nowSec) -> "Bugün"
+    DayKeyFormat.of(nowSec + 86_400L) -> "Yarın"
+    DayKeyFormat.of(nowSec - 86_400L) -> "Dün"
+    else -> LongDayFormat.of(sec)
 }
 
 internal fun LiveStream.toChannelUi(favoriteIds: Set<String>): TvChannelUi = TvChannelUi(

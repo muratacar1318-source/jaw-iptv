@@ -217,13 +217,28 @@ data class EpgProgram(
         }
     }
 
-    fun getDecodedTitle(): String {
+    // Çözülen metin saklanır: rehber aynı programı her satırda ve her tuşta yeniden çözmesin.
+    @Transient @Volatile private var decodedTitle: String? = null
+    @Transient @Volatile private var decodedDescription: String? = null
+
+    fun getDecodedTitle(): String = decodedTitle ?: run {
         val decoded = title.decodeBase64IfNeeded("")
-        return if (decoded.isNotBlank()) decoded else "Canlı Yayın"
+        (if (decoded.isNotBlank()) decoded else "Canlı Yayın").also { decodedTitle = it }
     }
 
-    fun getDecodedDescription(): String {
-        return description.decodeBase64IfNeeded("")
+    fun getDecodedDescription(): String =
+        decodedDescription ?: description.decodeBase64IfNeeded("").also { decodedDescription = it }
+
+    /** Düz metni zaten bilinen program (veritabanı) için çözme işini baştan atlar. */
+    internal fun withPlainText(plainTitle: String, plainDescription: String?): EpgProgram = apply {
+        decodedTitle = plainTitle.trim().ifBlank { "Canlı Yayın" }
+        decodedDescription = plainDescription?.trim().orEmpty()
+    }
+
+    /** Metinleri arka planda önceden çözer; çizim sırasında beklenmez. */
+    internal fun warmText() {
+        getDecodedTitle()
+        getDecodedDescription()
     }
 
     fun getFormattedTime(): String {

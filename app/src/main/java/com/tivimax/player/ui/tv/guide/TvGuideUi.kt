@@ -30,6 +30,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -182,13 +186,18 @@ fun TvGuideGrid(
     nowSec: Long,
     dateText: String,
     slotLabels: List<String>,
-    blocksFor: @Composable (TvChannelUi) -> List<GuideBlock>,
+    blocksFor: @Composable (row: Int, channel: TvChannelUi) -> List<GuideBlock>,
     listState: LazyListState,
     onTapProgram: (row: Int, block: GuideBlock) -> Unit,
     onLongTapChannel: (row: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     KeepRowVisible(listState, cursor.row, channels.size)
+    // Satırlara hep aynı işlev verilir; imleç gezerken yalnız odağı değişen iki satır yeniden çizilir
+    val currentTapProgram by rememberUpdatedState(onTapProgram)
+    val currentLongTapChannel by rememberUpdatedState(onLongTapChannel)
+    val tapProgram = remember { { row: Int, block: GuideBlock -> currentTapProgram(row, block) } }
+    val longTapChannel = remember { { row: Int -> currentLongTapChannel(row) } }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val timelineWidth = maxWidth - ChannelColumnWidth
         val dpPerSec = timelineWidth.value / GuideTimeline.WINDOW_SEC
@@ -230,44 +239,21 @@ fun TvGuideGrid(
             ) {
                 itemsIndexed(channels, key = { index, channel -> "${channel.id}_$index" }) { row, channel ->
                     val isRowFocused = row == cursor.row
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(GuideRowHeight)
-                            .background(if (isRowFocused) JawColors.Surface else Color.Transparent),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        GuideChannelCell(
-                            channel = channel,
-                            isPlaying = channel.id == playingChannelId,
-                            isRowFocused = isRowFocused,
-                            onLongTap = { onLongTapChannel(row) }
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(timelineWidth)
-                                .fillMaxHeight()
-                                .clipToBounds()
-                        ) {
-                            val blocks = blocksFor(channel)
-                            val focusedBlock = if (isRowFocused) GuideTimeline.blockAt(blocks, cursor.anchorSec) else null
-                            blocks.forEach { block ->
-                                val windowEnd = cursor.windowStartSec + GuideTimeline.WINDOW_SEC
-                                if (block.endSec <= cursor.windowStartSec || block.startSec >= windowEnd) return@forEach
-                                val start = maxOf(block.startSec, cursor.windowStartSec)
-                                val end = minOf(block.endSec, windowEnd)
-                                GuideProgramCell(
-                                    block = block,
-                                    width = ((end - start) * dpPerSec).dp,
-                                    pastFraction = pastFraction(block, start, end, nowSec),
-                                    isFocused = isFocused && block === focusedBlock,
-                                    isMarked = !isFocused && block === focusedBlock,
-                                    onTap = { onTapProgram(row, block) },
-                                    modifier = Modifier.offset(x = ((start - cursor.windowStartSec) * dpPerSec).dp)
-                                )
-                            }
-                        }
-                    }
+                    GuideRow(
+                        row = row,
+                        channel = channel,
+                        blocks = blocksFor(row, channel),
+                        isPlaying = channel.id == playingChannelId,
+                        isRowFocused = isRowFocused,
+                        isGridFocused = isRowFocused && isFocused,
+                        anchorSec = if (isRowFocused) cursor.anchorSec else 0L,
+                        windowStartSec = cursor.windowStartSec,
+                        nowSec = nowSec,
+                        timelineWidth = timelineWidth,
+                        dpPerSec = dpPerSec,
+                        onTapProgram = tapProgram,
+                        onLongTapChannel = longTapChannel
+                    )
                 }
             }
         }
@@ -287,6 +273,64 @@ fun TvGuideGrid(
                     .clip(JawShapes.Pill)
                     .background(JawColors.OnAir)
             )
+        }
+    }
+}
+
+/** Tek kanal satırı. İmleç bilgisi yalnız odaktaki satıra verilir; öteki satırlar tuşlarda yeniden çizilmez. */
+@Composable
+private fun GuideRow(
+    row: Int,
+    channel: TvChannelUi,
+    blocks: List<GuideBlock>,
+    isPlaying: Boolean,
+    isRowFocused: Boolean,
+    isGridFocused: Boolean,
+    anchorSec: Long,
+    windowStartSec: Long,
+    nowSec: Long,
+    timelineWidth: Dp,
+    dpPerSec: Float,
+    onTapProgram: (row: Int, block: GuideBlock) -> Unit,
+    onLongTapChannel: (row: Int) -> Unit
+) {
+    val windowEnd = windowStartSec + GuideTimeline.WINDOW_SEC
+    val focusedBlock = if (isRowFocused) GuideTimeline.blockAt(blocks, anchorSec) else null
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(GuideRowHeight)
+            .background(if (isRowFocused) JawColors.Surface else Color.Transparent),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GuideChannelCell(
+            channel = channel,
+            isPlaying = isPlaying,
+            isRowFocused = isRowFocused,
+            onLongTap = { onLongTapChannel(row) }
+        )
+        Box(
+            modifier = Modifier
+                .width(timelineWidth)
+                .fillMaxHeight()
+                .clipToBounds()
+        ) {
+            blocks.forEach { block ->
+                if (block.endSec <= windowStartSec || block.startSec >= windowEnd) return@forEach
+                val start = maxOf(block.startSec, windowStartSec)
+                val end = minOf(block.endSec, windowEnd)
+                key(block.startSec) {
+                    GuideProgramCell(
+                        block = block,
+                        width = ((end - start) * dpPerSec).dp,
+                        pastFraction = pastFraction(block, start, end, nowSec),
+                        isFocused = isGridFocused && block === focusedBlock,
+                        isMarked = !isGridFocused && block === focusedBlock,
+                        onTap = { onTapProgram(row, block) },
+                        modifier = Modifier.offset(x = ((start - windowStartSec) * dpPerSec).dp)
+                    )
+                }
+            }
         }
     }
 }

@@ -91,6 +91,7 @@ import com.tivimax.player.ui.tv.guide.TvPlayerPanelState
 import com.tivimax.player.ui.tv.guide.TvPlayerTopLine
 import com.tivimax.player.ui.tv.guide.TvProgramInfoPanel
 import com.tivimax.player.ui.tv.guide.TvQuickMenu
+import com.tivimax.player.ui.tv.guide.TvRemoteAction
 import com.tivimax.player.ui.tv.guide.TvScheduleRowUi
 import com.tivimax.player.ui.tv.guide.TvSideMenu
 import com.tivimax.player.util.UserMessages
@@ -107,9 +108,8 @@ private val SleepOptionsMinutes = listOf(15, 30, 45, 60, 90, 120)
 private enum class ChannelTarget { MAIN, SECOND_SCREEN }
 
 /**
- * TV'de tam ekran canlı yayın. Panel yokken:
- * OK bilgi, uzun OK ya da Menü hızlı menü, ▲▼ kanal değiştir, ◀ kanal listesi, ▶ önceki kanal,
- * uzun ▶ program bilgisi, uzun ▼ arama, Geri TV rehberi.
+ * TV'de tam ekran canlı yayın. Panel yokken OK bilgi, Menü hızlı menü, Geri TV rehberi açar;
+ * öteki tuşlar kullanıcının kumanda düzenine göre çalışır (bkz. [TvPlayerPanelState]).
  */
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(FlowPreview::class)
@@ -154,7 +154,9 @@ internal fun TvPlayerOverlay(
     val zapperMatch by viewModel.zapperMatchedChannel.collectAsState()
 
     val isLightMode by viewModel.lightMode.collectAsState()
+    val remoteMap by viewModel.tvRemoteMap.collectAsState()
     val state = remember { TvPlayerPanelState() }
+    SideEffect { state.remote = remoteMap }
     val programSource = remember(viewModel) { TvProgramSource(viewModel) }
     val channelListState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -416,7 +418,8 @@ internal fun TvPlayerOverlay(
     }
 
     val cardChannels = recents.filter { it.streamId != active.streamId }.take(12)
-    val cardActions: List<Pair<TvInfoCardUi, () -> Unit>> = buildList {
+    // Kartlar yalnız bilgi paneli açıkken hazırlanır; kanal değiştirirken on iki kanalın programı aranmaz
+    val cardActions: List<Pair<TvInfoCardUi, () -> Unit>> = if (state.layer != TvPlayerLayer.INFO) emptyList() else buildList {
         add(TvInfoCardUi("guide", "TV rehberi", icon = Icons.Default.CalendarViewDay) to { openGuide() })
         add(TvInfoCardUi("history", "Geçmiş", icon = Icons.Default.History) to {
             selectTvGroup(viewModel, "recents")
@@ -468,6 +471,21 @@ internal fun TvPlayerOverlay(
         }
     }
 
+    fun runRemoteAction(action: TvRemoteAction) {
+        when (action) {
+            TvRemoteAction.PLAY_PAUSE -> playerManager.togglePlayPause()
+            TvRemoteAction.AUDIO -> openAudioOptions()
+            TvRemoteAction.SUBTITLE -> openSubtitleOptions()
+            TvRemoteAction.ASPECT -> openAspectOptions()
+            TvRemoteAction.SLEEP -> openSleepOptions()
+            TvRemoteAction.FAVORITE -> {
+                viewModel.toggleFavoriteLive(active.streamId.toString())
+                UserMessages.show(if (isActiveFavorite) "Favorilerden çıkarıldı" else "Favorilere eklendi")
+            }
+            else -> Unit
+        }
+    }
+
     fun handle(intent: TvPlayerIntent) {
         when (intent) {
             TvPlayerIntent.ChannelUp -> zap(1)
@@ -476,6 +494,7 @@ internal fun TvPlayerOverlay(
             TvPlayerIntent.OpenGuide -> openGuide()
             TvPlayerIntent.OpenSearch -> leaveTo { viewModel.navigateTo(Screen.Search) }
             TvPlayerIntent.ChannelsOpened -> channelTarget = ChannelTarget.MAIN
+            is TvPlayerIntent.RunAction -> runRemoteAction(intent.action)
             is TvPlayerIntent.CardSelected -> cardActions.getOrNull(intent.index)?.second?.invoke()
             is TvPlayerIntent.QuickSelected -> quickActions.getOrNull(intent.index)?.run?.invoke()
             is TvPlayerIntent.ChannelSelected -> channels.getOrNull(intent.index)?.let { selectChannel(it) }
@@ -531,6 +550,7 @@ internal fun TvPlayerOverlay(
         TvKeyDispatcher(
             hasLongPress = { state.hasLongPress(it) },
             currentLayer = { state.layer },
+            canRepeat = { state.canRepeat(it) },
             onPress = { key, isLong -> currentPress(key, isLong) }
         )
     }
@@ -622,9 +642,9 @@ internal fun TvPlayerOverlay(
                     playingChannelId = active.streamId,
                     focusedIndex = state.channelIndex,
                     focusedColumn = if (state.layer == TvPlayerLayer.GROUPS) -1 else state.channelColumn,
-                    programFor = { item ->
-                        remember(item.id, channels, epgPrograms[item.id], epgSummaries[item.id], nowSec) {
-                            channels.firstOrNull { it.streamId == item.id }?.let { currentBlock(it) }?.toProgramUi(nowSec)
+                    programFor = { index, item ->
+                        remember(index, channels, epgPrograms[item.id], epgSummaries[item.id], nowSec) {
+                            channels.getOrNull(index)?.let { currentBlock(it) }?.toProgramUi(nowSec)
                         }
                     },
                     channelListState = channelListState,

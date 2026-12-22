@@ -5,7 +5,8 @@ import androidx.compose.ui.input.key.Key
 /** TV kumandasının rehber ve tam ekran oynatıcıda anlam taşıyan tuşları. */
 enum class TvKey {
     OK, UP, DOWN, LEFT, RIGHT, BACK, MENU, INFO, GUIDE,
-    CHANNEL_UP, CHANNEL_DOWN, LAST_CHANNEL, PAGE_UP, PAGE_DOWN
+    CHANNEL_UP, CHANNEL_DOWN, LAST_CHANNEL, PAGE_UP, PAGE_DOWN,
+    RED, GREEN, YELLOW, BLUE
 }
 
 /** Oynatıcı açıkken CH± kanal değiştirir; rehberde ise sayfa kaydırır (bkz. [TvKey]). */
@@ -24,6 +25,10 @@ fun tvKeyOf(key: Key): TvKey? = when (key) {
     Key.LastChannel, Key.MediaPrevious -> TvKey.LAST_CHANNEL
     Key.PageUp, Key.MediaRewind -> TvKey.PAGE_UP
     Key.PageDown, Key.MediaFastForward -> TvKey.PAGE_DOWN
+    Key.ProgramRed -> TvKey.RED
+    Key.ProgramGreen -> TvKey.GREEN
+    Key.ProgramYellow -> TvKey.YELLOW
+    Key.ProgramBlue -> TvKey.BLUE
     else -> null
 }
 
@@ -39,6 +44,8 @@ class TvKeyDispatcher(
     private val hasLongPress: (TvKey) -> Boolean,
     private val currentLayer: () -> Any,
     private val longPressMs: Long = LONG_PRESS_MS,
+    /** Basılı tutulan tuş tekrarlasın mı? Kapalıysa (ör. iki kanal arasında geçiş) tek basışta bir kez çalışır. */
+    private val canRepeat: (TvKey) -> Boolean = { true },
     private val onPress: (key: TvKey, isLong: Boolean) -> Unit
 ) {
     private var pressedKey: TvKey? = null
@@ -63,7 +70,7 @@ class TvKeyDispatcher(
                 isDone = true
                 onPress(key, true)
             }
-        } else if (key in RepeatingKeys && currentLayer() == startLayer) {
+        } else if (key in RepeatingKeys && currentLayer() == startLayer && canRepeat(key)) {
             onPress(key, false)
         }
     }

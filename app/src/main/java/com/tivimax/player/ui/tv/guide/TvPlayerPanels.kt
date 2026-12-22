@@ -29,6 +29,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -331,13 +334,18 @@ fun TvChannelListColumn(
     playingChannelId: Int?,
     focusedIndex: Int,
     hasFocus: Boolean,
-    programFor: @Composable (TvChannelUi) -> TvProgramUi?,
+    programFor: @Composable (index: Int, channel: TvChannelUi) -> TvProgramUi?,
     listState: LazyListState,
     onTap: (Int) -> Unit,
     onLongTap: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     KeepRowVisible(listState, focusedIndex, channels.size)
+    // Satırlara hep aynı işlev verilir; gezinirken yalnız odağı değişen satırlar yeniden çizilir
+    val currentTap by rememberUpdatedState(onTap)
+    val currentLongTap by rememberUpdatedState(onLongTap)
+    val tap = remember { { index: Int -> currentTap(index) } }
+    val longTap = remember { { index: Int -> currentLongTap(index) } }
     Column(modifier = modifier.fillMaxHeight()) {
         PanelTitle(title)
         LazyColumn(
@@ -346,67 +354,86 @@ fun TvChannelListColumn(
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             itemsIndexed(channels, key = { index, channel -> "${channel.id}_$index" }) { index, channel ->
-                val isCurrentRow = index == focusedIndex
-                val isFocused = hasFocus && isCurrentRow
-                val isPlaying = channel.id == playingChannelId
-                val content = if (isFocused) JawColors.OnAccent else JawColors.TextPrimary
-                val program = programFor(channel)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(JawShapes.Medium)
-                        .background(
-                            when {
-                                isFocused -> JawColors.Accent
-                                isCurrentRow -> JawColors.SurfaceAccent
-                                else -> Color.Transparent
-                            }
-                        )
-                        .tvTap(onLongTap = { onLongTap(index) }) { onTap(index) }
-                        .padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    TvChannelLogo(channel.logo, channel.name, width = 54.dp, height = 40.dp)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = if (channel.number > 0) "${channel.number}  ${channel.name}" else channel.name,
-                            color = if (isPlaying && !isFocused) JawColors.OnAir else content,
-                            fontSize = JawText.Body,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = TabularNumbers
-                        )
-                        if (program != null && program.title.isNotBlank()) {
-                            Text(
-                                text = program.title,
-                                color = content.copy(alpha = 0.68f),
-                                fontSize = JawText.Secondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            program.progress?.let {
-                                TvThinProgress(
-                                    progress = it,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = if (isFocused) JawColors.OnAccent else JawColors.OnAir,
-                                    trackColor = content.copy(alpha = 0.16f)
-                                )
-                            }
-                        }
-                    }
-                    if (isPlaying) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = "Oynuyor",
-                            tint = if (isFocused) JawColors.OnAccent else JawColors.OnAir,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                ChannelListRow(
+                    index = index,
+                    channel = channel,
+                    program = programFor(index, channel),
+                    isCurrentRow = index == focusedIndex,
+                    isFocused = hasFocus && index == focusedIndex,
+                    isPlaying = channel.id == playingChannelId,
+                    onTap = tap,
+                    onLongTap = longTap
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelListRow(
+    index: Int,
+    channel: TvChannelUi,
+    program: TvProgramUi?,
+    isCurrentRow: Boolean,
+    isFocused: Boolean,
+    isPlaying: Boolean,
+    onTap: (Int) -> Unit,
+    onLongTap: (Int) -> Unit
+) {
+    val content = if (isFocused) JawColors.OnAccent else JawColors.TextPrimary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(JawShapes.Medium)
+            .background(
+                when {
+                    isFocused -> JawColors.Accent
+                    isCurrentRow -> JawColors.SurfaceAccent
+                    else -> Color.Transparent
+                }
+            )
+            .tvTap(onLongTap = { onLongTap(index) }, onTap = { onTap(index) })
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TvChannelLogo(channel.logo, channel.name, width = 54.dp, height = 40.dp)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = if (channel.number > 0) "${channel.number}  ${channel.name}" else channel.name,
+                color = if (isPlaying && !isFocused) JawColors.OnAir else content,
+                fontSize = JawText.Body,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = TabularNumbers
+            )
+            if (program != null && program.title.isNotBlank()) {
+                Text(
+                    text = program.title,
+                    color = content.copy(alpha = 0.68f),
+                    fontSize = JawText.Secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                program.progress?.let {
+                    TvThinProgress(
+                        progress = it,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = if (isFocused) JawColors.OnAccent else JawColors.OnAir,
+                        trackColor = content.copy(alpha = 0.16f)
+                    )
                 }
             }
+        }
+        if (isPlaying) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = "Oynuyor",
+                tint = if (isFocused) JawColors.OnAccent else JawColors.OnAir,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -424,6 +451,8 @@ fun TvScheduleColumn(
 ) {
     val listState = rememberLazyListState()
     KeepRowVisible(listState, if (hasFocus) focusedIndex else currentIndex, rows.size)
+    val currentTap by rememberUpdatedState(onTap)
+    val tap = remember { { index: Int -> currentTap(index) } }
     Column(modifier = modifier.fillMaxHeight()) {
         PanelTitle(title)
         if (rows.isEmpty()) {
@@ -441,57 +470,61 @@ fun TvScheduleColumn(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
-                val isFocused = hasFocus && index == focusedIndex
-                val content = when {
-                    isFocused -> JawColors.OnAccent
-                    row.isCurrent -> JawColors.OnAir
-                    else -> JawColors.TextPrimary
-                }
-                Column {
-                    if (row.dayLabel.isNotBlank()) {
-                        Text(
-                            text = row.dayLabel,
-                            color = JawColors.TextMuted,
-                            fontSize = JawText.Secondary,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 6.dp)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp)
-                            .clip(JawShapes.Pill)
-                            .background(if (isFocused) JawColors.Accent else Color.Transparent)
-                            .tvTap { onTap(index) }
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = row.timeText,
-                            color = content.copy(alpha = 0.72f),
-                            fontSize = JawText.Body,
-                            maxLines = 1,
-                            style = TabularNumbers
-                        )
-                        Text(
-                            text = row.title,
-                            color = content,
-                            fontSize = JawText.Body,
-                            fontWeight = if (row.isCurrent || isFocused) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (row.hasArchive) {
-                            Icon(Icons.Default.History, "Arşivden izlenebilir", tint = content, modifier = Modifier.size(15.dp))
-                        }
-                        if (row.hasReminder) {
-                            Icon(Icons.Default.NotificationsActive, "Hatırlatma var", tint = content, modifier = Modifier.size(15.dp))
-                        }
-                    }
-                }
+                ScheduleRow(index = index, row = row, isFocused = hasFocus && index == focusedIndex, onTap = tap)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleRow(index: Int, row: TvScheduleRowUi, isFocused: Boolean, onTap: (Int) -> Unit) {
+    val content = when {
+        isFocused -> JawColors.OnAccent
+        row.isCurrent -> JawColors.OnAir
+        else -> JawColors.TextPrimary
+    }
+    Column {
+        if (row.dayLabel.isNotBlank()) {
+            Text(
+                text = row.dayLabel,
+                color = JawColors.TextMuted,
+                fontSize = JawText.Secondary,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 6.dp)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .clip(JawShapes.Pill)
+                .background(if (isFocused) JawColors.Accent else Color.Transparent)
+                .tvTap { onTap(index) }
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = row.timeText,
+                color = content.copy(alpha = 0.72f),
+                fontSize = JawText.Body,
+                maxLines = 1,
+                style = TabularNumbers
+            )
+            Text(
+                text = row.title,
+                color = content,
+                fontSize = JawText.Body,
+                fontWeight = if (row.isCurrent || isFocused) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (row.hasArchive) {
+                Icon(Icons.Default.History, "Arşivden izlenebilir", tint = content, modifier = Modifier.size(15.dp))
+            }
+            if (row.hasReminder) {
+                Icon(Icons.Default.NotificationsActive, "Hatırlatma var", tint = content, modifier = Modifier.size(15.dp))
             }
         }
     }
@@ -615,7 +648,7 @@ fun TvChannelsPanel(
     playingChannelId: Int?,
     focusedIndex: Int,
     focusedColumn: Int,
-    programFor: @Composable (TvChannelUi) -> TvProgramUi?,
+    programFor: @Composable (index: Int, channel: TvChannelUi) -> TvProgramUi?,
     channelListState: LazyListState,
     schedule: List<TvScheduleRowUi>,
     focusedSchedule: Int,

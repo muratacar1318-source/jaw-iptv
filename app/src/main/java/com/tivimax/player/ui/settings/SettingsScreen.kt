@@ -4,6 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.util.Log
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import com.tivimax.player.util.UserMessages
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -61,6 +71,7 @@ import com.tivimax.player.util.DeviceMode
 import com.tivimax.player.util.LocalIsTvDevice
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,6 +100,9 @@ private val TvSettingsOrder = listOf(
     SettingsSection.DEVICE_MODE,
     SettingsSection.BACKUP_APP
 )
+
+/** Bölüm adlarında hızlı gezerken aradan geçilen bölümler boşuna çizilmesin. */
+private const val SECTION_PREVIEW_DELAY_MS = 180L
 
 private enum class PlayerDialogType {
     AUDIO_LANG,
@@ -128,6 +142,7 @@ private fun deviceModeDisplayDescription(mode: DeviceMode): String = when (mode)
     DeviceMode.TV -> "Kumanda odaklı tam ekran yatay düzen"
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SettingsScreen(viewModel: MainViewModel) {
     val userInfo by viewModel.userInfo.collectAsState()
@@ -155,7 +170,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var selectedSection by rememberSaveable { mutableStateOf(SettingsSection.PLAYLISTS) }
+    val isTv = LocalIsTvDevice.current
+    var selectedSection by rememberSaveable { mutableStateOf(if (isTv) TvSettingsOrder.first() else SettingsSection.PLAYLISTS) }
     var activeSubPage by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
 
     LaunchedEffect(targetSectionStr) {
@@ -175,7 +191,6 @@ fun SettingsScreen(viewModel: MainViewModel) {
     var pinSuccessMessage by remember { mutableStateOf<String?>(null) }
 
     val configuration = LocalConfiguration.current
-    val isTv = LocalIsTvDevice.current
     val isWideScreen = isTv ||
         configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
         configuration.screenWidthDp >= 600
@@ -194,12 +209,65 @@ fun SettingsScreen(viewModel: MainViewModel) {
                 contentScrollState.scrollTo(0)
             }
 
+            // TV: solda gezerken durulan bölüm sağda açılır; OK ya da Sağ bölümün içine girer,
+            // Sol ya da Geri aynı bölümün adına döner, bir Geri daha ana menüyü açar.
+            val sectionRequesters = remember { SettingsSection.entries.associateWith { FocusRequester() } }
+            val contentRequester = remember { FocusRequester() }
+            val contentHasFocus = remember { mutableStateOf(false) }
+            val enterContentJob = remember { mutableStateOf<Job?>(null) }
+            var focusedSection by remember { mutableStateOf<SettingsSection?>(null) }
+
+            LaunchedEffect(focusedSection) {
+                val section = focusedSection ?: return@LaunchedEffect
+                delay(SECTION_PREVIEW_DELAY_MS)
+                selectedSection = section
+            }
+            fun enterContent(section: SettingsSection) {
+                selectedSection = section
+                enterContentJob.value?.cancel()
+                enterContentJob.value = scope.launch {
+                    repeat(2) { withFrameNanos { } } // Önce yeni bölüm çizilsin
+                    repeat(30) {
+                        if (contentHasFocus.value) return@launch
+                        contentRequester.requestFocusSafely()
+                        withFrameNanos { }
+                    }
+                }
+            }
+            BackHandler(enabled = isTv && contentHasFocus.value) {
+                sectionRequesters.getValue(selectedSection).requestFocusSafely()
+            }
+
             Row(modifier = Modifier.fillMaxSize()) {
                 // SOL RAY (260dp, sakin yüzey + ince sağ ayırıcı)
                 Column(
                     modifier = Modifier
                         .width(260.dp)
                         .fillMaxHeight()
+                        .then(
+                            if (isTv) {
+                                Modifier
+                                    .onFocusChanged { if (!it.hasFocus) focusedSection = null }
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        when (event.key) {
+                                            Key.DirectionRight -> {
+                                                if (event.nativeKeyEvent.repeatCount == 0) enterContent(focusedSection ?: selectedSection)
+                                                true
+                                            }
+                                            Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.Back -> {
+                                                enterContentJob.value?.cancel()
+                                                false
+                                            }
+                                            else -> false
+                                        }
+                                    }
+                                    .focusProperties {
+                                        onEnter = { sectionRequesters.getValue(selectedSection).requestFocusSafely() }
+                                    }
+                                    .focusGroup()
+                            } else Modifier
+                        )
                         .background(JawColors.Surface.copy(alpha = 0.86f))
                         .padding(horizontal = 12.dp, vertical = 18.dp)
                 ) {
@@ -226,7 +294,12 @@ fun SettingsScreen(viewModel: MainViewModel) {
                                 subtitle = "",
                                 icon = section.icon,
                                 selected = selectedSection == section,
-                                onClick = { selectedSection = section }
+                                onClick = { if (isTv) enterContent(section) else selectedSection = section },
+                                modifier = if (isTv) {
+                                    Modifier
+                                        .focusRequester(sectionRequesters.getValue(section))
+                                        .onFocusChanged { if (it.isFocused) focusedSection = section }
+                                } else Modifier
                             )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
@@ -249,6 +322,21 @@ fun SettingsScreen(viewModel: MainViewModel) {
                 ) {
                     Column(
                         modifier = Modifier
+                            .then(
+                                if (isTv) {
+                                    Modifier
+                                        .onFocusChanged { contentHasFocus.value = it.hasFocus }
+                                        .focusRequester(contentRequester)
+                                        .focusProperties {
+                                            onExit = {
+                                                if (requestedFocusDirection == FocusDirection.Left) {
+                                                    sectionRequesters.getValue(selectedSection).requestFocusSafely()
+                                                }
+                                            }
+                                        }
+                                        .focusGroup()
+                                } else Modifier
+                            )
                             .widthIn(max = 780.dp)
                             .fillMaxWidth()
                             .fillMaxHeight()
@@ -645,6 +733,7 @@ private fun RenderSelectedSection(
     onOpenPinDialog: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val isTv = LocalIsTvDevice.current
 
     when (section) {
         // ==========================================
@@ -663,7 +752,8 @@ private fun RenderSelectedSection(
 
         // Yalnız TV'de görünür (bkz. TvSettingsOrder)
         SettingsSection.REMOTE -> {
-            SettingsRemoteSection()
+            val remoteMap by viewModel.tvRemoteMap.collectAsState()
+            SettingsRemoteSection(remoteMap = remoteMap, onChange = { viewModel.setTvRemoteMap(it) })
         }
 
         // ==========================================
@@ -948,14 +1038,16 @@ private fun RenderSelectedSection(
                         }
                     )
                     SettingsGroupDivider()
-                    SettingsToggleRow(
-                        title = "Küçük pencerede devam et",
-                        subtitle = "Çıkınca canlı yayın küçük pencerede sürer",
-                        checked = autoPipEnabled,
-                        icon = Icons.Default.PictureInPictureAlt,
-                        onCheckedChange = { enabled -> viewModel.setAutoPip(enabled) }
-                    )
-                    SettingsGroupDivider()
+                    if (!isTv) {
+                        SettingsToggleRow(
+                            title = "Küçük pencerede devam et",
+                            subtitle = "Çıkınca canlı yayın küçük pencerede sürer",
+                            checked = autoPipEnabled,
+                            icon = Icons.Default.PictureInPictureAlt,
+                            onCheckedChange = { enabled -> viewModel.setAutoPip(enabled) }
+                        )
+                        SettingsGroupDivider()
+                    }
                     SettingsToggleRow(
                         title = "Son kanalla açıl",
                         subtitle = "Açılışta son izlenen kanalı başlatır",
@@ -1047,62 +1139,65 @@ private fun RenderSelectedSection(
                     }
                 }
 
-                SettingsGroupCard(title = "Ekran düzeni") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Canlı TV görünümü",
-                            color = JawColors.TextPrimary,
-                            fontSize = JawText.Body,
-                            fontWeight = FontWeight.Medium
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                // Raf/liste seçimi ve kategori çubuğu telefon ve tablete aittir; TV'de rehber açılır
+                if (!isTv) {
+                    SettingsGroupCard(title = "Ekran düzeni") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            SettingsOptionCard(
-                                title = "Raflar",
-                                description = "Kategorilere göre yatay satırlar",
-                                icon = Icons.Default.ViewCarousel,
-                                selected = liveLayoutMode == UserPreferences.LIVE_LAYOUT_SHELF,
-                                compactVertical = true,
-                                onClick = {
-                                    scope.launch {
-                                        viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_SHELF)
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
+                            Text(
+                                text = "Canlı TV görünümü",
+                                color = JawColors.TextPrimary,
+                                fontSize = JawText.Body,
+                                fontWeight = FontWeight.Medium
                             )
-                            SettingsOptionCard(
-                                title = "Liste",
-                                description = "Kategoriler üstte, kanallar altta",
-                                icon = Icons.AutoMirrored.Filled.ViewList,
-                                selected = liveLayoutMode == UserPreferences.LIVE_LAYOUT_CLASSIC,
-                                compactVertical = true,
-                                onClick = {
-                                    scope.launch {
-                                        viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_CLASSIC)
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                SettingsOptionCard(
+                                    title = "Raflar",
+                                    description = "Kategorilere göre yatay satırlar",
+                                    icon = Icons.Default.ViewCarousel,
+                                    selected = liveLayoutMode == UserPreferences.LIVE_LAYOUT_SHELF,
+                                    compactVertical = true,
+                                    onClick = {
+                                        scope.launch {
+                                            viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_SHELF)
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SettingsOptionCard(
+                                    title = "Liste",
+                                    description = "Kategoriler üstte, kanallar altta",
+                                    icon = Icons.AutoMirrored.Filled.ViewList,
+                                    selected = liveLayoutMode == UserPreferences.LIVE_LAYOUT_CLASSIC,
+                                    compactVertical = true,
+                                    onClick = {
+                                        scope.launch {
+                                            viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_CLASSIC)
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
+
+                        SettingsGroupDivider()
+
+                        SettingsValueRow(
+                            title = "Kategori çubuğu (telefon)",
+                            subtitle = "Film ve dizi kategorilerinin konumu",
+                            valueText = portraitNavOptions.firstOrNull { it.value == portraitNavStyle }?.label ?: "Üstte kaydırmalı",
+                            icon = Icons.Default.ViewAgenda,
+                            onClick = { showPortraitNavDialog = true }
+                        )
                     }
-
-                    SettingsGroupDivider()
-
-                    SettingsValueRow(
-                        title = "Kategori çubuğu (telefon)",
-                        subtitle = "Film ve dizi kategorilerinin konumu",
-                        valueText = portraitNavOptions.firstOrNull { it.value == portraitNavStyle }?.label ?: "Üstte kaydırmalı",
-                        icon = Icons.Default.ViewAgenda,
-                        onClick = { showPortraitNavDialog = true }
-                    )
                 }
 
                 SettingsGroupCard(title = "Altyazı görünümü") {

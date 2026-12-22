@@ -19,6 +19,7 @@ import com.tivimax.player.data.repository.XtreamRepository
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.ui.main.HomeTab
+import com.tivimax.player.ui.tv.guide.TvRemoteMap
 import com.tivimax.player.ui.vm.toEpgProgram
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -848,6 +849,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val autoFrameRate = preferences.autoFrameRateFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     /** Hafif kip: zayıf cihazlarda kare hızı eşleme, donmuş görüntü denetimi ve çoklu ekran kapanır. */
     val lightMode = preferences.lightModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Yayın tam ekranken kumanda tuşlarının yaptığı işler. */
+    val tvRemoteMap = preferences.tvRemoteMapFlow.map { TvRemoteMap.decode(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, TvRemoteMap())
+
+    fun setTvRemoteMap(map: TvRemoteMap) {
+        viewModelScope.launch { preferences.setTvRemoteMap(map.encode()) }
+    }
+
     val autoStartLastChannel = preferences.autoStartLastChannelFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     // Uygulama Tema Ayarı
@@ -2878,6 +2887,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun previewChannel(channel: LiveStream) {
+        tvZapJob?.cancel() // Bekleyen kanal geçişi, sonradan seçilen kanalın yerine geçmesin
         val t0 = SystemClock.elapsedRealtime()
         if (BuildConfig.DEBUG) {
             Log.d(TAG_TIMING, "[+0ms] MainViewModel.previewChannel: Başladı. streamId=${channel.streamId}, name='${channel.name}'")
@@ -3305,12 +3315,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // G-037: TV'de hızlı kanal değiştirme — bilgi hemen değişir, bağlantı son kanal için kurulur
     private var tvZapJob: Job? = null
 
+    private var lastTvZapAt = 0L
+
     private fun scheduleTvZap(channel: LiveStream) {
+        val now = SystemClock.elapsedRealtime()
+        // Tek basışta kanal çabuk açılır; art arda basarken yalnız durulan kanala bağlanılır
+        val waitMs = if (now - lastTvZapAt < 700L) 450L else 220L
+        lastTvZapAt = now
+        // Bekleyen geçiş varken yayın zaten durdu; her basışta oynatıcıyı yeniden durdurmak kasmaya yol açıyordu
+        val isAlreadyStopped = tvZapJob?.isActive == true
         activePreviewChannel.value = channel
         tvZapJob?.cancel()
-        playerManager.stopAndClear()
+        if (!isAlreadyStopped) playerManager.stopAndClear()
         tvZapJob = viewModelScope.launch {
-            delay(450L)
+            delay(waitMs)
             previewChannel(channel)
         }
     }

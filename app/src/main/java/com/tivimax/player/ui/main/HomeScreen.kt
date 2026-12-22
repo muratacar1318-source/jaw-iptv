@@ -76,6 +76,7 @@ import com.tivimax.player.ui.tv.guide.TvRailItemUi
 import com.tivimax.player.ui.tv.guide.TvSideRail
 import com.tivimax.player.ui.vod.VodScreen
 import com.tivimax.player.util.LocalIsTvDevice
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -127,17 +128,21 @@ fun HomeScreen(viewModel: MainViewModel) {
 
     var tvContentHasFocus by remember { mutableStateOf(false) }
 
-    // İçeriğe geçiş: yeni bölüm çizilip odağı alana kadar birkaç kez denenir
+    // İçeriğe geçiş: yeni bölüm çizilip odağı alana kadar her karede denenir. Aynı anda tek deneme sürer;
+    // tuş basılı tutulunca üst üste binen denemeler odağı sonradan geri çekmez.
+    val tvFocusJob = remember { mutableStateOf<Job?>(null) }
     val moveFocusToTvContent: () -> Unit = {
-        tvFocusScope.launch {
+        tvFocusJob.value?.cancel()
+        tvFocusJob.value = tvFocusScope.launch {
             // Önce bölümün kendi başlangıç yeri (sol üst ya da son kalınan yer) denenir. Yöne göre en yakın
             // öğeye atlama imleci ekranın ortasına ya da altına düşürdüğü için yalnız son çare olarak kalır.
-            repeat(12) {
-                tvContentFocusRequester.requestFocusSafely()
-                delay(80)
+            repeat(2) { withFrameNanos { } } // Eski bölüm ekrandan kalksın
+            repeat(60) {
                 if (tvContentHasFocus) return@launch
+                tvContentFocusRequester.requestFocusSafely()
+                withFrameNanos { }
             }
-            if (tvRailHasFocus) tvFocusManager.moveFocus(FocusDirection.Right)
+            if (!tvContentHasFocus && tvRailHasFocus) tvFocusManager.moveFocus(FocusDirection.Right)
         }
     }
 
@@ -217,7 +222,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .onFocusChanged { tvContentHasFocus = it.hasFocus }
-                    .then(if (!isTvFullscreenLive) Modifier.padding(start = TvRailCollapsedWidth) else Modifier)
+                    // TV rehberi bu payı kendisi bırakır (tam ekrana geçerken içerik yeniden boyutlanmasın)
+                    .then(if (selectedTab != HomeTab.LIVE_TV) Modifier.padding(start = TvRailCollapsedWidth) else Modifier)
             ) {
                 if (selectedTab == HomeTab.LIVE_TV) {
                     TvGuideScreen(
@@ -280,8 +286,11 @@ fun HomeScreen(viewModel: MainViewModel) {
                     },
                     onFocusChanged = { tvRailHasFocus = it },
                     modifier = Modifier.onPreviewKeyEvent { event ->
+                        val isDown = event.type == KeyEventType.KeyDown
+                        // Kullanıcı menüde gezmeye devam ederse süren içeriğe geçiş bırakılır
+                        if (isDown && (event.key == Key.DirectionUp || event.key == Key.DirectionDown)) tvFocusJob.value?.cancel()
                         if (event.key != Key.DirectionRight) return@onPreviewKeyEvent false
-                        if (event.type == KeyEventType.KeyDown) moveFocusToTvContent()
+                        if (isDown && event.nativeKeyEvent.repeatCount == 0) moveFocusToTvContent()
                         true
                     }
                 )

@@ -72,6 +72,7 @@ import com.tivimax.player.ui.tv.guide.TvKey
 import com.tivimax.player.ui.tv.guide.TvKeyDispatcher
 import com.tivimax.player.ui.tv.guide.TvMenuItemUi
 import com.tivimax.player.ui.tv.guide.TvNumberEntry
+import com.tivimax.player.ui.tv.guide.TvRailCollapsedWidth
 import com.tivimax.player.ui.tv.guide.TvSideMenu
 import com.tivimax.player.util.UserMessages
 import kotlinx.coroutines.FlowPreview
@@ -362,7 +363,8 @@ private fun TvGuideContent(
             viewModel.recentChannels.value.firstOrNull { it.streamId != playing?.streamId }?.let { viewModel.previewChannel(it) }
             return
         }
-        isCursorPending = false
+        // Gruplarda gezinirken yeni liste daha gelmemiş olabilir; imleç o gelince oynayan kanala oturur
+        if (state.layer == TvGuideLayer.GRID) isCursorPending = false
         val now = nowSec
         val data = object : TvGuideData {
             override val nowSec = now
@@ -414,6 +416,7 @@ private fun TvGuideContent(
             onDone = { reorderTitle = null },
             modifier = Modifier
                 .fillMaxSize()
+                .padding(start = TvRailCollapsedWidth)
                 .padding(horizontal = 24.dp, vertical = 20.dp)
         )
         return
@@ -441,14 +444,17 @@ private fun TvGuideContent(
             .fillMaxSize()
             .tvVideoCutoutBackground(JawColors.Background, videoHost, JawShapes.Medium)
             .tvKeyInput(viewModel, focusRequester, dispatcher)
+            // Ana menünün payını rehber kendisi bırakır; tam ekrana geçerken ekran iki kez boyutlanmaz
+            .padding(start = TvRailCollapsedWidth)
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
-            if (state.layer == TvGuideLayer.GROUPS && !isRailFocused) {
+            // Ana menü üstüne açılınca gruplar yerinde kalır; rehber ve görüntü kaymaz
+            if (state.layer == TvGuideLayer.GROUPS) {
                 TvGroupsPanel(
                     groups = groupList.groups,
                     playlistName = groupList.playlistName,
                     playlistStartIndex = groupList.playlistStartIndex,
-                    focusedIndex = state.groupIndex,
+                    focusedIndex = if (isRailFocused) -1 else state.groupIndex,
                     selectedIndex = groupList.selectedIndex,
                     onTap = { index ->
                         state.groupIndex = index
@@ -482,13 +488,13 @@ private fun TvGuideContent(
                         nowSec = nowSec,
                         dateText = remember(nowSec / 60L) { dateTimeText(nowSec) },
                         slotLabels = remember(slotStart) { List(4) { hourText(slotStart + it * GuideTimeline.SLOT_SEC) } },
-                        blocksFor = { channelUi ->
+                        blocksFor = { index, channelUi ->
                             val id = channelUi.id
                             remember(
                                 channels, id, epgPrograms[id], epgSummaries[id], pastPrograms[id], reminders,
                                 slotStart, nowSec / 60L
                             ) {
-                                channels.firstOrNull { it.streamId == id }?.let { blocksOf(it) }.orEmpty()
+                                channels.getOrNull(index)?.let { blocksOf(it) }.orEmpty()
                             }
                         },
                         listState = listState,

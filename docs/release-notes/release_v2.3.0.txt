@@ -1,0 +1,6 @@
+- Kumandadaki yön tuşlarının, basılı tutmanın ve renkli tuşların işini Ayarlar'daki Kumanda bölümünden seçebilirsin.
+- TV rehberi ve kanal listesi daha akıcı olacak şekilde yenilendi.
+- Kanal değiştirince yayın daha çabuk açılmaya başlıyor.
+- Tam ekrana ve ana menüye geçişler düzenlendi.
+- TV'de Ayarlar kolaylaştı, bir bölümün üstünde durunca içeriği yanında açılıyor.
+- Renkli tuşlar artık çalışıyor, ilk düzende favori, ses dili, altyazı ve aramayı açıyor.

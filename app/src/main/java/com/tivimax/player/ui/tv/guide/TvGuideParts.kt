@@ -26,16 +26,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -81,14 +81,41 @@ data class TvMenuItemUi(
 
 internal val TabularNumbers = TextStyle(fontFeatureSettings = "tnum")
 
-/** Fare/hava kumandası için dokunma; Compose odağı almaz, böylece kumanda odağı tek yerde kalır. */
-internal fun Modifier.tvTap(onLongTap: (() -> Unit)? = null, onTap: () -> Unit): Modifier = composed {
-    val currentTap by rememberUpdatedState(onTap)
-    val currentLongTap by rememberUpdatedState(onLongTap)
-    pointerInput(Unit) {
-        detectTapGestures(
-            onTap = { currentTap() },
-            onLongPress = { currentLongTap?.invoke() }
+/**
+ * Fare/hava kumandası için dokunma; Compose odağı almaz, böylece kumanda odağı tek yerde kalır.
+ * Rehberde ekranda yüzden fazla hücre bunu kullanır; bu yüzden her hücrede ayrı composition açmaz.
+ */
+internal fun Modifier.tvTap(onLongTap: (() -> Unit)? = null, onTap: () -> Unit): Modifier =
+    this then TvTapElement(onTap, onLongTap)
+
+private data class TvTapElement(
+    private val onTap: () -> Unit,
+    private val onLongTap: (() -> Unit)?
+) : ModifierNodeElement<TvTapNode>() {
+    override fun create() = TvTapNode(onTap, onLongTap)
+
+    override fun update(node: TvTapNode) {
+        node.currentTap = onTap
+        node.currentLongTap = onLongTap
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "tvTap"
+    }
+}
+
+private class TvTapNode(
+    var currentTap: () -> Unit,
+    var currentLongTap: (() -> Unit)?
+) : DelegatingNode() {
+    init {
+        delegate(
+            SuspendingPointerInputModifierNode {
+                detectTapGestures(
+                    onTap = { currentTap() },
+                    onLongPress = { currentLongTap?.invoke() }
+                )
+            }
         )
     }
 }

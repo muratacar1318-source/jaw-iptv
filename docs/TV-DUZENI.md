@@ -17,10 +17,12 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 | Tam ekranda uzun OK / Menü: altta hızlı menü | Yapıldı |
 | Tam ekranda ◀: kanal listesi, kanalın program akışı, küçülen yayın | Yapıldı |
 | Çoklu ekran | 2 ekran (TiviMate'te daha fazla) |
-| Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı (tuşlar gösterilir, değiştirilemez) |
+| Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı (bölümde durunca içeriği açılır; yön tuşlarının, basılı tutmanın ve renkli tuşların tam ekrandaki işi seçilebilir) |
 | Listeyi belirli aralıkla kendiliğinden güncelleme | Yapıldı (Ayarlar > Listelerim; varsayılan her gün, kapatılabilir, uygulama açıkken çalışır) |
 
 ## Kumanda
+
+Tam ekran sütunundaki ▲▼◀▶ ve uzun basışlar ilk düzendir; Ayarlar > Kumanda'dan değiştirilir (`TvRemoteMap`). OK, Menü ve Geri sabittir.
 
 | Tuş | Tam ekran yayında | Rehberde |
 |---|---|---|
@@ -33,6 +35,7 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 | Uzun ▶ | Program bilgisi | |
 | Geri | TV rehberi | Gruplar, sonra ana menü |
 | Uzun Geri | | Oynayan kanala döner (Android 12 ve öncesi; 13'ten sonra sistem uzun Geri'yi uygulamaya vermez) |
+| Kırmızı, yeşil, sarı, mavi | Favori, ses dili, altyazı, arama | |
 | Kanal +/-, sarma | Kanal değiştir | Sayfa kaydır |
 | Rakamlar | Numarayla geçiş | Numarayla geçiş |
 
@@ -40,7 +43,7 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 
 - Yayın kaydetme ve Kayıtlar bölümü
 - İkiden fazla ekran
-- Tuşlara başka iş atama
+- TV rehberindeki tuşlara başka iş atama (tam ekranda atanabilir)
 - Ses gecikmesi ayarı ve video kalitesi seçimi
 - Aynı anda birden çok oynatma listesinin gruplarını göstermek (listeye geçince grupları gelir)
 - Kanal listesinin içindeki eski arama kutusu kalktı; kanal araması ana menüdeki Ara'dadır
