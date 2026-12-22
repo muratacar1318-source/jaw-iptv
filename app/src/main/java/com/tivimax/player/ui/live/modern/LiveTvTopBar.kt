@@ -31,7 +31,6 @@ fun LiveTvTopBar(
     currentViewMode: String,
     onViewModeToggle: () -> Unit,
     onOpenSortSheet: () -> Unit,
-    onRefresh: () -> Unit,
     onToggleShelfLayout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -46,7 +45,7 @@ fun LiveTvTopBar(
         JawSearchField(
             value = searchQuery,
             onValueChange = onSearchQueryChange,
-            placeholder = "Kanal veya program ara…",
+            placeholder = "Kanal ara…",
             modifier = Modifier.weight(1f)
         )
 
@@ -75,13 +74,6 @@ fun LiveTvTopBar(
             )
 
             TopBarActionIcon(
-                icon = Icons.Default.Refresh,
-                contentDescription = "Kanal listesini yenile",
-                tint = JawColors.TextSecondary,
-                onClick = onRefresh
-            )
-
-            TopBarActionIcon(
                 icon = Icons.Default.ViewCarousel,
                 contentDescription = "Raf düzenine geç",
                 tint = JawColors.TextSecondary,
@@ -102,7 +94,7 @@ private fun TopBarActionIcon(
 
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(JawShapes.Pill)
             .background(if (isFocused) JawColors.SurfaceVariant else Color.Transparent)
             .dpadFocusable(

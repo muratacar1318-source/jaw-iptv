@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +33,7 @@ fun QuickPlaylistSwitchDialog(
     activePlaylistId: String?,
     onSelectPlaylist: (Playlist) -> Unit,
     onManagePlaylists: () -> Unit,
+    onSyncClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var canInteract by remember { mutableStateOf(false) }
@@ -189,6 +191,17 @@ fun QuickPlaylistSwitchDialog(
                         }
                     }
                 }
+
+                JawButton(
+                    text = "Listeyi güncelle",
+                    variant = JawButtonVariant.SECONDARY,
+                    icon = Icons.Default.Sync,
+                    onClick = {
+                        onDismiss()
+                        onSyncClick()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 JawButton(
                     text = "Listeleri yönet",

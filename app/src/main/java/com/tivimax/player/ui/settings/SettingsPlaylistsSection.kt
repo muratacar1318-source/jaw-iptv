@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun SettingsPlaylistsSection(
     viewModel: MainViewModel,
+    onOpenCategoryDialog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val playlists by viewModel.playlists.collectAsState()
@@ -93,7 +94,11 @@ fun SettingsPlaylistsSection(
             },
             text = {
                 Text(
-                    text = "Bu listenin kanalları ve favorileri bu cihazdan silinir.",
+                    text = if (playlists.size == 1) {
+                        "Bu listenin kanalları ve favorileri bu cihazdan silinir. Başka listen olmadığı için giriş ekranı açılır."
+                    } else {
+                        "Bu listenin kanalları ve favorileri bu cihazdan silinir. Diğer listelerin etkilenmez."
+                    },
                     color = JawColors.TextSecondary,
                     fontSize = JawText.Secondary,
                     lineHeight = JawText.SectionTitle
@@ -175,6 +180,16 @@ fun SettingsPlaylistsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (activePlaylist != null) {
+            PlaylistUpdateCard(
+                viewModel = viewModel,
+                lastSyncAt = activePlaylist?.lastSyncAt.orEmpty(),
+                autoUpdateHours = autoUpdateHours,
+                onAutoUpdateClick = { showAutoUpdateDialog = true },
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
+
         if (playlists.isEmpty()) {
             Surface(
                 shape = JawShapes.Large,
@@ -227,15 +242,84 @@ fun SettingsPlaylistsSection(
             modifier = Modifier.fillMaxWidth()
         )
 
-        SettingsGroupCard(title = "Güncelleme") {
-            SettingsValueRow(
-                title = "Listeyi otomatik güncelle",
-                subtitle = "Kanal, film ve diziler uygulama açıkken arka planda yenilenir",
-                valueText = PlaylistAutoUpdate.label(autoUpdateHours),
-                icon = Icons.Default.Autorenew,
-                onClick = { showAutoUpdateDialog = true }
+        SettingsGroupCard(title = "Kategoriler", modifier = Modifier.padding(top = 6.dp)) {
+            SettingsActionRow(
+                title = "Kategorileri düzenle",
+                subtitle = "İstemediğini gizle, sık izlediğini en üste sabitle",
+                icon = Icons.Default.Tune,
+                onClick = onOpenCategoryDialog
             )
         }
+    }
+}
+
+/** Aktif listenin güncellenmesiyle ilgili her şey: elle güncelleme, ilerleme, sıklık ve program rehberi. */
+@Composable
+private fun PlaylistUpdateCard(
+    viewModel: MainViewModel,
+    lastSyncAt: String,
+    autoUpdateHours: Int,
+    onAutoUpdateClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val syncState by viewModel.playlistSyncState.collectAsState()
+    val epgDownloadEnabled by viewModel.epgDownloadEnabled.collectAsState()
+    val isSyncing = syncState.isSyncing
+    val canResume by viewModel.canResumePlaylistUpdate.collectAsState()
+    val hasProblem = !isSyncing && canResume
+
+    SettingsGroupCard(title = "Liste güncelleme", modifier = modifier) {
+        // Tek satır: düğmenin yeri ve odağı güncelleme başlayınca değişmez
+        SettingsActionRow(
+            title = if (isSyncing) "Güncellemeyi durdur" else "Listeyi şimdi güncelle",
+            subtitle = when {
+                isSyncing -> "Güncelleniyor… %${syncState.overallPercentage}"
+                hasProblem -> syncState.errorMessage ?: "Yarım kaldı. Seçince kaldığı yerden sürer."
+                else -> "Son güncelleme: ${AccountInfoFormatter.formatLastSync(lastSyncAt)}"
+            },
+            icon = if (isSyncing) Icons.Default.Close else Icons.Default.Sync,
+            accentColor = if (hasProblem) JawColors.Danger else JawColors.Accent,
+            onClick = {
+                when {
+                    isSyncing -> viewModel.stopPlaylistUpdateByUser()
+                    hasProblem -> viewModel.resumePlaylistUpdate()
+                    else -> viewModel.refreshPlaylistContent()
+                }
+            }
+        )
+        if (isSyncing) {
+            LinearProgressIndicator(
+                progress = { syncState.overallPercentage / 100f },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .height(3.dp)
+                    .clip(JawShapes.Pill),
+                color = JawColors.Accent,
+                trackColor = JawColors.Border
+            )
+        }
+        SettingsGroupDivider()
+        SettingsValueRow(
+            title = "Kendiliğinden güncelle",
+            subtitle = "Uygulama açıkken arka planda yenilenir",
+            valueText = PlaylistAutoUpdate.label(autoUpdateHours),
+            icon = Icons.Default.Autorenew,
+            onClick = onAutoUpdateClick
+        )
+        SettingsGroupDivider()
+        // G-060: Program rehberini toplu indir (zayıf TV kutularında kapatılabilir)
+        SettingsToggleRow(
+            title = "Program rehberini indir",
+            subtitle = if (epgDownloadEnabled) {
+                "2 günlük yayın akışı arka planda iner"
+            } else {
+                "Kapalı; her kanalın programı ayrı istenir"
+            },
+            checked = epgDownloadEnabled,
+            icon = Icons.Default.DateRange,
+            onCheckedChange = { viewModel.setEpgDownloadEnabled(it) }
+        )
     }
 }
 

@@ -67,6 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
@@ -306,7 +307,7 @@ fun JawPlayerControlsOverlay(
         if (isTv) {
             repeat(4) {
                 delay(50)
-                if (runCatching { playFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+                if (playFocus.requestFocusSafely()) return@LaunchedEffect
             }
         }
     }

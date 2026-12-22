@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.tivimax.player.ui.live.channelSearchResults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +47,7 @@ fun SeeAllCategoryView(
     modifier: Modifier = Modifier,
     nowEpochSec: Long = System.currentTimeMillis() / 1000L
 ) {
-    var localQuery by remember { mutableStateOf("") }
+    var localQuery by rememberSaveable { mutableStateOf("") }
 
     // Donanım veya sistem geri tuşunu yakala: Arama varsa önce aramayı temizle, yoksa geri dön
     BackHandler {
@@ -56,19 +58,8 @@ fun SeeAllCategoryView(
         }
     }
 
-    val filteredList = remember(channels, localQuery) {
-        if (localQuery.isBlank()) {
-            channels
-        } else {
-            val q = localQuery.trim().lowercase()
-            channels.filter { it.name.lowercase().contains(q) }
-        }
-    }
-
-    var visibleLimit by remember(filteredList) { mutableIntStateOf(50) }
-    val pagedList = remember(filteredList, visibleLimit) {
-        filteredList.take(visibleLimit)
-    }
+    val searchResults by channelSearchResults(channels, localQuery)
+    val filteredList = if (localQuery.isBlank()) channels else searchResults ?: channels
 
     Column(
         modifier = modifier
@@ -119,7 +110,9 @@ fun SeeAllCategoryView(
                         text = categoryTitle,
                         color = JawColors.TextPrimary,
                         fontSize = JawText.SectionTitle,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${filteredList.size} kanal",
@@ -166,7 +159,7 @@ fun SeeAllCategoryView(
                 modifier = Modifier.fillMaxSize()
             ) {
                 itemsIndexed(
-                    items = pagedList,
+                    items = filteredList,
                     key = { index, ch -> "seeall_${ch.streamId}_${ch.categoryId}_$index" }
                 ) { _, channel ->
                     val isFav = favoriteIds.contains(channel.streamId.toString())
@@ -185,28 +178,6 @@ fun SeeAllCategoryView(
                     )
                 }
 
-                if (visibleLimit < filteredList.size) {
-                    item(
-                        key = "more_seeall_$visibleLimit",
-                        span = { GridItemSpan(maxLineSpan) }
-                    ) {
-                        LaunchedEffect(visibleLimit) {
-                            visibleLimit += 50
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                color = JawColors.Accent,
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
-                    }
-                }
             }
         }
     }

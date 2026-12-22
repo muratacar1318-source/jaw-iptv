@@ -1,0 +1,6 @@
+- Listeyi güncelleme artık Ayarlar'daki Listelerim bölümünde, yarıda kalırsa kaldığı yerden sürüyor.
+- Ayarlar sadeleşti, her seçenek ait olduğu bölüme taşındı.
+- Liste güncellenirken gezinmek ve arama yapmak daha akıcı olacak şekilde düzenlendi.
+- Kanal, film ve dizi listeleri geri dönünce kaldığın yerden açılıyor.
+- TV'de geri dönünce seçim en son açtığın film, bölüm ya da arama sonucunda kalıyor.
+- Film ve dizide tuşu basılı tutarak sarmak kolaylaştı.

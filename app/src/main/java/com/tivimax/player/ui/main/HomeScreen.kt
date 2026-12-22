@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -157,6 +159,15 @@ fun HomeScreen(viewModel: MainViewModel) {
             delay(70)
             if (tvRailFocusRequester.requestFocusSafely()) return@LaunchedEffect
         }
+    }
+
+    // Basılan düğme ekrandan kalkınca (Klasik liste, Tümü, Raflara dön) kumanda odaksız kalmasın.
+    // Ekran kendi odağını verdiyse (açılan afişe dönüş gibi) araya girilmez.
+    LaunchedEffect(selectedTab, tvContentHasFocus, tvRailHasFocus, isSwitchingPlaylist) {
+        if (!isTvDevice || selectedTab == HomeTab.LIVE_TV || isSwitchingPlaylist) return@LaunchedEffect
+        if (tvContentHasFocus || tvRailHasFocus) return@LaunchedEffect
+        delay(500)
+        moveFocusToTvContent()
     }
 
     // Liste değişirken açılan bekleme katmanı odağı alır; kapanınca kumanda içeriğe döner
@@ -298,7 +309,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                     status = backgroundSyncStatus,
                     percentage = playlistSyncState.overallPercentage,
                     isTv = true,
-                    onRetry = { viewModel.startPlaylistSync(background = true) },
+                    errorMessage = playlistSyncState.errorMessage,
+                    onRetry = { viewModel.resumePlaylistUpdate() },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp)
@@ -356,7 +368,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                         status = backgroundSyncStatus,
                         percentage = playlistSyncState.overallPercentage,
                         isTv = false,
-                        onRetry = { viewModel.refreshPlaylistContent() },
+                        errorMessage = playlistSyncState.errorMessage,
+                        onRetry = { viewModel.resumePlaylistUpdate() },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(14.dp)
@@ -366,31 +379,34 @@ fun HomeScreen(viewModel: MainViewModel) {
         }
     } else Scaffold(
         topBar = {
-            HomeTopBar(
-                appName = AppConfig.APP_NAME,
-                selectedTab = selectedTab,
-                onPlaylistClick = {
-                    if (playlists.size <= 1) {
-                        viewModel.openPlaylistsSettings()
-                    } else {
-                        showQuickSwitchDialog = true
-                    }
-                },
-                isSyncing = playlistSyncState.isSyncing,
-                syncPercentage = playlistSyncState.overallPercentage,
-                onLogoClick = { viewModel.setSelectedHomeTab(HomeTab.DASHBOARD) },
-                onFavoritesClick = {
-                    if (selectedTab == HomeTab.FAVORITES) {
-                        viewModel.setSelectedHomeTab(HomeTab.DASHBOARD)
-                    } else {
-                        viewModel.setSelectedHomeTab(HomeTab.FAVORITES)
-                    }
-                },
-                onSyncClick = { showSyncConfirmationDialog = true },
-                onSearchClick = { viewModel.navigateTo(Screen.Search) },
-                activeProfile = profileForBar,
-                onProfileClick = { viewModel.openProfileSelect() }
-            )
+            // Ayarlar kendi başlığını çizer; iki başlık üst üste gelmez
+            if (selectedTab != HomeTab.SETTINGS) {
+                HomeTopBar(
+                    appName = AppConfig.APP_NAME,
+                    selectedTab = selectedTab,
+                    onPlaylistClick = {
+                        if (playlists.size <= 1) {
+                            viewModel.openPlaylistsSettings()
+                        } else {
+                            showQuickSwitchDialog = true
+                        }
+                    },
+                    isSyncing = playlistSyncState.isSyncing,
+                    syncPercentage = playlistSyncState.overallPercentage,
+                    onLogoClick = { viewModel.setSelectedHomeTab(HomeTab.DASHBOARD) },
+                    onFavoritesClick = {
+                        if (selectedTab == HomeTab.FAVORITES) {
+                            viewModel.setSelectedHomeTab(HomeTab.DASHBOARD)
+                        } else {
+                            viewModel.setSelectedHomeTab(HomeTab.FAVORITES)
+                        }
+                    },
+                    onSyncClick = { viewModel.openPlaylistsSettings() },
+                    onSearchClick = { viewModel.navigateTo(Screen.Search) },
+                    activeProfile = profileForBar,
+                    onProfileClick = { viewModel.openProfileSelect() }
+                )
+            }
         },
         bottomBar = {
             JawBottomNavigationBar(
@@ -398,6 +414,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                 onTabSelected = { tab ->
                     if (tab == HomeTab.LIVE_TV && selectedTab == HomeTab.LIVE_TV) {
                         viewModel.triggerLiveScrollToTop()
+                    } else if (tab == HomeTab.SETTINGS && selectedTab == HomeTab.SETTINGS) {
+                        viewModel.openSettingsRoot()
                     } else {
                         viewModel.setSelectedHomeTab(tab)
                     }
@@ -409,7 +427,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                 status = backgroundSyncStatus,
                 percentage = playlistSyncState.overallPercentage,
                 isTv = false,
-                onRetry = { viewModel.refreshPlaylistContent() },
+                errorMessage = playlistSyncState.errorMessage,
+                        onRetry = { viewModel.resumePlaylistUpdate() },
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         },
@@ -420,6 +439,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             HomeContentBody(selectedTab = selectedTab, viewModel = viewModel)
         }
@@ -436,7 +456,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             repeat(3) {
                 withFrameNanos { }
                 delay(70)
-                if (runCatching { updateFocusRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+                if (updateFocusRequester.requestFocusSafely()) return@LaunchedEffect
             }
         }
 
@@ -478,10 +498,34 @@ fun HomeScreen(viewModel: MainViewModel) {
                             .fillMaxWidth()
                             .heightIn(max = 160.dp)
                     ) {
+                        val notesScroll = rememberScrollState()
+                        val notesScope = rememberCoroutineScope()
+                        var notesFocused by remember { mutableStateOf(false) }
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
+                                .then(
+                                    // Kumandayla uzun notun devamına inilebilsin; sonda tuş düğmelere geçer
+                                    if (isTvDevice && notesScroll.maxValue > 0) {
+                                        Modifier
+                                            .background(if (notesFocused) JawColors.SurfaceVariant else Color.Transparent)
+                                            .onFocusChanged { notesFocused = it.isFocused }
+                                            .onPreviewKeyEvent { event ->
+                                                val step = when (event.nativeKeyEvent.keyCode) {
+                                                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 1
+                                                    android.view.KeyEvent.KEYCODE_DPAD_UP -> -1
+                                                    else -> return@onPreviewKeyEvent false
+                                                }
+                                                val canScroll = if (step > 0) notesScroll.canScrollForward else notesScroll.canScrollBackward
+                                                if (canScroll && event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN) {
+                                                    notesScope.launch { notesScroll.animateScrollTo(notesScroll.value + step * 160) }
+                                                }
+                                                canScroll
+                                            }
+                                            .focusable()
+                                    } else Modifier
+                                )
+                                .verticalScroll(notesScroll)
                                 .padding(12.dp)
                         ) {
                             Text(
@@ -612,7 +656,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             repeat(3) {
                 withFrameNanos { }
                 delay(70)
-                if (runCatching { syncConfirmFocusRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+                if (syncConfirmFocusRequester.requestFocusSafely()) return@LaunchedEffect
             }
         }
         AlertDialog(
@@ -623,12 +667,16 @@ fun HomeScreen(viewModel: MainViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = JawColors.Accent)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "İçerik güncelleme", color = JawColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(text = if (playlistSyncState.isSyncing) "Liste güncelleniyor" else "Listeyi güncelle", color = JawColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
                 Text(
-                    text = "Tüm canlı kanallar, filmler, diziler ve yayın rehberi güncellenecektir. Devam etmek istiyor musun?",
+                    text = if (playlistSyncState.isSyncing) {
+                        "%${playlistSyncState.overallPercentage} tamamlandı. Arka planda sürer, bu sırada gezinebilirsin."
+                    } else {
+                        "Kanallar, filmler, diziler ve program rehberi yenilenir. Favorilerin değişmez."
+                    },
                     color = JawColors.TextSecondary,
                     fontSize = 13.sp
                 )
@@ -645,7 +693,8 @@ fun HomeScreen(viewModel: MainViewModel) {
                             focusedBorderColor = Color.White,
                             onClick = {
                                 showSyncConfirmationDialog = false
-                                viewModel.refreshPlaylistContent()
+                                // Süren güncelleme baştan başlatılmaz
+                                if (!playlistSyncState.isSyncing) viewModel.refreshPlaylistContent()
                             }
                         )
                 ) {
@@ -653,7 +702,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "Güncelle", color = JawColors.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(text = if (playlistSyncState.isSyncing) "Devam et" else "Güncelle", color = JawColors.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -667,14 +716,17 @@ fun HomeScreen(viewModel: MainViewModel) {
                         .dpadFocusable(
                             shape = JawShapes.Medium,
                             focusedBorderColor = JawColors.FocusBorder,
-                            onClick = { showSyncConfirmationDialog = false }
+                            onClick = {
+                                showSyncConfirmationDialog = false
+                                if (playlistSyncState.isSyncing) viewModel.stopPlaylistUpdateByUser()
+                            }
                         )
                 ) {
                     Box(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "İptal", color = JawColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = if (playlistSyncState.isSyncing) "Durdur" else "İptal", color = JawColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -693,6 +745,7 @@ fun HomeScreen(viewModel: MainViewModel) {
             onManagePlaylists = {
                 viewModel.openPlaylistsSettings()
             },
+            onSyncClick = { showSyncConfirmationDialog = true },
             onDismiss = { showQuickSwitchDialog = false }
         )
     }
@@ -1087,10 +1140,14 @@ private fun HomeContentBody(
     selectedTab: HomeTab,
     viewModel: MainViewModel
 ) {
+    // Başka sekmeye geçip dönünce kanal listesi kaldığı yerden sürer
+    val liveStateHolder = rememberSaveableStateHolder()
     Box(modifier = Modifier.fillMaxSize()) {
         if (selectedTab == HomeTab.LIVE_TV) {
             // Canlı TV önizleme videosu içerir: saydamlık geçişi uygulanmaz
-            LiveTvScreen(viewModel = viewModel)
+            liveStateHolder.SaveableStateProvider("canli") {
+                LiveTvScreen(viewModel = viewModel)
+            }
         } else {
             com.tivimax.player.ui.design.JawEnterTransition(key = selectedTab) {
                 when (selectedTab) {

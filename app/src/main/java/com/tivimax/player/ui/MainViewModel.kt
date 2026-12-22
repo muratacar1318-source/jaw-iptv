@@ -18,6 +18,8 @@ import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.repository.XtreamRepository
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.TiviPlayerManager
+import com.tivimax.player.ui.live.LiveChannelSearch
+import com.tivimax.player.ui.vm.holdWhile
 import com.tivimax.player.ui.main.HomeTab
 import com.tivimax.player.ui.tv.guide.TvRemoteMap
 import com.tivimax.player.ui.vm.toEpgProgram
@@ -47,6 +49,13 @@ private const val TAG_TIMING = "VodTiming"
 private const val DETAIL_CACHE_SIZE = 40
 // TV'de afiş üzerinde bu kadar durulursa detay bilgisi önceden çekilir (hızlı kaydırmada istek fırtınası olmaz)
 private const val DETAIL_PREFETCH_DWELL_MS = 450L
+
+// Güncelleme adımları: 1 kategoriler, 2 kanallar, 3 filmler, 4 diziler
+private const val SYNC_STEP_LIVE = 2
+private const val SYNC_STEP_VOD = 3
+private const val SYNC_STEP_SERIES = 4
+private const val BANNER_VISIBLE_MS = 10_000L
+private const val EPG_CHECK_INTERVAL_MS = 60 * 60_000L
 
 sealed class Screen {
     object Splash : Screen()
@@ -484,9 +493,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var playJob: Job? = null
     private var isDemoMode: Boolean = false
 
-    // Genel Arama Durumu (Tüm kategoriler/bölümler arası arama aktarımı)
-    val globalSearchQuery = MutableStateFlow("")
-
     // ============================================================================
     // EVRENSEL ARAMA (UNIVERSAL SEARCH)
     // ============================================================================
@@ -573,9 +579,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val playlistSyncState = MutableStateFlow(PlaylistSyncState())
 
     // Eşitleme sürerken tam kanal listesi her 2000 kayıtta bir yeniden okunmasın (zayıf TV kutularında takılma):
-    // eşitleme boyunca son liste tutulur, bitince bir kez yenilenir.
+    // kanallar yazılırken son liste tutulur, bitince bir kez yenilenir.
+    /**
+     * Yayındaki listenin ait olduğu (kategori, arama). Kategori değişince eski liste yenisi okunana dek ekranda kalır;
+     * konumu ve odağı geri veren ekranlar listenin gerçekten yeni seçime ait olmasını bununla bekler.
+     */
+    val liveStreamsKey = MutableStateFlow<Pair<String, String>?>(null)
+    val vodStreamsKey = MutableStateFlow<Pair<String, String>?>(null)
+    val seriesStreamsKey = MutableStateFlow<Pair<String, String>?>(null)
+
+    private fun writingStep(step: Int): Flow<Boolean> =
+        playlistSyncState.map { it.isSyncing && it.currentStepIndex == step }
+
     private val allLiveStreamsRaw: StateFlow<List<LiveStream>> = playlistSyncState
-        .map { it.isSyncing }
+        .map { it.isSyncing && it.currentStepIndex <= SYNC_STEP_LIVE }
         .distinctUntilChanged()
         .flatMapLatest { syncing ->
             if (syncing) emptyFlow() else repository.getLiveStreamsFilteredFlow(null, "", "DEFAULT")
@@ -722,11 +739,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     // ===== G-081 sonu =====
 
-    fun refreshLiveChannels() {
-        loadLiveStreams(selectedLiveCategory.value, forceRefresh = true)
-        loadLiveCategories()
-    }
-
     // Canlı TV Liste Görünüm Modu ("COMPACT" = Kompakt Liste, "GRID" = Izgara, "DETAILED" = Detaylı [Varsayılan])
     val liveViewMode: StateFlow<String> = preferences.liveViewModeFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, UserPreferences.LIVE_VIEW_DETAILED)
@@ -872,15 +884,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val epgRepository = com.tivimax.player.data.epg.EpgRepository(application, repository, preferences)
     val epgDownloadEnabled = preferences.epgDownloadEnabledFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    private var epgJob: Job? = null
+    private var epgJobPlaylistId: String? = null
+    private var lastEpgCheckMs = 0L
+
     private fun scheduleEpgSync() {
-        viewModelScope.launch(Dispatchers.IO) {
-            // G-082: M3U listede rehber yalnız harici adresle iner; adres yoksa rehber yok (sessiz)
+        val previous = epgJob
+        val previousPlaylistId = epgJobPlaylistId
+        lastEpgCheckMs = SystemClock.elapsedRealtime()
+        epgJob = viewModelScope.launch(Dispatchers.IO) {
             val active = playlistRepository.getActivePlaylist()
+            if (previous?.isActive == true) {
+                // Aynı listenin rehberi zaten iniyorsa beklenir; başka listeninki bırakılır, yenisi atlanmaz
+                if (previousPlaylistId != active?.id) previous.cancel()
+                previous.join()
+            }
+            epgJobPlaylistId = active?.id
+            // G-082: M3U listede rehber yalnız harici adresle iner; adres yoksa rehber yok (sessiz)
             val xmltvUrl = if (active?.isM3u == true) active.epgUrl.ifBlank { return@launch } else null
             // Yeni rehber yazıldıysa ekrandaki kanalların bilgisi veritabanından tazelenir
             if (epgRepository.syncIfNeeded(xmltvUrl = xmltvUrl)) epgCache.refreshFromDatabase()
         }
     }
+
+    /** Uygulama günlerce açık kalırsa rehber eskimesin; zamanı gelip gelmediğine EpgRepository karar verir. */
+    private fun refreshEpgIfStale() {
+        if (!_isLoggedIn.value || isDemoMode || syncJob?.isActive == true || _isSwitchingPlaylist.value) return
+        if (!com.tivimax.player.data.reminder.ReminderEvents.isForeground || isWatchingFullscreen()) return
+        if (SystemClock.elapsedRealtime() - lastEpgCheckMs < EPG_CHECK_INTERVAL_MS) return
+        scheduleEpgSync()
+    }
+
+    private fun isWatchingFullscreen(): Boolean = _isVideoFullscreen.value && playerManager.isPlaying.value
 
     fun setEpgDownloadEnabled(enabled: Boolean) {
         viewModelScope.launch {
@@ -1039,18 +1074,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val list = groups[groupId].orEmpty()
                         if (q.isBlank()) list else list.filter { TurkishStringNormalizer.matches(it.name, q) }
                     }
-                } else combine(repository.getLiveStreamsFilteredFlow(filterCat, q, sort.name), blockedLiveCategoryIds) { list, blocked ->
+                } else if (q.isNotBlank()) {
+                    // Arama bütün kanallarda, bellekteki süzülmüş listede yapılır ("ışık" yazınca "IŞIK" da bulunur)
+                    allLiveStreams.map { list -> LiveChannelSearch.search(list, q, sort) }
+                } else combine(
+                    repository.getLiveStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_LIVE)),
+                    blockedLiveCategoryIds
+                ) { list, blocked ->
                     AdultFilter.filterBlocked(list, blocked) { it.categoryId }
                 }
                 sourceFlow
-                    .flowOn(Dispatchers.Default)
-                    .catch { e -> Log.w("MainViewModel", "Live streams filtered flow error", e) }
-                    .collect { streams ->
+                    // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
+                    .onEach { streams ->
                         liveStreams.value = streams
-                        if (streams.isNotEmpty()) {
-                            liveLoading.value = false
-                        }
+                        liveStreamsKey.value = cat to q
+                        if (streams.isNotEmpty()) liveLoading.value = false
                     }
+                    .flowOn(Dispatchers.Default)
+                    .catch { e ->
+                        Log.w("MainViewModel", "Live streams filtered flow error", e)
+                        liveStreamsKey.value = cat to q
+                    }
+                    .collect()
             }
         }
 
@@ -1064,17 +1109,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .collectLatest { (cat, q, sort) ->
                 val filterCat = if (q.isNotBlank() || cat == "all") null else cat
-                combine(repository.getVodStreamsFilteredFlow(filterCat, q, sort.name), blockedVodCategoryIds) { list, blocked ->
+                combine(
+                    repository.getVodStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_VOD)),
+                    blockedVodCategoryIds
+                ) { list, blocked ->
                     AdultFilter.filterBlocked(list, blocked) { it.categoryId }
                 }
-                    .flowOn(Dispatchers.Default)
-                    .catch { e -> Log.w("MainViewModel", "Vod streams filtered flow error", e) }
-                    .collect { streams ->
+                    // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
+                    .onEach { streams ->
                         vodStreams.value = streams
-                        if (streams.isNotEmpty()) {
-                            vodLoading.value = false
-                        }
+                        vodStreamsKey.value = cat to q
+                        if (streams.isNotEmpty()) vodLoading.value = false
                     }
+                    .flowOn(Dispatchers.Default)
+                    .catch { e ->
+                        Log.w("MainViewModel", "Vod streams filtered flow error", e)
+                        vodStreamsKey.value = cat to q
+                    }
+                    .collect()
             }
         }
 
@@ -1088,17 +1140,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .collectLatest { (cat, q, sort) ->
                 val filterCat = if (q.isNotBlank() || cat == "all") null else cat
-                combine(repository.getSeriesStreamsFilteredFlow(filterCat, q, sort.name), blockedSeriesCategoryIds) { list, blocked ->
+                combine(
+                    repository.getSeriesStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_SERIES)),
+                    blockedSeriesCategoryIds
+                ) { list, blocked ->
                     AdultFilter.filterBlocked(list, blocked) { it.categoryId }
                 }
-                    .flowOn(Dispatchers.Default)
-                    .catch { e -> Log.w("MainViewModel", "Series streams filtered flow error", e) }
-                    .collect { streams ->
+                    // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
+                    .onEach { streams ->
                         seriesStreams.value = streams
-                        if (streams.isNotEmpty()) {
-                            seriesLoading.value = false
-                        }
+                        seriesStreamsKey.value = cat to q
+                        if (streams.isNotEmpty()) seriesLoading.value = false
                     }
+                    .flowOn(Dispatchers.Default)
+                    .catch { e ->
+                        Log.w("MainViewModel", "Series streams filtered flow error", e)
+                        seriesStreamsKey.value = cat to q
+                    }
+                    .collect()
             }
         }
 
@@ -1212,16 +1271,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setEpisodesWatched(episodes: List<SeriesEpisode>, watched: Boolean) {
         val progressNow = watchProgressMap.value
         viewModelScope.launch(Dispatchers.IO) {
-            episodes.forEach { episode ->
-                val id = episode.id.toIntOrNull() ?: return@forEach
-                if (watched) {
-                    val knownDuration = progressNow[episode.id]?.durationMs?.takeIf { it > 0L }
-                        ?: episode.info?.durationSecs?.takeIf { it > 0L }?.times(1000L)
-                        ?: 0L
-                    preferences.markWatched(id, knownDuration)
-                } else {
-                    preferences.clearWatched(id)
-                }
+            val known = episodes.mapNotNull { episode -> episode.id.toIntOrNull()?.let { it to episode } }
+            if (watched) {
+                preferences.markWatchedAll(
+                    known.associate { (id, episode) ->
+                        id to (progressNow[episode.id]?.durationMs?.takeIf { it > 0L }
+                            ?: episode.info?.durationSecs?.takeIf { it > 0L }?.times(1000L)
+                            ?: 0L)
+                    }
+                )
+            } else {
+                preferences.clearWatchedAll(known.map { it.first })
+            }
+            known.forEach { (_, episode) ->
                 watchNext.remove(com.tivimax.player.tv.WatchNextPublisher.episodeId(episode.id))
             }
         }
@@ -1350,13 +1412,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun resetDeviceMode() {
-        viewModelScope.launch {
-            preferences.resetDeviceMode()
-            navigateTo(Screen.DeviceModeSetup, addToBackStack = false)
-        }
-    }
-
     fun onDeviceModeSetupCompleted(selectedMode: DeviceMode) {
         _deviceMode.value = selectedMode
         selectedHomeTab.value = startHomeTab()
@@ -1427,6 +1482,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (activePl.isSynced && hasLocalContent()) {
                     navigateTo(Screen.Home, addToBackStack = false)
                     loadInitialData()
+                    checkAndAutoStartLastChannel()
                     scheduleEpgSync() // G-060: son indirmeden 12 saat geçtiyse yenilenir
                 } else {
                     navigateTo(Screen.PlaylistSync, addToBackStack = false)
@@ -1467,6 +1523,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         epgCache.clear()
         catalogPositions.clear()
         lastSelectedSeasonBySeries.clear()
+        returnToEpisode = null
 
         liveCategories.value = emptyList()
         liveStreams.value = emptyList()
@@ -1506,6 +1563,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isSwitchingPlaylist: StateFlow<Boolean> = _isSwitchingPlaylist.asStateFlow()
 
     val targetSettingsSection = MutableStateFlow<String?>(null)
+
+    /** Alt menüde Ayarlar'a yeniden dokununca bölüm listesine döner. */
+    fun openSettingsRoot() {
+        targetSettingsSection.value = "ROOT"
+    }
 
     fun openPlaylistsSettings() {
         targetSettingsSection.value = "PLAYLISTS"
@@ -1952,6 +2014,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             kotlinx.coroutines.delay(PlaylistAutoUpdate.FIRST_CHECK_DELAY_MS)
             while (true) {
                 autoUpdatePlaylistIfDue()
+                refreshEpgIfStale()
                 kotlinx.coroutines.delay(PlaylistAutoUpdate.CHECK_INTERVAL_MS)
             }
         }
@@ -1983,6 +2046,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!screenAllows || playerManager.isDualViewActive.value) return
         if (!com.tivimax.player.data.reminder.ReminderEvents.isForeground) return
         if (syncJob?.isActive == true || _isSwitchingPlaylist.value) return
+        // TV'de tam ekran yayın ana ekranın içinde oynar; izlerken takılmasın diye ertelenir, ama sonsuza dek değil
+        if (isWatchingFullscreen() && !PlaylistAutoUpdate.isOverdue(lastMs, hours, now)) return
         val fromStep = autoSyncResume?.takeIf { it.first == active.id }?.second ?: 1
         startPlaylistSync(fromStep = fromStep, background = true, automatic = true)
     }
@@ -2017,6 +2082,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Yarıda kalan ya da hata veren güncellemeyi baştan başlatmadan, kaldığı adımdan arka planda sürdürür. */
+    fun resumePlaylistUpdate() {
+        val state = playlistSyncState.value
+        startPlaylistSync(fromStep = state.failedStepIndex ?: state.currentStepIndex.coerceAtLeast(1), background = true)
+    }
+
+    /** Yarıda kalan güncelleme var; şerit kapansa da Ayarlar kaldığı yerden sürdürmeyi önerir. */
+    val canResumePlaylistUpdate = MutableStateFlow(false)
+
+    /** Kullanıcı "Durdur" dediğinde: otomatik güncelleme de birkaç dakika sonra kendiliğinden yeniden başlamaz. */
+    fun stopPlaylistUpdateByUser() {
+        val wasRunning = playlistSyncState.value.isSyncing
+        cancelPlaylistSync()
+        canResumePlaylistUpdate.value = wasRunning
+        autoSyncFailedAtMs = SystemClock.elapsedRealtime()
+    }
+
+    /** Durdu ya da hata verdi bilgisi ekranda takılı kalmasın. */
+    private fun hideBannerLater(status: BackgroundSyncStatus) {
+        backgroundSyncStatus.value = status
+        canResumePlaylistUpdate.value = true
+        viewModelScope.launch {
+            delay(BANNER_VISIBLE_MS)
+            if (backgroundSyncStatus.value == status) backgroundSyncStatus.value = BackgroundSyncStatus.HIDDEN
+        }
+    }
+
     /** G-029: Oynatma başlarken çağrılır. Arka plan güncellemesi sürüyorsa durdurur. */
     private fun stopBackgroundSyncForPlayback() {
         if (isBackgroundSyncRun && syncJob?.isActive == true) {
@@ -2024,20 +2116,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             syncJob = null
             isBackgroundSyncRun = false
             val interrupted = playlistSyncState.value
-            playlistSyncState.value = interrupted.copy(isSyncing = false)
+            playlistSyncState.update { it.copy(isSyncing = false) }
             if (isAutoSyncRun) {
                 // Otomatik güncelleme sessizce bırakılır, sonraki denetimde kaldığı adımdan sürer
                 isAutoSyncRun = false
                 autoSyncResume = autoSyncPlaylistId?.takeIf { interrupted.isSyncing }?.let { it to interrupted.currentStepIndex }
             } else {
-                backgroundSyncStatus.value = BackgroundSyncStatus.STOPPED
+                hideBannerLater(BackgroundSyncStatus.STOPPED)
             }
         }
-    }
-
-    /** G-029: Şeritteki "Tekrar dene" / kapatma. */
-    fun dismissBackgroundSyncBanner() {
-        backgroundSyncStatus.value = BackgroundSyncStatus.HIDDEN
     }
 
     fun retryFailedSyncStep() {
@@ -2048,11 +2135,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelPlaylistSync() {
         syncJob?.cancel()
         syncJob = null
-        playlistSyncState.value = playlistSyncState.value.copy(
-            isSyncing = false
-        )
+        playlistSyncState.update { it.copy(isSyncing = false) }
         isBackgroundSyncRun = false
         isAutoSyncRun = false
+        canResumePlaylistUpdate.value = false
         backgroundSyncStatus.value = BackgroundSyncStatus.HIDDEN
     }
 
@@ -2076,6 +2162,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startPlaylistSync(fromStep: Int = 1, background: Boolean = false, automatic: Boolean = false) {
         syncJob?.cancel()
 
+        canResumePlaylistUpdate.value = false
         isBackgroundSyncRun = background
         isAutoSyncRun = automatic
         autoSyncPlaylistId = null
@@ -2137,6 +2224,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val catData = catRes.getOrNull()
                 val total = catData?.totalCount ?: 0
                 updateStep(1, SyncStepStatus.COMPLETED, "$total Kategori hazır", 1f)
+                // "Arayüze geç" ile erken girilince kategoriler ve +18 süzgeci hazır olsun
+                if (!background) withContext(Dispatchers.Main) { loadAllCategories() }
             }
 
             // 2. Adım: Canlı TV Kanalları
@@ -2160,13 +2249,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Aktif liste değişmediyse ilk kurulumu geçerli say ve Canlı TV'yi yükle
                 val activeId = playlistRepository.getActivePlaylistId()
                 if (activeId != targetPlaylistId) return@launch
-                val nowStr = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
-                preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
-                playlistRepository.markSynced(targetPlaylistId, nowStr)
-                scheduleEpgSync() // G-060: canlı kanallar hazır olunca program rehberi arka planda iner
+                // Liste kullanılabilir; "son güncelleme" zamanı ancak bütün adımlar bitince yazılır
+                preferences.setPlaylistSynced(true, playlistId = targetPlaylistId)
+                playlistRepository.markSynced(targetPlaylistId, timestamp = null)
+                // G-060: İlk kurulumda rehber kanallarla gelsin; güncellemede filmlerin yazımını bekletmesin diye sona kalır
+                if (!background) scheduleEpgSync()
                 if (!background) {
                     withContext(Dispatchers.Main) {
-                        loadLiveCategories()
+                        loadAllCategories()
                         loadLiveStreams("all")
                     }
                 }
@@ -2252,10 +2342,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             markFullSyncDone(targetPlaylistId)
             if (background) {
                 loadAccountContentCounts()
+                scheduleEpgSync()
             } else {
-                withContext(Dispatchers.Main) {
-                    loadInitialData()
-                }
+                withContext(Dispatchers.Main) { loadContentAfterSetup() }
             }
 
             playlistSyncState.value = playlistSyncState.value.copy(
@@ -2352,12 +2441,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 updateStep(2, SyncStepStatus.COMPLETED, "${liveResult.savedCount} canlı kanal hazır", 1f)
 
                 if (playlistRepository.getActivePlaylistId() != targetPlaylistId) return
-                val nowStr = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
-                preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
-                playlistRepository.markSynced(targetPlaylistId, nowStr)
+                // Liste kullanılabilir; "son güncelleme" zamanı ancak bütün adımlar bitince yazılır
+                preferences.setPlaylistSynced(true, playlistId = targetPlaylistId)
+                playlistRepository.markSynced(targetPlaylistId, timestamp = null)
                 if (!background) {
                     withContext(Dispatchers.Main) {
-                        loadLiveCategories()
+                        loadAllCategories()
                         loadLiveStreams("all")
                     }
                 }
@@ -2428,9 +2517,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (background) {
             loadAccountContentCounts()
         } else {
-            withContext(Dispatchers.Main) {
-                loadInitialData()
-            }
+            withContext(Dispatchers.Main) { loadContentAfterSetup() }
         }
 
         playlistSyncState.value = playlistSyncState.value.copy(
@@ -2461,30 +2548,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // Güncelleme başka iş parçacığından durdurulabilir: durum oku-yaz yarışına girmeden değişir,
+    // durdurulan güncellemenin son ilerleme bilgisi durumu yeniden "sürüyor"a çeviremez.
     private fun updateStep(stepNumber: Int, status: SyncStepStatus, detail: String, progress: Float) {
-        val updatedSteps = playlistSyncState.value.steps.map { s ->
-            if (s.stepNumber == stepNumber) {
-                s.copy(status = status, detailText = detail, progress = progress)
-            } else s
+        playlistSyncState.update { state ->
+            if (!state.isSyncing) return@update state
+            state.copy(
+                currentStepIndex = stepNumber,
+                steps = state.steps.map { s ->
+                    if (s.stepNumber == stepNumber) s.copy(status = status, detailText = detail, progress = progress) else s
+                }
+            )
         }
-        playlistSyncState.value = playlistSyncState.value.copy(
-            currentStepIndex = stepNumber,
-            steps = updatedSteps
-        )
     }
 
     private fun failStep(stepNumber: Int, error: String) {
-        val updatedSteps = playlistSyncState.value.steps.map { s ->
-            if (s.stepNumber == stepNumber) {
-                s.copy(status = SyncStepStatus.FAILED, errorMessage = error)
-            } else s
+        playlistSyncState.update { state ->
+            state.copy(
+                isSyncing = false,
+                failedStepIndex = stepNumber,
+                errorMessage = error,
+                steps = state.steps.map { s ->
+                    if (s.stepNumber == stepNumber) s.copy(status = SyncStepStatus.FAILED, errorMessage = error) else s
+                }
+            )
         }
-        playlistSyncState.value = playlistSyncState.value.copy(
-            isSyncing = false,
-            failedStepIndex = stepNumber,
-            errorMessage = error,
-            steps = updatedSteps
-        )
         if (isBackgroundSyncRun) {
             isBackgroundSyncRun = false
             if (isAutoSyncRun) {
@@ -2492,27 +2580,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 autoSyncResume = null
                 autoSyncFailedAtMs = SystemClock.elapsedRealtime()
             } else {
-                backgroundSyncStatus.value = BackgroundSyncStatus.FAILED
+                hideBannerLater(BackgroundSyncStatus.FAILED)
             }
         }
     }
 
-    fun checkAndAutoStartLastChannel() {
+    /** Yalnız uygulama açılışında çağrılır: "Son kanalla başla" açıksa son kanalı oynatır. */
+    private fun checkAndAutoStartLastChannel() {
         viewModelScope.launch {
-            val autoStart = preferences.autoStartLastChannelFlow.first()
-            if (autoStart) {
-                val lastStreamId = preferences.lastPlayedStreamIdFlow.first()
-                if (lastStreamId > 0) {
-                    val streams = repository.getLiveStreamsFilteredFlow(null, "", "").first()
-                    val targetChannel = streams.firstOrNull { it.streamId == lastStreamId }
-                    if (targetChannel != null) {
-                        if (deviceMode.value == com.tivimax.player.util.DeviceMode.TV) {
-                            setSelectedHomeTab(com.tivimax.player.ui.main.HomeTab.LIVE_TV)
-                        }
-                        playLiveChannel(targetChannel)
-                    }
-                }
+            if (!preferences.autoStartLastChannelFlow.first()) return@launch
+            val lastStreamId = preferences.lastPlayedStreamIdFlow.first()
+            if (lastStreamId <= 0) return@launch
+            val channel = withContext(Dispatchers.IO) {
+                repository.database?.liveDao()?.getStreamById(lastStreamId)?.toModel()
+            } ?: return@launch
+            // Kilitli kategorideki kanal açılışta kendiliğinden oynamaz
+            val categories = kotlinx.coroutines.withTimeoutOrNull(2_000L) { liveCategories.first { it.isNotEmpty() } }
+                ?: return@launch
+            val blocked = AdultFilter.blockedIds(
+                categories.map { it.categoryId to it.categoryName }, hiddenCategories.value, isParentalUnlocked.value
+            )
+            if (channel.categoryId in blocked) return@launch
+            if (deviceMode.value == com.tivimax.player.util.DeviceMode.TV) {
+                setSelectedHomeTab(com.tivimax.player.ui.main.HomeTab.LIVE_TV)
             }
+            playLiveChannel(channel)
+        }
+    }
+
+    private fun loadAllCategories() {
+        loadLiveCategories()
+        loadVodCategories()
+        loadSeriesCategories()
+    }
+
+    /** İlk kurulum bitince: kullanıcı arayüze çoktan geçtiyse seçtiği kategoriler sıfırlanmaz. */
+    private fun loadContentAfterSetup() {
+        if (_currentScreen.value == Screen.PlaylistSync) {
+            loadInitialData()
+        } else {
+            loadAllCategories()
+            loadAccountContentCounts()
         }
     }
 
@@ -2524,7 +2632,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadSeriesCategories()
         loadSeriesStreams("all")
         loadAccountContentCounts()
-        checkAndAutoStartLastChannel()
     }
 
     fun loadLiveCategories() {
@@ -2708,21 +2815,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Genel Arama: Kullanıcı içerik bulamadığında tüm kategorilerde arama
     fun searchAcrossAllLive(query: String) {
-        globalSearchQuery.value = query
         setLiveSearchQuery(query)
         loadLiveStreams("all")
         selectedHomeTab.value = HomeTab.LIVE_TV
     }
 
     fun searchAcrossAllVod(query: String) {
-        globalSearchQuery.value = query
         setVodSearchQuery(query)
         loadVodStreams("all")
         selectedHomeTab.value = HomeTab.MOVIES
     }
 
     fun searchAcrossAllSeries(query: String) {
-        globalSearchQuery.value = query
         setSeriesSearchQuery(query)
         loadSeriesStreams("all")
         selectedHomeTab.value = HomeTab.SERIES
@@ -2752,7 +2856,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     // Önbellekten gösterilen bilgi varsa tazeleme hatası kullanıcıya yansıtılmaz
                     if (cached != null) return@onFailure
                     if ((_currentScreen.value as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId) {
-                        _seriesDetailError.value = "Dizi bilgileri yüklenemedi. Lütfen tekrar deneyin."
+                        _seriesDetailError.value = "Dizi bilgileri yüklenemedi. Tekrar dene."
                         _seriesDetailLoading.value = false
                     }
                 }
@@ -2762,6 +2866,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loginDemo() {
         if (!BuildConfig.DEBUG) return
         isDemoMode = true
+        liveStreamsKey.value = "all" to ""
+        vodStreamsKey.value = "all" to ""
+        seriesStreamsKey.value = "all" to ""
         _isLoggedIn.value = true
         userInfo.value = XtreamUserInfo(
             username = "Demo Kullanıcı",
@@ -3335,6 +3442,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // G-047: Dizi detayında son seçilen sezon (dizi kimliği → sezon). Uygulama açıkken hatırlanır.
     val lastSelectedSeasonBySeries = mutableMapOf<Int, String>()
+
+    /** TV: listeden açılan bölüm (dizi → bölüm kimliği); oynatıcıdan dönünce odak ona verilir. */
+    var returnToEpisode: Pair<Int, String>? = null
 
     // G-046: TV'de hata ekranında OK → aynı kanalı baştan aç
     fun retryLiveChannel(channel: LiveStream) {

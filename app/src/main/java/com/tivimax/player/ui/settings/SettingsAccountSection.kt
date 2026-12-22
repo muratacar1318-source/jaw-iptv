@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.*
@@ -17,86 +15,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.XtreamUserInfo
-import com.tivimax.player.ui.components.requestFocusSafely
-import com.tivimax.player.ui.design.JawButtonVariant
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
-import kotlinx.coroutines.delay
 
 @Composable
 fun SettingsAccountSection(
     userInfo: XtreamUserInfo?,
-    lastSync: String,
     contentCounts: Triple<Int, Int, Int>?,
     isRefreshing: Boolean,
     onRefreshClick: () -> Unit,
-    onSyncClick: () -> Unit,
-    onLogoutClick: () -> Unit,
     activePlaylistName: String = "Ana liste",
     // G-082: M3U listede Xtream'e özel abonelik/bağlantı bilgisi ve hesap yenileme gizlenir
     isM3uPlaylist: Boolean = false
 ) {
-    var showLogoutDialog by remember { mutableStateOf(false) }
-
-    if (showLogoutDialog) {
-        val cancelFocusRequester = remember { FocusRequester() }
-        LaunchedEffect(Unit) {
-            for (attempt in 0 until 2) {
-                withFrameNanos { }
-                delay(60)
-                if (cancelFocusRequester.requestFocusSafely()) break
-            }
-        }
-
-        AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            containerColor = JawColors.SurfaceElevated,
-            shape = JawShapes.Large,
-            title = {
-                Text(
-                    text = "Bu liste kaldırılsın mı?",
-                    color = JawColors.TextPrimary,
-                    fontSize = JawText.SectionTitle,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "Bu listenin kanalları ve favorileri bu cihazdan silinir. Diğer listelerin etkilenmez.",
-                    color = JawColors.TextSecondary,
-                    fontSize = JawText.Secondary,
-                    lineHeight = JawText.SectionTitle
-                )
-            },
-            confirmButton = {
-                SettingsActionButton(
-                    text = "Bu listeyi kaldır",
-                    variant = JawButtonVariant.DANGER,
-                    onClick = {
-                        showLogoutDialog = false
-                        onLogoutClick()
-                    }
-                )
-            },
-            dismissButton = {
-                SettingsActionButton(
-                    text = "Vazgeç",
-                    variant = JawButtonVariant.SECONDARY,
-                    onClick = { showLogoutDialog = false },
-                    modifier = Modifier.focusRequester(cancelFocusRequester)
-                )
-            }
-        )
-    }
-
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val isTwoColumn = maxWidth >= 720.dp
 
@@ -127,8 +64,6 @@ fun SettingsAccountSection(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     ContentSummaryCard(contentCounts = contentCounts)
-                    SyncCard(lastSync = lastSync, onSyncClick = onSyncClick)
-                    LogoutCard(onLogoutClick = { showLogoutDialog = true })
                 }
             }
         } else {
@@ -148,8 +83,6 @@ fun SettingsAccountSection(
                     ConnectionCard(userInfo = userInfo)
                 }
                 ContentSummaryCard(contentCounts = contentCounts)
-                SyncCard(lastSync = lastSync, onSyncClick = onSyncClick)
-                LogoutCard(onLogoutClick = { showLogoutDialog = true })
             }
         }
     }
@@ -403,47 +336,6 @@ private fun ContentCountColumn(
             text = title,
             color = JawColors.TextMuted,
             fontSize = JawText.Caption
-        )
-    }
-}
-
-@Composable
-private fun SyncCard(
-    lastSync: String,
-    onSyncClick: () -> Unit
-) {
-    SettingsGroupCard(title = "İçerik güncelleme") {
-        val formattedSync = AccountInfoFormatter.formatLastSync(lastSync)
-        SettingsInfoRow(
-            label = "Son güncelleme",
-            value = formattedSync,
-            valueColor = JawColors.Accent
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) {
-            SettingsActionButton(
-                text = "Listeyi şimdi güncelle",
-                variant = JawButtonVariant.PRIMARY,
-                icon = Icons.Default.Sync,
-                onClick = onSyncClick,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
-private fun LogoutCard(onLogoutClick: () -> Unit) {
-    SettingsGroupCard(title = "Liste işlemleri") {
-        SettingsActionRow(
-            title = "Bu listeyi kaldır",
-            subtitle = "Kanallar ve favoriler bu cihazdan silinir",
-            icon = Icons.Default.DeleteOutline,
-            accentColor = JawColors.Danger,
-            onClick = onLogoutClick
         )
     }
 }

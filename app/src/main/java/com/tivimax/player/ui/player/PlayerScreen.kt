@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.player
 
+import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.MainActivity
 import android.app.RemoteAction
 import com.tivimax.player.ui.components.tvKeyboardOptions
@@ -102,6 +103,7 @@ import com.tivimax.player.ui.player.components.CastRouteButton
 import com.tivimax.player.cast.CastController
 import com.tivimax.player.ui.player.components.PlayerSidePanel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 import androidx.lifecycle.Lifecycle
@@ -204,58 +206,51 @@ fun PlayerScreen(
         }
     }
 
+    // Odak önce Oynat düğmesine, o yoksa sürgüye verilir (sürgü yalnız kumandada odak alır)
+    val focusControls: () -> Boolean = {
+        firstButtonFocusRequester.requestFocusSafely() || (isTvDevice && sliderFocusRequester.requestFocusSafely())
+    }
+
+    // Bütün denemeler tükenince çıkan hata penceresi: denetimler kapanır, tuşlar pencereye gider
+    val hasPlaybackError = errorMessage != null && reconnectStatus == null
+    LaunchedEffect(hasPlaybackError) {
+        if (hasPlaybackError) showControls = false
+    }
+
+    // Sonraki bölüm kartı ekrandayken OK ve sol/sağ tuşları karta gider
+    var nextCardVisible by remember { mutableStateOf(false) }
+    var nextCardShownAt by remember { mutableLongStateOf(0L) }
+
     // TV kumandası için ekrana ilk girişte ana video oynatıcıya odağı ver (düşük donanımlı cihazlar için çoklu deneme)
     LaunchedEffect(Unit) {
         for (attempt in 0 until 4) {
             delay(60)
-            try {
-                playerFocusRequester.requestFocus()
-                break
-            } catch (e: Exception) { }
+            if (playerFocusRequester.requestFocusSafely()) break
         }
         // Açılışta denetimler görünüyorsa odak hemen denetimlere geçer
         if (showControls && !showSettingsPanel && !showEpisodesDrawer && !showMoreSheet) {
             repeat(10) {
                 delay(50)
-                try {
-                    firstButtonFocusRequester.requestFocus()
-                    return@LaunchedEffect
-                } catch (_: Exception) {
-                    try {
-                        sliderFocusRequester.requestFocus()
-                        return@LaunchedEffect
-                    } catch (_: Exception) { }
-                }
+                if (focusControls()) return@LaunchedEffect
             }
         }
     }
 
     // HUD açıldığında odağı Oynat/Duraklat (veya Canlı ilk aksiyon) düğmesine, kapandığında ana oynatıcıya ver
-    LaunchedEffect(showControls, showSettingsPanel, showEpisodesDrawer, showMoreSheet, showSleepTimerDialog) {
-        if (showSettingsPanel || showEpisodesDrawer || showMoreSheet || showSleepTimerDialog) {
+    LaunchedEffect(showControls, showSettingsPanel, showEpisodesDrawer, showMoreSheet, showSleepTimerDialog, hasPlaybackError) {
+        if (showSettingsPanel || showEpisodesDrawer || showMoreSheet || showSleepTimerDialog || hasPlaybackError) {
             return@LaunchedEffect
         }
         if (showControls) {
             repeat(5) {
                 delay(50)
-                try {
-                    // TV'de film/dizide odak doğrudan Oynat/Duraklat düğmesine gelir: OK 1 kez basınca anında duraklat/devam et!
-                    firstButtonFocusRequester.requestFocus()
-                    return@LaunchedEffect
-                } catch (_: Exception) {
-                    try {
-                        sliderFocusRequester.requestFocus()
-                        return@LaunchedEffect
-                    } catch (_: Exception) { }
-                }
+                // TV'de film/dizide odak doğrudan Oynat/Duraklat düğmesine gelir: OK 1 kez basınca anında duraklat/devam et!
+                if (focusControls()) return@LaunchedEffect
             }
         } else {
             repeat(4) {
                 delay(40)
-                try {
-                    playerFocusRequester.requestFocus()
-                    return@LaunchedEffect
-                } catch (_: Exception) { }
+                if (playerFocusRequester.requestFocusSafely()) return@LaunchedEffect
             }
         }
     }
@@ -352,6 +347,10 @@ fun PlayerScreen(
         }
     }
 
+    // Tuş basılı tutulunca her tekrar ayrı istek atmaz: ilk basış hemen sarar, sonrakiler birikir, bırakınca son yere gidilir
+    val seekScope = rememberCoroutineScope()
+    var pendingSeek by remember(streamId) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
     val triggerSeek: (Boolean) -> Unit = { isForward ->
         lastInteractionTime = System.currentTimeMillis()
         val now = System.currentTimeMillis()
@@ -366,11 +365,28 @@ fun PlayerScreen(
         }
         lastSeekTriggerTime = now
 
-        if (isForward) {
-            playerManager.forward10Seconds()
+        if (isLive) {
+            if (isForward) playerManager.forward10Seconds() else playerManager.rewind10Seconds()
         } else {
-            playerManager.rewind10Seconds()
+            val target = VodSeek.target(
+                fromMs = optimisticSeekPosition ?: playerManager.currentPosition.value,
+                forward = isForward,
+                durationMs = playerManager.duration.value
+            )
+            optimisticSeekPosition = target
+            pendingSeek?.cancel()
+            if (isQuickSuccession) {
+                pendingSeek = seekScope.launch {
+                    delay(VodSeek.REPEAT_DELAY_MS)
+                    playerManager.seekTo(target)
+                }
+            } else {
+                playerManager.seekTo(target)
+            }
         }
+    }
+    DisposableEffect(streamId) {
+        onDispose { pendingSeek?.cancel() }
     }
 
     // Akıllı HUD ve Tam Ekran Zamanlayıcısı (Canlı TV: 4000ms, VOD: 7000ms)
@@ -385,7 +401,8 @@ fun PlayerScreen(
         }
     }
 
-    LaunchedEffect(showControls, showBottomInfoCard, isPlaying, lastInteractionTime, isUserInteracting, isControlsLocked) {
+    // lastInteractionTime anahtar değildir: döngü onu zaten yeniden okur, her tuşta bütün oynatıcı yeniden çizilmez
+    LaunchedEffect(showControls, showBottomInfoCard, isPlaying, isUserInteracting, isControlsLocked) {
         if ((showControls || showBottomInfoCard) && isPlaying && !isUserInteracting) {
             val timeout = if (isControlsLocked) 4000L else if (isLive) 4000L else 7000L
             while (true) {
@@ -780,6 +797,8 @@ fun PlayerScreen(
             showCategoryManagementDialog = false
         } else if (isZapperActive) {
             viewModel.dismissZapper()
+        } else if (nextCardVisible && !showControls) {
+            autoNextDismissed = true
         } else if (showControls && (isLive || !isBuffering)) {
             // Denetimler açıkken geri önce denetimleri gizler (yüklenen film/dizide doğrudan çıkılır)
             showControls = false
@@ -842,6 +861,22 @@ fun PlayerScreen(
                     if (showOverlayGuide || showRecentChannelsBar || showEpisodesDrawer || showSettingsPanel || showMoreSheet || showChannelDrawer || showDualViewPicker) {
                         registerInteraction()
                         return@onPreviewKeyEvent false
+                    }
+
+                    val isConfirmKey = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER ||
+                        keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                    val isConfirmOrSideKey = isConfirmKey || keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
+                        keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+
+                    // HATA PENCERESİ AÇIKKEN: "Tekrar dene" ve yanındaki düğmeler kullanılabilsin
+                    if (hasPlaybackError && (isConfirmOrSideKey || !isLive)) {
+                        return@onPreviewKeyEvent false
+                    }
+
+                    // SONRAKİ BÖLÜM KARTI: kart tam çıkarken basılan OK yanlışlıkla bölüm değiştirmesin
+                    if (nextCardVisible && !showControls && isConfirmOrSideKey) {
+                        return@onPreviewKeyEvent isConfirmKey &&
+                            System.currentTimeMillis() - nextCardShownAt < NEXT_CARD_OK_GUARD_MS
                     }
 
                     // HUD AÇIKKEN:
@@ -947,15 +982,7 @@ fun PlayerScreen(
                                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
                                 KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
                                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                                    val moved = try {
-                                        firstButtonFocusRequester.requestFocus()
-                                        true
-                                    } catch (_: Exception) {
-                                        try {
-                                            sliderFocusRequester.requestFocus()
-                                            true
-                                        } catch (_: Exception) { false }
-                                    }
+                                    val moved = focusControls()
                                     if (moved) return@onPreviewKeyEvent true
                                 }
                             }
@@ -2599,27 +2626,11 @@ fun PlayerScreen(
                         }
                     }
 
-                    var drawerLimit by remember(liveList) { mutableIntStateOf(50) }
-                    val pagedDrawerList = remember(liveList, drawerLimit) {
-                        liveList.take(drawerLimit)
-                    }
                     val drawerListState = rememberLazyListState()
-                    val shouldLoadMore by remember {
-                        derivedStateOf {
-                            val totalItems = drawerListState.layoutInfo.totalItemsCount
-                            val lastVisible = drawerListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                            totalItems > 0 && lastVisible >= totalItems - 5 && drawerLimit < liveList.size
-                        }
-                    }
-                    LaunchedEffect(shouldLoadMore) {
-                        if (shouldLoadMore) {
-                            drawerLimit += 50
-                        }
-                    }
 
                     LaunchedEffect(showChannelDrawer) {
                         if (showChannelDrawer) {
-                            val currentIndex = pagedDrawerList.indexOfFirst { it.streamId == streamId }
+                            val currentIndex = liveList.indexOfFirst { it.streamId == streamId }
                             if (currentIndex >= 0) {
                                 drawerListState.scrollToItem((currentIndex - 2).coerceAtLeast(0))
                             }
@@ -2632,7 +2643,7 @@ fun PlayerScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         itemsIndexed(
-                            items = pagedDrawerList,
+                            items = liveList,
                             key = { idx, ch -> "drawer_${ch.streamId}_$idx" },
                             contentType = { _, _ -> "drawer_channel" }
                         ) { _, channel ->
@@ -2731,6 +2742,15 @@ fun PlayerScreen(
                 duration = duration,
                 nextEpisode = nextEpisode,
                 isPortrait = isPortrait,
+                takeFocus = isTvDevice && !showControls,
+                onVisibleChange = { visible ->
+                    nextCardVisible = visible
+                    if (visible) {
+                        nextCardShownAt = System.currentTimeMillis()
+                    } else if (!showControls) {
+                        playerFocusRequester.requestFocusSafely()
+                    }
+                },
                 onDismiss = { autoNextDismissed = true },
                 onWatchNow = { viewModel.playNextEpisode() },
                 modifier = Modifier
@@ -2866,7 +2886,7 @@ fun PlayerScreen(
                     val targetFocus = if (seasonEpisodes.isNotEmpty()) episodesFirstFocus else episodesCloseFocus
                     repeat(4) {
                         delay(60)
-                        val ok = runCatching { targetFocus.requestFocus() }.isSuccess
+                        val ok = targetFocus.requestFocusSafely()
                         if (ok) return@LaunchedEffect
                     }
                 }
@@ -3665,6 +3685,9 @@ private fun VodSeekBarSection(
     }
 }
 
+/** Kart çıktıktan sonra bu süre içinde basılan OK yok sayılır. */
+private const val NEXT_CARD_OK_GUARD_MS = 700L
+
 /**
  * Otomatik sonraki bölüm geri sayım kartı — 4 Hz currentPosition akışını kendi içinde izole eder.
  */
@@ -3674,6 +3697,8 @@ private fun NextEpisodeCountdownOverlay(
     duration: Long,
     nextEpisode: com.tivimax.player.data.model.SeriesEpisode,
     isPortrait: Boolean,
+    takeFocus: Boolean,
+    onVisibleChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onWatchNow: () -> Unit,
     modifier: Modifier = Modifier
@@ -3681,6 +3706,19 @@ private fun NextEpisodeCountdownOverlay(
     val currentPosition by playerManager.currentPosition.collectAsState()
     val timeRemainingMs = if (duration > 0) duration - currentPosition else Long.MAX_VALUE
     val showNextEpisodePrompt = timeRemainingMs in 1000L..25_000L
+    val watchNowFocusRequester = remember { FocusRequester() }
+    val currentOnVisibleChange by rememberUpdatedState(onVisibleChange)
+    DisposableEffect(showNextEpisodePrompt) {
+        if (showNextEpisodePrompt) currentOnVisibleChange(true)
+        onDispose { if (showNextEpisodePrompt) currentOnVisibleChange(false) }
+    }
+    LaunchedEffect(showNextEpisodePrompt, takeFocus) {
+        if (!showNextEpisodePrompt || !takeFocus) return@LaunchedEffect
+        repeat(5) {
+            delay(80)
+            if (watchNowFocusRequester.requestFocusSafely()) return@LaunchedEffect
+        }
+    }
     val countdownProgress = ((25_000L - timeRemainingMs).toFloat() / 25_000f).coerceIn(0f, 1f)
 
     AnimatedVisibility(
@@ -3746,7 +3784,7 @@ private fun NextEpisodeCountdownOverlay(
                     var cancelFocused by remember { mutableStateOf(false) }
                     Box(
                         modifier = Modifier
-                            .height(36.dp)
+                            .height(JawSizes.ButtonHeight)
                             .clip(JawShapes.Small)
                             .background(if (cancelFocused) JawColors.Accent else Color.White.copy(alpha = 0.08f))
                             .dpadFocusable(
@@ -3770,13 +3808,14 @@ private fun NextEpisodeCountdownOverlay(
                     var watchNowFocused by remember { mutableStateOf(false) }
                     Box(
                         modifier = Modifier
-                            .height(36.dp)
+                            .height(JawSizes.ButtonHeight)
                             .clip(JawShapes.Small)
                             .background(JawColors.Accent)
                             .then(
                                 if (watchNowFocused) Modifier.border(1.5.dp, Color.White, JawShapes.Small)
                                 else Modifier
                             )
+                            .focusRequester(watchNowFocusRequester)
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 drawFocusBorder = false,
@@ -3788,7 +3827,7 @@ private fun NextEpisodeCountdownOverlay(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Şimdi İzle",
+                            text = "Şimdi izle",
                             fontSize = JawText.Secondary,
                             fontWeight = FontWeight.Bold,
                             color = JawColors.OnAccent

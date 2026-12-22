@@ -216,12 +216,16 @@ class PlaylistRepository(private val context: Context) {
         }
     }
 
-    suspend fun markSynced(id: String, timestamp: String) {
+    /** Listeyi kullanılabilir işaretler. [timestamp] yalnız bütün adımlar bitince verilir; null ise son güncelleme zamanı korunur. */
+    suspend fun markSynced(id: String, timestamp: String?) {
         context.appDataStore.edit { prefs ->
             val current = parsePlaylists(prefs[KEY_PLAYLISTS]).toMutableList()
             val index = current.indexOfFirst { it.id == id }
             if (index >= 0) {
-                current[index] = current[index].copy(isSynced = true, lastSyncAt = timestamp)
+                current[index] = current[index].copy(
+                    isSynced = true,
+                    lastSyncAt = timestamp ?: current[index].lastSyncAt
+                )
                 prefs[KEY_PLAYLISTS] = gson.toJson(current)
             }
         }

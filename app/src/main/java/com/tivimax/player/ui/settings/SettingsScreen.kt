@@ -76,30 +76,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Bölüm sırası telefon, tablet ve TV'de aynıdır; [REMOTE] yalnız TV'de görünür. */
 enum class SettingsSection(val title: String, val icon: ImageVector, val subtitle: String) {
-    PLAYLISTS("Listelerim", Icons.AutoMirrored.Filled.PlaylistPlay, "Oynatma listelerini yönet"),
+    PLAYLISTS("Listelerim", Icons.AutoMirrored.Filled.PlaylistPlay, "Güncelleme, listeler ve kategoriler"),
     ACCOUNT("Hesabım", Icons.Default.AccountCircle, "Abonelik ve içerik özeti"),
-    PLAYER("Oynatıcı", Icons.Default.Tune, "Ses, altyazı ve görüntü"),
     PROFILES("Profiller", Icons.Default.Group, "Kişiye özel favori ve izleme geçmişi"),
-    APPEARANCE("Görünüm", Icons.Default.Palette, "Tema, ekran düzeni ve altyazı"),
-    DEVICE_MODE("Cihaz Türü", Icons.Default.Tv, "Telefon, tablet veya TV düzeni"),
+    PLAYER("Oynatıcı", Icons.Default.Tune, "Dil, altyazı ve görüntü"),
+    APPEARANCE("Görünüm", Icons.Default.Palette, "Tema, ekran düzeni ve cihaz türü"),
+    REMOTE("Kumanda", Icons.Default.SettingsRemote, "Tuşların TV rehberinde ve tam ekranda yaptığı işler"),
     PARENTAL("Ebeveyn Kilidi", Icons.Default.Security, "Yetişkin içerik koruması"),
-    BACKUP_APP("Güncelleme ve Bakım", Icons.Default.SystemUpdate, "Güncelleme, bağlantı testi ve destek"),
-    REMOTE("Kumanda", Icons.Default.SettingsRemote, "Tuşların TV rehberinde ve tam ekranda yaptığı işler")
+    BACKUP_APP("Uygulama ve Destek", Icons.Default.SystemUpdate, "Yeni sürüm, önbellek ve sorun bildirme")
 }
 
-/** TV'de bölümler: önce görünüm ve listeler, sonra oynatma, kumanda ve kilit; bakım en altta. */
-private val TvSettingsOrder = listOf(
-    SettingsSection.APPEARANCE,
-    SettingsSection.PLAYLISTS,
-    SettingsSection.PLAYER,
-    SettingsSection.REMOTE,
-    SettingsSection.PARENTAL,
-    SettingsSection.PROFILES,
-    SettingsSection.ACCOUNT,
-    SettingsSection.DEVICE_MODE,
-    SettingsSection.BACKUP_APP
-)
+private val ListSections = listOf(SettingsSection.PLAYLISTS, SettingsSection.ACCOUNT, SettingsSection.PROFILES)
+private val WatchSections = listOf(SettingsSection.PLAYER, SettingsSection.APPEARANCE, SettingsSection.PARENTAL)
+private val AppSections = listOf(SettingsSection.BACKUP_APP)
 
 /** Bölüm adlarında hızlı gezerken aradan geçilen bölümler boşuna çizilmesin. */
 private const val SECTION_PREVIEW_DELAY_MS = 180L
@@ -142,6 +133,28 @@ private fun deviceModeDisplayDescription(mode: DeviceMode): String = when (mode)
     DeviceMode.TV -> "Kumanda odaklı tam ekran yatay düzen"
 }
 
+@Composable
+private fun SettingsRootGroup(
+    title: String,
+    sections: List<SettingsSection>,
+    summaryOf: (SettingsSection) -> String,
+    onOpen: (SettingsSection) -> Unit
+) {
+    SettingsGroupCard(title = title) {
+        sections.forEachIndexed { index, section ->
+            if (index > 0) SettingsGroupDivider()
+            SettingsCategoryListItem(
+                title = section.title,
+                subtitle = section.subtitle,
+                icon = section.icon,
+                valueSummary = summaryOf(section),
+                inGroup = true,
+                onClick = { onOpen(section) }
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SettingsScreen(viewModel: MainViewModel) {
@@ -159,25 +172,26 @@ fun SettingsScreen(viewModel: MainViewModel) {
     val liveBufferSeconds by viewModel.liveBufferSeconds.collectAsState()
     val decoderMode by viewModel.decoderMode.collectAsState()
     val streamFormat by viewModel.streamFormat.collectAsState()
-    val lastSync by viewModel.preferences.lastSyncTimestampFlow.collectAsState(initial = "")
     val subtitleSize by viewModel.subtitleSize.collectAsState()
     val subtitleColor by viewModel.subtitleColor.collectAsState()
     val storedParentalPin by viewModel.parentalPin.collectAsState()
     val appTheme by viewModel.appTheme.collectAsState()
-    val activeDeviceMode by viewModel.deviceMode.collectAsState()
     val activeProfileForSummary by viewModel.activeProfile.collectAsState()
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val isTv = LocalIsTvDevice.current
-    var selectedSection by rememberSaveable { mutableStateOf(if (isTv) TvSettingsOrder.first() else SettingsSection.PLAYLISTS) }
+    var selectedSection by rememberSaveable { mutableStateOf(SettingsSection.PLAYLISTS) }
     var activeSubPage by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
 
     LaunchedEffect(targetSectionStr) {
         if (targetSectionStr == "PLAYLISTS") {
             selectedSection = SettingsSection.PLAYLISTS
             activeSubPage = SettingsSection.PLAYLISTS
+            viewModel.targetSettingsSection.value = null
+        } else if (targetSectionStr == "ROOT") {
+            activeSubPage = null
             viewModel.targetSettingsSection.value = null
         }
     }
@@ -287,7 +301,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        val sections = if (isTv) TvSettingsOrder else SettingsSection.entries.filter { it != SettingsSection.REMOTE }
+                        val sections = SettingsSection.entries.filter { isTv || it != SettingsSection.REMOTE }
                         sections.forEach { section ->
                             SettingsRailItem(
                                 title = section.title,
@@ -354,7 +368,6 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             section = selectedSection,
                             viewModel = viewModel,
                             userInfo = userInfo,
-                            lastSync = lastSync,
                             decoderMode = decoderMode,
                             streamFormat = streamFormat,
                             defaultAspectRatio = defaultAspectRatio,
@@ -401,9 +414,6 @@ fun SettingsScreen(viewModel: MainViewModel) {
             ) { currentPage ->
                 if (currentPage == null) {
                     val activeThemeLabel = remember(appTheme) { themeDisplayLabel(appTheme) }
-                    val playerSummary = remember(decoderMode, liveBufferSeconds) {
-                        "${if (decoderMode == "SOFTWARE") "Uyumlu" else "Hızlı"} · $liveBufferSeconds sn"
-                    }
 
                     Column(
                         modifier = Modifier
@@ -421,86 +431,21 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                         )
 
-                        // Grup 1: Hesap ve Listeler
-                        SettingsGroupCard(title = "Hesap ve listeler") {
-                            SettingsCategoryListItem(
-                                title = SettingsSection.PLAYLISTS.title,
-                                subtitle = "",
-                                icon = SettingsSection.PLAYLISTS.icon,
-                                valueSummary = activePlaylist?.name ?: "",
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.PLAYLISTS }
-                            )
-                            SettingsGroupDivider()
-                            SettingsCategoryListItem(
-                                title = SettingsSection.ACCOUNT.title,
-                                subtitle = "",
-                                icon = SettingsSection.ACCOUNT.icon,
-                                valueSummary = userInfo?.username?.ifBlank { null } ?: "",
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.ACCOUNT }
-                            )
+                        val summaryOf: (SettingsSection) -> String = { section ->
+                            when (section) {
+                                SettingsSection.PLAYLISTS -> activePlaylist?.name.orEmpty()
+                                SettingsSection.ACCOUNT -> userInfo?.username.orEmpty()
+                                SettingsSection.PROFILES -> activeProfileForSummary.name
+                                SettingsSection.APPEARANCE -> activeThemeLabel
+                                SettingsSection.PARENTAL -> if (storedParentalPin.isNotEmpty()) "Açık" else "Kapalı"
+                                SettingsSection.BACKUP_APP -> com.tivimax.player.BuildConfig.VERSION_NAME
+                                else -> ""
+                            }
                         }
-
-                        // Grup 2: Tercihler
-                        SettingsGroupCard(title = "Tercihler") {
-                            SettingsCategoryListItem(
-                                title = SettingsSection.PLAYER.title,
-                                subtitle = "",
-                                icon = SettingsSection.PLAYER.icon,
-                                valueSummary = playerSummary,
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.PLAYER }
-                            )
-                            SettingsGroupDivider()
-                            SettingsCategoryListItem(
-                                title = SettingsSection.PROFILES.title,
-                                subtitle = "",
-                                icon = SettingsSection.PROFILES.icon,
-                                valueSummary = activeProfileForSummary.name,
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.PROFILES }
-                            )
-                            SettingsGroupDivider()
-                            SettingsCategoryListItem(
-                                title = SettingsSection.APPEARANCE.title,
-                                subtitle = "",
-                                icon = SettingsSection.APPEARANCE.icon,
-                                valueSummary = activeThemeLabel,
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.APPEARANCE }
-                            )
-                            SettingsGroupDivider()
-                            SettingsCategoryListItem(
-                                title = SettingsSection.DEVICE_MODE.title,
-                                subtitle = "",
-                                icon = SettingsSection.DEVICE_MODE.icon,
-                                valueSummary = deviceModeDisplayTitle(activeDeviceMode),
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.DEVICE_MODE }
-                            )
-                            SettingsGroupDivider()
-                            SettingsCategoryListItem(
-                                title = SettingsSection.PARENTAL.title,
-                                subtitle = "",
-                                icon = SettingsSection.PARENTAL.icon,
-                                valueSummary = if (storedParentalPin.isNotEmpty()) "Açık" else "Kapalı",
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.PARENTAL }
-                            )
-                        }
-
-                        // Grup 3: Sistem
-                        SettingsGroupCard(title = "Sistem") {
-                            SettingsCategoryListItem(
-                                title = SettingsSection.BACKUP_APP.title,
-                                subtitle = "",
-                                icon = SettingsSection.BACKUP_APP.icon,
-                                valueSummary = "v${com.tivimax.player.BuildConfig.VERSION_NAME}",
-                                inGroup = true,
-                                onClick = { activeSubPage = SettingsSection.BACKUP_APP }
-                            )
-                        }
+                        val openSection: (SettingsSection) -> Unit = { activeSubPage = it }
+                        SettingsRootGroup("Liste ve hesap", ListSections, summaryOf, openSection)
+                        SettingsRootGroup("İzleme", WatchSections, summaryOf, openSection)
+                        SettingsRootGroup("Uygulama", AppSections, summaryOf, openSection)
 
                         Spacer(modifier = Modifier.height(88.dp))
                     }
@@ -523,7 +468,6 @@ fun SettingsScreen(viewModel: MainViewModel) {
                                 section = currentPage,
                                 viewModel = viewModel,
                                 userInfo = userInfo,
-                                lastSync = lastSync,
                                 decoderMode = decoderMode,
                                 streamFormat = streamFormat,
                                 defaultAspectRatio = defaultAspectRatio,
@@ -713,7 +657,6 @@ private fun RenderSelectedSection(
     section: SettingsSection,
     viewModel: MainViewModel,
     userInfo: XtreamUserInfo?,
-    lastSync: String,
     decoderMode: String,
     streamFormat: String,
     defaultAspectRatio: String,
@@ -740,7 +683,7 @@ private fun RenderSelectedSection(
         // 0. LİSTELERİM
         // ==========================================
         SettingsSection.PLAYLISTS -> {
-            SettingsPlaylistsSection(viewModel = viewModel)
+            SettingsPlaylistsSection(viewModel = viewModel, onOpenCategoryDialog = onOpenCategoryDialog)
         }
 
         // ==========================================
@@ -750,7 +693,7 @@ private fun RenderSelectedSection(
             SettingsProfilesSection(viewModel = viewModel)
         }
 
-        // Yalnız TV'de görünür (bkz. TvSettingsOrder)
+        // Yalnız TV'de görünür
         SettingsSection.REMOTE -> {
             val remoteMap by viewModel.tvRemoteMap.collectAsState()
             SettingsRemoteSection(remoteMap = remoteMap, onChange = { viewModel.setTvRemoteMap(it) })
@@ -771,7 +714,6 @@ private fun RenderSelectedSection(
 
             SettingsAccountSection(
                 userInfo = userInfo,
-                lastSync = lastSync,
                 contentCounts = contentCounts,
                 isRefreshing = isRefreshing,
                 onRefreshClick = {
@@ -779,8 +721,6 @@ private fun RenderSelectedSection(
                         UserMessages.show(msg)
                     }
                 },
-                onSyncClick = { viewModel.refreshPlaylistContent() },
-                onLogoutClick = { viewModel.logout() },
                 activePlaylistName = activePlaylist?.name ?: "Ana liste",
                 isM3uPlaylist = activePlaylist?.isM3u == true // G-082
             )
@@ -960,82 +900,20 @@ private fun RenderSelectedSection(
                     )
                 }
 
-                SettingsGroupCard(title = "Yayın ve akıcılık") {
-                    SettingsValueRow(
-                        title = "Canlı yayın biçimi",
-                        subtitle = "Akış kararlılığı ve gecikme tercihi",
-                        valueText = if (streamFormat == "HLS") "Düşük gecikme" else "Standart",
-                        icon = Icons.Default.LiveTv,
-                        onClick = { openDialog = PlayerDialogType.STREAM_FORMAT }
-                    )
-                    SettingsGroupDivider()
-                    SettingsValueRow(
-                        title = "Canlı yayın ön yükleme",
-                        subtitle = "Zayıf bağlantıda takılmayı azaltır",
-                        valueText = "$liveBufferSeconds sn",
-                        icon = Icons.Default.Speed,
-                        onClick = { openDialog = PlayerDialogType.LIVE_BUFFER }
-                    )
-                    SettingsGroupDivider()
-                    SettingsValueRow(
-                        title = "Film ve dizi ön yükleme",
-                        subtitle = "İzleme öncesi tampon süresi",
-                        valueText = "$vodBufferSeconds sn",
-                        icon = Icons.Default.Movie,
-                        onClick = { openDialog = PlayerDialogType.VOD_BUFFER }
-                    )
-                    SettingsGroupDivider()
-                    SettingsValueRow(
-                        title = "Görüntü işleme",
-                        subtitle = "Siyah ekran veya takılmada uyumlu seç",
-                        valueText = if (decoderMode == "SOFTWARE") "Uyumlu" else "Hızlı",
-                        icon = Icons.Default.HighQuality,
-                        onClick = { openDialog = PlayerDialogType.DECODER_MODE }
-                    )
-                    SettingsGroupDivider()
-                    // G-060: Program rehberini toplu indir (zayıf TV kutularında kapatılabilir)
-                    val epgDownloadEnabled by viewModel.epgDownloadEnabled.collectAsState()
-                    SettingsToggleRow(
-                        title = "Program rehberini indir",
-                        subtitle = if (epgDownloadEnabled) {
-                            "2 günlük yayın akışı arka planda iner"
-                        } else {
-                            "Kapalı; her kanalın programı ayrı istenir"
-                        },
-                        checked = epgDownloadEnabled,
-                        icon = Icons.Default.DateRange,
-                        onCheckedChange = { enabled -> viewModel.setEpgDownloadEnabled(enabled) }
-                    )
-                }
+                SettingsSubtitleCard(
+                    subtitleSize = subtitleSize,
+                    subtitleColor = subtitleColor,
+                    onSizeChange = { viewModel.setSubtitleSize(it) },
+                    onColorChange = { scope.launch { viewModel.preferences.setSubtitleColor(it) } }
+                )
 
-                SettingsGroupCard(title = "Görüntü ve davranış") {
+                SettingsGroupCard(title = "Görüntü ve açılış") {
                     SettingsValueRow(
                         title = "Görüntü boyutu",
                         subtitle = "Videonun ekrana yerleşme biçimi",
                         valueText = aspectRatioOptions.firstOrNull { it.value == defaultAspectRatio }?.label ?: "Orijinal",
                         icon = Icons.Default.AspectRatio,
                         onClick = { openDialog = PlayerDialogType.ASPECT_RATIO }
-                    )
-                    SettingsGroupDivider()
-                    val lightMode by viewModel.lightMode.collectAsState()
-                    SettingsToggleRow(
-                        title = "Hafif kip",
-                        subtitle = "Zayıf cihazlar için ek özellikleri kapatır",
-                        checked = lightMode,
-                        icon = Icons.Default.Speed,
-                        onCheckedChange = { enabled ->
-                            scope.launch { viewModel.preferences.setLightMode(enabled) }
-                        }
-                    )
-                    SettingsGroupDivider()
-                    SettingsToggleRow(
-                        title = "Kare hızı eşleme",
-                        subtitle = "Ekran yenilemesini yayına uyarlar",
-                        checked = autoFrameRate,
-                        icon = Icons.Default.DisplaySettings,
-                        onCheckedChange = { enabled ->
-                            scope.launch { viewModel.preferences.setAutoFrameRate(enabled) }
-                        }
                     )
                     SettingsGroupDivider()
                     if (!isTv) {
@@ -1057,6 +935,94 @@ private fun RenderSelectedSection(
                             scope.launch { viewModel.preferences.setAutoStartLastChannel(enabled) }
                         }
                     )
+                }
+
+                SettingsGroupCard(title = "Yayın takılıyorsa") {
+                    SettingsActionRow(
+                        title = "Bağlantı testi",
+                        subtitle = if (isTestingSpeed) "Bağlantı hızın ölçülüyor…" else "Önce bağlantını kontrol et",
+                        icon = Icons.Default.NetworkCheck,
+                        isLoading = isTestingSpeed,
+                        onClick = { viewModel.runSpeedTest() }
+                    )
+                    speedTestResult?.let { result ->
+                        Text(
+                            text = result,
+                            color = JawColors.Accent,
+                            fontSize = JawText.Secondary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .background(JawColors.SurfaceVariant, JawShapes.Small)
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
+                    SettingsGroupDivider()
+                    SettingsValueRow(
+                        title = "Canlı yayın ön yükleme",
+                        subtitle = "Zayıf bağlantıda takılmayı azaltır",
+                        valueText = "$liveBufferSeconds sn",
+                        icon = Icons.Default.Speed,
+                        onClick = { openDialog = PlayerDialogType.LIVE_BUFFER }
+                    )
+                    SettingsGroupDivider()
+                    SettingsValueRow(
+                        title = "Görüntü işleme",
+                        subtitle = "Siyah ekranda uyumlu seç",
+                        valueText = if (decoderMode == "SOFTWARE") "Uyumlu" else "Hızlı",
+                        icon = Icons.Default.HighQuality,
+                        onClick = { openDialog = PlayerDialogType.DECODER_MODE }
+                    )
+                    SettingsGroupDivider()
+                    val lightMode by viewModel.lightMode.collectAsState()
+                    SettingsToggleRow(
+                        title = "Hafif kip",
+                        subtitle = "Zayıf cihazlar için ek özellikleri kapatır",
+                        checked = lightMode,
+                        icon = Icons.Default.BatterySaver,
+                        onCheckedChange = { enabled ->
+                            scope.launch { viewModel.preferences.setLightMode(enabled) }
+                        }
+                    )
+                }
+
+                var showAdvanced by rememberSaveable { mutableStateOf(false) }
+                SettingsGroupCard(title = "Gelişmiş") {
+                    SettingsActionRow(
+                        title = if (showAdvanced) "Gelişmiş ayarları gizle" else "Gelişmiş ayarları göster",
+                        subtitle = "Yayın biçimi, film ön yükleme ve kare hızı",
+                        icon = if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        onClick = { showAdvanced = !showAdvanced }
+                    )
+                    if (showAdvanced) {
+                        SettingsGroupDivider()
+                        SettingsValueRow(
+                            title = "Canlı yayın biçimi",
+                            subtitle = "Yayın geride kalıyorsa değiştir",
+                            valueText = if (streamFormat == "HLS") "Düşük gecikme" else "Standart",
+                            icon = Icons.Default.LiveTv,
+                            onClick = { openDialog = PlayerDialogType.STREAM_FORMAT }
+                        )
+                        SettingsGroupDivider()
+                        SettingsValueRow(
+                            title = "Film ve dizi ön yükleme",
+                            subtitle = "Önceden indirilen süre",
+                            valueText = "$vodBufferSeconds sn",
+                            icon = Icons.Default.Movie,
+                            onClick = { openDialog = PlayerDialogType.VOD_BUFFER }
+                        )
+                        SettingsGroupDivider()
+                        SettingsToggleRow(
+                            title = "Kare hızı eşleme",
+                            subtitle = "Ekran yenilemesini yayına uyarlar",
+                            checked = autoFrameRate,
+                            icon = Icons.Default.DisplaySettings,
+                            onCheckedChange = { enabled ->
+                                scope.launch { viewModel.preferences.setAutoFrameRate(enabled) }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -1200,172 +1166,32 @@ private fun RenderSelectedSection(
                     }
                 }
 
-                SettingsGroupCard(title = "Altyazı görünümü") {
-                    val currentNorm = when (subtitleSize) {
-                        "KUCUK" -> "14"
-                        "ORTA" -> "18"
-                        "BUYUK" -> "22"
-                        "COK_BUYUK" -> "26"
-                        else -> subtitleSize
-                    }
-                    val previewSp = currentNorm.toFloatOrNull() ?: 18f
-                    val previewColor = when (subtitleColor) {
-                        "SARI" -> JawColors.Gold
-                        "YESIL" -> JawColors.Success
-                        "MAVI" -> AppThemes.ClassicBlue.brand
-                        else -> Color.White
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            shape = JawShapes.Medium,
-                            color = JawColors.Background,
-                            border = BorderStroke(0.75.dp, JawColors.Border.copy(alpha = 0.65f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 16.dp, horizontal = 14.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Örnek altyazı metni",
-                                    color = previewColor,
-                                    fontSize = (previewSp * 0.85f).sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center
-                                )
+                val activeDeviceMode by viewModel.deviceMode.collectAsState()
+                var showDeviceDialog by remember { mutableStateOf(false) }
+                if (showDeviceDialog) {
+                    SettingsSelectionDialog(
+                        title = "Cihaz türü",
+                        subtitle = "Ekran düzeni seçtiğin cihaza göre değişir.",
+                        options = remember {
+                            DeviceMode.entries.map {
+                                SettingsChoiceItem(it, deviceModeDisplayTitle(it), deviceModeDisplayDescription(it))
                             }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Boyut",
-                                color = JawColors.TextSecondary,
-                                fontSize = JawText.Secondary,
-                                fontWeight = FontWeight.Medium
-                            )
-                            val sizeOptions = listOf(
-                                "14" to "Küçük",
-                                "18" to "Orta",
-                                "22" to "Büyük",
-                                "26" to "Çok büyük"
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                sizeOptions.forEach { (sizeVal, label) ->
-                                    SettingsChoiceChip(
-                                        label = label,
-                                        selected = currentNorm == sizeVal,
-                                        onClick = {
-                                            viewModel.setSubtitleSize(sizeVal)
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Renk",
-                                color = JawColors.TextSecondary,
-                                fontSize = JawText.Secondary,
-                                fontWeight = FontWeight.Medium
-                            )
-                            val colorOptions = listOf(
-                                Triple("BEYAZ", "Beyaz", Color.White),
-                                Triple("SARI", "Sarı", JawColors.Gold),
-                                Triple("YESIL", "Yeşil", JawColors.Success),
-                                Triple("MAVI", "Mavi", AppThemes.ClassicBlue.brand)
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                colorOptions.forEach { (key, label, swatch) ->
-                                    SettingsChoiceChip(
-                                        label = label,
-                                        selected = subtitleColor == key,
-                                        swatchColor = swatch,
-                                        onClick = {
-                                            scope.launch { viewModel.preferences.setSubtitleColor(key) }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                SettingsGroupCard(title = "Kategori yönetimi") {
-                    SettingsActionRow(
-                        title = "Kategorileri düzenle",
-                        subtitle = "Kategorileri gizle veya en üste sabitle",
-                        icon = Icons.Default.Tune,
-                        onClick = onOpenCategoryDialog
+                        },
+                        selectedValue = activeDeviceMode,
+                        onSelect = { mode ->
+                            viewModel.setDeviceMode(mode)
+                            UserMessages.show("Cihaz türü: ${deviceModeDisplayTitle(mode)}")
+                        },
+                        onDismiss = { showDeviceDialog = false }
                     )
                 }
-            }
-        }
-
-        // ==========================================
-        // 4. CİHAZ TÜRÜ
-        // ==========================================
-        SettingsSection.DEVICE_MODE -> {
-            val activeDeviceMode by viewModel.deviceMode.collectAsState()
-
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                SettingsGroupCard(
-                    title = "Cihaz düzeni",
-                    subtitle = "Aktif: ${deviceModeDisplayTitle(activeDeviceMode)}"
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        DeviceMode.entries.forEach { mode ->
-                            val icon = when (mode) {
-                                DeviceMode.PHONE -> Icons.Default.PhoneAndroid
-                                DeviceMode.TABLET -> Icons.Default.TabletAndroid
-                                DeviceMode.TV -> Icons.Default.Tv
-                            }
-                            SettingsOptionCard(
-                                title = deviceModeDisplayTitle(mode),
-                                description = deviceModeDisplayDescription(mode),
-                                icon = icon,
-                                selected = activeDeviceMode == mode,
-                                onClick = {
-                                    viewModel.setDeviceMode(mode)
-                                    UserMessages.show("Cihaz türü: ${deviceModeDisplayTitle(mode)}")
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-
-                SettingsGroupCard(title = "İlk kurulum") {
-                    SettingsActionRow(
-                        title = "İlk kurulumu tekrar göster",
-                        subtitle = "Sonraki açılışta cihaz türünü yeniden sorar",
-                        icon = Icons.Default.RestartAlt,
-                        accentColor = JawColors.Danger,
-                        onClick = {
-                            viewModel.resetDeviceMode()
-                            UserMessages.show("İlk kurulum sıfırlandı.")
-                        }
+                SettingsGroupCard(title = "Cihaz") {
+                    SettingsValueRow(
+                        title = "Cihaz türü",
+                        subtitle = "Telefon, tablet veya televizyon düzeni",
+                        valueText = deviceModeDisplayTitle(activeDeviceMode),
+                        icon = Icons.Default.Tv,
+                        onClick = { showDeviceDialog = true }
                     )
                 }
             }
@@ -1402,20 +1228,11 @@ private fun RenderSelectedSection(
                         onClick = onOpenPinDialog
                     )
                 }
-
-                SettingsGroupCard(title = "Kategori kontrolü") {
-                    SettingsActionRow(
-                        title = "Kategorileri gizle veya sırala",
-                        subtitle = "İstemediğin kategorileri gizle, sık izlediklerini sabitle",
-                        icon = Icons.Default.VisibilityOff,
-                        onClick = onOpenCategoryDialog
-                    )
-                }
             }
         }
 
         // ==========================================
-        // 6. GÜNCELLEME VE BAKIM
+        // 6. UYGULAMA VE DESTEK
         // ==========================================
         SettingsSection.BACKUP_APP -> {
             val isCheckingUpdate by viewModel.autoUpdateManager.isChecking.collectAsState()
@@ -1430,44 +1247,24 @@ private fun RenderSelectedSection(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                SettingsGroupCard(title = "Uygulama güncellemesi") {
+                SettingsGroupCard(title = "Uygulama sürümü") {
+                    SettingsInfoRow(
+                        label = "Sürüm",
+                        value = "${AppConfig.APP_NAME} ${com.tivimax.player.BuildConfig.VERSION_NAME}",
+                        valueColor = JawColors.Accent
+                    )
+
+                    SettingsGroupDivider()
                     SettingsActionRow(
-                        title = "Güncellemeleri kontrol et",
-                        subtitle = if (isCheckingUpdate) "Yeni sürüm denetleniyor…" else "Yeni sürüm olup olmadığını kontrol et",
+                        title = "Yeni sürümü kontrol et",
+                        subtitle = if (isCheckingUpdate) "Yeni sürüm denetleniyor…" else "Uygulamanın en son sürümünü arar",
                         icon = Icons.Default.SystemUpdate,
                         isLoading = isCheckingUpdate,
                         onClick = { viewModel.checkForUpdates(isManual = true) }
                     )
                 }
 
-                SettingsGroupCard(title = "Bağlantı ve önbellek") {
-                    SettingsActionRow(
-                        title = "Bağlantı testi",
-                        subtitle = if (isTestingSpeed) "Bağlantı hızın ölçülüyor…" else "Yayınlar takılıyorsa bağlantını kontrol et",
-                        icon = Icons.Default.NetworkCheck,
-                        isLoading = isTestingSpeed,
-                        onClick = { viewModel.runSpeedTest() }
-                    )
-
-                    speedTestResult?.let { result ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 6.dp)
-                                .background(JawColors.SurfaceVariant, JawShapes.Small)
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = result,
-                                color = JawColors.Accent,
-                                fontSize = JawText.Secondary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    SettingsGroupDivider()
-
+                SettingsGroupCard(title = "Bakım") {
                     SettingsActionRow(
                         title = "Önbelleği temizle",
                         subtitle = if (isClearingCache) "Önbellek temizleniyor…" else "Logolar ve görseller yenilenir, listelerin silinmez",
@@ -1502,15 +1299,7 @@ private fun RenderSelectedSection(
                     )
                 }
 
-                SettingsGroupCard(title = "Destek ve hakkında") {
-                    SettingsInfoRow(
-                        label = "Sürüm",
-                        value = "${AppConfig.APP_NAME} ${com.tivimax.player.BuildConfig.VERSION_NAME}",
-                        valueColor = JawColors.Accent
-                    )
-
-                    SettingsGroupDivider()
-
+                SettingsGroupCard(title = "Destek") {
                     // G-051/G-062: "Sorun bildir" her zaman görünür; "Kayıtları sil" yalnızca kayıt varken görünür.
                     SettingsActionRow(
                         title = "Sorun bildir",
@@ -1560,83 +1349,4 @@ private fun RenderSelectedSection(
             }
         }
     }
-}
-
-/**
- * Cihaz Modu Seçim ve Değiştirme Modal Diyaloğu.
- */
-@Composable
-fun DeviceModeSelectionDialog(
-    viewModel: MainViewModel,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val currentMode by viewModel.deviceMode.collectAsState()
-    var selectedMode by remember(currentMode) { mutableStateOf(currentMode) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = JawColors.SurfaceElevated,
-        shape = JawShapes.Large,
-        title = {
-            Text(
-                text = "Cihaz türünü değiştir",
-                color = JawColors.TextPrimary,
-                fontSize = JawText.SectionTitle,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DeviceMode.entries.forEach { mode ->
-                    val icon = when (mode) {
-                        DeviceMode.PHONE -> Icons.Default.PhoneAndroid
-                        DeviceMode.TABLET -> Icons.Default.TabletAndroid
-                        DeviceMode.TV -> Icons.Default.Tv
-                    }
-                    SettingsOptionCard(
-                        title = deviceModeDisplayTitle(mode),
-                        description = deviceModeDisplayDescription(mode),
-                        icon = icon,
-                        selected = selectedMode == mode,
-                        onClick = { selectedMode = mode },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                SettingsActionButton(
-                    text = "İlk kurulumu tekrar göster",
-                    variant = JawButtonVariant.TEXT,
-                    icon = Icons.Default.RestartAlt,
-                    onClick = {
-                        viewModel.resetDeviceMode()
-                        UserMessages.show("İlk kurulum sıfırlandı.")
-                        onDismiss()
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            SettingsActionButton(
-                text = "Uygula",
-                variant = JawButtonVariant.PRIMARY,
-                onClick = {
-                    viewModel.setDeviceMode(selectedMode)
-                    UserMessages.show("Cihaz türü: ${deviceModeDisplayTitle(selectedMode)}")
-                    onDismiss()
-                }
-            )
-        },
-        dismissButton = {
-            SettingsActionButton(
-                text = "İptal",
-                variant = JawButtonVariant.SECONDARY,
-                onClick = onDismiss
-            )
-        }
-    )
 }

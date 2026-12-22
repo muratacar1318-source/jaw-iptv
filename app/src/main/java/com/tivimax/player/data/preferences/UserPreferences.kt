@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 val Context.appDataStore by preferencesDataStore(name = "tivimax_preferences")
 
@@ -524,11 +525,11 @@ class UserPreferences(private val context: Context) {
         }
     }
 
-    suspend fun getWatchProgress(streamId: Int, playlistId: String? = null): WatchProgress? {
+    suspend fun getWatchProgress(streamId: Int, playlistId: String? = null): WatchProgress? = withContext(Dispatchers.Default) {
         val plId = playlistId ?: getActivePlaylistId()
         val prefs = context.appDataStore.data.first()
         val key = stringPreferencesKey(personalKey("watch_progress_json", plId, getActiveProfileId()))
-        val json = prefs[key] ?: return null
+        val json = prefs[key] ?: return@withContext null
         val type = object : TypeToken<Map<String, WatchProgress>>() {}.type
         val map: Map<String, WatchProgress> = try {
             gson.fromJson(json, type) ?: emptyMap()
@@ -536,7 +537,7 @@ class UserPreferences(private val context: Context) {
             logSilentFailure("İzleme ilerlemesi verisi okunamadı", e)
             emptyMap()
         }
-        return map[streamId.toString()]
+        map[streamId.toString()]
     }
 
     suspend fun removeWatchProgress(streamId: Int, playlistId: String? = null) {
@@ -568,6 +569,38 @@ class UserPreferences(private val context: Context) {
     /** G-080: "İzlenmedi yap" — ilerleme kaydını tamamen siler. */
     suspend fun clearWatched(id: Int, playlistId: String? = null) {
         removeWatchProgress(id, playlistId)
+    }
+
+    /** Bir sezonu tek seferde izlendi yapar (kimlik → süre); kayıt bölüm sayısı kadar değil bir kez yazılır. */
+    suspend fun markWatchedAll(durationsById: Map<Int, Long>, playlistId: String? = null) = editWatchProgress(playlistId) { map ->
+        durationsById.forEach { (id, durationMs) ->
+            val duration = durationMs.coerceAtLeast(1L)
+            map[id.toString()] = WatchProgress(id, duration, duration)
+        }
+        trimProgress(map, MAX_WATCH_PROGRESS_ENTRIES, keepKey = durationsById.keys.lastOrNull()?.toString().orEmpty())
+    }
+
+    suspend fun clearWatchedAll(ids: Collection<Int>, playlistId: String? = null) = editWatchProgress(playlistId) { map ->
+        ids.forEach { map.remove(it.toString()) }
+        map
+    }
+
+    private suspend fun editWatchProgress(
+        playlistId: String?,
+        change: (MutableMap<String, WatchProgress>) -> Map<String, WatchProgress>
+    ) {
+        val plId = playlistId ?: getActivePlaylistId()
+        val key = stringPreferencesKey(personalKey("watch_progress_json", plId, getActiveProfileId()))
+        context.appDataStore.edit { prefs ->
+            val type = object : TypeToken<MutableMap<String, WatchProgress>>() {}.type
+            val map: MutableMap<String, WatchProgress> = try {
+                gson.fromJson(prefs[key] ?: "{}", type) ?: mutableMapOf()
+            } catch (e: Exception) {
+                logSilentFailure("İzleme ilerlemesi verisi okunamadı", e)
+                mutableMapOf()
+            }
+            prefs[key] = gson.toJson(change(map))
+        }
     }
 
     suspend fun clearAllWatchProgress(playlistId: String? = null) {
@@ -845,13 +878,6 @@ class UserPreferences(private val context: Context) {
         }
     }
 
-    suspend fun resetDeviceMode() {
-        OrientationManager.clearFastCache(context)
-        context.appDataStore.edit { prefs ->
-            prefs.remove(KEY_DEVICE_MODE)
-            prefs[KEY_DEVICE_MODE_SET] = false
-        }
-    }
 
     val liveLayoutModeFlow: Flow<String> = context.appDataStore.data.map { it[KEY_LIVE_LAYOUT_MODE] ?: LIVE_LAYOUT_CLASSIC }
 

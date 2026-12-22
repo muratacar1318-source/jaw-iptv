@@ -2127,7 +2127,8 @@ class TiviPlayerManager(private val context: Context) {
             while (remaining > 0 && isActive) {
                 delay(1000)
                 remaining--
-                _sleepTimerSeconds.value = remaining
+                // Ekranda dakika yazıyor; her saniye yayınlamak oynatıcıyı boşuna yeniden çizdirirdi
+                if (remaining % 60 == 0) _sleepTimerSeconds.value = remaining
             }
             _sleepTimerSeconds.value = null
             exoPlayer?.pause()

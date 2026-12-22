@@ -28,13 +28,13 @@
     <string name="live_layout_changed">Canlı TV düzeni değiştirildi: %1$s</string>
     <string name="live_shelf_continue">Devam Et</string>
     <string name="live_shelf_favorites">Favoriler</string>
-    <string name="live_shelf_now_playing">Şu An Canlı</string>
+    <string name="live_shelf_all_channels">Tüm kanallar</string>
     <string name="live_shelf_see_all">Tümünü Gör</string>
     <string name="live_shelf_watch">İzle</string>
     <string name="live_shelf_playing">Oynatılıyor</string>
     <string name="live_shelf_live_badge">CANLI</string>
     <string name="live_shelf_empty">Görüntülenecek kanal bulunamadı</string>
-    <string name="live_shelf_search_hint">Kanal veya program ara...</string>
+    <string name="live_shelf_search_hint">Kanal ara…</string>
     <string name="live_shelf_remaining_min">kalan %1$d dk</string>
     <string name="live_shelf_channel_count">%1$d Kanal</string>
 </resources>

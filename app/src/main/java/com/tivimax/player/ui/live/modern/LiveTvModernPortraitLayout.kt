@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -163,28 +164,22 @@ fun LiveTvModernPortraitLayout(
         }
     }
 
-    // Kategori değiştiğinde en tepeye sıfırla
+    // Kategori değişince en tepeye çık; oynatıcıdan ya da başka sekmeden dönünce konum korunur
+    var shownCategory by rememberSaveable { mutableStateOf(selectedCategory) }
     LaunchedEffect(selectedCategory) {
+        if (shownCategory == selectedCategory) return@LaunchedEffect
+        shownCategory = selectedCategory
         listState.scrollToItem(0)
         gridState.scrollToItem(0)
     }
 
-    // Arama filtrelemesi (Hem yerel Türkçe uyumlu normalizasyon hem de ViewModel desteği)
-    val filteredChannels = remember(displayedChannels, searchQuery) {
-        if (searchQuery.isBlank()) {
+    // Kategorilerde aramayı ViewModel arka planda yapar; burada yalnız kısa listeler süzülür
+    val filteredChannels = remember(displayedChannels, searchQuery, selectedCategory) {
+        if (searchQuery.isBlank() || (selectedCategory != "favorites" && selectedCategory != "recents")) {
             displayedChannels
         } else {
-            displayedChannels.filter { channel ->
-                TurkishStringNormalizer.matches(channel.name, searchQuery) ||
-                        TurkishStringNormalizer.matches(channel.currentProgram ?: "", searchQuery)
-            }
+            displayedChannels.filter { TurkishStringNormalizer.matches(it.name, searchQuery) }
         }
-    }
-
-    // Paging: İlk açılışta ve kaydırdıkça yüklenen kanal sayısı (60fps için)
-    var visibleLimit by remember(filteredChannels) { mutableIntStateOf(50) }
-    val pagedChannels = remember(filteredChannels, visibleLimit) {
-        filteredChannels.take(visibleLimit)
     }
 
     // Toplam kanal sayısı ("Tümü" çipindeki rozet seçili kategoriye göre küçülmemeli)
@@ -319,7 +314,7 @@ fun LiveTvModernPortraitLayout(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = { viewModel.expandMiniPlayerToFullscreen() },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Fullscreen,
@@ -330,7 +325,7 @@ fun LiveTvModernPortraitLayout(
                             }
                             IconButton(
                                 onClick = { viewModel.closeMiniPlayer() },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
@@ -359,7 +354,6 @@ fun LiveTvModernPortraitLayout(
                 viewModel.setLiveViewMode(nextMode)
             },
             onOpenSortSheet = { showSortSheet = true },
-            onRefresh = { viewModel.refreshLiveChannels() },
             onToggleShelfLayout = { viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_SHELF) }
         )
 
@@ -495,7 +489,7 @@ fun LiveTvModernPortraitLayout(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             gridItemsIndexed(
-                                items = pagedChannels,
+                                items = filteredChannels,
                                 key = { index, ch -> "grid_${ch.streamId}_${ch.categoryId}_$index" }
                             ) { _, channel ->
                                 val isFavorite = favoriteIds.contains(channel.streamId.toString())
@@ -512,29 +506,6 @@ fun LiveTvModernPortraitLayout(
                                 )
                             }
 
-                            // Infinite Scroll / Lazy Chunking
-                            if (visibleLimit < filteredChannels.size) {
-                                item(
-                                    key = "more_grid_$visibleLimit",
-                                    span = { GridItemSpan(maxLineSpan) }
-                                ) {
-                                    LaunchedEffect(visibleLimit) {
-                                        visibleLimit += 50
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = JawColors.Accent,
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 2.dp
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
 
@@ -549,7 +520,7 @@ fun LiveTvModernPortraitLayout(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             itemsIndexed(
-                                items = pagedChannels,
+                                items = filteredChannels,
                                 key = { index, ch -> "detail_${ch.streamId}_${ch.categoryId}_$index" }
                             ) { _, channel ->
                                 val isFavorite = favoriteIds.contains(channel.streamId.toString())
@@ -585,25 +556,6 @@ fun LiveTvModernPortraitLayout(
                                 )
                             }
 
-                            if (visibleLimit < filteredChannels.size) {
-                                item(key = "more_detail_$visibleLimit") {
-                                    LaunchedEffect(visibleLimit) {
-                                        visibleLimit += 50
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = JawColors.Accent,
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 2.dp
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
 
@@ -635,7 +587,7 @@ fun LiveTvModernPortraitLayout(
 
                             // Kanal Kartları
                             itemsIndexed(
-                                items = pagedChannels,
+                                items = filteredChannels,
                                 key = { index, ch -> "compact_${ch.streamId}_${ch.categoryId}_$index" }
                             ) { _, channel ->
                                 val isFavorite = favoriteIds.contains(channel.streamId.toString())
@@ -651,7 +603,7 @@ fun LiveTvModernPortraitLayout(
                                     onFavoriteToggle = { viewModel.toggleFavoriteLive(channel.streamId.toString()) },
                                     onLoadEpg = { viewModel.loadEpgSummary(channel.streamId) },
                                     onShowEpgDetail = {
-                                        epgSummaryMap[channel.streamId]?.let { prog ->
+                                        viewModel.epgSummaryMap.value[channel.streamId]?.let { prog ->
                                             onSelectProgramDetail(channel, prog)
                                         }
                                     },
@@ -660,26 +612,6 @@ fun LiveTvModernPortraitLayout(
                                 )
                             }
 
-                            // Infinite Scroll / Chunking
-                            if (visibleLimit < filteredChannels.size) {
-                                item(key = "more_compact_$visibleLimit") {
-                                    LaunchedEffect(visibleLimit) {
-                                        visibleLimit += 50
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = JawColors.Accent,
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 2.dp
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
                 }

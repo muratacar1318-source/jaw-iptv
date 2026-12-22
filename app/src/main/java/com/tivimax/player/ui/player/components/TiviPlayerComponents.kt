@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.player.components
 
+import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
 import android.content.res.Configuration
@@ -1414,7 +1415,7 @@ fun NumericKeypadDialog(
     LaunchedEffect(Unit) {
         repeat(4) {
             delay(60)
-            if (runCatching { firstDigitFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (firstDigitFocus.requestFocusSafely()) return@LaunchedEffect
         }
     }
 

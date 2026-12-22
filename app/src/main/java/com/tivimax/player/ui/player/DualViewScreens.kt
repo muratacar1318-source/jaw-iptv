@@ -72,6 +72,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.R
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.player.AspectRatioMode
@@ -500,7 +501,7 @@ fun DualViewChannelPicker(
         if (visible) {
             repeat(4) {
                 delay(60)
-                val ok = runCatching { closeFocusRequester.requestFocus() }.isSuccess
+                val ok = closeFocusRequester.requestFocusSafely()
                 if (ok) return@LaunchedEffect
             }
         }
