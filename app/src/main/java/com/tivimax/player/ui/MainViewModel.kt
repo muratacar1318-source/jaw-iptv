@@ -3412,17 +3412,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             currentEpgList.value = emptyList()
         }
         channelEpgJob = viewModelScope.launch {
-            repository.getShortEpg(streamId).onSuccess { list ->
-                // M3U listede ve kısa rehberi boş dönen kanallarda bilgi yalnız veritabanındaki toplu rehberdedir
-                val shown = list.ifEmpty { readUpcomingPrograms(streamId) }
-                if (activePreviewChannel.value?.streamId == streamId) {
-                    currentEpgList.value = shown
-                }
-            }.onFailure {
-                if (activePreviewChannel.value?.streamId == streamId) {
-                    currentEpgList.value = emptyList()
-                }
+            fun show(list: List<EpgProgram>) {
+                if (activePreviewChannel.value?.streamId == streamId) currentEpgList.value = list
             }
+            // Önce toplu rehber: şu anki program oradaysa ağa hiç gidilmez
+            val stored = readUpcomingPrograms(streamId)
+            if (stored.isNotEmpty()) show(stored)
+            if (stored.any { it.nowPlaying == 1 }) return@launch
+            // Ağ hatasında ekrandaki bilgi yerinde kalır
+            repository.getShortEpg(streamId).onSuccess { list -> show(list.ifEmpty { stored }) }
         }
     }
 
