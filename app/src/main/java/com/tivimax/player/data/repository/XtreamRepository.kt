@@ -403,6 +403,7 @@ class XtreamRepository(private val context: Context? = null) {
      * İlk istekte alınamayan kategoriler burada yeniden istenir; yine alınamazsa hata döner. Çağıran, bu hatayı
      * yalnız sunucuda o türden içerik varsa ([jsonArrayHasItems]) adımı başarısız saymak için kullanır: yalnız
      * canlı yayın veren sağlayıcıda film ve dizi kategorisi isteği hata verse de eşitleme tamamlanabilsin.
+     * Ekrandan istenen indirmede (fetchAndSave…Streams) hata doğrudan döner; içerik hiç istenmez.
      */
     private suspend fun missingCategoriesError(localIds: List<String>, fetch: suspend () -> Result<*>): Throwable? {
         if (localIds.isNotEmpty()) return null
@@ -1179,6 +1180,9 @@ class XtreamRepository(private val context: Context? = null) {
         // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
         if (isM3uPlaylist) return@withContext Result.success(0)
         try {
+            // Kategorisi alınamayan içerik kaydedilmez (eşitleme adımlarıyla aynı kural)
+            missingCategoriesError(db.liveDao().getAllCategoryIds()) { fetchAndSaveLiveCategories() }
+                ?.let { return@withContext Result.failure(it) }
             val params = if (!categoryId.isNullOrEmpty() && categoryId != "all") mapOf("category_id" to categoryId) else emptyMap()
             val url = buildApiUrl("get_live_streams", params)
             val request = Request.Builder().url(url).get().build()
@@ -1236,6 +1240,12 @@ class XtreamRepository(private val context: Context? = null) {
             if (e is CancellationException) throw e
             Result.failure(e)
         }
+    }
+
+    /** Kayıtlı kanal var mı? İçerik sonradan gelince kategorisiz tür denetimi yeniden yapılır. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun hasLiveStreamsFlow(): Flow<Boolean> = activeDbFlow.flatMapLatest { db ->
+        db?.liveDao()?.hasStreamsFlow() ?: flowOf(false)
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -1376,6 +1386,9 @@ class XtreamRepository(private val context: Context? = null) {
         // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
         if (isM3uPlaylist) return@withContext Result.success(0)
         try {
+            // Kategorisi alınamayan içerik kaydedilmez (eşitleme adımlarıyla aynı kural)
+            missingCategoriesError(db.vodDao().getAllCategoryIds()) { fetchAndSaveVodCategories() }
+                ?.let { return@withContext Result.failure(it) }
             val params = if (!categoryId.isNullOrEmpty() && categoryId != "all") mapOf("category_id" to categoryId) else emptyMap()
             val url = buildApiUrl("get_vod_streams", params)
             val request = Request.Builder().url(url).get().build()
@@ -1433,6 +1446,12 @@ class XtreamRepository(private val context: Context? = null) {
             if (e is CancellationException) throw e
             Result.failure(e)
         }
+    }
+
+    /** Kayıtlı film var mı? İçerik sonradan gelince kategorisiz tür denetimi yeniden yapılır. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun hasVodStreamsFlow(): Flow<Boolean> = activeDbFlow.flatMapLatest { db ->
+        db?.vodDao()?.hasStreamsFlow() ?: flowOf(false)
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -1584,6 +1603,9 @@ class XtreamRepository(private val context: Context? = null) {
         // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
         if (isM3uPlaylist) return@withContext Result.success(0)
         try {
+            // Kategorisi alınamayan içerik kaydedilmez (eşitleme adımlarıyla aynı kural)
+            missingCategoriesError(db.seriesDao().getAllCategoryIds()) { fetchAndSaveSeriesCategories() }
+                ?.let { return@withContext Result.failure(it) }
             val params = if (!categoryId.isNullOrEmpty() && categoryId != "all") mapOf("category_id" to categoryId) else emptyMap()
             val url = buildApiUrl("get_series", params)
             val request = Request.Builder().url(url).get().build()
@@ -1641,6 +1663,12 @@ class XtreamRepository(private val context: Context? = null) {
             if (e is CancellationException) throw e
             Result.failure(e)
         }
+    }
+
+    /** Kayıtlı dizi var mı? İçerik sonradan gelince kategorisiz tür denetimi yeniden yapılır. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun hasSeriesStreamsFlow(): Flow<Boolean> = activeDbFlow.flatMapLatest { db ->
+        db?.seriesDao()?.hasStreamsFlow() ?: flowOf(false)
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

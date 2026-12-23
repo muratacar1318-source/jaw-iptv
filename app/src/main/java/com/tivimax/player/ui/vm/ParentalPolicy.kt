@@ -48,6 +48,19 @@ object AdultFilter {
         return hidden + adult
     }
 
+    /**
+     * İçerik süzgeci: engelli kategori kimlikleri; kategoriler henüz bilinmiyorsa null.
+     * null iken içerik gösterilmez: kategorisi bilinmeyen içerikte yetişkin olanı ayırt edilemez.
+     * [categoryLess]: o türün hiç kategorisi olmadığı ama içeriği olduğu doğrulandı. Beklenecek kategori yoktur;
+     * süzgeç hazırdır ve yalnız gizlenenler engellenir.
+     */
+    fun blockedIdsOrNull(
+        categories: List<Pair<String, String>>,
+        hidden: Set<String>,
+        unlocked: Boolean,
+        categoryLess: Boolean
+    ): Set<String>? = if (categories.isEmpty() && !categoryLess) null else blockedIds(categories, hidden, unlocked)
+
     /** Engelli kategorideki kayıtları çıkarır; engel yoksa listeyi aynen döner. */
     fun <T> filterBlocked(items: List<T>, blocked: Set<String>, categoryOf: (T) -> String): List<T> =
         if (blocked.isEmpty()) items else items.filter { categoryOf(it) !in blocked }

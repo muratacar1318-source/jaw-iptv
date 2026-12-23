@@ -68,6 +68,10 @@ interface LiveDao {
     @Query("SELECT COUNT(*) FROM live_streams")
     suspend fun getTotalStreamCount(): Int
 
+    // Kayıtlı kanal var mı: içerik sonradan gelince kategorisiz tür denetimi yeniden yapılır
+    @Query("SELECT EXISTS(SELECT 1 FROM live_streams)")
+    fun hasStreamsFlow(): Flow<Boolean>
+
     @Query("SELECT streamId FROM live_streams")
     suspend fun getAllStreamIds(): List<Int>
 
@@ -172,6 +176,10 @@ interface VodDao {
     @Query("SELECT COUNT(*) FROM vod_streams")
     suspend fun getTotalStreamCount(): Int
 
+    // Kayıtlı film var mı: içerik sonradan gelince kategorisiz tür denetimi yeniden yapılır
+    @Query("SELECT EXISTS(SELECT 1 FROM vod_streams)")
+    fun hasStreamsFlow(): Flow<Boolean>
+
     @Query("SELECT streamId FROM vod_streams")
     suspend fun getAllStreamIds(): List<Int>
 
@@ -267,6 +275,10 @@ interface SeriesDao {
 
     @Query("SELECT COUNT(*) FROM series_streams")
     suspend fun getTotalStreamCount(): Int
+
+    // Kayıtlı dizi var mı: içerik sonradan gelince kategorisiz tür denetimi yeniden yapılır
+    @Query("SELECT EXISTS(SELECT 1 FROM series_streams)")
+    fun hasStreamsFlow(): Flow<Boolean>
 
     @Query("SELECT seriesId FROM series_streams")
     suspend fun getAllSeriesIds(): List<Int>
