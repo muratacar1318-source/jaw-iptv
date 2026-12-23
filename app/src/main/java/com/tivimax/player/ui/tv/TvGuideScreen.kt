@@ -79,6 +79,8 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 private const val HOUR_SEC = 3600L
 
@@ -180,6 +182,22 @@ private fun TvGuideContent(
     LaunchedEffect(Unit) {
         val previous = viewModel.activePreviewChannel.value
         if (previous != null && !viewModel.playerManager.isPlaying.value) viewModel.previewChannel(previous, recordRecent = false)
+    }
+    // Açılışta yayın, binlerce kanalın okunmasını beklemeden son izlenen kanalla başlar. Bu liste kategoriler
+    // okunup +18 ve gizli kategoriler süzülmeden dolmaz. Geçmiş yoksa aşağıdaki yol ilk kanalı açar.
+    LaunchedEffect(Unit) {
+        // "Son kanalla açıl" kanalı kendisi açar; aynı yayına iki kez bağlanılmasın
+        if (viewModel.preferences.autoStartLastChannelFlow.first()) return@LaunchedEffect
+        viewModel.recentChannels.map { it.isNotEmpty() }.distinctUntilChanged().collect { hasRecents ->
+            if (!hasRecents) return@collect
+            val hidden = viewModel.preferences.lockedCategoriesFlow.first()
+            viewModel.showProfileSelect.first { !it }
+            if (viewModel.activePreviewChannel.value != null || viewModel.selectedLiveCategory.value != "all") return@collect
+            val last = viewModel.recentChannels.value.firstOrNull {
+                it.categoryId !in hidden && it.categoryId !in viewModel.blockedLiveCategoryIds.value
+            } ?: return@collect
+            viewModel.previewChannel(last, recordRecent = false)
+        }
     }
     LaunchedEffect(channels.isNotEmpty()) {
         if (viewModel.activePreviewChannel.value == null && channels.isNotEmpty()) {
