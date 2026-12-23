@@ -2409,9 +2409,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 error is java.io.IOException ||
                 rawMsg.contains("timeout", ignoreCase = true) ||
                 rawMsg.contains("connect", ignoreCase = true)
+        val subscription = com.tivimax.player.data.repository.knownSubscriptionProblem(
+            userInfo.value?.status, userInfo.value?.expDate, System.currentTimeMillis() / 1000L
+        )
 
         return when {
             is429or503 -> "Sunucu şu an yoğun. Birkaç dakika sonra tekrar dene."
+            subscription != null && (isAuthError || !isNetworkOrTimeout) -> subscription
             isAuthError -> "Hesap bilgileri reddedildi. Aboneliğini kontrol et."
             isNetworkOrTimeout -> "Bağlantı kurulamadı. İnternetini kontrol et."
             else -> "İçerik alınamadı. Tekrar dene."

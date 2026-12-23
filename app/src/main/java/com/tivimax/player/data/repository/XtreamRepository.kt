@@ -357,24 +357,22 @@ class XtreamRepository(private val context: Context? = null) {
                     try {
                         android.util.Log.w("XtreamRepository", "Authentication failed with HTTP code ${resp.code}")
                     } catch (_: Throwable) {} // sessiz: günlük yazılamazsa akış etkilenmesin
-                    return@withContext Result.failure(Exception("Sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene."))
+                    val message = if (resp.code == 401 || resp.code == 403) WRONG_CREDENTIALS_MESSAGE
+                        else "Sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene."
+                    return@withContext Result.failure(Exception(message))
                 }
                 val body = resp.body?.string() ?: ""
                 gson.fromJson(body, XtreamAuthResponse::class.java)
             }
 
-            if (authResponse?.userInfo?.auth == 1) {
-                Result.success(authResponse)
-            } else {
-                // G-046: Sunucunun (çoğu zaman İngilizce) mesajını gösterme; sade Türkçe mesaj
-                val status = authResponse?.userInfo?.status?.lowercase() ?: ""
-                val errorMsg = when {
-                    status.contains("expired") -> "Aboneliğinin süresi dolmuş. Sağlayıcınla iletişime geç."
-                    status.contains("banned") || status.contains("disabled") ->
-                        "Bu hesap şu an kullanıma kapalı. Sağlayıcınla iletişime geç."
-                    else -> "Giriş başarısız. Kullanıcı adı veya şifre hatalı."
-                }
-                Result.failure(Exception(errorMsg))
+            // G-046: Sunucunun (çoğu zaman İngilizce) mesajını gösterme; sade Türkçe mesaj
+            val status = authResponse?.userInfo?.status
+            val problem = accountProblem(authResponse?.userInfo?.auth, status)
+            when {
+                authResponse != null && problem == null -> Result.success(authResponse)
+                authResponse != null && subscriptionProblem(status) != null ->
+                    Result.failure(SubscriptionInactiveException(problem.orEmpty(), authResponse))
+                else -> Result.failure(Exception(problem))
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
