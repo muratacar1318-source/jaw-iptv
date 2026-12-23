@@ -68,6 +68,8 @@ private const val SYNC_STEP_VOD = 3
 private const val SYNC_STEP_SERIES = 4
 private const val BANNER_VISIBLE_MS = 10_000L
 private const val EPG_CHECK_INTERVAL_MS = 60 * 60_000L
+// Film/dizi ekranından çıkılınca listenin bellekte tutulduğu süre
+private const val CATALOG_RELEASE_MS = 90_000L
 
 sealed class Screen {
     object Splash : Screen()
@@ -1295,96 +1297,116 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
-            // Büyük listede bütün filmler, Filmler ekranı ilk açılana dek belleğe alınmaz
-            vodStreams.subscriptionCount.first { it > 0 }
-            // Ekran doğrudan aramayla açıldıysa ilk sonuç gelene dek "bulunamadı" yerine yükleniyor görünür
-            if (vodSearchQuery.value.isNotBlank()) {
-                vodLoading.value = true
-                viewModelScope.launch {
-                    vodStreamsKey.first { it != null }
-                    vodLoading.value = false
-                }
-            }
-            // G-057: Açılışta Film kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
-            // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
-            kotlinx.coroutines.withTimeoutOrNull(2_000L) { vodCategories.first { it.isNotEmpty() } }
-            val categoryGate = CategoryGate(vodCategories) { vodStreams.value = emptyList() }
-            val debouncedVodQuery = vodSearchQuery.debounce { if (it.isBlank()) 0L else 300L }
-            combine(selectedVodCategory, debouncedVodQuery, vodSortOption, repository.activeDbFlow, sessionEpoch) { cat, q, sort, db, epoch ->
-                Triple(Triple(cat, q, sort), db, epoch)
-            }
-            .collectLatest { (selection, db, epoch) ->
-                val (cat, q, sort) = selection
-                // Liste değişince de aynı bekleme (bkz. CategoryGate)
-                categoryGate.await(epoch, db)
-                if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
-                val filterCat = if (q.isNotBlank() || cat == "all") null else cat
-                combine(
-                    repository.getVodStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_VOD)),
-                    vodContentFilter
-                ) { list, blocked ->
-                    if (blocked == null) emptyList() else AdultFilter.filterBlocked(list, blocked) { it.categoryId }
-                }
-                    // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
-                    .onEach { streams ->
-                        if (sessionEpoch.value != epoch) return@onEach
-                        vodStreams.value = streams
-                        vodStreamsKey.value = cat to q
-                        if (streams.isNotEmpty()) vodLoading.value = false
+            while (true) {
+                // Büyük listede bütün filmler, Filmler ekranı ilk açılana dek belleğe alınmaz
+                vodStreams.subscriptionCount.first { it > 0 }
+                // Ekran doğrudan aramayla açıldıysa ilk sonuç gelene dek "bulunamadı" yerine yükleniyor görünür
+                if (vodSearchQuery.value.isNotBlank()) {
+                    vodLoading.value = true
+                    viewModelScope.launch {
+                        vodStreamsKey.first { it != null }
+                        vodLoading.value = false
                     }
-                    .flowOn(Dispatchers.Default)
-                    .catch { e ->
-                        Log.w("MainViewModel", "Vod streams filtered flow error", e)
-                        if (sessionEpoch.value == epoch) vodStreamsKey.value = cat to q
+                }
+                // G-057: Açılışta Film kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
+                // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
+                kotlinx.coroutines.withTimeoutOrNull(2_000L) { vodCategories.first { it.isNotEmpty() } }
+                val categoryGate = CategoryGate(vodCategories) { vodStreams.value = emptyList() }
+                val debouncedVodQuery = vodSearchQuery.debounce { if (it.isBlank()) 0L else 300L }
+                val loader = launch {
+                    combine(selectedVodCategory, debouncedVodQuery, vodSortOption, repository.activeDbFlow, sessionEpoch) { cat, q, sort, db, epoch ->
+                        Triple(Triple(cat, q, sort), db, epoch)
                     }
-                    .collect()
+                    .collectLatest { (selection, db, epoch) ->
+                        val (cat, q, sort) = selection
+                        // Liste değişince de aynı bekleme (bkz. CategoryGate)
+                        categoryGate.await(epoch, db)
+                        if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
+                        val filterCat = if (q.isNotBlank() || cat == "all") null else cat
+                        combine(
+                            repository.getVodStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_VOD)),
+                            vodContentFilter
+                        ) { list, blocked ->
+                            if (blocked == null) emptyList() else AdultFilter.filterBlocked(list, blocked) { it.categoryId }
+                        }
+                            // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
+                            .onEach { streams ->
+                                if (sessionEpoch.value != epoch) return@onEach
+                                vodStreams.value = streams
+                                vodStreamsKey.value = cat to q
+                                if (streams.isNotEmpty()) vodLoading.value = false
+                            }
+                            .flowOn(Dispatchers.Default)
+                            .catch { e ->
+                                Log.w("MainViewModel", "Vod streams filtered flow error", e)
+                                if (sessionEpoch.value == epoch) vodStreamsKey.value = cat to q
+                            }
+                            .collect()
+                    }
+                }
+                // Ekran bırakılınca liste bellekte kalmaz ve güncellemelerde boşuna okunmaz; dönüşte ilk açılıştaki gibi yüklenir
+                awaitCatalogLeft(vodStreams.subscriptionCount, HomeTab.MOVIES)
+                loader.cancelAndJoin()
+                vodStreamsKey.value = null
+                vodStreams.value = emptyList()
+                com.tivimax.player.ui.vod.releaseVodShelfData()
             }
         }
 
         viewModelScope.launch {
-            // Büyük listede bütün diziler, Diziler ekranı ilk açılana dek belleğe alınmaz
-            seriesStreams.subscriptionCount.first { it > 0 }
-            // Ekran doğrudan aramayla açıldıysa ilk sonuç gelene dek "bulunamadı" yerine yükleniyor görünür
-            if (seriesSearchQuery.value.isNotBlank()) {
-                seriesLoading.value = true
-                viewModelScope.launch {
-                    seriesStreamsKey.first { it != null }
-                    seriesLoading.value = false
-                }
-            }
-            // G-057: Açılışta Dizi kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
-            // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
-            kotlinx.coroutines.withTimeoutOrNull(2_000L) { seriesCategories.first { it.isNotEmpty() } }
-            val categoryGate = CategoryGate(seriesCategories) { seriesStreams.value = emptyList() }
-            val debouncedSeriesQuery = seriesSearchQuery.debounce { if (it.isBlank()) 0L else 300L }
-            combine(selectedSeriesCategory, debouncedSeriesQuery, seriesSortOption, repository.activeDbFlow, sessionEpoch) { cat, q, sort, db, epoch ->
-                Triple(Triple(cat, q, sort), db, epoch)
-            }
-            .collectLatest { (selection, db, epoch) ->
-                val (cat, q, sort) = selection
-                // Liste değişince de aynı bekleme (bkz. CategoryGate)
-                categoryGate.await(epoch, db)
-                if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
-                val filterCat = if (q.isNotBlank() || cat == "all") null else cat
-                combine(
-                    repository.getSeriesStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_SERIES)),
-                    seriesContentFilter
-                ) { list, blocked ->
-                    if (blocked == null) emptyList() else AdultFilter.filterBlocked(list, blocked) { it.categoryId }
-                }
-                    // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
-                    .onEach { streams ->
-                        if (sessionEpoch.value != epoch) return@onEach
-                        seriesStreams.value = streams
-                        seriesStreamsKey.value = cat to q
-                        if (streams.isNotEmpty()) seriesLoading.value = false
+            while (true) {
+                // Büyük listede bütün diziler, Diziler ekranı ilk açılana dek belleğe alınmaz
+                seriesStreams.subscriptionCount.first { it > 0 }
+                // Ekran doğrudan aramayla açıldıysa ilk sonuç gelene dek "bulunamadı" yerine yükleniyor görünür
+                if (seriesSearchQuery.value.isNotBlank()) {
+                    seriesLoading.value = true
+                    viewModelScope.launch {
+                        seriesStreamsKey.first { it != null }
+                        seriesLoading.value = false
                     }
-                    .flowOn(Dispatchers.Default)
-                    .catch { e ->
-                        Log.w("MainViewModel", "Series streams filtered flow error", e)
-                        if (sessionEpoch.value == epoch) seriesStreamsKey.value = cat to q
+                }
+                // G-057: Açılışta Dizi kategorileri yüklenmeden içerik gösterme (+18 anlık görünmesin);
+                // en fazla 2 sn beklenir, yalnız ilk açılışta bir kez (collectLatest dışında).
+                kotlinx.coroutines.withTimeoutOrNull(2_000L) { seriesCategories.first { it.isNotEmpty() } }
+                val categoryGate = CategoryGate(seriesCategories) { seriesStreams.value = emptyList() }
+                val debouncedSeriesQuery = seriesSearchQuery.debounce { if (it.isBlank()) 0L else 300L }
+                val loader = launch {
+                    combine(selectedSeriesCategory, debouncedSeriesQuery, seriesSortOption, repository.activeDbFlow, sessionEpoch) { cat, q, sort, db, epoch ->
+                        Triple(Triple(cat, q, sort), db, epoch)
                     }
-                    .collect()
+                    .collectLatest { (selection, db, epoch) ->
+                        val (cat, q, sort) = selection
+                        // Liste değişince de aynı bekleme (bkz. CategoryGate)
+                        categoryGate.await(epoch, db)
+                        if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
+                        val filterCat = if (q.isNotBlank() || cat == "all") null else cat
+                        combine(
+                            repository.getSeriesStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_SERIES)),
+                            seriesContentFilter
+                        ) { list, blocked ->
+                            if (blocked == null) emptyList() else AdultFilter.filterBlocked(list, blocked) { it.categoryId }
+                        }
+                            // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
+                            .onEach { streams ->
+                                if (sessionEpoch.value != epoch) return@onEach
+                                seriesStreams.value = streams
+                                seriesStreamsKey.value = cat to q
+                                if (streams.isNotEmpty()) seriesLoading.value = false
+                            }
+                            .flowOn(Dispatchers.Default)
+                            .catch { e ->
+                                Log.w("MainViewModel", "Series streams filtered flow error", e)
+                                if (sessionEpoch.value == epoch) seriesStreamsKey.value = cat to q
+                            }
+                            .collect()
+                    }
+                }
+                // Ekran bırakılınca liste bellekte kalmaz ve güncellemelerde boşuna okunmaz; dönüşte ilk açılıştaki gibi yüklenir
+                awaitCatalogLeft(seriesStreams.subscriptionCount, HomeTab.SERIES)
+                loader.cancelAndJoin()
+                seriesStreamsKey.value = null
+                seriesStreams.value = emptyList()
+                com.tivimax.player.ui.catalog.releaseSeriesShelfData()
             }
         }
 
@@ -1463,6 +1485,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             delay(3500L)
             autoUpdateManager.checkForUpdate(isManual = false, scope = viewModelScope)
         }
+    }
+
+    /**
+     * Film ya da dizi ekranı [CATALOG_RELEASE_MS] boyunca kapalı kalana dek bekler. Detay ve oynatıcı bölümün üstünde
+     * açıldığı için bölüm seçili kaldıkça liste bırakılmaz: dönüşte afiş, konum ve kumanda odağı yerinde bulunur.
+     */
+    private suspend fun awaitCatalogLeft(subscribers: StateFlow<Int>, tab: HomeTab) {
+        combine(subscribers, selectedHomeTab) { count, selected -> count == 0 && selected != tab }
+            .distinctUntilChanged()
+            .mapLatest { isLeft ->
+                if (isLeft) delay(CATALOG_RELEASE_MS)
+                isLeft
+            }
+            .first { it }
     }
 
     fun checkForUpdates(isManual: Boolean = true) {

@@ -67,6 +67,10 @@ private data class SeriesShelfData(
 /** Son hesaplanan raflar. Ekrana dönünce liste aynıysa bekleme simgesi olmadan hemen çizilir. */
 private var lastShelfData: Triple<List<SeriesStream>, List<CategoryUiItem>, SeriesShelfData>? = null
 
+internal fun releaseSeriesShelfData() {
+    lastShelfData = null
+}
+
 /** Kategori raflarını arka planda hazırlar. */
 @Composable
 private fun rememberSeriesShelfData(seriesList: List<SeriesStream>, uiCategories: List<CategoryUiItem>): SeriesShelfData {
@@ -165,6 +169,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     val isListReady = listKey?.first == selectedCategory && listKey?.second.isNullOrBlank()
     // Izgarada arama da olabilir: liste hem kategoriye hem aramaya ait olmalı
     val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery
+    // Liste daha okunmadıysa "dizi yok" yerine yükleniyor görünür
+    val isGridLoading = isLoading || (listKey == null && seriesList.isEmpty())
     val isLoadFailed by viewModel.seriesLoadFailed.collectAsState()
 
     val prefersShelfMode by viewModel.seriesUseShelfMode.collectAsState()
@@ -453,7 +459,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 // MOBİL 3 SÜTUNLU KENARDAN KENARA AFİŞ IZGARASI
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     JawMediaContentGrid(
-                        isLoading = isLoading,
+                        isLoading = isGridLoading,
                         isListReady = isGridListReady,
                         isLoadFailed = isLoadFailed,
                         onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
@@ -514,7 +520,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             }
         ) {
             JawMediaContentGrid(
-                isLoading = isLoading,
+                isLoading = isGridLoading,
                 isListReady = isGridListReady,
                 isLoadFailed = isLoadFailed,
                 onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
@@ -862,7 +868,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     JawMediaContentGrid(
-                        isLoading = isLoading,
+                        isLoading = isGridLoading,
                         isListReady = isGridListReady,
                         isLoadFailed = isLoadFailed,
                         onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
