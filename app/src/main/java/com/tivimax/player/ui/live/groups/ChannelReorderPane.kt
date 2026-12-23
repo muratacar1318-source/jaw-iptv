@@ -259,7 +259,6 @@ private fun ReorderRow(
                     Modifier.dpadFocusable(
                         shape = JawShapes.Small,
                         focusedBorderColor = JawColors.FocusBorder,
-                        scale = 1.01f,
                         onClick = onSelect,
                         onFocusStateChange = { isFocused = it }
                     )

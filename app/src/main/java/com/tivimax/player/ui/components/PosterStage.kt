@@ -23,6 +23,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
+import com.tivimax.player.ui.design.LocalLightMode
 
 /**
  * Kapağın kendi renklerinden zemin: çok küçük örneklenen kapak büyütülüp yumuşatılır, üstü karartılır.
@@ -34,6 +35,7 @@ fun PosterAmbience(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isLightMode = LocalLightMode.current
     val saturate = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) }) }
     Box(modifier = modifier.clipToBounds()) {
         if (!model.isNullOrBlank()) {
@@ -52,7 +54,7 @@ fun PosterAmbience(
                 colorFilter = saturate,
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(40.dp) else Modifier)
+                    .then(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isLightMode) Modifier.blur(40.dp) else Modifier)
             )
         }
         Box(

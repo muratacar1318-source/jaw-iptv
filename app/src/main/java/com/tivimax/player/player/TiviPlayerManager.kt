@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 enum class AspectRatioMode {
     FIT,        // Orijinal en-boy oranını korur
@@ -459,6 +460,7 @@ class TiviPlayerManager(private val context: Context) {
     val subtitleTracks: StateFlow<List<TrackInfo>> = _subtitleTracks.asStateFlow()
 
     // Stream Diagnostics HUD
+    private val frameRateMeter = FrameRateMeter()
     private val _streamDiagnostics = MutableStateFlow(StreamDiagnostics())
     val streamDiagnostics: StateFlow<StreamDiagnostics> = _streamDiagnostics.asStateFlow()
 
@@ -1489,6 +1491,7 @@ class TiviPlayerManager(private val context: Context) {
         PlaybackEventLog.add("oynatma", (if (isLive) "canlı" else "film/dizi") + " başladı, konum=${startPositionMs / 1000} sn, akış=${fallbackAttempt + 1}/${maxOf(1, fallbackUrls.size)}")
         this.smartSubtitleAppliedForUrl = null
         _errorMessage.value = null
+        frameRateMeter.reset()
         _streamDiagnostics.value = StreamDiagnostics()
 
         try {
@@ -2205,6 +2208,7 @@ class TiviPlayerManager(private val context: Context) {
         trackSelector.setParameters(builder.build())
     }
 
+    /** Önbellek ve kare hızı sürekli değişir; bilgi ekranda durduğu sürece saniyede bir çağrılır. */
     fun updateDiagnostics() {
         val player = exoPlayer ?: return
         val vf = player.videoFormat
@@ -2229,8 +2233,16 @@ class TiviPlayerManager(private val context: Context) {
             ""
         }
 
-        val fpsVal = vf?.frameRate ?: 0f
-        val fpsBadge = if (fpsVal > 0f) "${fpsVal.toInt()} FPS" else ""
+        // Yayın kare hızını bildirmiyorsa çizilen karelerden ölçülür
+        val counters = player.videoDecoderCounters
+        val measuredFps = if (counters == null) 0 else frameRateMeter.sample(
+            frames = counters.renderedOutputBufferCount + counters.droppedBufferCount + counters.skippedOutputBufferCount,
+            timeMs = android.os.SystemClock.elapsedRealtime(),
+            isPlaying = player.isPlaying
+        )
+        val declaredFps = vf?.frameRate ?: 0f
+        val fpsVal = if (declaredFps > 0f) declaredFps.roundToInt() else measuredFps
+        val fpsBadge = if (fpsVal > 0) "$fpsVal FPS" else ""
 
         val vMime = (vf?.sampleMimeType ?: "").lowercase()
         val vCodecBadge = when {
@@ -2254,7 +2266,7 @@ class TiviPlayerManager(private val context: Context) {
         }
 
         val bitrate = if (vf != null && vf.bitrate > 0) String.format(java.util.Locale.US, "%.1f Mbps", vf.bitrate / 1_000_000f) else ""
-        val bufferSecs = String.format(java.util.Locale.US, "%.1fs", (player.totalBufferedDuration / 1000f).coerceAtLeast(0f))
+        val bufferSecs = String.format(java.util.Locale.forLanguageTag("tr"), "%.1f sn", (player.totalBufferedDuration / 1000f).coerceAtLeast(0f))
 
         _streamDiagnostics.value = StreamDiagnostics(
             resolution = resText,

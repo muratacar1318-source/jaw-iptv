@@ -14,6 +14,7 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 | Rehber: üstte küçük yayın ve program bilgisi, altında kanal satırları ve zaman çizelgesi | Yapıldı |
 | Rehberde uzun OK / Menü ile sağdan açılan seçenekler | Yapıldı |
 | Tam ekranda OK: bilgi satırı, TV rehberi ve Geçmiş kartları, son kanallar, ▼ ile seçenekler | Yapıldı |
+| Filmler ve Diziler: solda kategoriler, sağda afişler; sağ üstte Ara ve Sırala | Yapıldı. Tek düzen budur; isteyen Ayarlar > Görünüm'den Raflar düzenine geçer |
 | Tam ekranda uzun OK / Menü: altta hızlı menü | Yapıldı |
 | Tam ekranda ◀: kanal listesi, kanalın program akışı, küçülen yayın | Yapıldı |
 | Çoklu ekran | 2 ekran (TiviMate'te daha fazla) |
@@ -38,6 +39,12 @@ Tam ekran sütunundaki ▲▼◀▶ ve uzun basışlar ilk düzendir; Ayarlar > 
 | Kırmızı, yeşil, sarı, mavi | Favori, ses dili, altyazı, arama | |
 | Kanal +/-, sarma | Kanal değiştir | Sayfa kaydır |
 | Rakamlar | Numarayla geçiş | Numarayla geçiş |
+
+Ana menü yalnız Sol ya da Geri ile açılır; ekran değişirken kendiliğinden odak almaz (`isTvRailUnlocked`).
+Filmler ve Dizilerde: kategoride durunca afişleri gelir, OK ya da ▶ afişlere geçer, Geri kategorilere döner,
+Menü ya da uzun OK kategorileri düzenlemeyi açar.
+
+Bilgi panelinde çözünürlük, kare hızı (FPS), ses biçimi ve önbellek yazar; önbellek ve FPS her saniye yenilenir.
 
 ## Olmayanlar
 

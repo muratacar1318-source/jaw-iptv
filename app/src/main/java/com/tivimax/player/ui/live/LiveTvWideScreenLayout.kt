@@ -363,7 +363,6 @@ fun LiveTvWideScreenLayout(
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Small,
-                            scale = 1.02f,
                             onClick = {
                                 if (isParentalUnlocked) viewModel.lockParental()
                                 else onOpenParentalDialog()
@@ -619,7 +618,6 @@ fun LiveTvWideScreenLayout(
                                         .dpadFocusable(
                                             focusedBorderColor = JawColors.FocusBorder,
                                             shape = JawShapes.Medium,
-                                            scale = 1.02f,
                                             onClick = onChannelAction,
                                             onFocusStateChange = { isRowFocused = it },
                                             onLongClick = { groupDialogChannel = channel }
@@ -739,7 +737,6 @@ fun LiveTvWideScreenLayout(
                                             .dpadFocusable(
                                                 focusedBorderColor = JawColors.FocusBorder,
                                                 shape = JawShapes.Small,
-                                                scale = 1.04f,
                                                 onClick = { viewModel.toggleFavoriteLive(channel.streamId.toString()) }
                                             )
                                     ) {
@@ -796,7 +793,6 @@ fun LiveTvWideScreenLayout(
                             Modifier.dpadFocusable(
                                 focusedBorderColor = JawColors.FocusBorder,
                                 shape = JawShapes.Medium,
-                                scale = 1.02f,
                                 onClick = { viewModel.expandMiniPlayerToFullscreen() },
                                 onFocusStateChange = { isPreviewFocused = it }
                             )
@@ -1096,7 +1092,6 @@ fun LiveTvWideScreenLayout(
                                             .dpadFocusable(
                                                 shape = JawShapes.Small,
                                                 focusedBorderColor = JawColors.FocusBorder,
-                                                scale = 1.01f,
                                                 onClick = { onSelectProgramDetail(channel, prog) }
                                             )
                                             .padding(horizontal = 4.dp, vertical = 3.dp),
@@ -1202,7 +1197,6 @@ private fun WideHeaderIconAction(
             .dpadFocusable(
                 shape = JawShapes.Small,
                 focusedBorderColor = JawColors.FocusBorder,
-                scale = 1.05f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
@@ -1244,7 +1238,6 @@ private fun WideQuickCategoryRow(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = JawShapes.Small,
-                scale = 1.02f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )

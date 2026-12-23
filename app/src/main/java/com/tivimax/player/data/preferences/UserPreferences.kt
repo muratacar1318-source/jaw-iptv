@@ -256,6 +256,9 @@ class UserPreferences(private val context: Context) {
         // Canlı TV Düzeni ("SHELF" = Raf Düzeni, "CLASSIC" = Klasik Düzen [Varsayılan])
         val KEY_LIVE_LAYOUT_MODE = stringPreferencesKey("live_layout_mode")
         const val LIVE_LAYOUT_SHELF = "SHELF"
+        val KEY_TV_CATALOG_LAYOUT = stringPreferencesKey("tv_catalog_layout")
+        const val TV_CATALOG_GROUPS = "GROUPS"
+        const val TV_CATALOG_SHELVES = "SHELVES"
         const val LIVE_LAYOUT_CLASSIC = "CLASSIC"
 
         // Canlı TV Liste Görünüm Modu ("COMPACT" = Kompakt Liste, "GRID" = Izgara, "DETAILED" = Detaylı [Varsayılan])
@@ -994,6 +997,12 @@ class UserPreferences(private val context: Context) {
 
 
     val liveLayoutModeFlow: Flow<String> = context.appDataStore.data.map { it[KEY_LIVE_LAYOUT_MODE] ?: LIVE_LAYOUT_CLASSIC }
+
+    val tvCatalogLayoutFlow: Flow<String> = context.appDataStore.data.map { it[KEY_TV_CATALOG_LAYOUT] ?: TV_CATALOG_GROUPS }
+
+    suspend fun setTvCatalogLayout(layout: String) {
+        context.appDataStore.edit { it[KEY_TV_CATALOG_LAYOUT] = layout }
+    }
 
     suspend fun setLiveLayoutMode(mode: String) {
         context.appDataStore.edit { it[KEY_LIVE_LAYOUT_MODE] = mode }

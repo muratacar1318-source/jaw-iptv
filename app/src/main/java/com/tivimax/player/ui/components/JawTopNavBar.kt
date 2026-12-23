@@ -205,7 +205,6 @@ fun JawTopNavBar(
                         .dpadFocusable(
                             shape = JawShapes.Pill,
                             focusedBorderColor = JawColors.FocusBorder,
-                            scale = 1.035f,
                             onClick = onPlaylistsClick,
                             onFocusStateChange = { playlistFocused = it }
                         )
@@ -254,7 +253,6 @@ fun JawTopNavBar(
                         .dpadFocusable(
                             shape = JawShapes.Pill,
                             focusedBorderColor = JawColors.FocusBorder,
-                            scale = 1.035f,
                             onClick = onSyncClick,
                             onFocusStateChange = { syncFocused = it }
                         )
@@ -337,7 +335,6 @@ fun ProfileTopBarBadge(profile: Profile, onClick: () -> Unit, modifier: Modifier
             .dpadFocusable(
                 shape = JawShapes.Pill,
                 focusedBorderColor = JawColors.FocusBorder,
-                scale = 1.06f,
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
@@ -372,7 +369,6 @@ private fun TopNavPillItem(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = shape,
-                scale = 1.035f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )

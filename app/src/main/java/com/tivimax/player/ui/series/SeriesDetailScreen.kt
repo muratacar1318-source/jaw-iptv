@@ -429,7 +429,6 @@ fun SeriesDetailScreen(
                                     .dpadFocusable(
                                         focusedBorderColor = Color.White,
                                         shape = JawShapes.Medium,
-                                        scale = 1.02f,
                                         onClick = { viewModel.playSeriesEpisode(primaryEp, series.name, resume = hasPrimaryProg) }
                                     )
                             ) {
@@ -515,7 +514,6 @@ fun SeriesDetailScreen(
                                             .dpadFocusable(
                                                 shape = JawShapes.Small,
                                                 focusedBorderColor = JawColors.FocusBorder,
-                                                scale = 1.02f,
                                                 onClick = { selectedSeason = seasonNum }
                                             )
                                             .padding(horizontal = 4.dp, vertical = 10.dp)
@@ -817,7 +815,6 @@ fun SeriesDetailScreen(
                                                 .dpadFocusable(
                                                     focusedBorderColor = Color.White,
                                                     shape = actionShape,
-                                                    scale = 1.045f,
                                                     onClick = { viewModel.playSeriesEpisode(primaryEp, series.name, resume = hasPrimaryProg) }
                                                 )
                                         ) {
@@ -853,7 +850,6 @@ fun SeriesDetailScreen(
                                                 .dpadFocusable(
                                                     focusedBorderColor = JawColors.FocusBorder,
                                                     shape = actionShape,
-                                                    scale = 1.04f,
                                                     onClick = { openTrailer(context, trailerUrl) },
                                                     onFocusStateChange = {
                                                         isFocused = it
@@ -887,7 +883,6 @@ fun SeriesDetailScreen(
                                             .dpadFocusable(
                                                 focusedBorderColor = JawColors.FocusBorder,
                                                 shape = CircleShape,
-                                                scale = 1.06f,
                                                 onClick = { viewModel.toggleFavoriteSeries(series.seriesId.toString()) },
                                                 onFocusStateChange = {
                                                     isFocused = it
@@ -965,7 +960,6 @@ fun SeriesDetailScreen(
                                             .dpadFocusable(
                                                 focusedBorderColor = JawColors.FocusBorder,
                                                 shape = JawShapes.Medium,
-                                                scale = 1.045f,
                                                 onClick = { selectedSeason = seasonNum },
                                                 onFocusStateChange = {
                                                     isFocused = it
@@ -1196,7 +1190,6 @@ private fun MobileEpisodeRow(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = JawShapes.Small,
-                scale = 1.01f,
                 onClick = onClick,
                 onLongClick = onLongClick
             )
@@ -1357,7 +1350,6 @@ private fun TvEpisodeRowCard(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
-                scale = 1.02f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it },
                 onLongClick = onLongClick

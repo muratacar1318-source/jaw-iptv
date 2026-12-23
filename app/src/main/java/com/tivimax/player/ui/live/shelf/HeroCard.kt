@@ -33,6 +33,7 @@ import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.LocalLightMode
 import com.tivimax.player.ui.player.components.LiveProgramNow
 import com.tivimax.player.util.LocalIsTvDevice
 
@@ -127,7 +128,7 @@ fun HeroCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .blur(32.dp),
+                            .then(if (LocalLightMode.current) Modifier else Modifier.blur(32.dp)),
                         placeholderIcon = Icons.Default.Tv
                     )
                 }
@@ -256,7 +257,6 @@ fun HeroCard(
                                             Modifier.dpadFocusable(
                                                 focusedBorderColor = Color.White,
                                                 shape = JawShapes.Medium,
-                                                scale = 1.04f,
                                                 onClick = { onPlay(channel) }
                                             )
                                         } else {
@@ -300,7 +300,6 @@ fun HeroCard(
                 .dpadFocusable(
                     shape = JawShapes.Pill,
                     drawFocusBorder = false,
-                    scale = 1.06f,
                     onClick = { onFavoriteToggle(channel) },
                     onFocusStateChange = { isFavFocused = it }
                 ),

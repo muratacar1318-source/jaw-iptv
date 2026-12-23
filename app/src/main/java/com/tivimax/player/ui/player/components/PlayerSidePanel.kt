@@ -283,7 +283,6 @@ private fun PanelHeaderBar(
                     .dpadFocusable(
                         shape = JawShapes.Pill,
                         drawFocusBorder = false,
-                        scale = 1.0f,
                         onClick = onClose,
                         onFocusStateChange = { isCloseFocused = it }
                     ),

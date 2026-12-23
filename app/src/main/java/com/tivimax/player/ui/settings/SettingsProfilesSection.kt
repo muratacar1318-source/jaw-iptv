@@ -185,7 +185,6 @@ private fun ProfileCard(
                     .dpadFocusable(
                         shape = JawShapes.Medium,
                         focusedBorderColor = JawColors.FocusBorder,
-                        scale = 1.01f,
                         onClick = onSwitch
                     )
                     .padding(horizontal = 4.dp, vertical = 4.dp),

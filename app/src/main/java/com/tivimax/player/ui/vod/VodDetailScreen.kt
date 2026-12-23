@@ -260,7 +260,6 @@ fun VodDetailScreen(
                                 .dpadFocusable(
                                     focusedBorderColor = Color.White,
                                     shape = JawShapes.Medium,
-                                    scale = 1.02f,
                                     onClick = { viewModel.playVod(movie, resume = hasResume) }
                                 )
                         ) {
@@ -684,7 +683,6 @@ internal fun DetailMobileBackButton(
             .dpadFocusable(
                 shape = CircleShape,
                 focusedBorderColor = JawColors.FocusBorder,
-                scale = 1.05f,
                 onClick = onClick
             )
     ) {
@@ -719,7 +717,6 @@ internal fun MobileSecondaryActionButton(
             .dpadFocusable(
                 shape = JawShapes.Medium,
                 focusedBorderColor = JawColors.FocusBorder,
-                scale = 1.02f,
                 onClick = onClick
             )
     ) {
@@ -863,7 +860,6 @@ internal fun JawBackButton(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = JawShapes.Pill,
-                scale = 1.04f,
                 onClick = onClick,
                 onFocusStateChange = {
                     isFocused = it
@@ -930,7 +926,6 @@ private fun VodActionRow(
                     .dpadFocusable(
                         focusedBorderColor = Color.White,
                         shape = actionShape,
-                        scale = 1.045f,
                         onClick = primaryAction
                     )
             ) {
@@ -961,7 +956,6 @@ private fun VodActionRow(
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = actionShape,
-                            scale = 1.04f,
                             onClick = onPlayStart,
                             onFocusStateChange = {
                                 isFocused = it
@@ -992,7 +986,6 @@ private fun VodActionRow(
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = actionShape,
-                            scale = 1.04f,
                             onClick = onOpenTrailer,
                             onFocusStateChange = {
                                 isFocused = it
@@ -1026,7 +1019,6 @@ private fun VodActionRow(
                     .dpadFocusable(
                         focusedBorderColor = JawColors.FocusBorder,
                         shape = CircleShape,
-                        scale = 1.06f,
                         onClick = onToggleFavorite,
                         onFocusStateChange = {
                             isFocused = it

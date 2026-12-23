@@ -83,7 +83,6 @@ internal fun MediaPosterCardBox(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = PosterShape,
-                scale = 1.045f,
                 drawFocusBorder = false,
                 onClick = onClick,
                 onFocusStateChange = { focused ->
@@ -100,7 +99,7 @@ internal fun MediaPosterCardBox(
                 .background(JawColors.Surface)
                 .then(
                     if (isFocused) {
-                        Modifier.border(2.dp, JawColors.FocusBorder, PosterShape)
+                        Modifier.border(3.dp, JawColors.FocusBorder, PosterShape)
                     } else {
                         Modifier
                     }

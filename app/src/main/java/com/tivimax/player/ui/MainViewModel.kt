@@ -634,6 +634,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** TV'de film ve dizilerin tek düzeni; yalnız Ayarlar'dan değişir. */
+    val tvCatalogLayout: StateFlow<String> = preferences.tvCatalogLayoutFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UserPreferences.TV_CATALOG_GROUPS)
+
+    fun setTvCatalogLayout(layout: String) {
+        viewModelScope.launch { preferences.setTvCatalogLayout(layout) }
+    }
+
     fun toggleLiveLayoutMode() {
         val current = liveLayoutMode.value
         val next = if (current == UserPreferences.LIVE_LAYOUT_SHELF) UserPreferences.LIVE_LAYOUT_CLASSIC else UserPreferences.LIVE_LAYOUT_SHELF
@@ -944,7 +952,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Otomatik Kare Hızı ve Açılışta Son Kanal
     val autoFrameRate = preferences.autoFrameRateFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-    /** Hafif kip: zayıf cihazlarda kare hızı eşleme, donmuş görüntü denetimi ve çoklu ekran kapanır. */
+    /** Hafif kip: zayıf cihazlarda kare hızı eşleme, donmuş görüntü denetimi, çoklu ekran, animasyonlar ve detay ön yüklemesi kapanır. */
     val lightMode = preferences.lightModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     /** Yayın tam ekranken kumanda tuşlarının yaptığı işler. */
     val tvRemoteMap = preferences.tvRemoteMapFlow.map { TvRemoteMap.decode(it) }
@@ -3072,7 +3080,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** TV: afişe odaklanıldığında film bilgisini sessizce önceden çeker; OK'a basınca detay hazır açılır. */
     fun prefetchVodDetail(vod: VodStream) {
-        if (isDemoMode || vodInfoCache.containsKey(vod.streamId)) return
+        if (isDemoMode || lightMode.value || vodInfoCache.containsKey(vod.streamId)) return
         detailPrefetchJob?.cancel()
         detailPrefetchJob = viewModelScope.launch {
             delay(DETAIL_PREFETCH_DWELL_MS)
@@ -3086,7 +3094,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** TV: dizi afişine odaklanıldığında sezon/bölüm bilgisini sessizce önceden çeker. */
     fun prefetchSeriesDetail(series: SeriesStream) {
-        if (isDemoMode || seriesInfoCache.containsKey(series.seriesId)) return
+        if (isDemoMode || lightMode.value || seriesInfoCache.containsKey(series.seriesId)) return
         detailPrefetchJob?.cancel()
         detailPrefetchJob = viewModelScope.launch {
             delay(DETAIL_PREFETCH_DWELL_MS)

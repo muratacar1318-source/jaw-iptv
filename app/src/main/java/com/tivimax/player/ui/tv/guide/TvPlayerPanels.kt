@@ -189,6 +189,7 @@ private fun TvBadge(text: String) {
         fontSize = JawText.Secondary,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
+        style = TabularNumbers, // Önbellek her saniye değişir; rozet titremesin
         modifier = Modifier
             .border(1.dp, Color.White.copy(alpha = 0.32f), JawShapes.Small)
             .padding(horizontal = 7.dp, vertical = 2.dp)

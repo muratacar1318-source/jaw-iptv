@@ -1236,7 +1236,6 @@ fun EpgChannelCard(
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Small,
-                            scale = 1.01f,
                             onClick = onChannelClick
                         )
                         .padding(end = 6.dp),
@@ -1377,7 +1376,6 @@ fun EpgTimelineRow(
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Small,
-                            scale = 1.02f,
                             onClick = onChannelClick
                         )
                         .padding(horizontal = 2.dp),
@@ -1432,7 +1430,6 @@ fun EpgTimelineRow(
                     .dpadFocusable(
                         focusedBorderColor = JawColors.FocusBorder,
                         shape = JawShapes.Small,
-                        scale = 1.01f,
                         onClick = {
                             if (epg != null) onProgramClick(epg) else onChannelClick()
                         }

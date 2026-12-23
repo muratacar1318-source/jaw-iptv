@@ -172,7 +172,6 @@ fun TiviOverlayGuide(
                                     .dpadFocusable(
                                         shape = CircleShape,
                                         drawFocusBorder = false,
-                                        scale = 1.0f,
                                         onClick = onClose,
                                         onFocusStateChange = { closeFocused = it }
                                     ),
@@ -385,7 +384,6 @@ private fun GuideCategoryItem(
             .dpadFocusable(
                 shape = RectangleShape,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -477,7 +475,6 @@ private fun GuideChannelItem(
             .dpadFocusable(
                 shape = RectangleShape,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -678,12 +675,11 @@ fun TiviBottomInfoCard(
                 // Düz metin yayın teknik özeti (parlak renkli hap rozet yok)
                 val hasRes = diagnostics.resolutionBadge.isNotBlank()
                 val hasFps = diagnostics.frameRateBadge.isNotBlank()
-                val qualitySummary = when {
-                    hasRes && hasFps -> "${diagnostics.resolutionBadge} · ${diagnostics.frameRateBadge}"
-                    hasRes -> diagnostics.resolutionBadge
-                    hasFps -> diagnostics.frameRateBadge
-                    else -> null
-                }
+                val qualitySummary = listOfNotNull(
+                    diagnostics.resolutionBadge.takeIf { hasRes },
+                    diagnostics.frameRateBadge.takeIf { hasFps },
+                    diagnostics.bufferHealthSecs.takeIf { it.isNotBlank() }?.let { "Önbellek $it" }
+                ).joinToString(" · ").ifBlank { null }
 
                 if (!isPortrait) {
                     // ====================================================================
@@ -1114,7 +1110,6 @@ private fun BottomInfoIconAction(
             .dpadFocusable(
                 shape = CircleShape,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -1223,7 +1218,6 @@ fun TiviRecentChannelsBar(
                                 .dpadFocusable(
                                     shape = RoundedCornerShape(6.dp),
                                     drawFocusBorder = false,
-                                    scale = 1.0f,
                                     onClick = { onChannelSelected(ch) },
                                     onFocusStateChange = { isCardFocused = it }
                                 ),
@@ -1502,7 +1496,6 @@ private fun KeypadButton(
             .dpadFocusable(
                 shape = JawShapes.Small,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -1630,7 +1623,6 @@ fun TiviPlayerHUD(
                             .dpadFocusable(
                                 shape = RoundedCornerShape(6.dp),
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = { selectedTab = 0 },
                                 onFocusStateChange = { tab0Focused = it }
                             ),
@@ -1672,7 +1664,6 @@ fun TiviPlayerHUD(
                             .dpadFocusable(
                                 shape = RoundedCornerShape(6.dp),
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = { selectedTab = 1 },
                                 onFocusStateChange = { tab1Focused = it }
                             ),
@@ -1918,7 +1909,6 @@ fun TiviPlayerHUD(
                                     .dpadFocusable(
                                         shape = RoundedCornerShape(6.dp),
                                         drawFocusBorder = false,
-                                        scale = 1.0f,
                                         onClick = { onAspectRatioChange(mode) },
                                         onFocusStateChange = { isModeFocused = it }
                                     ),
@@ -1989,7 +1979,7 @@ fun TiviPlayerHUD(
 
                         Spacer(modifier = Modifier.height(2.dp))
 
-                        val bufferSecs = diagnostics.bufferHealthSecs.replace("s", "").trim().toFloatOrNull() ?: 3f
+                        val bufferSecs = diagnostics.bufferHealthSecs.removeSuffix("sn").trim().replace(',', '.').toFloatOrNull() ?: 3f
                         val bufferProgress = (bufferSecs / 10f).coerceIn(0.05f, 1f)
                         Column(
                             modifier = Modifier
@@ -2004,7 +1994,7 @@ fun TiviPlayerHUD(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("Önbellek doluluk oranı", color = JawColors.TextSecondary, fontSize = JawText.Caption)
-                                val bufferText = if (diagnostics.bufferHealthSecs.isNotBlank()) "${diagnostics.bufferHealthSecs} / 10 sn" else "—"
+                                val bufferText = if (diagnostics.bufferHealthSecs.isNotBlank()) diagnostics.bufferHealthSecs else "—"
                                 Text(
                                     text = bufferText,
                                     color = JawColors.TextPrimary,

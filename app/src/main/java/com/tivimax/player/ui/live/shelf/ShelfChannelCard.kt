@@ -98,7 +98,6 @@ fun ShelfChannelCard(
                         Modifier.dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Medium,
-                            scale = 1.05f,
                             onClick = onChannelClick,
                             onFocusStateChange = { isFocused = it }
                         )

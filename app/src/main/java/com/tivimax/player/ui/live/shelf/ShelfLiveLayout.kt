@@ -388,7 +388,6 @@ private fun ShelfTopActionButton(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = JawShapes.Pill,
-                scale = 1.04f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),

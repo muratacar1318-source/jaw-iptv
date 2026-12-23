@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
@@ -67,6 +68,7 @@ import com.tivimax.player.data.profile.Profile
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.design.JawProgressBar
+import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
@@ -135,34 +137,43 @@ fun HomeScreen(viewModel: MainViewModel) {
 
     var tvContentHasFocus by remember { mutableStateOf(false) }
 
-    // İçeriğe geçiş: yeni bölüm çizilip odağı alana kadar her karede denenir. Aynı anda tek deneme sürer;
-    // tuş basılı tutulunca üst üste binen denemeler odağı sonradan geri çekmez.
+    // Aynı anda tek geçiş denemesi sürer; tuş basılı tutulunca üst üste binen denemeler odağı sonradan geri çekmez
     val tvFocusJob = remember { mutableStateOf<Job?>(null) }
+
+    // Ana menü yalnız kullanıcı isteyince (Sol, Geri) odak alır; ekran değişirken kendiliğinden açılmaz
+    var isTvRailUnlocked by remember { mutableStateOf(false) }
+    val openTvRail: () -> Unit = {
+        tvFocusJob.value?.cancel()
+        isTvRailUnlocked = true
+        if (!tvRailFocusRequester.requestFocusSafely()) isTvRailUnlocked = false
+    }
+
+    // İçerik yüklenirken odağı tutan görünmez öğe: kumanda boşta kalmaz, menü hemen kapanır
+    val tvFocusKeeper = remember { FocusRequester() }
+    var isTvKeeperArmed by remember { mutableStateOf(false) }
+    var isTvKeeperFocused by remember { mutableStateOf(false) }
+
+    // İçeriğe geçiş: yeni bölüm çizilip odağı alana kadar her karede denenir.
     val moveFocusToTvContent: () -> Unit = {
         tvFocusJob.value?.cancel()
         tvFocusJob.value = tvFocusScope.launch {
             // Önce bölümün kendi başlangıç yeri (sol üst ya da son kalınan yer) denenir. Yöne göre en yakın
             // öğeye atlama imleci ekranın ortasına ya da altına düşürdüğü için yalnız son çare olarak kalır.
             repeat(2) { withFrameNanos { } } // Eski bölüm ekrandan kalksın
-            repeat(60) {
-                if (tvContentHasFocus) return@launch
+            repeat(8) {
+                if (tvContentHasFocus && !isTvKeeperFocused) return@launch
                 tvContentFocusRequester.requestFocusSafely()
                 withFrameNanos { }
             }
-            if (!tvContentHasFocus && tvRailHasFocus) tvFocusManager.moveFocus(FocusDirection.Right)
-        }
-    }
-
-    var isInitialTvFocusDone by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(isTvDevice) {
-        if (!isTvDevice || isInitialTvFocusDone) return@LaunchedEffect
-        isInitialTvFocusDone = true
-        // TV rehberi açılınca odağı kendisi alır; diğer bölümlerde kumanda ana menüden başlar
-        if (selectedTab == HomeTab.LIVE_TV) return@LaunchedEffect
-        repeat(3) {
-            withFrameNanos { }
-            delay(70)
-            if (tvRailFocusRequester.requestFocusSafely()) return@LaunchedEffect
+            if (tvContentHasFocus && !isTvKeeperFocused) return@launch
+            isTvKeeperArmed = true
+            if (!tvFocusKeeper.requestFocusSafely()) isTvKeeperArmed = false
+            repeat(150) {
+                delay(100)
+                // Kullanıcı bu arada menüyü açtıysa ya da içerik odağı aldıysa karışılmaz
+                if (tvRailHasFocus || (tvContentHasFocus && !isTvKeeperFocused)) return@launch
+                tvContentFocusRequester.requestFocusSafely()
+            }
         }
     }
 
@@ -197,7 +208,7 @@ fun HomeScreen(viewModel: MainViewModel) {
     val startTab = if (isTvDevice) HomeTab.LIVE_TV else HomeTab.DASHBOARD
     BackHandler(enabled = (isTvDevice && !tvRailHasFocus) || selectedTab != startTab) {
         if (isTvDevice && !tvRailHasFocus) {
-            tvRailFocusRequester.requestFocusSafely()
+            openTvRail()
         } else {
             viewModel.setSelectedHomeTab(startTab)
         }
@@ -230,6 +241,10 @@ fun HomeScreen(viewModel: MainViewModel) {
         // ANDROID TV: solda simge şeridi, odak gelince içeriğin üstüne açılan ana menü.
         // Yayın tam ekran oynarken ana menü tamamen gizlenir.
         val isTvFullscreenLive = selectedTab == HomeTab.LIVE_TV && tvLiveFullScreen
+        val tvCatalogLayout by viewModel.tvCatalogLayout.collectAsState()
+        // Grup sütunu ana menüye bitişik durur (TV rehberindeki gibi); boşlukları düzen kendisi bırakır
+        val isTvGroupCatalog = (selectedTab == HomeTab.MOVIES || selectedTab == HomeTab.SERIES) &&
+            tvCatalogLayout == UserPreferences.TV_CATALOG_GROUPS
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -239,6 +254,14 @@ fun HomeScreen(viewModel: MainViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .onFocusChanged { tvContentHasFocus = it.hasFocus }
+                    .onKeyEvent { event ->
+                        // İçeriğin sol kenarında Sol tuşu menüyü açar. Tuş basılı tutulurken kenarda durulur.
+                        if (selectedTab == HomeTab.LIVE_TV || event.key != Key.DirectionLeft || event.type != KeyEventType.KeyDown) {
+                            return@onKeyEvent false
+                        }
+                        if (!tvFocusManager.moveFocus(FocusDirection.Left) && event.nativeKeyEvent.repeatCount == 0) openTvRail()
+                        true
+                    }
                     // TV rehberi bu payı kendisi bırakır (tam ekrana geçerken içerik yeniden boyutlanmasın)
                     .then(if (selectedTab != HomeTab.LIVE_TV) Modifier.padding(start = TvRailCollapsedWidth) else Modifier)
             ) {
@@ -247,14 +270,17 @@ fun HomeScreen(viewModel: MainViewModel) {
                         viewModel = viewModel,
                         isRailFocused = tvRailHasFocus,
                         focusRequester = tvContentFocusRequester,
-                        onOpenRail = { tvRailFocusRequester.requestFocusSafely() },
+                        onOpenRail = openTvRail,
                         onOpenSettings = {
                             viewModel.setSelectedHomeTab(HomeTab.SETTINGS)
                             moveFocusToTvContent()
                         },
                         onFullScreenChange = {
                             tvLiveFullScreen = it
-                            if (it) tvRailHasFocus = false // Ana menü kalkınca odak kaybı bildirilmez
+                            if (it) { // Ana menü kalkınca odak kaybı bildirilmez
+                                tvRailHasFocus = false
+                                isTvRailUnlocked = false
+                            }
                             viewModel.setVideoFullscreen(it)
                         }
                     )
@@ -262,7 +288,10 @@ fun HomeScreen(viewModel: MainViewModel) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(start = 12.dp, end = TvContentEndPadding, top = 12.dp)
+                            .then(
+                                if (isTvGroupCatalog) Modifier.padding(end = TvContentEndPadding)
+                                else Modifier.padding(start = 12.dp, end = TvContentEndPadding, top = 12.dp)
+                            )
                             .focusRequester(tvContentFocusRequester)
                             .focusRestorer()
                             .focusGroup()
@@ -270,6 +299,17 @@ fun HomeScreen(viewModel: MainViewModel) {
                         HomeContentBody(selectedTab = selectedTab, viewModel = viewModel)
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .size(1.dp)
+                        .focusRequester(tvFocusKeeper)
+                        .onFocusChanged {
+                            isTvKeeperFocused = it.isFocused
+                            if (!it.isFocused) isTvKeeperArmed = false
+                        }
+                        .focusProperties { canFocus = isTvKeeperArmed }
+                        .focusable()
+                )
             }
             if (!isTvFullscreenLive) {
                 TvSideRail(
@@ -301,7 +341,11 @@ fun HomeScreen(viewModel: MainViewModel) {
                             }
                         }
                     },
-                    onFocusChanged = { tvRailHasFocus = it },
+                    canTakeFocus = { isTvRailUnlocked },
+                    onFocusChanged = {
+                        tvRailHasFocus = it
+                        if (!it) isTvRailUnlocked = false
+                    },
                     modifier = Modifier.onPreviewKeyEvent { event ->
                         val isDown = event.type == KeyEventType.KeyDown
                         // Kullanıcı menüde gezmeye devam ederse süren içeriğe geçiş bırakılır
@@ -847,7 +891,6 @@ private fun HomeTopBar(
                     .dpadFocusable(
                         shape = JawShapes.Small,
                         focusedBorderColor = JawColors.FocusBorder,
-                        scale = 1.02f,
                         onClick = onLogoClick
                     )
                     .padding(vertical = 4.dp)
@@ -877,7 +920,6 @@ private fun HomeTopBar(
                             .dpadFocusable(
                                 shape = JawShapes.Pill,
                                 focusedBorderColor = JawColors.FocusBorder,
-                                scale = 1.03f,
                                 onClick = onSyncClick
                             )
                     ) {
@@ -953,7 +995,6 @@ private fun HomeTopActionIcon(
             .dpadFocusable(
                 shape = JawShapes.Pill,
                 focusedBorderColor = JawColors.FocusBorder,
-                scale = 1.04f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),

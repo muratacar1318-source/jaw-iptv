@@ -95,7 +95,6 @@ fun ShelfRow(
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Small,
-                            scale = 1.03f,
                             onClick = onSeeAllClick
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp),

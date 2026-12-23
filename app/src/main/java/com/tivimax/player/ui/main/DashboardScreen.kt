@@ -734,7 +734,6 @@ fun ShelfSectionHeader(
                     .dpadFocusable(
                         shape = JawShapes.Small,
                         focusedBorderColor = JawColors.FocusBorder,
-                        scale = 1.03f,
                         onClick = onSeeAllClick,
                         onFocusStateChange = { isFocused = it }
                     )
@@ -784,7 +783,6 @@ private fun HeroButton(
             .dpadFocusable(
                 focusedBorderColor = if (primary) Color.White else JawColors.FocusBorder,
                 shape = JawShapes.Medium,
-                scale = 1.03f,
                 onClick = onClick
             )
     ) {
@@ -1153,7 +1151,6 @@ private fun DashboardChannelCard(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
-                scale = 1.045f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it },
                 drawFocusBorder = false
@@ -1239,7 +1236,6 @@ private fun DashboardProgressCard(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
-                scale = 1.045f,
                 onClick = onClick,
                 onFocusStateChange = { focused ->
                     isFocused = focused
