@@ -60,6 +60,7 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.tv.JawSearchField
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 
 // ============================================================================
 // 1. TIVIMATE OVERLAY GUIDE (SOL KENARA SIFIR 2 SÜTUNLU YARI SAYDAM REHBER)
@@ -609,7 +610,7 @@ fun TiviBottomInfoCard(
     channel: LiveStream,
     epg: EpgProgram?,
     isFavorite: Boolean,
-    diagnostics: StreamDiagnostics,
+    diagnosticsFlow: StateFlow<StreamDiagnostics>,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
     upcomingEpg: List<EpgProgram> = emptyList(),
@@ -626,6 +627,7 @@ fun TiviBottomInfoCard(
         exit = fadeOut(tween(130)),
         modifier = modifier
     ) {
+        val diagnostics by diagnosticsFlow.collectAsState()
         val cardDragModifier = Modifier.pointerInput(isExpanded) {
             detectVerticalDragGestures { change, dragAmount ->
                 change.consume()

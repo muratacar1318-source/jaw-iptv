@@ -105,6 +105,8 @@ import com.tivimax.player.cast.CastController
 import com.tivimax.player.cast.CastMediaFormat
 import com.tivimax.player.ui.player.components.PlayerSidePanel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -165,7 +167,10 @@ fun PlayerScreen(
     val subtitleTracks by playerManager.subtitleTracks.collectAsState()
     val playerInstanceVersion by playerManager.playerInstanceVersion.collectAsState()
 
-    val streamDiagnostics by playerManager.streamDiagnostics.collectAsState()
+    // Önbellek metni saniyede bir değişir; bütün ekran yeniden kurulmasın diye burada izlenmez, gösteren bileşen okur
+    val streamDiagnostics by remember(playerManager) {
+        playerManager.streamDiagnostics.map { it.copy(bufferHealthSecs = "") }.distinctUntilChanged()
+    }.collectAsState(initial = playerManager.streamDiagnostics.value.copy(bufferHealthSecs = ""))
     val sleepTimerSeconds by playerManager.sleepTimerSeconds.collectAsState()
     val subtitleDelayMs by viewModel.subtitleDelayMs.collectAsState()
     val playbackSpeed by playerManager.playbackSpeed.collectAsState()
@@ -218,7 +223,11 @@ fun PlayerScreen(
     // Bütün denemeler tükenince çıkan hata penceresi: denetimler kapanır, tuşlar pencereye gider
     val hasPlaybackError = errorMessage != null && reconnectStatus == null
     LaunchedEffect(hasPlaybackError) {
-        if (hasPlaybackError) showControls = false
+        if (hasPlaybackError) {
+            showControls = false
+            showSettingsPanel = false
+            showEpisodesDrawer = false
+        }
     }
 
     // Sonraki bölüm kartı ekrandayken OK ve sol/sağ tuşları karta gider
@@ -237,6 +246,14 @@ fun PlayerScreen(
                 delay(50)
                 if (focusControls()) return@LaunchedEffect
             }
+        }
+    }
+
+    // Kilitlenince odaktaki düğme ekrandan kalkar; "OK'a 2 kez bas" çalışsın diye odak oynatıcıya verilir
+    LaunchedEffect(isControlsLocked) {
+        if (isTvDevice && isControlsLocked) {
+            delay(50)
+            playerFocusRequester.requestFocusSafely()
         }
     }
 
@@ -547,6 +564,17 @@ fun PlayerScreen(
                 }
             }
         }
+    }
+
+    // Kumandanın Duraklat tuşu, uyku zamanlayıcısı ya da uygulamadan çıkış filmi durdurunca arayüz açılır (TV'de film
+    // arayüzsüz izlenir, donmuş kare tek başına kalmasın). İçerik bitince de son karede denetimler görünür.
+    LaunchedEffect(isPlaying) {
+        if (isLive || isPlaying || hasPlaybackError || isInPipMode) return@LaunchedEffect
+        val player = playerManager.player ?: return@LaunchedEffect
+        val pausedOnTv = isTvDevice && !player.playWhenReady && playerManager.currentPosition.value > 0L
+        val finished = player.playbackState == androidx.media3.common.Player.STATE_ENDED &&
+            (latestNextEpisode == null || latestAutoNextDismissed)
+        if (pausedOnTv || finished) showControls = true
     }
 
     var resumeNotification by remember { mutableStateOf<String?>(null) }
@@ -905,7 +933,7 @@ fun PlayerScreen(
             else if (showSettingsPanel) {
                 showSettingsPanel = false
                 // Ses/altyazıdan geri gelince oynatıcı arayüzüne dönülür (bu arada süresi dolup kapanmış olsa bile)
-                if (isTvDevice) showControls = true
+                if (isTvDevice && !hasPlaybackError) showControls = true
             }
             else if (showMoreSheet) showMoreSheet = false
             else if (showChannelDrawer) showChannelDrawer = false
@@ -989,7 +1017,7 @@ fun PlayerScreen(
                     // Eski Android TV'lerde sistem ilk Geri'yi odağı düğmeden almak için harcar ve arayüz ancak
                     // ikinci basışta kapanırdı; odak bir düğmedeyken Geri burada karşılanır.
                     if (isTvDevice && keyCode == KeyEvent.KEYCODE_BACK && !isPlayerRootFocused && !showSleepTimerDialog &&
-                        (showControls || showSettingsPanel || showEpisodesDrawer || nextCardVisible)
+                        (showControls || showSettingsPanel || showEpisodesDrawer || nextCardVisible || hasPlaybackError)
                     ) {
                         if (keyEvent.nativeKeyEvent.repeatCount == 0) handleBack()
                         return@onPreviewKeyEvent true
@@ -1050,7 +1078,7 @@ fun PlayerScreen(
                                 return@onPreviewKeyEvent true
                             }
                             KeyEvent.KEYCODE_INFO -> {
-                                showBottomInfoCard = !showBottomInfoCard
+                                if (isLive) showBottomInfoCard = !showBottomInfoCard else showControls = false
                                 return@onPreviewKeyEvent true
                             }
                             KeyEvent.KEYCODE_MENU -> {
@@ -1219,11 +1247,18 @@ fun PlayerScreen(
                                 registerInteraction()
                                 return@onPreviewKeyEvent true
                             } else {
+                                // Basılı tutulan OK bir kez sayılır
+                                if (keyEvent.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
                                 if (isTvDevice && playerManager.player?.playWhenReady == false) {
                                     // Arayüz kapalıyken duraklatılmış film/dizi arayüz açılmadan sürer
                                     playerManager.play()
                                 } else {
-                                    if (isTvDevice && isPlaying) playerManager.pause()
+                                    // Sarma sonrası yüklenirken de duraklatır; ilk açılışta yalnız arayüzü açar
+                                    if (isTvDevice && (isPlaying ||
+                                            (playerManager.isPlaybackRequested && playerManager.currentPosition.value > 0L))
+                                    ) {
+                                        playerManager.pause()
+                                    }
                                     showControls = true
                                 }
                                 registerInteraction()
@@ -1294,7 +1329,7 @@ fun PlayerScreen(
                             false
                         }
                         KeyEvent.KEYCODE_INFO -> {
-                            showBottomInfoCard = !showBottomInfoCard
+                            if (isLive) showBottomInfoCard = !showBottomInfoCard else showControls = true
                             registerInteraction()
                             return@onPreviewKeyEvent true
                         }
@@ -1671,7 +1706,7 @@ fun PlayerScreen(
 
         // CONTROLS OVERLAY (Yayın Üst Çubuğu, Mobil Merkez Dokunma, Tam Genişlik Alt Yayın Paneli)
         AnimatedVisibility(
-            visible = showControls && !isInPipMode && !showSettingsPanel && !showMoreSheet && !showEpisodesDrawer && !showDualViewPicker,
+            visible = showControls && (isLive || !hasPlaybackError) && !isInPipMode && !showSettingsPanel && !showMoreSheet && !showEpisodesDrawer && !showDualViewPicker,
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(180))
         ) {
@@ -2170,7 +2205,7 @@ fun PlayerScreen(
                                     channel = currentChannel,
                                     epg = currentProgram,
                                     isFavorite = isFavorite,
-                                    diagnostics = streamDiagnostics,
+                                    diagnosticsFlow = playerManager.streamDiagnostics,
                                     onToggleFavorite = { viewModel.toggleFavoriteLive(streamId.toString()) },
                                     upcomingEpg = nextPrograms.take(3),
                                     onDismiss = {
@@ -2619,6 +2654,20 @@ fun PlayerScreen(
             }
         }
 
+        // TV'DE ARAYÜZ KAPALIYKEN SARMA: ulaşılan dakika ve zaman çubuğu (odak almaz)
+        AnimatedVisibility(
+            visible = isTvDevice && !isLive && seekDirection != null && !showControls && duration > 0L,
+            enter = fadeIn(tween(100)),
+            exit = fadeOut(tween(180)),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            TvSeekStrip(
+                playerManager = playerManager,
+                duration = duration,
+                optimisticSeekPosition = optimisticSeekPosition
+            )
+        }
+
         // EN ÜST KATMAN: BİLGİ BALONU (Hız, En-Boy, Kilit vb. bildirimler - Ekranın üst ortasında, dokunmaları yutmaz)
         AnimatedVisibility(
             visible = infoBannerText != null,
@@ -2889,7 +2938,8 @@ fun PlayerScreen(
                 duration = duration,
                 nextEpisode = nextEpisode,
                 isPortrait = isPortrait,
-                takeFocus = isTvDevice && !showControls,
+                takeFocus = isTvDevice && !showControls && !showSettingsPanel && !showEpisodesDrawer &&
+                    !showSleepTimerDialog && !hasPlaybackError,
                 onVisibleChange = { visible ->
                     nextCardVisible = visible
                     if (visible) {
@@ -2932,7 +2982,7 @@ fun PlayerScreen(
                 showMoreSheet = false
                 showSleepTimerDialog = true
             },
-            diagnostics = streamDiagnostics,
+            diagnostics = playerManager.streamDiagnostics,
             onClose = {
                 showMoreSheet = false
                 orientationManager?.setImmersiveMode(true)
@@ -2979,10 +3029,10 @@ fun PlayerScreen(
             onPlaybackSpeedChange = { newSpeed ->
                 playerManager.setPlaybackSpeed(newSpeed)
             },
-            diagnostics = streamDiagnostics,
+            diagnostics = playerManager.streamDiagnostics,
             onClose = {
                 showSettingsPanel = false
-                if (isTvDevice) {
+                if (isTvDevice && !hasPlaybackError) {
                     registerInteraction()
                     showControls = true
                 }
@@ -3554,6 +3604,56 @@ private fun TiviVodCircleAction(
     }
 }
 
+/** TV'de arayüz kapalıyken sarınca altta görünen süre ve zaman çubuğu; konumu kendi içinde izler. */
+@Composable
+private fun TvSeekStrip(
+    playerManager: TiviPlayerManager,
+    duration: Long,
+    optimisticSeekPosition: Long?
+) {
+    val currentPosition by playerManager.currentPosition.collectAsState()
+    val position = (optimisticSeekPosition ?: currentPosition).coerceIn(0L, duration)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 48.dp, vertical = 32.dp)
+            .clip(JawShapes.Medium)
+            .background(JawColors.OverlayPanel)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = formatDuration(position),
+            color = JawColors.TextPrimary,
+            fontSize = JawText.BodyProminent,
+            fontWeight = FontWeight.SemiBold,
+            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(JawColors.Border)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(position.toFloat() / duration.toFloat())
+                    .background(JawColors.Accent)
+            )
+        }
+        Text(
+            text = formatDuration(duration),
+            color = JawColors.TextSecondary,
+            fontSize = JawText.BodyProminent,
+            fontWeight = FontWeight.Medium,
+            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+        )
+    }
+}
+
 /**
  * Film/Dizi sarma önizleme hapı — currentPosition okumasını kök PlayerScreen'den izole eder.
  */
@@ -3731,7 +3831,7 @@ private fun VodSeekBarSection(
                         KeyEvent.KEYCODE_DPAD_CENTER,
                         KeyEvent.KEYCODE_ENTER,
                         KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                            playerManager.togglePlayPause()
+                            if (keyEvent.nativeKeyEvent.repeatCount == 0) playerManager.togglePlayPause()
                             registerInteraction()
                             true
                         }

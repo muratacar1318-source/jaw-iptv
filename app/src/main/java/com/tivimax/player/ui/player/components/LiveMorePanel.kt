@@ -40,6 +40,7 @@ import com.tivimax.player.player.StreamDiagnostics
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawText
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Canlı TV oynatıcı "Daha fazla" yan çekmece menüsü.
@@ -55,7 +56,7 @@ fun LiveMorePanel(
     onOpenChannelDrawer: () -> Unit,
     sleepTimerSeconds: Int? = null,
     onOpenSleepTimer: () -> Unit,
-    diagnostics: StreamDiagnostics,
+    diagnostics: StateFlow<StreamDiagnostics>,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -116,7 +117,7 @@ fun LiveMorePanel(
             )
 
             // 5. Yayın bilgisi
-            DiagnosticsFooter(diagnostics = diagnostics)
+            DiagnosticsFooter(diagnosticsFlow = diagnostics)
         }
     }
 }
