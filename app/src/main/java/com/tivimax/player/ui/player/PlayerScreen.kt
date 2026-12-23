@@ -170,7 +170,7 @@ fun PlayerScreen(
     // Önbellek metni saniyede bir değişir; bütün ekran yeniden kurulmasın diye burada izlenmez, gösteren bileşen okur
     val streamDiagnostics by remember(playerManager) {
         playerManager.streamDiagnostics.map { it.copy(bufferHealthSecs = "") }.distinctUntilChanged()
-    }.collectAsState(initial = playerManager.streamDiagnostics.value.copy(bufferHealthSecs = ""))
+    }.collectAsState(initial = remember(playerManager) { playerManager.streamDiagnostics.value.copy(bufferHealthSecs = "") })
     val sleepTimerSeconds by playerManager.sleepTimerSeconds.collectAsState()
     val subtitleDelayMs by viewModel.subtitleDelayMs.collectAsState()
     val playbackSpeed by playerManager.playbackSpeed.collectAsState()
