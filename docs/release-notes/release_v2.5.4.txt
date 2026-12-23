@@ -1,0 +1,5 @@
+- TV'de sol menüde aşağı inerken artık kanallara geçilmiyor, Ayarlar'a rahatça giriliyor.
+- Altyazılar artık ekranın dibine yapışmıyor, biraz yukarıda duruyor.
+- Altyazı boylarının hepsi %20 büyüdü.
+- TV'de film ve dizi açılınca düğmeler kendiliğinden gelmiyor; Aşağı tuşuyla ya da duraklatınca geliyor.
+- TV'de film ve dizide Geri tuşu düğmeleri tek basışta kapatıyor; ses ve altyazı bölümünden geri gelince düğmelere dönülüyor.
