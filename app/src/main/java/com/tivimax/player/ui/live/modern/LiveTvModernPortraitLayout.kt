@@ -194,6 +194,16 @@ fun LiveTvModernPortraitLayout(
         launch { gridState.scrollToItem(0) }
     }
 
+    // Arama ya da sıralama değişince baştan başlanır; dönüşte ve döndürmede ikisi de aynı kaldığı için konum korunur
+    val orderKey = "${currentSort.name}|$searchQuery"
+    var shownOrder by rememberSaveable { mutableStateOf(orderKey) }
+    LaunchedEffect(orderKey) {
+        if (shownOrder == orderKey) return@LaunchedEffect
+        shownOrder = orderKey
+        listState.requestScrollToItem(0)
+        gridState.requestScrollToItem(0)
+    }
+
     // Kategorilerde aramayı ViewModel arka planda yapar; burada yalnız kısa listeler süzülür
     val uniqueChannels = remember(displayedChannels) {
         // Kart anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir

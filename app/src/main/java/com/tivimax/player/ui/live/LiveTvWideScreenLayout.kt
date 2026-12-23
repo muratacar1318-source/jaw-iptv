@@ -132,6 +132,15 @@ fun LiveTvWideScreenLayout(
         )
         onDispose { }
     }
+    // Arama ya da sıralama değişince baştan başlanır; dönüşte ve döndürmede ikisi de aynı kaldığı için konum korunur
+    val currentSort by viewModel.liveSortOption.collectAsState()
+    val orderKey = "${currentSort.name}|$liveSearchQuery"
+    var shownOrder by rememberSaveable { mutableStateOf(orderKey) }
+    LaunchedEffect(orderKey) {
+        if (shownOrder == orderKey) return@LaunchedEffect
+        shownOrder = orderKey
+        channelListState.requestScrollToItem(0)
+    }
     val categoryFocusRequester = remember { FocusRequester() }
 
     // G-081: Gruplarım ve "Sırala" kipi
