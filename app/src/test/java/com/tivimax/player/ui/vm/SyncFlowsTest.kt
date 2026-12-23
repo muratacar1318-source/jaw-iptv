@@ -2,6 +2,7 @@ package com.tivimax.player.ui.vm
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -32,6 +33,50 @@ class SyncFlowsTest {
         table.value = listOf(9)
         yield()
         assertEquals(listOf(9), seen.last())
+        job.cancel()
+    }
+
+    @Test
+    fun `dolu liste varken yazma kaynagi yeniden okutmaz`() = runBlocking {
+        val table = MutableStateFlow(listOf(1))
+        val writing = MutableStateFlow(false)
+        val seen = mutableListOf<List<Int>>()
+        var reads = 0
+        val source = table.onStart { reads++ }
+        val job = launch(Dispatchers.Unconfined) { source.holdWhile(writing).collect { seen.add(it) } }
+        yield()
+        assertEquals(1, reads)
+
+        writing.value = true
+        yield()
+        table.value = listOf(1, 2)
+        yield()
+        assertEquals(1, reads)
+        assertEquals(listOf(listOf(1)), seen)
+
+        writing.value = false
+        yield()
+        assertEquals(2, reads)
+        assertEquals(listOf(listOf(1), listOf(1, 2)), seen)
+        job.cancel()
+    }
+
+    @Test
+    fun `liste bosaldiysa yazarken ilk dolu liste yine gecer`() = runBlocking {
+        val table = MutableStateFlow(listOf(1))
+        val writing = MutableStateFlow(false)
+        val seen = mutableListOf<List<Int>>()
+        val job = launch(Dispatchers.Unconfined) { table.holdWhile(writing).collect { seen.add(it) } }
+        yield()
+        table.value = emptyList()
+        yield()
+        writing.value = true
+        yield()
+        table.value = listOf(5)
+        yield()
+        table.value = listOf(5, 6)
+        yield()
+        assertEquals(listOf(5), seen.last())
         job.cancel()
     }
 }
