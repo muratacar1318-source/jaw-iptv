@@ -65,6 +65,8 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                     viewModel.navigateTo(Screen.Home, addToBackStack = false)
                 }
             } else {
+                // Hiç açılmamış listenin yarım kalan kurulumu başka listede sürdürülmesin
+                viewModel.cancelPlaylistSync()
                 // Yeni liste kurulamadıysa kullanıcı giriş ekranına değil, çalışan listesine döner
                 val activeId = viewModel.playlistRepository.getActivePlaylistId()
                 val other = viewModel.playlistRepository.getPlaylists().firstOrNull { it.id != activeId && it.isSynced }
@@ -127,7 +129,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             variant = JawButtonVariant.DANGER,
                             onClick = {
                                 showCancelDialog = false
-                                viewModel.cancelPlaylistSync()
+                                viewModel.stopPlaylistUpdateByUser()
                                 handleExit()
                             },
                             modifier = Modifier.weight(1f)

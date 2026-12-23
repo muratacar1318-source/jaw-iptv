@@ -38,7 +38,9 @@ import com.tivimax.player.ui.components.MediaPosterCard
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.design.*
+import com.tivimax.player.ui.player.components.LiveProgramNow
 import com.tivimax.player.util.LocalIsTvDevice
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
@@ -58,6 +60,16 @@ fun FavoritesScreen(viewModel: MainViewModel) {
     val favMovies by viewModel.favoriteVodStreams.collectAsState()
     val favSeries by viewModel.favoriteSeriesStreams.collectAsState()
     val watchProgressMap by viewModel.watchProgressMap.collectAsState()
+    val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
+
+    // Biten programlar yenilensin diye dakikada bir ilerleyen saat
+    var nowEpochSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            nowEpochSec = System.currentTimeMillis() / 1000L
+        }
+    }
 
     val tabs = listOf(
         "Canlı" to favChannels.size,
@@ -180,9 +192,15 @@ fun FavoritesScreen(viewModel: MainViewModel) {
             ) {
                 itemsIndexed(favChannels, key = { idx, it -> "fav_live_${it.streamId}_$idx" }) { idx, channel ->
                     val itemKey = "fav_live_${channel.streamId}_$idx"
+                    val epg = epgSummaryMap[channel.streamId]
+                    LaunchedEffect(channel.streamId, LiveProgramNow.reloadKey(epg, nowEpochSec)) {
+                        delay(150) // Hızlı kaydırırken geçilen satırlar için istek atılmasın
+                        viewModel.loadEpgSummary(channel.streamId)
+                    }
                     FocusRestoreSlot(itemKey, restoreFocusKey, restoreFocusRequester) {
                         FavoriteLiveChannelRow(
                             channel = channel,
+                            programTitle = epg?.getDecodedTitle() ?: channel.currentProgram,
                             showDivider = idx < favChannels.lastIndex,
                             onClick = {
                                 positionStore.lastOpenedItemKey = itemKey
@@ -254,6 +272,7 @@ fun FavoritesScreen(viewModel: MainViewModel) {
 @Composable
 private fun FavoriteLiveChannelRow(
     channel: LiveStream,
+    programTitle: String?,
     showDivider: Boolean,
     onClick: () -> Unit
 ) {
@@ -322,7 +341,7 @@ private fun FavoriteLiveChannelRow(
                         )
                     }
 
-                    val program = channel.currentProgram?.trim()?.takeIf { it.isNotBlank() }
+                    val program = programTitle?.trim()?.takeIf { it.isNotBlank() }
                     if (program != null) {
                         Text(
                             text = program,
