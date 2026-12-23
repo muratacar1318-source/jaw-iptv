@@ -1,0 +1,5 @@
+- TV'de ekran değiştirirken sol menü artık kendi kendine açılıp kapanmıyor.
+- TV'de filmler ve diziler yenilendi: solda kategoriler, sağda afişler. Eski görünüm Ayarlar'dan seçilebilir.
+- Kumandayla üzerine gelinen düğmelerin kenarları artık kesilmiyor.
+- Canlı TV'de görüntü hızı (FPS) ve önbellek bilgisi her saniye yenileniyor.
+- Hafif kip daha da hafifledi: animasyonlar kapalı, geçişler anında, cihaz daha az yoruluyor.
