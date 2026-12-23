@@ -30,6 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.data.model.SeriesStream
@@ -53,6 +56,8 @@ import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
 import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
+
+private const val EPG_REFRESH_MS = 3 * 60_000L
 
 private sealed class ContinueWatchingItem {
     abstract val progress: WatchProgress
@@ -252,6 +257,20 @@ fun DashboardScreen(viewModel: MainViewModel) {
 
     val favoriteChannels = remember(favoriteChannelsAll) { favoriteChannelsAll.take(15) }
     val recentChannelsLimited = remember(recentChannels) { recentChannels.take(14) }
+    // Raflardaki kanalların program bilgisi; süresi dolmayanlar için yeniden istek çıkmaz
+    val shelfChannelIds = remember(favoriteChannels, recentChannelsLimited) {
+        (favoriteChannels + recentChannelsLimited).map { it.streamId }.distinct()
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(shelfChannelIds, lifecycleOwner) {
+        if (shelfChannelIds.isEmpty()) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                viewModel.loadEpgSummariesBatch(shelfChannelIds)
+                delay(EPG_REFRESH_MS)
+            }
+        }
+    }
     val totalVodCount = remember(vodCategories, newlyAddedVodList) {
         vodCategories.firstOrNull { it.categoryId == "all" }?.itemCount?.takeIf { it > 0 } ?: newlyAddedVodList.size
     }
