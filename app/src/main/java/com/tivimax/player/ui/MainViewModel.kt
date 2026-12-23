@@ -446,6 +446,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
     // Ana Sayfa Son Eklenen Film ve Dizi Önizlemeleri (Room LIMIT 20 + Yetişkin Filtreli)
+    // Bir kez okunur ve elde tutulur (20 kayıt); ana sayfaya her dönüşte tablo yeniden sıralanmaz.
     val recentVodPreview: StateFlow<List<VodStream>> =
         combine(vodCategories, vodContentFilter) { cats, blocked ->
             // Kategorisiz listede önizleme gösterilmez
@@ -463,7 +464,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .flowOn(Dispatchers.Default)
             .survivingDatabaseClose()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val recentSeriesPreview: StateFlow<List<SeriesStream>> =
         combine(seriesCategories, seriesContentFilter) { cats, blocked ->
@@ -482,7 +483,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .flowOn(Dispatchers.Default)
             .survivingDatabaseClose()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // Favoriler & Son İzlenenler
     val favoriteLiveIds = preferences.favoriteLiveFlow.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
