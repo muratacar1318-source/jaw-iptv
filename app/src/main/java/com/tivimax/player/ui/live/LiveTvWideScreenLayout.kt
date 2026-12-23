@@ -527,7 +527,13 @@ fun LiveTvWideScreenLayout(
                     }
                 } else if (finalChannels.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        if (selectedCategory == "favorites") {
+                        if (liveSearchQuery.isNotBlank()) {
+                            JawEmptyState(
+                                icon = Icons.Default.SearchOff,
+                                title = "\"$liveSearchQuery\" için sonuç yok",
+                                message = "Başka bir kelime dene."
+                            )
+                        } else if (selectedCategory == "favorites") {
                             JawEmptyState(
                                 icon = Icons.Default.StarBorder,
                                 title = "Henüz favorin yok",
@@ -539,10 +545,18 @@ fun LiveTvWideScreenLayout(
                                 title = "Bu grupta kanal yok",
                                 message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
+                        } else if (selectedCategory != "recents" && viewModel.liveLoadFailed.collectAsState().value) {
+                            JawEmptyState(
+                                icon = Icons.Default.WifiOff,
+                                title = "İçerik yüklenemedi",
+                                message = "Bağlantını kontrol edip tekrar dene.",
+                                actionLabel = "Tekrar dene",
+                                onAction = { viewModel.loadLiveStreams(selectedCategory) }
+                            )
                         } else {
                             JawEmptyState(
                                 icon = Icons.Default.FolderOpen,
-                                title = "Bu kategoride içerik yok"
+                                title = if (selectedCategory == "all") "Bu listede kanal yok" else "Bu kategoride içerik yok"
                             )
                         }
                     }

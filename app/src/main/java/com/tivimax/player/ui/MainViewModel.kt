@@ -238,6 +238,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return false
     }
 
+    /** Ekran açık mı ya da oynatıcının altında bekliyor mu? Geri dönünce detay yeniden yüklenmez, bilgi hazır olmalı. */
+    private fun isOpenOrBehind(match: (Screen) -> Boolean): Boolean =
+        match(_currentScreen.value) || backStack.any(match)
+
     // Aktif Ana Menü Sekmesi (Film veya Dizi detayından geri dönünce konumu ve kategoriyi korur)
     val selectedHomeTab = MutableStateFlow(startHomeTab())
 
@@ -301,6 +305,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val liveStreams = MutableStateFlow<List<LiveStream>>(emptyList())
     val selectedLiveCategory = MutableStateFlow<String>("all")
     val liveLoading = MutableStateFlow(false)
+    /** Son içerik indirmesi başarısız mı? Boş ekranda "içerik yok" yerine hata ve "Tekrar dene" gösterilir. */
+    val liveLoadFailed = MutableStateFlow(false)
     val liveSearchQuery = MutableStateFlow("")
     val currentEpgList = MutableStateFlow<List<EpgProgram>>(emptyList())
 
@@ -309,14 +315,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val vodStreams = MutableStateFlow<List<VodStream>>(emptyList())
     val selectedVodCategory = MutableStateFlow<String>("all")
     val vodLoading = MutableStateFlow(false)
+    val vodLoadFailed = MutableStateFlow(false)
     val vodSearchQuery = MutableStateFlow("")
     val currentVodDetail = MutableStateFlow<VodInfoResponse?>(null)
+    val currentVodDetailFailed = MutableStateFlow(false)
 
     // Dizi Verileri
     val seriesCategories = MutableStateFlow<List<SeriesCategory>>(emptyList())
     val seriesStreams = MutableStateFlow<List<SeriesStream>>(emptyList())
     val selectedSeriesCategory = MutableStateFlow<String>("all")
     val seriesLoading = MutableStateFlow(false)
+    val seriesLoadFailed = MutableStateFlow(false)
     val seriesSearchQuery = MutableStateFlow("")
     val currentSeriesInfo = MutableStateFlow<SeriesInfoResponse?>(null)
 
@@ -551,7 +560,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         preferences = preferences,
         allowedLiveCategoryIds = { visibleLiveCategories.value.map { it.categoryId }.toSet() },
         allowedVodCategoryIds = { visibleVodCategories.value.map { it.categoryId }.toSet() },
-        allowedSeriesCategoryIds = { visibleSeriesCategories.value.map { it.categoryId }.toSet() }
+        allowedSeriesCategoryIds = { visibleSeriesCategories.value.map { it.categoryId }.toSet() },
+        blockedLiveCategoryIds = { blockedLiveCategoryIds.value },
+        blockedVodCategoryIds = { blockedVodCategoryIds.value },
+        blockedSeriesCategoryIds = { blockedSeriesCategoryIds.value }
     )
 
     val universalSearchQuery: MutableStateFlow<String> get() = universalSearch.searchQuery
@@ -1137,7 +1149,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { (live, vod, series) -> universalSearch.onBlockedCategoriesChanged(live, vod, series) }
         }
         viewModelScope.launch {
-            activeProfile.map { it.id }.distinctUntilChanged().drop(1).collect { setUniversalSearchQuery("") }
+            activeProfile.map { it.id }.distinctUntilChanged().drop(1).collect {
+                setUniversalSearchQuery("")
+                // Özel gruplar profile bağlıdır: önceki profilin grubu seçili kalırsa liste boş görünür
+                if (com.tivimax.player.ui.live.groups.LiveGroups.isGroupCategory(selectedLiveCategory.value)) loadLiveStreams("all")
+            }
         }
         // Önizlenen kanalın kategorisi engellenirse önizleme durur. Tam ekran izlemeye dokunulmaz;
         // tam ekrandan çıkılınca engelli kanalın önizlemesi de durur.
@@ -1187,6 +1203,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 sourceFlow
                     // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
                     .onEach { streams ->
+                        // Eski oturumun geç gelen boş listesi "liste hazır" anahtarını geri yazmasın
+                        if (sessionEpoch.value != epoch) return@onEach
                         liveStreams.value = streams
                         liveStreamsKey.value = cat to q
                         if (streams.isNotEmpty()) liveLoading.value = false
@@ -1194,7 +1212,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .flowOn(Dispatchers.Default)
                     .catch { e ->
                         Log.w("MainViewModel", "Live streams filtered flow error", e)
-                        liveStreamsKey.value = cat to q
+                        if (sessionEpoch.value == epoch) liveStreamsKey.value = cat to q
                     }
                     .collect()
             }
@@ -1232,6 +1250,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                     // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
                     .onEach { streams ->
+                        if (sessionEpoch.value != epoch) return@onEach
                         vodStreams.value = streams
                         vodStreamsKey.value = cat to q
                         if (streams.isNotEmpty()) vodLoading.value = false
@@ -1239,7 +1258,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .flowOn(Dispatchers.Default)
                     .catch { e ->
                         Log.w("MainViewModel", "Vod streams filtered flow error", e)
-                        vodStreamsKey.value = cat to q
+                        if (sessionEpoch.value == epoch) vodStreamsKey.value = cat to q
                     }
                     .collect()
             }
@@ -1277,6 +1296,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                     // Yazma ve eski listeyle karşılaştırma da arka planda yapılır; büyük listede ekran takılmaz
                     .onEach { streams ->
+                        if (sessionEpoch.value != epoch) return@onEach
                         seriesStreams.value = streams
                         seriesStreamsKey.value = cat to q
                         if (streams.isNotEmpty()) seriesLoading.value = false
@@ -1284,7 +1304,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .flowOn(Dispatchers.Default)
                     .catch { e ->
                         Log.w("MainViewModel", "Series streams filtered flow error", e)
-                        seriesStreamsKey.value = cat to q
+                        if (sessionEpoch.value == epoch) seriesStreamsKey.value = cat to q
                     }
                     .collect()
             }
@@ -1684,6 +1704,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         returnToEpisode = null
 
         sessionEpoch.value += 1
+        // Yeni listenin içeriği okunana dek ekranlar "içerik yok" yerine yükleniyor göstersin
+        liveStreamsKey.value = null
+        vodStreamsKey.value = null
+        seriesStreamsKey.value = null
+        liveLoadFailed.value = false
+        vodLoadFailed.value = false
+        seriesLoadFailed.value = false
+        currentVodDetailFailed.value = false
         liveCategories.value = emptyList()
         liveStreams.value = emptyList()
         selectedLiveCategory.value = "all"
@@ -1790,6 +1818,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         // Önceki listenin içeriği hedef listenin kategorileriyle süzülmesin: içerik süzgeci kapanır,
                         // önceki listenin kategorileri okununca yeniden açılır
                         sessionEpoch.value += 1
+                        liveStreamsKey.value = null
+                        vodStreamsKey.value = null
+                        seriesStreamsKey.value = null
                         liveCategories.value = emptyList()
                         vodCategories.value = emptyList()
                         seriesCategories.value = emptyList()
@@ -2925,6 +2956,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadLiveStreams(categoryId: String = "all", forceRefresh: Boolean = false) {
         selectedLiveCategory.value = categoryId
         liveStreamJob?.cancel()
+        liveLoadFailed.value = false
         liveStreamJob = viewModelScope.launch {
             val countInDb = withContext(Dispatchers.IO) {
                 if (categoryId == "all" || categoryId == "favorites" || categoryId == "recents" ||
@@ -2941,7 +2973,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     repository.fetchAndSaveLiveStreams(
                         if (categoryId == "all" || categoryId == "favorites" || categoryId == "recents" ||
                             com.tivimax.player.ui.live.groups.LiveGroups.isGroupCategory(categoryId)) null else categoryId
-                    )
+                    ).onFailure { e ->
+                        Log.w("MainViewModel", "Live streams load failed (${e.javaClass.simpleName})")
+                        liveLoadFailed.value = true
+                    }
                 } finally {
                     liveLoading.value = false
                 }
@@ -2975,6 +3010,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadVodStreams(categoryId: String = "all", forceRefresh: Boolean = false) {
         selectedVodCategory.value = categoryId
         vodStreamJob?.cancel()
+        vodLoadFailed.value = false
         vodStreamJob = viewModelScope.launch {
             val countInDb = withContext(Dispatchers.IO) {
                 if (categoryId == "all") repository.database?.vodDao()?.getTotalStreamCount() ?: 0
@@ -2985,6 +3021,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 vodLoading.value = true
                 try {
                     repository.fetchAndSaveVodStreams(if (categoryId == "all") null else categoryId)
+                        .onFailure { e ->
+                            Log.w("MainViewModel", "Vod streams load failed (${e.javaClass.simpleName})")
+                            vodLoadFailed.value = true
+                        }
                 } finally {
                     vodLoading.value = false
                 }
@@ -2998,22 +3038,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val cached = vodInfoCache[vod.streamId]
         // Önbellekte varsa detay ekranı boş/yükleniyor görünmeden doğrudan dolu açılır
         currentVodDetail.value = cached?.response
+        currentVodDetailFailed.value = false
         navigateTo(Screen.VodDetail(vod))
         if (cached?.enriched == true) return
+        val isDetailWaiting = { isOpenOrBehind { (it as? Screen.VodDetail)?.vodStream?.streamId == vod.streamId } }
         vodDetailJob = viewModelScope.launch {
             val res = cached?.response
                 ?: repository.getVodInfo(vod.streamId).getOrElse { e ->
                     Log.w("MainViewModel", "Vod detail load failed (${e.javaClass.simpleName})")
+                    if (isDetailWaiting()) currentVodDetailFailed.value = true
                     return@launch
                 }
             vodInfoCache[vod.streamId] = CachedVodInfo(res, enriched = false)
-            if ((_currentScreen.value as? Screen.VodDetail)?.vodStream?.streamId != vod.streamId) return@launch
+            if (!isDetailWaiting()) return@launch
             currentVodDetail.value = res
             // TMDb Smart Scraper Entegrasyonu (Afiş, Fragman, Oyuncu Kadrosu ve IMDb Puanı)
             val enrichedInfo = com.tivimax.player.data.network.TmdbScraper.fetchEnrichedVodInfo(vod.name, res.info)
             val finalRes = if (enrichedInfo != null) res.copy(info = enrichedInfo) else res
             vodInfoCache[vod.streamId] = CachedVodInfo(finalRes, enriched = true)
-            if (enrichedInfo != null && (_currentScreen.value as? Screen.VodDetail)?.vodStream?.streamId == vod.streamId) {
+            if (enrichedInfo != null && isDetailWaiting()) {
                 currentVodDetail.value = finalRes
             }
         }
@@ -3073,6 +3116,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadSeriesStreams(categoryId: String = "all", forceRefresh: Boolean = false) {
         selectedSeriesCategory.value = categoryId
         seriesStreamJob?.cancel()
+        seriesLoadFailed.value = false
         seriesStreamJob = viewModelScope.launch {
             val countInDb = withContext(Dispatchers.IO) {
                 if (categoryId == "all") repository.database?.seriesDao()?.getTotalStreamCount() ?: 0
@@ -3083,6 +3127,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 seriesLoading.value = true
                 try {
                     repository.fetchAndSaveSeriesStreams(if (categoryId == "all") null else categoryId)
+                        .onFailure { e ->
+                            Log.w("MainViewModel", "Series streams load failed (${e.javaClass.simpleName})")
+                            seriesLoadFailed.value = true
+                        }
                 } finally {
                     seriesLoading.value = false
                 }
@@ -3122,7 +3170,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.getSeriesInfo(series.seriesId)
                 .onSuccess { info ->
                     seriesInfoCache[series.seriesId] = info
-                    if ((_currentScreen.value as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId) {
+                    if (isOpenOrBehind { (it as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId }) {
                         currentSeriesInfo.value = info
                         _seriesDetailError.value = null
                         _seriesDetailLoading.value = false
@@ -3132,7 +3180,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     Log.w("MainViewModel", "Series detail load failed (${e.javaClass.simpleName})")
                     // Önbellekten gösterilen bilgi varsa tazeleme hatası kullanıcıya yansıtılmaz
                     if (cached != null) return@onFailure
-                    if ((_currentScreen.value as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId) {
+                    if (isOpenOrBehind { (it as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId }) {
                         _seriesDetailError.value = "Dizi bilgileri yüklenemedi. Tekrar dene."
                         _seriesDetailLoading.value = false
                     }

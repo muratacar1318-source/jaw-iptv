@@ -190,6 +190,8 @@ fun VodScreen(viewModel: MainViewModel) {
     // Kategoriden raflara dönerken bütün liste okunana dek eski kategorinin listesi durur; raflar onunla çizilmez
     val listKey by viewModel.vodStreamsKey.collectAsState()
     val isListReady = listKey?.first == selectedCategory && listKey?.second.isNullOrBlank()
+    // Izgarada arama da olabilir: liste hem kategoriye hem aramaya ait olmalı
+    val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery
 
     val useShelfMode by viewModel.vodUseShelfMode.collectAsState()
     val favoriteVodIds by viewModel.favoriteVodIds.collectAsState()
@@ -499,6 +501,7 @@ fun VodScreen(viewModel: MainViewModel) {
                         selectedCategory = selectedCategory,
                         currentSort = currentSort,
                         isLoading = isLoading,
+                        isListReady = isGridListReady,
                         isWideScreen = false,
                         isMobileCompact = true
                     )
@@ -830,7 +833,7 @@ fun VodScreen(viewModel: MainViewModel) {
                             }
                         }
                         Text(
-                            text = selectedCategoryName,
+                            text = if (hasSearch) "Arama sonuçları" else selectedCategoryName,
                             color = JawColors.TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
@@ -862,6 +865,7 @@ fun VodScreen(viewModel: MainViewModel) {
                         selectedCategory = selectedCategory,
                         currentSort = currentSort,
                         isLoading = isLoading,
+                        isListReady = isGridListReady,
                         isWideScreen = true,
                         isMobileCompact = false
                     )
@@ -1298,6 +1302,7 @@ private fun VodMediaContentGrid(
     selectedCategory: String,
     currentSort: SortOption,
     isLoading: Boolean,
+    isListReady: Boolean,
     isWideScreen: Boolean,
     isMobileCompact: Boolean
 ) {
@@ -1313,9 +1318,20 @@ private fun VodMediaContentGrid(
     ) {
         androidx.compose.foundation.lazy.grid.LazyGridState(savedPosition?.firstIndex ?: 0, savedPosition?.offset ?: 0)
     }
+    // Kategori değişince eski liste kısa süre ekranda kalır ve konum onun sonuna kırpılır: konum yeni liste gelince
+    // yeniden verilir. Anahtar başına tutulur, çünkü kategoriden çıkarken "liste hazır" bilgisi çoktan yeni seçime aittir.
+    val isPositionRestored = remember(positionKey) { mutableStateOf(isListReady) }
+    LaunchedEffect(positionKey, isListReady) {
+        if (isPositionRestored.value || !isListReady) return@LaunchedEffect
+        savedPosition?.let { gridState.scrollToItem(it.firstIndex, it.offset) }
+        isPositionRestored.value = true
+    }
     DisposableEffect(positionKey) {
         onDispose {
-            positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+            // Yeni liste gelmeden çıkılırsa kırpılmış konum kaydedilmez
+            if (isPositionRestored.value) {
+                positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+            }
         }
     }
     // G-034: TV'de dönüşte son açılan afişe odak ver
@@ -1476,10 +1492,18 @@ private fun VodMediaContentGrid(
                                 title = "Henüz favorin yok",
                                 message = if (LocalIsTvDevice.current) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
                             )
+                        } else if (viewModel.vodLoadFailed.collectAsState().value) {
+                            JawEmptyState(
+                                icon = Icons.Default.WifiOff,
+                                title = "İçerik yüklenemedi",
+                                message = "Bağlantını kontrol edip tekrar dene.",
+                                actionLabel = "Tekrar dene",
+                                onAction = { viewModel.loadVodStreams(selectedCategory) }
+                            )
                         } else {
                             JawEmptyState(
                                 icon = Icons.Default.FolderOpen,
-                                title = "Bu kategoride içerik yok"
+                                title = if (selectedCategory == "all") "Bu listede film yok" else "Bu kategoride içerik yok"
                             )
                         }
                         if (searchQuery.isNotBlank()) {

@@ -1300,11 +1300,18 @@ class XtreamRepository(private val context: Context? = null) {
         }
     }
 
+    /** Sorgu değişkeni sınırı aşılmasın: çok uzun kümede sorguda eleme yapılmaz, çağıran zaten süzer. */
+    private fun searchExclusions(ids: Set<String>): List<String> = if (ids.size > 900) emptyList() else ids.toList()
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun searchLiveStreamsFlow(query: String, categoryId: String? = null): Flow<List<LiveStream>> = activeDbFlow.flatMapLatest { db ->
+    fun searchLiveStreamsFlow(query: String, categoryId: String? = null, excludedCategoryIds: Set<String> = emptySet()): Flow<List<LiveStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.liveDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
+            dao.searchStreams(
+                TurkishStringNormalizer.toGlobPattern(query),
+                TurkishStringNormalizer.toGlobPrefixPattern(query),
+                searchExclusions(excludedCategoryIds)
+            )
         } else {
             dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
@@ -1518,10 +1525,14 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun searchVodStreamsFlow(query: String, categoryId: String? = null): Flow<List<VodStream>> = activeDbFlow.flatMapLatest { db ->
+    fun searchVodStreamsFlow(query: String, categoryId: String? = null, excludedCategoryIds: Set<String> = emptySet()): Flow<List<VodStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.vodDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
+            dao.searchStreams(
+                TurkishStringNormalizer.toGlobPattern(query),
+                TurkishStringNormalizer.toGlobPrefixPattern(query),
+                searchExclusions(excludedCategoryIds)
+            )
         } else {
             dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
@@ -1735,10 +1746,14 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun searchSeriesStreamsFlow(query: String, categoryId: String? = null): Flow<List<SeriesStream>> = activeDbFlow.flatMapLatest { db ->
+    fun searchSeriesStreamsFlow(query: String, categoryId: String? = null, excludedCategoryIds: Set<String> = emptySet()): Flow<List<SeriesStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.seriesDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
+            dao.searchStreams(
+                TurkishStringNormalizer.toGlobPattern(query),
+                TurkishStringNormalizer.toGlobPrefixPattern(query),
+                searchExclusions(excludedCategoryIds)
+            )
         } else {
             dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }

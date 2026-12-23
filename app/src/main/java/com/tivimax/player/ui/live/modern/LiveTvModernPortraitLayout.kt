@@ -3,6 +3,7 @@ package com.tivimax.player.ui.live.modern
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.WifiOff
 import com.tivimax.player.ui.design.JawEmptyState
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.SwapVert
@@ -524,10 +525,18 @@ fun LiveTvModernPortraitLayout(
                                 title = "Bu grupta kanal yok",
                                 message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
+                        } else if (selectedCategory != "recents" && viewModel.liveLoadFailed.collectAsState().value) {
+                            JawEmptyState(
+                                icon = Icons.Default.WifiOff,
+                                title = "İçerik yüklenemedi",
+                                message = "Bağlantını kontrol edip tekrar dene.",
+                                actionLabel = "Tekrar dene",
+                                onAction = { viewModel.loadLiveStreams(selectedCategory) }
+                            )
                         } else {
                             JawEmptyState(
                                 icon = Icons.Default.FolderOpen,
-                                title = "Bu kategoride içerik yok"
+                                title = if (selectedCategory == "all") "Bu listede kanal yok" else "Bu kategoride içerik yok"
                             )
                         }
 

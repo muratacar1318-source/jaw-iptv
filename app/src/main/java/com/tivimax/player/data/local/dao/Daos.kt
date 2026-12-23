@@ -34,8 +34,13 @@ interface LiveDao {
     @Query("SELECT * FROM live_streams WHERE categoryId = :categoryId ORDER BY CASE WHEN num > 0 THEN 0 ELSE 1 END, num ASC, rowid ASC")
     fun getStreamsByCategory(categoryId: String): Flow<List<LiveStreamEntity>>
 
-    @Query("SELECT * FROM live_streams WHERE name GLOB :query ORDER BY name ASC LIMIT 150")
-    fun searchStreams(query: String): Flow<List<LiveStreamEntity>>
+    // Sınır uygunluk sırasından sonra uygulanır: adı aramayla başlayan ve kısa olan önce gelir, birebir ad hep girer
+    @Query("""
+        SELECT * FROM live_streams
+        WHERE name GLOB :query AND categoryId NOT IN (:excludedCategoryIds)
+        ORDER BY CASE WHEN name GLOB :prefix THEN 0 ELSE 1 END, LENGTH(name) ASC, name ASC LIMIT 150
+    """)
+    fun searchStreams(query: String, prefix: String, excludedCategoryIds: List<String>): Flow<List<LiveStreamEntity>>
 
     @Query("SELECT * FROM live_streams WHERE categoryId = :categoryId AND name GLOB :query ORDER BY name ASC")
     fun searchStreamsInCategory(categoryId: String, query: String): Flow<List<LiveStreamEntity>>
@@ -51,8 +56,8 @@ interface LiveDao {
         WHERE (:categoryId IS NULL OR categoryId = :categoryId)
         AND (:query = '' OR name GLOB :query)
         ORDER BY 
-            CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE NOCASE ASC,
-            CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE NOCASE DESC,
+            CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE LOCALIZED ASC,
+            CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE LOCALIZED DESC,
             CASE WHEN :sort = 'ADDED_DESC' THEN added END DESC,
             CASE WHEN num > 0 THEN 0 ELSE 1 END, num ASC, rowid ASC
     """)
@@ -135,8 +140,13 @@ interface VodDao {
     @Query("SELECT * FROM vod_streams WHERE categoryId = :categoryId ORDER BY rowid ASC")
     fun getStreamsByCategory(categoryId: String): Flow<List<VodStreamEntity>>
 
-    @Query("SELECT * FROM vod_streams WHERE name GLOB :query ORDER BY name ASC LIMIT 150")
-    fun searchStreams(query: String): Flow<List<VodStreamEntity>>
+    // Sıra kuralı LiveDao.searchStreams ile aynı
+    @Query("""
+        SELECT * FROM vod_streams
+        WHERE name GLOB :query AND categoryId NOT IN (:excludedCategoryIds)
+        ORDER BY CASE WHEN name GLOB :prefix THEN 0 ELSE 1 END, LENGTH(name) ASC, name ASC LIMIT 150
+    """)
+    fun searchStreams(query: String, prefix: String, excludedCategoryIds: List<String>): Flow<List<VodStreamEntity>>
 
     @Query("SELECT * FROM vod_streams ORDER BY CAST(COALESCE(NULLIF(added, ''), '0') AS INTEGER) DESC, rowid DESC LIMIT :limit")
     fun getRecentStreams(limit: Int = 20): Flow<List<VodStreamEntity>>
@@ -150,7 +160,7 @@ interface VodDao {
     @Query("SELECT * FROM vod_streams WHERE streamId = :streamId LIMIT 1")
     suspend fun getStreamById(streamId: Int): VodStreamEntity?
 
-    @Query("SELECT * FROM vod_streams WHERE streamId IN (:ids) ORDER BY name ASC")
+    @Query("SELECT * FROM vod_streams WHERE streamId IN (:ids) ORDER BY name COLLATE LOCALIZED ASC")
     fun getStreamsByIds(ids: List<Int>): Flow<List<VodStreamEntity>>
 
     @Query("""
@@ -158,8 +168,8 @@ interface VodDao {
         WHERE (:categoryId IS NULL OR categoryId = :categoryId)
         AND (:query = '' OR name GLOB :query)
         ORDER BY 
-            CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE NOCASE ASC,
-            CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE NOCASE DESC,
+            CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE LOCALIZED ASC,
+            CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE LOCALIZED DESC,
             CASE WHEN :sort = 'RATING_DESC' THEN rating5Based END DESC,
             CASE WHEN :sort = 'ADDED_DESC' THEN added END DESC,
             rowid ASC
@@ -235,8 +245,13 @@ interface SeriesDao {
     @Query("SELECT * FROM series_streams WHERE categoryId = :categoryId ORDER BY rowid ASC")
     fun getStreamsByCategory(categoryId: String): Flow<List<SeriesStreamEntity>>
 
-    @Query("SELECT * FROM series_streams WHERE name GLOB :query ORDER BY name ASC LIMIT 150")
-    fun searchStreams(query: String): Flow<List<SeriesStreamEntity>>
+    // Sıra kuralı LiveDao.searchStreams ile aynı
+    @Query("""
+        SELECT * FROM series_streams
+        WHERE name GLOB :query AND categoryId NOT IN (:excludedCategoryIds)
+        ORDER BY CASE WHEN name GLOB :prefix THEN 0 ELSE 1 END, LENGTH(name) ASC, name ASC LIMIT 150
+    """)
+    fun searchStreams(query: String, prefix: String, excludedCategoryIds: List<String>): Flow<List<SeriesStreamEntity>>
 
     @Query("SELECT * FROM series_streams ORDER BY CAST(COALESCE(NULLIF(lastModified, ''), NULLIF(added, ''), '0') AS INTEGER) DESC, rowid DESC LIMIT :limit")
     fun getRecentStreams(limit: Int = 20): Flow<List<SeriesStreamEntity>>
@@ -250,7 +265,7 @@ interface SeriesDao {
     @Query("SELECT * FROM series_streams WHERE seriesId = :seriesId LIMIT 1")
     suspend fun getStreamById(seriesId: Int): SeriesStreamEntity?
 
-    @Query("SELECT * FROM series_streams WHERE seriesId IN (:ids) ORDER BY name ASC")
+    @Query("SELECT * FROM series_streams WHERE seriesId IN (:ids) ORDER BY name COLLATE LOCALIZED ASC")
     fun getSeriesByIds(ids: List<Int>): Flow<List<SeriesStreamEntity>>
 
     @Query("""
@@ -258,8 +273,8 @@ interface SeriesDao {
         WHERE (:categoryId IS NULL OR categoryId = :categoryId)
         AND (:query = '' OR name GLOB :query)
         ORDER BY 
-            CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE NOCASE ASC,
-            CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE NOCASE DESC,
+            CASE WHEN :sort = 'NAME_ASC' THEN name END COLLATE LOCALIZED ASC,
+            CASE WHEN :sort = 'NAME_DESC' THEN name END COLLATE LOCALIZED DESC,
             CASE WHEN :sort = 'RATING_DESC' THEN rating5Based END DESC,
             CASE WHEN :sort = 'ADDED_DESC' THEN lastModified END DESC,
             rowid ASC

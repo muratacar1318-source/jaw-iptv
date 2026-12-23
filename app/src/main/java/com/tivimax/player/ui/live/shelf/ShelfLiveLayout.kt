@@ -188,7 +188,7 @@ fun ShelfLiveLayout(
                 ) {
                     JawEmptyState(
                         icon = Icons.Default.SearchOff,
-                        title = "Aramanla eşleşen kanal yok",
+                        title = "\"$searchQuery\" için sonuç yok",
                         message = "Başka bir kelime dene."
                     )
                 }

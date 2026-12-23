@@ -31,4 +31,13 @@ class LiveChannelSearchTest {
         assertEquals(listOf(3, 1, 4), ids("tv", SortOption.NAME_DESC))
         assertEquals(listOf(3, 1, 4), ids("tv", SortOption.ADDED_DESC))
     }
+
+    @Test
+    fun `ada gore sirada turkce harfler alfabedeki yerinde durur`() {
+        val sorted = listOf("Cem", "Çay", "Dem", "Işık", "İz", "Jet", "Son", "Şok", "Tek")
+        val mixed = listOf("Şok", "Tek", "İz", "Çay", "Son", "Jet", "Dem", "Işık", "Cem")
+            .mapIndexed { i, name -> LiveStream(streamId = i + 1, name = name) }
+        assertEquals(sorted, LiveChannelSearch.search(mixed, "", SortOption.NAME_ASC).map { it.name })
+        assertEquals(sorted.reversed(), LiveChannelSearch.search(mixed, "", SortOption.NAME_DESC).map { it.name })
+    }
 }
