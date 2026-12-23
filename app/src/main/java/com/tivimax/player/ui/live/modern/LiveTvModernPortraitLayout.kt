@@ -161,6 +161,16 @@ fun LiveTvModernPortraitLayout(
         }
     }
 
+    // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
+    val selectCategory: (String) -> Unit = { id ->
+        onSearchQueryChange("")
+        if (id == "favorites") {
+            viewModel.selectedLiveCategory.value = "favorites"
+        } else {
+            viewModel.loadLiveStreams(id)
+        }
+    }
+
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
 
@@ -390,13 +400,7 @@ fun LiveTvModernPortraitLayout(
             favoriteChannelsCount = favoriteIds.size,
             groupCategories = liveGroupCategories,
             onOpenGroups = { showGroupManager = true },
-            onCategorySelected = { catId ->
-                if (catId == "favorites") {
-                    viewModel.selectedLiveCategory.value = "favorites"
-                } else {
-                    viewModel.loadLiveStreams(catId)
-                }
-            },
+            onCategorySelected = selectCategory,
             onOpenAllCategories = { showCategorySheet = true }
         )
 
@@ -716,13 +720,7 @@ fun LiveTvModernPortraitLayout(
         CategorySelectorBottomSheet(
             categories = liveGroupCategories + categories,
             selectedCategory = selectedCategory,
-            onCategorySelected = { categoryId ->
-                if (categoryId == "favorites") {
-                    viewModel.selectedLiveCategory.value = "favorites"
-                } else {
-                    viewModel.loadLiveStreams(categoryId)
-                }
-            },
+            onCategorySelected = selectCategory,
             onDismiss = { showCategorySheet = false }
         )
     }

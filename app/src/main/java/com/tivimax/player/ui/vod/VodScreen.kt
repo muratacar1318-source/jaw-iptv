@@ -217,13 +217,19 @@ fun VodScreen(viewModel: MainViewModel) {
         }
     }
 
+    // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
+    val selectCategory: (String) -> Unit = { id ->
+        viewModel.setVodSearchQuery("")
+        viewModel.loadVodStreams(id)
+    }
+
     if (showCategorySheet) {
         MediaCategoryBottomSheet(
             title = "Film türleri",
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             totalCount = totalVodCount,
-            onCategorySelected = { viewModel.loadVodStreams(it) },
+            onCategorySelected = selectCategory,
             onDismissRequest = { showCategorySheet = false }
         )
     }
@@ -237,7 +243,7 @@ fun VodScreen(viewModel: MainViewModel) {
             selectedCategoryId = selectedCategory,
             onSelect = { catId ->
                 showShelfCategoryPicker = false
-                viewModel.loadVodStreams(catId)
+                selectCategory(catId)
             },
             onDismiss = { showShelfCategoryPicker = false }
         )
@@ -276,7 +282,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                 .dpadFocusable(
                                     shape = CircleShape,
                                     focusedBorderColor = JawColors.FocusBorder,
-                                    onClick = { viewModel.loadVodStreams("all") }
+                                    onClick = { selectCategory("all") }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -388,7 +394,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                         viewModel.setVodUseShelfMode(false)
                                     } else {
                                         viewModel.setVodUseShelfMode(true)
-                                        if (hasActiveCategory) viewModel.loadVodStreams("all")
+                                        if (hasActiveCategory || hasSearch) selectCategory("all")
                                     }
                                 }
                             ),
@@ -523,7 +529,8 @@ fun VodScreen(viewModel: MainViewModel) {
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             isContentReady = isGridListReady && !isLoading,
-            onCategorySelected = { viewModel.loadVodStreams(it) },
+            isSearching = hasSearch,
+            onCategorySelected = selectCategory,
             onManageCategories = { showCategoryDialog = true },
             categoryFooter = { ParentalLockRow(viewModel, hasAdultVod) },
             actions = {
@@ -838,7 +845,7 @@ fun VodScreen(viewModel: MainViewModel) {
                 CategorySidebar(
                     categories = uiCategories,
                     selectedCategoryId = selectedCategory,
-                    onCategorySelected = { viewModel.loadVodStreams(it) },
+                    onCategorySelected = selectCategory,
                     title = "Türler",
                     totalCount = totalVodCount,
                     allLabel = "Tüm filmler",

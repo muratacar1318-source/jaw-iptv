@@ -188,13 +188,19 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
         }
     }
 
+    // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
+    val selectCategory: (String) -> Unit = { id ->
+        viewModel.setSeriesSearchQuery("")
+        viewModel.loadSeriesStreams(id)
+    }
+
     if (showCategorySheet) {
         MediaCategoryBottomSheet(
             title = "Dizi kategorileri",
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             totalCount = totalSeriesCount,
-            onCategorySelected = { viewModel.loadSeriesStreams(it) },
+            onCategorySelected = selectCategory,
             onDismissRequest = { showCategorySheet = false }
         )
     }
@@ -216,7 +222,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             selectedCategoryId = selectedCategory,
             onSelect = { catId ->
                 showShelfCategoryPicker = false
-                viewModel.loadSeriesStreams(catId)
+                selectCategory(catId)
             },
             onDismiss = { showShelfCategoryPicker = false }
         )
@@ -246,7 +252,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                 .dpadFocusable(
                                     shape = CircleShape,
                                     focusedBorderColor = JawColors.FocusBorder,
-                                    onClick = { viewModel.loadSeriesStreams("all") }
+                                    onClick = { selectCategory("all") }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -355,7 +361,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                         viewModel.setSeriesUseShelfMode(false)
                                     } else {
                                         viewModel.setSeriesUseShelfMode(true)
-                                        if (hasActiveCategory) viewModel.loadSeriesStreams("all")
+                                        if (hasActiveCategory || hasSearch) selectCategory("all")
                                     }
                                 }
                             ),
@@ -485,7 +491,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             isContentReady = isGridListReady && !isLoading,
-            onCategorySelected = { viewModel.loadSeriesStreams(it) },
+            isSearching = hasSearch,
+            onCategorySelected = selectCategory,
             onManageCategories = { showCategoryDialog = true },
             categoryFooter = { ParentalLockRow(viewModel, hasAdultSeries) },
             actions = {
@@ -787,7 +794,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 CategorySidebar(
                     categories = uiCategories,
                     selectedCategoryId = selectedCategory,
-                    onCategorySelected = { viewModel.loadSeriesStreams(it) },
+                    onCategorySelected = selectCategory,
                     title = "Kategoriler",
                     totalCount = totalSeriesCount,
                     allLabel = "Tüm diziler",

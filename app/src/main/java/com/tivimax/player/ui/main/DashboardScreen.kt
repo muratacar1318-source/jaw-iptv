@@ -444,6 +444,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         title = "Favori kanallar",
                         count = favoriteChannelsAll.size,
                         onSeeAllClick = {
+                            viewModel.setLiveSearchQuery("")
                             viewModel.selectedLiveCategory.value = "favorites"
                             viewModel.setSelectedHomeTab(HomeTab.LIVE_TV)
                         }

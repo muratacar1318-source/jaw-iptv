@@ -103,6 +103,15 @@ fun LiveTvWideScreenLayout(
     // Satır anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir
     val finalChannels = remember(displayedChannels) { displayedChannels.distinctBy { it.streamId } }
     val filteredCategories = categories
+    // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
+    val selectCategory: (String) -> Unit = { id ->
+        viewModel.setLiveSearchQuery("")
+        if (id == "favorites" || id == "recents") {
+            viewModel.selectedLiveCategory.value = id
+        } else {
+            viewModel.loadLiveStreams(id)
+        }
+    }
 
     val channelListState = rememberLazyListState()
     // Liste değişince eskisi gibi sıra konumu korunur. Yoksa sabit anahtar yüzünden liste, eski ilk kanalı
@@ -250,7 +259,7 @@ fun LiveTvWideScreenLayout(
                     isSelected = isFavSelected,
                     accentTint = JawColors.Gold,
                     focusRequester = if (isFavSelected) categoryFocusRequester else null,
-                    onClick = { viewModel.selectedLiveCategory.value = "favorites" }
+                    onClick = { selectCategory("favorites") }
                 )
 
                 Spacer(modifier = Modifier.height(3.dp))
@@ -262,7 +271,7 @@ fun LiveTvWideScreenLayout(
                     isSelected = isRecentSelected,
                     accentTint = JawColors.Accent,
                     focusRequester = if (isRecentSelected) categoryFocusRequester else null,
-                    onClick = { viewModel.selectedLiveCategory.value = "recents" }
+                    onClick = { selectCategory("recents") }
                 )
 
                 Spacer(modifier = Modifier.height(3.dp))
@@ -274,7 +283,7 @@ fun LiveTvWideScreenLayout(
                     isSelected = isAllSelected,
                     accentTint = JawColors.Accent,
                     focusRequester = if (isAllSelected) categoryFocusRequester else null,
-                    onClick = { viewModel.loadLiveStreams("all") }
+                    onClick = { selectCategory("all") }
                 )
 
                 HorizontalDivider(
@@ -318,7 +327,7 @@ fun LiveTvWideScreenLayout(
                             isSelected = group.categoryId == selectedCategory,
                             accentTint = JawColors.Accent,
                             focusRequester = if (group.categoryId == selectedCategory) categoryFocusRequester else null,
-                            onClick = { viewModel.loadLiveStreams(group.categoryId) }
+                            onClick = { selectCategory(group.categoryId) }
                         )
                     }
                     item(key = "wide_groups_divider") {
@@ -337,7 +346,7 @@ fun LiveTvWideScreenLayout(
                             name = category.categoryName,
                             count = category.itemCount,
                             isSelected = isSelected,
-                            onClick = { viewModel.loadLiveStreams(category.categoryId) }
+                            onClick = { selectCategory(category.categoryId) }
                         )
                     }
                 }
