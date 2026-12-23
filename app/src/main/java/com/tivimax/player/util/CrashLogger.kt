@@ -23,6 +23,7 @@ object CrashLogger {
     private const val DIR_NAME = "crash"
     private const val FILE_PREFIX = "crash_"
     private const val FILE_SUFFIX = ".txt"
+    private const val SEPARATOR = "\n\n----------------------------------------\n\n"
     internal const val MAX_FILES = 5
     internal const val MAX_SHARE_CHARS = 50_000
 
@@ -59,12 +60,14 @@ object CrashLogger {
         val crashes = buildShareText(crashDir(context))
         // G-062: Son oynatma olayları (varsa) metnin başına eklenir
         val events = PlaybackEventLog.buildSection()
-        return when {
-            events.isEmpty() -> crashes
-            crashes.isEmpty() -> events
-            else -> events + "\n\n----------------------------------------\n\n" + crashes
-        }
+        return joinShareText(deviceInfo(context), events, crashes)
     }
+
+    /** Hiç kayıt yokken de rapor boş kalmaz: sürüm ve cihaz başlığı her zaman başta durur. */
+    internal fun joinShareText(header: String, events: String, crashes: String): String =
+        listOf(header, events, crashes.ifEmpty { "Kayıtlı çökme yok." })
+            .filter { it.isNotEmpty() }
+            .joinToString(SEPARATOR)
 
     /** Tüm kayıtları siler. */
     fun clear(context: Context) {
@@ -128,20 +131,25 @@ object CrashLogger {
         } catch (_: Throwable) {
             "?"
         }
+        val stack = StringWriter().also { throwable.printStackTrace(PrintWriter(it)) }.toString()
+        return buildString {
+            appendLine("Tarih: $time")
+            appendLine(deviceInfo(context))
+            appendLine("İş parçacığı: ${thread.name}")
+            appendLine()
+            append(stack)
+        }
+    }
+
+    /** Sürüm ve cihaz satırları; hesap ya da adres bilgisi içermez. */
+    private fun deviceInfo(context: Context): String {
         val deviceKind = try {
             if (context.isTvDevice()) "TV" else "Telefon/Tablet"
         } catch (_: Throwable) {
             "?"
         }
-        val stack = StringWriter().also { throwable.printStackTrace(PrintWriter(it)) }.toString()
-        return buildString {
-            appendLine("Tarih: $time")
-            appendLine("Sürüm: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            appendLine("Cihaz: ${Build.MANUFACTURER} ${Build.MODEL}, Android API ${Build.VERSION.SDK_INT}")
-            appendLine("Cihaz türü: $deviceKind")
-            appendLine("İş parçacığı: ${thread.name}")
-            appendLine()
-            append(stack)
-        }
+        return "Sürüm: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+            "Cihaz: ${Build.MANUFACTURER} ${Build.MODEL}, Android API ${Build.VERSION.SDK_INT}\n" +
+            "Cihaz türü: $deviceKind"
     }
 }

@@ -78,7 +78,10 @@ class AccountInfoFormatterTest {
         assertEquals("Süresiz", AccountInfoFormatter.formatExpDate(null))
         assertEquals("Süresiz", AccountInfoFormatter.formatExpDate("0"))
         assertEquals("Süresiz", AccountInfoFormatter.formatExpDate("null"))
-        assertEquals("Süresiz", AccountInfoFormatter.formatExpDate("invalid"))
+        assertEquals("Süresiz", AccountInfoFormatter.formatExpDate(""))
+        assertEquals("Süresiz", AccountInfoFormatter.formatExpDate("-1"))
+        assertEquals("Bilinmiyor", AccountInfoFormatter.formatExpDate("invalid"))
+        assertEquals("Bilinmiyor", AccountInfoFormatter.formatExpDate(Long.MAX_VALUE.toString()))
 
         // 1710240000 = 12 Mart 2024 (UTC) -> in Europe/Istanbul
         val dateStr = AccountInfoFormatter.formatExpDate("1710240000", fixedZone)

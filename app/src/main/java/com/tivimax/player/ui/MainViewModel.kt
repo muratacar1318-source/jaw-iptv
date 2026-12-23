@@ -2726,6 +2726,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 hideBannerLater(BackgroundSyncStatus.FAILED)
             }
+        } else if (_currentScreen.value != Screen.PlaylistSync) {
+            // "Arayüze geç" ile çıkıldı: hata kurulum ekranında görülmez, şerit ve Ayarlar bildirir
+            hideBannerLater(BackgroundSyncStatus.FAILED)
         }
     }
 

@@ -84,4 +84,38 @@ class CrashLoggerTest {
         for (i in 1..5) CrashLogger.writeReport(buyuk, "x".repeat(30_000), timeMillis = i.toLong())
         assertTrue(CrashLogger.buildShareText(buyuk).length <= CrashLogger.MAX_SHARE_CHARS)
     }
+
+    private val ayirac = "\n\n----------------------------------------\n\n"
+
+    @Test
+    fun `kayit yokken rapor baslik ve kayitli cokme yok satirini tasir`() {
+        assertEquals(
+            "baslik" + ayirac + "Kayıtlı çökme yok.",
+            CrashLogger.joinShareText("baslik", events = "", crashes = "")
+        )
+    }
+
+    @Test
+    fun `yalniz oynatma olayi varken rapor basligi ve olaylari tasir`() {
+        assertEquals(
+            "baslik" + ayirac + "olaylar" + ayirac + "Kayıtlı çökme yok.",
+            CrashLogger.joinShareText("baslik", events = "olaylar", crashes = "")
+        )
+    }
+
+    @Test
+    fun `yalniz cokme varken rapor basligi ve cokmeleri tasir`() {
+        assertEquals(
+            "baslik" + ayirac + "cokmeler",
+            CrashLogger.joinShareText("baslik", events = "", crashes = "cokmeler")
+        )
+    }
+
+    @Test
+    fun `olay ve cokme varken rapor baslik olay cokme sirasindadir`() {
+        assertEquals(
+            "baslik" + ayirac + "olaylar" + ayirac + "cokmeler",
+            CrashLogger.joinShareText("baslik", events = "olaylar", crashes = "cokmeler")
+        )
+    }
 }
