@@ -3,6 +3,7 @@ package com.tivimax.player.ui.tv.guide
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,13 +28,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,6 +86,7 @@ fun TvSideRail(
         animationSpec = tween(140),
         label = "tvRailWidth"
     )
+    val focusManager = LocalFocusManager.current
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -91,6 +100,25 @@ fun TvSideRail(
                 isExpanded = it.hasFocus
                 onFocusChanged(it.hasFocus)
             }
+            // Yukarı/Aşağı menünün içinde kalır; en alttaki ya da en üstteki satırda içeriğe geçilmez
+            .onKeyEvent { event ->
+                val direction = when (event.key) {
+                    Key.DirectionUp -> FocusDirection.Up
+                    Key.DirectionDown -> FocusDirection.Down
+                    else -> return@onKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+                true
+            }
+            .focusProperties {
+                onExit = {
+                    if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
+                        cancelFocusChange()
+                    }
+                }
+            }
+            // Üst ve alt satırlar tek grup: aralarında geçerken menü odağı bir an bile kaybetmiş görünmez
+            .focusGroup()
             .padding(horizontal = 8.dp, vertical = 16.dp)
     ) {
         Column(

@@ -23,12 +23,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Pozisyona dayalı (position-based) gecikmeli altyazı denetleyicisi.
+ * Altyazıyı çizen ve istenirse geciktiren denetleyici.
  *
- * subtitleDelayMs == 0 iken: PlayerView'in kendi SubtitleView'i aktif kalır.
- * subtitleDelayMs > 0 iken: PlayerView'in dahili SubtitleView'i gizlenir,
- * üzerine aynı stil ve boyutta özel bir SubtitleView yerleştirilir ve
- * cue grupları player.currentPosition >= (cue pozisyonu + gecikme) kuralına
+ * PlayerView'in dahili SubtitleView'i gizlenir, yerine özel bir SubtitleView konur; böylece altyazı
+ * her türde aynı yükseklikte durur ([SubtitlePlacement]).
+ * subtitleDelayMs == 0 iken: yazılar geldiği anda gösterilir.
+ * subtitleDelayMs > 0 iken: cue grupları player.currentPosition >= (cue pozisyonu + gecikme) kuralına
  * göre ~40ms aralıklarla oynatıcı pozisyonuna göre gecikmeli gösterilir.
  */
 @OptIn(UnstableApi::class)
@@ -55,10 +55,16 @@ class DelayedSubtitleController(
     private val cueQueue = ArrayList<CueEntry>()
     private var lastRenderedCueGroup: CueGroup? = null
     private var tickerJob: Job? = null
+    private var appliedBottomPadding = -1f
+
+    private val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyBottomPadding() }
 
     private val playerListener = object : Player.Listener {
         override fun onCues(cueGroup: CueGroup) {
-            if (subtitleDelayMs <= 0L) return
+            if (subtitleDelayMs <= 0L) {
+                showCues(cueGroup)
+                return
+            }
             val player = targetPlayer ?: return
             val currentPos = player.currentPosition
             synchronized(cueQueue) {
@@ -118,14 +124,16 @@ class DelayedSubtitleController(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
-                visibility = if (subtitleDelayMs > 0L) View.VISIBLE else View.GONE
             }
-            playerView.addView(subView)
+            // Dahili altyazıyla aynı yere, görüntü çerçevesinin içine konur
+            (playerView.subtitleView?.parent as? ViewGroup ?: playerView).addView(subView)
         }
+        subView.addOnLayoutChangeListener(layoutListener)
         customSubtitleView = subView
+        playerView.subtitleView?.visibility = View.GONE
 
         applyStyling()
-        updateVisibilityState()
+        if (subtitleDelayMs <= 0L) showCues(player.currentCues)
 
         player.addListener(playerListener)
         if (subtitleDelayMs > 0L) {
@@ -144,9 +152,7 @@ class DelayedSubtitleController(
         if (clamped == 0L) {
             stopTicker()
             clearQueueAndCues()
-            updateVisibilityState()
         } else {
-            updateVisibilityState()
             if (wasZero) {
                 // Gecikme açıldığında mevcut pozisyonu sıfırdan takip et
                 clearQueueAndCues()
@@ -176,7 +182,22 @@ class DelayedSubtitleController(
             cueQueue.clear()
         }
         lastRenderedCueGroup = null
-        customSubtitleView?.setCues(emptyList())
+        val currentCues = if (subtitleDelayMs <= 0L) targetPlayer?.currentCues else null
+        if (currentCues != null) showCues(currentCues) else customSubtitleView?.setCues(emptyList())
+    }
+
+    private fun showCues(cueGroup: CueGroup) {
+        applyBottomPadding()
+        customSubtitleView?.setCues(SubtitlePlacement.liftBottomCues(cueGroup.cues))
+    }
+
+    private fun applyBottomPadding() {
+        val subView = customSubtitleView ?: return
+        val playerView = targetPlayerView ?: return
+        val padding = SubtitlePlacement.bottomPadding(subView.height, playerView.height, playerView.scaleY)
+        if (padding == appliedBottomPadding) return
+        appliedBottomPadding = padding
+        subView.setBottomPaddingFraction(padding)
     }
 
     fun detach() {
@@ -189,20 +210,15 @@ class DelayedSubtitleController(
 
         targetPlayerView?.subtitleView?.visibility = View.VISIBLE
         customSubtitleView?.let {
-            it.visibility = View.GONE
+            it.removeOnLayoutChangeListener(layoutListener)
             (it.parent as? ViewGroup)?.removeView(it)
         }
+        appliedBottomPadding = -1f
         customSubtitleView = null
         targetPlayerView = null
         appliedStyleColor = null
         appliedStyleSize = null
         appliedStyleTargetView = null
-    }
-
-    private fun updateVisibilityState() {
-        val delayActive = subtitleDelayMs > 0L
-        targetPlayerView?.subtitleView?.visibility = if (delayActive) View.GONE else View.VISIBLE
-        customSubtitleView?.visibility = if (delayActive) View.VISIBLE else View.GONE
     }
 
     private fun stopTicker() {
@@ -229,23 +245,7 @@ class DelayedSubtitleController(
         val subView = customSubtitleView ?: return
         val delayMs = subtitleDelayMs
 
-        if (delayMs <= 0L) {
-            if (subView.visibility != View.GONE) {
-                subView.visibility = View.GONE
-                subView.setCues(emptyList())
-            }
-            if (targetPlayerView?.subtitleView?.visibility != View.VISIBLE) {
-                targetPlayerView?.subtitleView?.visibility = View.VISIBLE
-            }
-            return
-        }
-
-        if (subView.visibility != View.VISIBLE) {
-            subView.visibility = View.VISIBLE
-        }
-        if (targetPlayerView?.subtitleView?.visibility != View.GONE) {
-            targetPlayerView?.subtitleView?.visibility = View.GONE
-        }
+        if (delayMs <= 0L) return
 
         val currentPos = player.currentPosition
 
@@ -273,7 +273,7 @@ class DelayedSubtitleController(
             if (latestEligibleIndex >= 0) {
                 val eligibleEntry = cueQueue[latestEligibleIndex]
                 if (lastRenderedCueGroup !== eligibleEntry.cueGroup) {
-                    subView.setCues(eligibleEntry.cueGroup.cues)
+                    showCues(eligibleEntry.cueGroup)
                     lastRenderedCueGroup = eligibleEntry.cueGroup
                 }
 
@@ -291,13 +291,7 @@ class DelayedSubtitleController(
             "MAVI" -> android.graphics.Color.rgb(64, 196, 255)
             else -> android.graphics.Color.WHITE
         }
-        val subTextSp = when (subtitleSize) {
-            "KUCUK" -> 14f
-            "ORTA" -> 18f
-            "BUYUK" -> 22f
-            "COK_BUYUK" -> 26f
-            else -> subtitleSize.toFloatOrNull() ?: 18f
-        }
+        val subTextSp = SubtitlePlacement.textSp(subtitleSize)
         val style = CaptionStyleCompat(
             subTextColor,
             android.graphics.Color.argb(160, 0, 0, 0),
@@ -307,17 +301,11 @@ class DelayedSubtitleController(
             null
         )
 
-        targetPlayerView?.subtitleView?.let {
-            it.setStyle(style)
-            it.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subTextSp)
-            it.setBottomPaddingFraction(0.12f)
-        }
-
         customSubtitleView?.let {
             it.setStyle(style)
             it.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subTextSp)
-            it.setBottomPaddingFraction(0.12f)
         }
+        applyBottomPadding()
 
         appliedStyleColor = subtitleColor
         appliedStyleSize = subtitleSize

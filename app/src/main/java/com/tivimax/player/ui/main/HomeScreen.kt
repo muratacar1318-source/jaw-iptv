@@ -148,6 +148,11 @@ fun HomeScreen(viewModel: MainViewModel) {
         if (!tvRailFocusRequester.requestFocusSafely()) isTvRailUnlocked = false
     }
 
+    // Menü odağı gerçekten bırakınca kilitlenir; satırlar arası geçişteki anlık kayıp kilitlemez
+    LaunchedEffect(tvRailHasFocus) {
+        if (!tvRailHasFocus) isTvRailUnlocked = false
+    }
+
     // İçerik yüklenirken odağı tutan görünmez öğe: kumanda boşta kalmaz, menü hemen kapanır
     val tvFocusKeeper = remember { FocusRequester() }
     var isTvKeeperArmed by remember { mutableStateOf(false) }
@@ -342,10 +347,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         }
                     },
                     canTakeFocus = { isTvRailUnlocked },
-                    onFocusChanged = {
-                        tvRailHasFocus = it
-                        if (!it) isTvRailUnlocked = false
-                    },
+                    onFocusChanged = { tvRailHasFocus = it },
                     modifier = Modifier.onPreviewKeyEvent { event ->
                         val isDown = event.type == KeyEventType.KeyDown
                         // Kullanıcı menüde gezmeye devam ederse süren içeriğe geçiş bırakılır
