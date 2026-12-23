@@ -71,6 +71,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    androidResources {
+        // Kitaplıkların getirdiği 80 kadar dilin metinleri pakete girmesin
+        localeFilters += listOf("tr")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

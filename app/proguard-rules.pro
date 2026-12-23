@@ -75,8 +75,8 @@
 -keepclassmembers class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
 
-# Simge kitaplığı hariç: kullanılmayan binlerce simge pakete girmesin (kullanılanlar zaten korunur)
--keep class !androidx.compose.material.icons.**,androidx.compose.** { *; }
+# Compose kendi kurallarını paketinde getirir. Tümünü -keep ile tutmak R8'in arayüz kodunu küçültüp
+# hızlandırmasını engelliyordu (açılış ve kaydırma yavaşlıyordu); buraya geri eklenmesin.
 -dontwarn androidx.compose.**
 
 # ----------------------------------------------------------------------------

@@ -1,0 +1,9 @@
+# Açılış profili: Android bu kodu ilk çalıştırmada yorumlamak yerine önceden derler (özellikle zayıf TV kutularında
+# açılış ve ilk kaydırma hızlanır). Kitaplıklar kendi profilini paketinde getirir; burada uygulamanın kodu ve
+# yayın açma yolundaki oynatıcı kodu var.
+Lcom/tivimax/player/**;
+HSPLcom/tivimax/player/**;->**(**)**
+Landroidx/media3/exoplayer/**;
+HPLandroidx/media3/exoplayer/**;->**(**)**
+HPLandroidx/media3/extractor/ts/**;->**(**)**
+HPLandroidx/media3/datasource/**;->**(**)**
