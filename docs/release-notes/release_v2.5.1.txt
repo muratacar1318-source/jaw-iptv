@@ -1,0 +1,6 @@
+- Güncellemeden sonra kayıtlı listelerin kaybolmasına yol açan hata düzeltildi.
+- Film ve dizi sayfalarında uygulamanın kapanmasına neden olan hatalar giderildi.
+- TV'ye yansıtma iyileştirildi: kanal değiştirince yansıtma sürüyor, kaldığın yer kaydediliyor.
+- Dizilerde "İptal" artık sonraki bölüme geçirmiyor, bölüm değişince kaldığın yer bozulmuyor.
+- Program hatırlatmaları doğru listedeki kanalı açıyor, kanal sıralaması doğru gruba kaydediliyor.
+- +18 kilidi güçlendirildi: kilitli içerikler aramada, ana sayfada ve liste değişirken görünmüyor.
