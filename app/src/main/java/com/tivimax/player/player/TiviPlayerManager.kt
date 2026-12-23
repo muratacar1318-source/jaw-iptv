@@ -29,8 +29,10 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
@@ -738,6 +740,33 @@ class TiviPlayerManager(private val context: Context) {
         }
     }
 
+    // Donanım çözücüsü bu içerikte iki kez hata verdi: içerik bitene dek görüntü yazılımla çözülür
+    @Volatile
+    private var softwareVideoForContent = false
+    private var hardwareVideoErrors = 0
+
+    /** Görüntüde yazılım çözücüleri başa alır; donanım çözücüleri yedek kalır, ses sırası değişmez. */
+    private fun videoCodecSelector(softwareMode: Boolean) = MediaCodecSelector { mimeType, secure, tunneling ->
+        val decoders = MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, secure, tunneling)
+        if (MimeTypes.isVideo(mimeType) && (softwareMode || softwareVideoForContent)) {
+            DecoderPolicy.softwareFirst(decoders) { it.softwareOnly }
+        } else {
+            decoders
+        }
+    }
+
+    private fun noteVideoDecoderError(error: PlaybackException, player: ExoPlayer) {
+        if (_decoderMode == "SOFTWARE" || softwareVideoForContent) return
+        val failedFormat = (error as? ExoPlaybackException)?.rendererFormat ?: return
+        if (!MimeTypes.isVideo(failedFormat.sampleMimeType)) return
+        hardwareVideoErrors++
+        val height = failedFormat.height.takeIf { it > 0 } ?: player.videoFormat?.height ?: 0
+        if (DecoderPolicy.shouldUseSoftware(hardwareVideoErrors, height)) {
+            softwareVideoForContent = true
+            PlaybackEventLog.add("çözücü", "donanım $hardwareVideoErrors kez hata verdi, görüntü yazılımla çözülecek")
+        }
+    }
+
     private var decoderRecoveryAttempt = 0
     private var lastDecoderRecoveryMs = 0L
     private var networkRecoveryAttempt = 0
@@ -1044,6 +1073,7 @@ class TiviPlayerManager(private val context: Context) {
         val renderersFactory = DefaultRenderersFactory(context).apply {
             setEnableDecoderFallback(true)
             setExtensionRendererMode(if (_decoderMode == "SOFTWARE") DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            setMediaCodecSelector(videoCodecSelector(softwareMode = _decoderMode == "SOFTWARE"))
         }
 
         // G-042: TS yayınlarda IDR olmayan anahtar karelerden de başlayabilsin (kanal açılışı hızlanır)
@@ -1262,6 +1292,7 @@ class TiviPlayerManager(private val context: Context) {
                      error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED) &&
                     decoderRecoveryAttempt < 3) {
                     decoderRecoveryAttempt++
+                    noteVideoDecoderError(error, player)
                     lastDecoderRecoveryMs = SystemClock.elapsedRealtime()
                     PlaybackEventLog.add("yeniden deneme", "dekoder kurtarma $decoderRecoveryAttempt/3")
                     val currentPos = player.currentPosition
@@ -1488,6 +1519,8 @@ class TiviPlayerManager(private val context: Context) {
         firstFrameRendered = false
         hasRenderedFirstFrameOrReady = false
         firstUrlAuthRetried = false
+        softwareVideoForContent = false
+        hardwareVideoErrors = 0
         // G-037: Önceki kanaldan kalan yeniden deneme işlerini iptal et, sayaçları sıfırla
         pendingRetryJob?.cancel()
         pendingRetryJob = null
