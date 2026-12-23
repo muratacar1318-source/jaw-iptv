@@ -1,6 +1,8 @@
 package com.tivimax.player.data.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.paging.PagingSource
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -14,6 +16,10 @@ import com.tivimax.player.data.model.*
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.FailoverInterceptor
 import com.tivimax.player.data.network.UrlParts
+import com.tivimax.player.data.network.await
+import com.tivimax.player.data.network.isConnectivityFailure
+import com.tivimax.player.data.preferences.UserPreferences
+import com.tivimax.player.data.preferences.appDataStore
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
@@ -25,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -194,6 +201,22 @@ class XtreamRepository(private val context: Context? = null) {
         }
         .build() }
 
+    /** Kategori istekleri küçüktür: yanıt vermeyen sunucuda hata kısa sürede görünsün. Havuz [client] ile ortaktır. */
+    private val categoryClient by lazy {
+        client.newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** Kullanıcının başında beklediği istekler (giriş, ayrıntı, kısa rehber): kısa süreler, [client] ile ortak havuz. */
+    private val interactiveClient by lazy {
+        client.newBuilder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+    }
+
     private var customServerUrl: String = ""
 
     var serverUrl: String
@@ -225,6 +248,7 @@ class XtreamRepository(private val context: Context? = null) {
         this.username = user.trim()
         this.password = pass.trim()
         this.isM3uPlaylist = isM3u
+        shortEpgPausedUntilNs = Long.MIN_VALUE
         m3uUrlCache.clear()
     }
 
@@ -267,7 +291,7 @@ class XtreamRepository(private val context: Context? = null) {
 
     /** G-060: Verilen program rehberi adresini (ör. M3U listesindeki harici adres) dosyaya indirir. Adres log'a yazılmaz. */
     suspend fun downloadXmltvFromUrl(url: String, dir: java.io.File): java.io.File = withContext(Dispatchers.IO) {
-        val response = client.newCall(Request.Builder().url(url).get().build()).execute()
+        val response = client.newCall(Request.Builder().url(url).get().build()).await()
         if (!response.isSuccessful) {
             val code = response.code
             response.close()
@@ -280,9 +304,11 @@ class XtreamRepository(private val context: Context? = null) {
      * Ortak yeniden deneme motoru:
      * HTTP 429, 503, 502 ve SocketTimeout / IO istisnalarında en fazla 3 deneme yapar.
      * Bekleme süresi Retry-After başlığından okunur; yoksa sırasıyla 2s, 5s, 10s uygulanır.
+     * Bağlanamama ve zaman aşımında en fazla [MAX_CONNECTIVITY_ATTEMPTS] deneme: her biri zaten uzun bekletir.
      */
     suspend fun executeWithRetry(
         request: Request,
+        httpClient: OkHttpClient = client,
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): okhttp3.Response {
         val maxAttempts = 3
@@ -292,7 +318,7 @@ class XtreamRepository(private val context: Context? = null) {
         for (attempt in 1..maxAttempts) {
             val startMs = System.currentTimeMillis()
             try {
-                val response = client.newCall(request).execute()
+                val response = httpClient.newCall(request).await()
                 val firstByteMs = System.currentTimeMillis() - startMs
                 val code = response.code
 
@@ -334,14 +360,15 @@ class XtreamRepository(private val context: Context? = null) {
                 if (e is CancellationException) throw e
                 lastException = e
                 val isNetworkOrTimeout = e is SocketTimeoutException || e is java.io.IOException
-                if (attempt < maxAttempts && isNetworkOrTimeout) {
+                val attemptLimit = if (isConnectivityFailure(e)) MAX_CONNECTIVITY_ATTEMPTS else maxAttempts
+                if (attempt < attemptLimit && isNetworkOrTimeout) {
                     val waitSec = when (attempt) {
                         1 -> 2
                         2 -> 5
                         else -> 10
                     }
-                    android.util.Log.w("XtreamRepository", "Bağlantı hatası (${e.javaClass.simpleName}), $waitSec sn sonra tekrar deneniyor ($attempt/$maxAttempts)")
-                    onRetry?.invoke(attempt, maxAttempts, waitSec)
+                    android.util.Log.w("XtreamRepository", "Bağlantı hatası (${e.javaClass.simpleName}), $waitSec sn sonra tekrar deneniyor ($attempt/$attemptLimit)")
+                    onRetry?.invoke(attempt, attemptLimit, waitSec)
                     delay(waitSec * 1000L)
                 } else {
                     throw e
@@ -358,29 +385,33 @@ class XtreamRepository(private val context: Context? = null) {
             val cleanPass = pass.trim()
             val apiUrl = "$cleanUrl/player_api.php?username=${UrlParts.query(cleanUser)}&password=${UrlParts.query(cleanPass)}"
             val request = Request.Builder().url(apiUrl).get().build()
-            val authResponse = client.newCall(request).execute().use { resp ->
+            val authResponse = interactiveClient.newCall(request).await().use { resp ->
                 if (!resp.isSuccessful) {
                     try {
                         android.util.Log.w("XtreamRepository", "Authentication failed with HTTP code ${resp.code}")
                     } catch (_: Throwable) {} // sessiz: günlük yazılamazsa akış etkilenmesin
-                    return@withContext Result.failure(Exception("Sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene."))
+                    val message = if (resp.code == 401 || resp.code == 403) WRONG_CREDENTIALS_MESSAGE
+                        else "Sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene."
+                    return@withContext Result.failure(Exception(message))
                 }
                 val body = resp.body?.string() ?: ""
                 gson.fromJson(body, XtreamAuthResponse::class.java)
             }
 
-            if (authResponse?.userInfo?.auth == 1) {
-                Result.success(authResponse)
-            } else {
-                // G-046: Sunucunun (çoğu zaman İngilizce) mesajını gösterme; sade Türkçe mesaj
-                val status = authResponse?.userInfo?.status?.lowercase() ?: ""
-                val errorMsg = when {
-                    status.contains("expired") -> "Aboneliğinin süresi dolmuş. Sağlayıcınla iletişime geç."
-                    status.contains("banned") || status.contains("disabled") ->
-                        "Bu hesap şu an kullanıma kapalı. Sağlayıcınla iletişime geç."
-                    else -> "Giriş başarısız. Kullanıcı adı veya şifre hatalı."
+            // G-046: Sunucunun (çoğu zaman İngilizce) mesajını gösterme; sade Türkçe mesaj
+            val status = authResponse?.userInfo?.status
+            val problem = accountProblem(authResponse?.userInfo?.auth, status)
+            when {
+                authResponse != null && problem == null -> {
+                    // Geri izleme aynı bilgiyi ayrıca istemesin
+                    authResponse.serverInfo?.timezone?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        serverTimezone = "$cleanUrl|$cleanUser" to it
+                    }
+                    Result.success(authResponse)
                 }
-                Result.failure(Exception(errorMsg))
+                authResponse != null && subscriptionProblem(status) != null ->
+                    Result.failure(SubscriptionInactiveException(problem.orEmpty(), authResponse))
+                else -> Result.failure(Exception(problem))
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -402,6 +433,8 @@ class XtreamRepository(private val context: Context? = null) {
             // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
             if (isM3uPlaylist) return@withContext Result.success(CategorySyncResult(0, 0, 0, 0))
             val liveRes = fetchAndSaveLiveCategories(onRetry)
+            // Sunucuya ulaşılamıyorsa öteki iki istek de aynı süreyi bekletir
+            liveRes.exceptionOrNull()?.let { if (isConnectivityFailure(it)) return@withContext Result.failure(it) }
             val vodRes = fetchAndSaveVodCategories(onRetry)
             val seriesRes = fetchAndSaveSeriesCategories(onRetry)
 
@@ -437,6 +470,33 @@ class XtreamRepository(private val context: Context? = null) {
         return fetch().exceptionOrNull()
     }
 
+    /**
+     * Yeni liste eldekinin yarısından azsa silmeye izin var mı? İlk seferinde sayı saklanır; sonraki tam indirme
+     * aynı sayıyı verirse paket gerçekten küçülmüştür. Süresi dolan hesapta bazı paneller birkaç kayıtlık sahte
+     * liste gönderir: içerik boşa silinmesin diye hesap silmeden hemen önce sunucuya sorulur.
+     */
+    private suspend fun shrinkConfirmed(existingCount: Int, seenCount: Int, label: String): Boolean {
+        val store = context?.appDataStore ?: return false
+        val key = stringPreferencesKey(UserPreferences.shrunkSyncKey(AppDatabase.getCurrentDbName(), label))
+        if (!isShrunk(existingCount, seenCount)) {
+            if (seenCount > 0 && store.data.first()[key] != null) store.edit { it.remove(key) }
+            return false
+        }
+        val now = System.currentTimeMillis()
+        return when (shrinkDecision(ShrunkSync.decode(store.data.first()[key]), seenCount, now)) {
+            ShrinkDecision.REMEMBER -> {
+                store.edit { it[key] = ShrunkSync(seenCount, now).encode() }
+                false
+            }
+            ShrinkDecision.WAIT -> false
+            ShrinkDecision.CONFIRMED -> {
+                val active = authenticate(serverUrl, username, password).isSuccess
+                if (active) store.edit { it.remove(key) }
+                active
+            }
+        }
+    }
+
     suspend fun syncLiveStreams(
         onProgress: ((savedCount: Int) -> Unit)? = null,
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
@@ -453,7 +513,7 @@ class XtreamRepository(private val context: Context? = null) {
             var totalSaved = 0
             val seenIds = HashSet<Int>()
 
-            val tempFile = executeWithRetry(request, onRetry).use { response ->
+            val tempFile = executeWithRetry(request, onRetry = onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -490,7 +550,7 @@ class XtreamRepository(private val context: Context? = null) {
                         if (chunk.size >= 2000) {
                             val toInsert = ArrayList(chunk)
                             db.withTransaction {
-                                db.liveDao().insertStreams(toInsert)
+                                db.writeChangedLive(toInsert)
                             }
                             totalSaved += toInsert.size
                             onProgress?.invoke(totalSaved)
@@ -501,7 +561,7 @@ class XtreamRepository(private val context: Context? = null) {
                     if (chunk.isNotEmpty()) {
                         val toInsert = ArrayList(chunk)
                         db.withTransaction {
-                            db.liveDao().insertStreams(toInsert)
+                            db.writeChangedLive(toInsert)
                         }
                         totalSaved += toInsert.size
                         onProgress?.invoke(totalSaved)
@@ -516,7 +576,7 @@ class XtreamRepository(private val context: Context? = null) {
 
             // Sunucuda artık bulunmayan eski canlı yayınları temizle
             val existingIds = db.liveDao().getAllStreamIds()
-            val staleIds = safeStaleIds(existingIds, seenIds, "LiveStreams")
+            val staleIds = safeStaleIds(existingIds, seenIds, "LiveStreams", shrinkConfirmed(existingIds.size, seenIds.size, "LiveStreams"))
             if (staleIds.isNotEmpty()) {
                 db.withTransaction {
                     staleIds.chunked(900).forEach { chunk ->
@@ -566,12 +626,12 @@ class XtreamRepository(private val context: Context? = null) {
                     if (dbMutex != null) {
                         dbMutex.withLock {
                             db.withTransaction {
-                                db.vodDao().insertStreams(toInsert)
+                                db.writeChangedVod(toInsert)
                             }
                         }
                     } else {
                         db.withTransaction {
-                            db.vodDao().insertStreams(toInsert)
+                            db.writeChangedVod(toInsert)
                         }
                     }
                     count += toInsert.size
@@ -584,12 +644,12 @@ class XtreamRepository(private val context: Context? = null) {
                 if (dbMutex != null) {
                     dbMutex.withLock {
                         db.withTransaction {
-                            db.vodDao().insertStreams(toInsert)
+                            db.writeChangedVod(toInsert)
                         }
                     }
                 } else {
                     db.withTransaction {
-                        db.vodDao().insertStreams(toInsert)
+                        db.writeChangedVod(toInsert)
                     }
                 }
                 count += toInsert.size
@@ -629,12 +689,12 @@ class XtreamRepository(private val context: Context? = null) {
                     if (dbMutex != null) {
                         dbMutex.withLock {
                             db.withTransaction {
-                                db.seriesDao().insertStreams(toInsert)
+                                db.writeChangedSeries(toInsert)
                             }
                         }
                     } else {
                         db.withTransaction {
-                            db.seriesDao().insertStreams(toInsert)
+                            db.writeChangedSeries(toInsert)
                         }
                     }
                     count += toInsert.size
@@ -647,12 +707,12 @@ class XtreamRepository(private val context: Context? = null) {
                 if (dbMutex != null) {
                     dbMutex.withLock {
                         db.withTransaction {
-                            db.seriesDao().insertStreams(toInsert)
+                            db.writeChangedSeries(toInsert)
                         }
                     }
                 } else {
                     db.withTransaction {
-                        db.seriesDao().insertStreams(toInsert)
+                        db.writeChangedSeries(toInsert)
                     }
                 }
                 count += toInsert.size
@@ -690,9 +750,11 @@ class XtreamRepository(private val context: Context? = null) {
 
             while (bulkAttempt < maxBulkAttempts && !bulkSucceeded) {
                 bulkAttempt++
+                var responded = false
                 try {
                     val request = Request.Builder().url(bulkUrl).get().build()
-                    executeWithRetry(request, onRetry).use { response ->
+                    executeWithRetry(request, onRetry = onRetry).use { response ->
+                        responded = true
                         if (response.isSuccessful) {
                             val body = response.body
                             if (body != null) {
@@ -736,6 +798,8 @@ class XtreamRepository(private val context: Context? = null) {
                     if (e is CancellationException) throw e
                     lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_vod_streams attempt $bulkAttempt failed (${e.javaClass.simpleName})")
+                    // Sunucuya ulaşılamıyor: ikinci tur ve kategori kategori indirme de aynı süreyi bekletip sonuç vermez
+                    if (!responded && isConnectivityFailure(e)) return@withContext Result.failure(e)
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
                     }
@@ -786,7 +850,7 @@ class XtreamRepository(private val context: Context? = null) {
                                         }
                                         val catUrl = buildApiUrl("get_vod_streams", mapOf("category_id" to cat.categoryId))
                                         val catRequest = Request.Builder().url(catUrl).get().build()
-                                        executeWithRetry(catRequest, onRetry).use { catResponse ->
+                                        executeWithRetry(catRequest, onRetry = onRetry).use { catResponse ->
                                             if (catResponse.isSuccessful) {
                                                 val catBody = catResponse.body
                                                 if (catBody != null) {
@@ -856,7 +920,7 @@ class XtreamRepository(private val context: Context? = null) {
             // Sunucuda artık bulunmayan eski VOD filmlerini temizle
             if (bulkSucceeded || failedCategoryCount == 0) {
                 val existingIds = db.vodDao().getAllStreamIds()
-                val staleIds = safeStaleIds(existingIds, seenIds, "VodStreams")
+                val staleIds = safeStaleIds(existingIds, seenIds, "VodStreams", shrinkConfirmed(existingIds.size, seenIds.size, "VodStreams"))
                 if (staleIds.isNotEmpty()) {
                     db.withTransaction {
                         staleIds.chunked(900).forEach { chunk ->
@@ -907,9 +971,11 @@ class XtreamRepository(private val context: Context? = null) {
 
             while (bulkAttempt < maxBulkAttempts && !bulkSucceeded) {
                 bulkAttempt++
+                var responded = false
                 try {
                     val request = Request.Builder().url(bulkUrl).get().build()
-                    executeWithRetry(request, onRetry).use { response ->
+                    executeWithRetry(request, onRetry = onRetry).use { response ->
+                        responded = true
                         if (response.isSuccessful) {
                             val body = response.body
                             if (body != null) {
@@ -953,6 +1019,8 @@ class XtreamRepository(private val context: Context? = null) {
                     if (e is CancellationException) throw e
                     lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_series attempt $bulkAttempt failed (${e.javaClass.simpleName})")
+                    // Sunucuya ulaşılamıyor: ikinci tur ve kategori kategori indirme de aynı süreyi bekletip sonuç vermez
+                    if (!responded && isConnectivityFailure(e)) return@withContext Result.failure(e)
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
                     }
@@ -1002,7 +1070,7 @@ class XtreamRepository(private val context: Context? = null) {
                                         }
                                         val catUrl = buildApiUrl("get_series", mapOf("category_id" to cat.categoryId))
                                         val catRequest = Request.Builder().url(catUrl).get().build()
-                                        executeWithRetry(catRequest, onRetry).use { catResponse ->
+                                        executeWithRetry(catRequest, onRetry = onRetry).use { catResponse ->
                                             if (catResponse.isSuccessful) {
                                                 val catBody = catResponse.body
                                                 if (catBody != null) {
@@ -1072,7 +1140,7 @@ class XtreamRepository(private val context: Context? = null) {
             // Sunucuda artık bulunmayan eski dizileri temizle
             if (bulkSucceeded || failedCategoryCount == 0) {
                 val existingIds = db.seriesDao().getAllSeriesIds()
-                val staleIds = safeStaleIds(existingIds, seenIds, "SeriesStreams")
+                val staleIds = safeStaleIds(existingIds, seenIds, "SeriesStreams", shrinkConfirmed(existingIds.size, seenIds.size, "SeriesStreams"))
                 if (staleIds.isNotEmpty()) {
                     db.withTransaction {
                         staleIds.chunked(900).forEach { chunk ->
@@ -1149,7 +1217,7 @@ class XtreamRepository(private val context: Context? = null) {
             val categories = mutableListOf<LiveCategory>()
             val seenCategoryIds = HashSet<String>()
 
-            executeWithRetry(request, onRetry).use { response ->
+            executeWithRetry(request, categoryClient, onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1190,6 +1258,11 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.liveDao().updateAllCategoryItemCounts()
+                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
+                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
+                    emptyStaleCategories(db.liveDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
+                        .chunked(900).forEach { chunk -> db.liveDao().deleteCategoriesByIds(chunk) }
+                }
             }
 
             Result.success(categories)
@@ -1215,7 +1288,7 @@ class XtreamRepository(private val context: Context? = null) {
             val request = Request.Builder().url(url).get().build()
             var count = 0
 
-            client.newCall(request).execute().use { response ->
+            client.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1362,7 +1435,7 @@ class XtreamRepository(private val context: Context? = null) {
             val categories = mutableListOf<VodCategory>()
             val seenCategoryIds = HashSet<String>()
 
-            executeWithRetry(request, onRetry).use { response ->
+            executeWithRetry(request, categoryClient, onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1403,6 +1476,11 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.vodDao().updateAllCategoryItemCounts()
+                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
+                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
+                    emptyStaleCategories(db.vodDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
+                        .chunked(900).forEach { chunk -> db.vodDao().deleteCategoriesByIds(chunk) }
+                }
             }
 
             Result.success(categories)
@@ -1428,7 +1506,7 @@ class XtreamRepository(private val context: Context? = null) {
             val request = Request.Builder().url(url).get().build()
             var count = 0
 
-            client.newCall(request).execute().use { response ->
+            client.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1583,7 +1661,7 @@ class XtreamRepository(private val context: Context? = null) {
             val categories = mutableListOf<SeriesCategory>()
             val seenCategoryIds = HashSet<String>()
 
-            executeWithRetry(request, onRetry).use { response ->
+            executeWithRetry(request, categoryClient, onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1624,6 +1702,11 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.seriesDao().updateAllCategoryItemCounts()
+                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
+                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
+                    emptyStaleCategories(db.seriesDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
+                        .chunked(900).forEach { chunk -> db.seriesDao().deleteCategoriesByIds(chunk) }
+                }
             }
 
             Result.success(categories)
@@ -1649,7 +1732,7 @@ class XtreamRepository(private val context: Context? = null) {
             val request = Request.Builder().url(url).get().build()
             var count = 0
 
-            client.newCall(request).execute().use { response ->
+            client.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1804,7 +1887,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_vod_info", mapOf("vod_id" to vodId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val vodInfo: VodInfoResponse? = client.newCall(request).execute().use { response ->
+            val vodInfo: VodInfoResponse? = interactiveClient.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1824,7 +1907,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_series_info", mapOf("series_id" to seriesId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val seriesInfo: SeriesInfoResponse? = client.newCall(request).execute().use { response ->
+            val seriesInfo: SeriesInfoResponse? = interactiveClient.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1838,19 +1921,24 @@ class XtreamRepository(private val context: Context? = null) {
         }
     }
 
+    @Volatile private var shortEpgPausedUntilNs: Long = Long.MIN_VALUE
+
     suspend fun getShortEpg(streamId: Int): Result<List<EpgProgram>> = withContext(Dispatchers.IO) {
         // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
         if (isM3uPlaylist) return@withContext Result.success(emptyList())
+        if (System.nanoTime() < shortEpgPausedUntilNs) return@withContext Result.failure(ShortEpgPausedException())
         try {
             val url = buildApiUrl("get_short_epg", mapOf("stream_id" to streamId.toString(), "limit" to "5"))
             val request = Request.Builder().url(url).get().build()
-            val listings = client.newCall(request).execute().use { response ->
+            val listings = interactiveClient.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
+                    if (shouldPauseShortEpg(response.code)) {
+                        shortEpgPausedUntilNs = System.nanoTime() + SHORT_EPG_PAUSE_MS * 1_000_000L
+                        return@withContext Result.failure(ShortEpgPausedException())
+                    }
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
-                val body = response.body?.string() ?: "{}"
-                val epgResponse = gson.fromJson(body, ShortEpgResponse::class.java)
-                epgResponse.epgListings ?: emptyList()
+                parseShortEpg(gson, response.body?.string().orEmpty())
             }
             Result.success(listings)
         } catch (e: Exception) {
@@ -1905,22 +1993,21 @@ class XtreamRepository(private val context: Context? = null) {
         }
 
     // G-061: Sunucunun saat dilimi (player_api.php → server_info.timezone); hesap başına bir kez okunur.
-    @Volatile private var serverTimezoneKey: String = ""
-    @Volatile private var serverTimezoneValue: String? = null
+    /** Hesap anahtarı → saat dilimi; tek alanda durur ki başka hesabın değeri okunmasın. */
+    @Volatile private var serverTimezone: Pair<String, String?>? = null
 
     /** Sunucunun saat dilimini döner (ör. "Europe/Istanbul"); okunamazsa null (çağıran cihaz dilimine düşer). */
     suspend fun getServerTimezone(): String? = withContext(Dispatchers.IO) {
         val key = "$serverUrl|$username"
-        if (serverTimezoneKey == key) return@withContext serverTimezoneValue
+        serverTimezone?.let { if (it.first == key) return@withContext it.second }
         try {
             val request = Request.Builder().url(buildApiUrl()).get().build()
-            val timezone = client.newCall(request).execute().use { resp ->
+            val timezone = interactiveClient.newCall(request).await().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
                 val body = resp.body?.string().orEmpty()
                 gson.fromJson(body, XtreamAuthResponse::class.java)?.serverInfo?.timezone?.trim()?.takeIf { it.isNotEmpty() }
             }
-            serverTimezoneValue = timezone
-            serverTimezoneKey = key
+            serverTimezone = key to timezone
             timezone
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -1966,6 +2053,8 @@ class XtreamRepository(private val context: Context? = null) {
         /** Kategori kategori indirmede bu kadar art arda hatadan sonra kalanlar denenmez. */
         private const val MAX_CONSECUTIVE_CATEGORY_FAILURES = 5
 
+        private const val MAX_CONNECTIVITY_ATTEMPTS = 2
+
         /** Hazır sorguların veremediği sıralamalar; ötekiler listenin kendi sırasıdır. */
         private val SORTED_QUERIES = setOf("NAME_ASC", "NAME_DESC", "RATING_DESC", "ADDED_DESC")
 
@@ -1979,15 +2068,21 @@ class XtreamRepository(private val context: Context? = null) {
         /**
          * Eski içerik/kategori silme için ortak güvenlik filtresi:
          * - Görülen kimlikler boşsa silme yapılmaz (boş liste döner).
-         * - Görülen kimlik sayısı mevcut kimliklerin yarısından azsa silme yapılmaz (boş liste döner).
+         * - Görülen kimlik sayısı mevcut kimliklerin yarısından azsa silme yapılmaz (boş liste döner);
+         *   küçülme ardışık iki indirmede doğrulandıysa ([shrinkConfirmed]) yapılır.
          * - Normal durumda mevcut - görülen farkı döndürülür.
          */
-        internal fun <T> safeStaleIds(existing: Collection<T>, seen: Set<T>, label: String): List<T> {
+        internal fun <T> safeStaleIds(
+            existing: Collection<T>,
+            seen: Set<T>,
+            label: String,
+            shrinkConfirmed: Boolean = false
+        ): List<T> {
             if (seen.isEmpty()) {
                 logWarn("[$label] Görülen liste boş, silme atlandı")
                 return emptyList()
             }
-            if (existing.isNotEmpty() && seen.size < existing.size / 2) {
+            if (!shrinkConfirmed && isShrunk(existing.size, seen.size)) {
                 logWarn("[$label] Yeni liste mevcut listenin yarısından az (${seen.size} < ${existing.size / 2}), silme atlandı")
                 return emptyList()
             }

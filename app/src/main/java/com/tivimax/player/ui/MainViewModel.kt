@@ -35,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
@@ -1040,7 +1041,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var epgJobPlaylistId: String? = null
     private var lastEpgCheckMs = 0L
 
-    private fun scheduleEpgSync() {
+    /** [userRequested]: kullanıcı güncelleme istedi; son başarısız denemenin ardından beklenmez. */
+    private fun scheduleEpgSync(userRequested: Boolean = false) {
         val previous = epgJob
         val previousPlaylistId = epgJobPlaylistId
         lastEpgCheckMs = SystemClock.elapsedRealtime()
@@ -1055,7 +1057,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // G-082: M3U listede rehber yalnız harici adresle iner; adres yoksa rehber yok (sessiz)
             val xmltvUrl = if (active?.isM3u == true) active.epgUrl.ifBlank { return@launch } else null
             // Yeni rehber yazıldıysa ekrandaki kanalların bilgisi veritabanından tazelenir
-            if (epgRepository.syncIfNeeded(xmltvUrl = xmltvUrl)) epgCache.refreshFromDatabase()
+            if (epgRepository.syncIfNeeded(xmltvUrl = xmltvUrl, ignoreFailure = userRequested)) epgCache.refreshFromDatabase()
         }
     }
 
@@ -1072,7 +1074,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setEpgDownloadEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setEpgDownloadEnabled(enabled)
-            if (enabled) scheduleEpgSync()
+            if (enabled) scheduleEpgSync(userRequested = true)
         }
     }
     val epgSummaryMap: MutableStateFlow<Map<Int, EpgProgram>> get() = epgCache.epgSummaryMap
@@ -2197,7 +2199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         addM3uPlaylist(name = playlistName.ifBlank { "Ana liste" }, m3uUrl = m3uUrl, epgUrl = epgUrl)
     }
 
-    /** G-082: Adres indirilebiliyor ve #EXTM3U ile başlıyorsa M3U listeyi ekler ve ona geçer. */
+    /** G-082: Adres indirilebiliyor ve #EXTM3U ile başlıyorsa M3U listeyi ekler ve ona geçer; hesap adresiyse hesap olarak ekler. */
     fun addM3uPlaylist(
         name: String,
         m3uUrl: String,
@@ -2208,16 +2210,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _loginLoading.value = true
             _loginError.value = null
             val cleanUrl = UrlParts.withScheme(m3uUrl)
-            val ok = cleanUrl.isNotEmpty() && m3uSync.probe(cleanUrl)
-            if (!ok) {
-                _loginLoading.value = false
-                _loginError.value = m3uOpenError
-                onResult?.invoke(Result.failure(Exception(m3uOpenError)))
-                return@launch
-            }
             val existingPlaylists = playlistRepository.getPlaylists()
             // Kurulumu yarıda kalmış aynı liste varsa onun kaydı kullanılır
             val unfinished = PlaylistRepository.findUnfinished(existingPlaylists, serverUrl = "", username = "", m3uUrl = cleanUrl)
+            // Adres bir hesabın liste adresiyse hesap olarak eklenir: diziler ve geri izleme de gelir
+            val account = com.tivimax.player.data.m3u.XtreamAccountUrl.parse(cleanUrl)
+                ?.takeIf { unfinished == null && com.tivimax.player.data.m3u.XtreamAccountUrl.isOwnGuide(epgUrl, it) }
+            var openError = m3uOpenError
+            if (account != null) {
+                val auth = repository.authenticate(account.serverUrl, account.username, account.password)
+                if (auth.isSuccess) {
+                    addPlaylist(
+                        name = name.trim().ifBlank { "Oynatma Listesi" },
+                        serverUrl = account.serverUrl,
+                        username = account.username,
+                        password = account.password,
+                        onResult = onResult
+                    )
+                    return@launch
+                }
+                // Liste de açılmazsa asıl neden (abonelik) gösterilir
+                val inactive = auth.exceptionOrNull() as? com.tivimax.player.data.repository.SubscriptionInactiveException
+                openError = inactive?.message ?: m3uOpenError
+            }
+            val ok = cleanUrl.isNotEmpty() && m3uSync.probe(cleanUrl)
+            if (!ok) {
+                _loginLoading.value = false
+                _loginError.value = openError
+                onResult?.invoke(Result.failure(Exception(openError)))
+                return@launch
+            }
             val newId = unfinished?.id ?: if (existingPlaylists.isEmpty()) {
                 PlaylistRepository.DEFAULT_PLAYLIST_ID
             } else {
@@ -2521,9 +2543,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 error is java.io.IOException ||
                 rawMsg.contains("timeout", ignoreCase = true) ||
                 rawMsg.contains("connect", ignoreCase = true)
+        val subscription = com.tivimax.player.data.repository.knownSubscriptionProblem(
+            userInfo.value?.status, userInfo.value?.expDate, System.currentTimeMillis() / 1000L
+        )
 
         return when {
             is429or503 -> "Sunucu şu an yoğun. Birkaç dakika sonra tekrar dene."
+            subscription != null && (isAuthError || !isNetworkOrTimeout) -> subscription
             isAuthError -> "Hesap bilgileri reddedildi. Aboneliğini kontrol et."
             isNetworkOrTimeout -> "Bağlantı kurulamadı. İnternetini kontrol et."
             else -> "İçerik alınamadı. Tekrar dene."
@@ -2547,7 +2573,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             vodPrewarmer.cancelAll("Playlist sync")
         }
 
-        syncJob = viewModelScope.launch(Dispatchers.IO) {
+        // İlk kurulumda kanallar hazır, rehber daha başlamadı
+        val epgPending = java.util.concurrent.atomic.AtomicBoolean(false)
+        val job = viewModelScope.launch(Dispatchers.IO) {
             val targetPlaylistId = playlistRepository.getActivePlaylistId()
             if (automatic) autoSyncPlaylistId = targetPlaylistId
             // G-082: M3U listenin kendi 4 adımlı akışı var; Xtream akışı aşağıda aynen çalışır
@@ -2623,8 +2651,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Liste kullanılabilir; "son güncelleme" zamanı ancak bütün adımlar bitince yazılır
                 preferences.setPlaylistSynced(true, playlistId = targetPlaylistId)
                 playlistRepository.markSynced(targetPlaylistId, timestamp = null)
-                // G-060: İlk kurulumda rehber kanallarla gelsin; güncellemede filmlerin yazımını bekletmesin diye sona kalır
-                if (!background) scheduleEpgSync()
+                // G-060: Rehber, film ve dizi yazımını bekletmesin diye sona kalır; adımlar yarıda kalırsa aşağıda başlar
+                if (!background) epgPending.set(true)
                 if (!background) {
                     withContext(Dispatchers.Main) {
                         loadAllCategories()
@@ -2711,9 +2739,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
             playlistRepository.markSynced(targetPlaylistId, nowStr)
             markFullSyncDone(targetPlaylistId)
+            epgPending.set(false)
+            scheduleEpgSync(userRequested = !automatic)
             if (background) {
                 loadAccountContentCounts()
-                scheduleEpgSync()
             } else {
                 withContext(Dispatchers.Main) { loadContentAfterSetup() }
             }
@@ -2745,6 +2774,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     navigateTo(Screen.Home, addToBackStack = false)
                 }
             }
+        }
+        syncJob = job
+        // Film/dizi adımı hata verdi ya da kullanıcı kurulumdan erken çıktı: rehber yine de insin.
+        // Yerine yeni bir güncelleme başladıysa ya da liste değişiyorsa rehberi onlar başlatır.
+        job.invokeOnCompletion {
+            val replaced = syncJob !== job && syncJob?.isActive == true
+            if (epgPending.get() && !replaced && !_isSwitchingPlaylist.value) scheduleEpgSync(userRequested = true)
         }
     }
 
@@ -3523,17 +3559,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             currentEpgList.value = emptyList()
         }
         channelEpgJob = viewModelScope.launch {
-            repository.getShortEpg(streamId).onSuccess { list ->
-                // M3U listede ve kısa rehberi boş dönen kanallarda bilgi yalnız veritabanındaki toplu rehberdedir
-                val shown = list.ifEmpty { readUpcomingPrograms(streamId) }
-                if (activePreviewChannel.value?.streamId == streamId) {
-                    currentEpgList.value = shown
-                }
-            }.onFailure {
-                if (activePreviewChannel.value?.streamId == streamId) {
-                    currentEpgList.value = emptyList()
-                }
+            fun show(list: List<EpgProgram>) {
+                if (activePreviewChannel.value?.streamId == streamId) currentEpgList.value = list
             }
+            // Önce toplu rehber: şu anki program oradaysa ağa hiç gidilmez
+            val stored = readUpcomingPrograms(streamId)
+            if (stored.isNotEmpty()) show(stored)
+            if (stored.any { it.nowPlaying == 1 }) return@launch
+            // Ağ hatasında ekrandaki bilgi yerinde kalır
+            repository.getShortEpg(streamId).onSuccess { list -> show(list.ifEmpty { stored }) }
         }
     }
 
@@ -3726,7 +3760,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val programTitle = program.getDecodedTitle().ifBlank { channel.name }
         playJob = viewModelScope.launch {
             // Ağ beklenirken ekrandaki yayın sürer; önizleme ancak arşiv açılmaya hazırken kapatılır
-            val zone = repository.getServerTimezone()
+            // Saat dilimi çoğunlukla girişten bilinir; bilinmiyorsa en çok 3 sn beklenir (istek sonraki sefer için sürer)
+            val zoneRequest = viewModelScope.async { repository.getServerTimezone() }
+            val zone = kotlinx.coroutines.withTimeoutOrNull(3_000L) { zoneRequest.await() }
             tvZapJob?.cancel()
             zapper.cancelPendingZap()
             isMiniPlayerActive.value = false
