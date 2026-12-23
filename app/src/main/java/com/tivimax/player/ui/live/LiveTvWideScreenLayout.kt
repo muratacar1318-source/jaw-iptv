@@ -60,6 +60,7 @@ import com.tivimax.player.ui.live.groups.AddToGroupDialog
 import com.tivimax.player.ui.live.groups.ChannelReorderPane
 import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
 import com.tivimax.player.ui.live.groups.LiveGroups
+import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import com.tivimax.player.ui.player.components.LiveProgramNow
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
@@ -101,7 +102,15 @@ fun LiveTvWideScreenLayout(
 
     val isTv = LocalIsTvDevice.current
     // Satır anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir
-    val finalChannels = remember(displayedChannels) { displayedChannels.distinctBy { it.streamId } }
+    val uniqueChannels = remember(displayedChannels) { displayedChannels.distinctBy { it.streamId } }
+    // Kategorilerde aramayı ViewModel yapar; favoriler ve son izlenenler ayrı kaynaktan geldiği için burada süzülür
+    val finalChannels = remember(uniqueChannels, liveSearchQuery, selectedCategory) {
+        if (liveSearchQuery.isBlank() || (selectedCategory != "favorites" && selectedCategory != "recents")) {
+            uniqueChannels
+        } else {
+            uniqueChannels.filter { TurkishStringNormalizer.matches(it.name, liveSearchQuery) }
+        }
+    }
     val filteredCategories = categories
     // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
     val selectCategory: (String) -> Unit = { id ->
