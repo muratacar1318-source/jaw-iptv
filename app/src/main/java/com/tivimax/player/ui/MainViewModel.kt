@@ -21,6 +21,7 @@ import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.ui.live.LiveChannelSearch
 import com.tivimax.player.ui.vm.holdWhile
+import com.tivimax.player.ui.vm.nullUntilRead
 import com.tivimax.player.ui.vm.restartOnDatabaseChange
 import com.tivimax.player.ui.main.HomeTab
 import com.tivimax.player.ui.tv.guide.TvRemoteMap
@@ -614,7 +615,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         liveStreams = liveStreams,
         lastPlayedLiveChannel = lastPlayedLiveChannel,
         allLiveStreams = { allLiveStreams.value },
-        allLiveStreamsRaw = { allLiveStreamsRaw.value },
+        allLiveStreamsRaw = { allLiveStreamsRaw.value?.streams.orEmpty() },
         blockedLiveCategoryIds = { liveContentFilter.value },
         isTvMode = { deviceMode.value == com.tivimax.player.util.DeviceMode.TV },
         showLiveTvTab = { setSelectedHomeTab(com.tivimax.player.ui.main.HomeTab.LIVE_TV) },
@@ -674,21 +675,62 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun writingStep(step: Int): Flow<Boolean> =
         playlistSyncState.map { it.isSyncing && it.currentStepIndex == step }
 
-    private val allLiveStreamsRaw: StateFlow<List<LiveStream>> = playlistSyncState
-        .map { it.isSyncing && it.currentStepIndex <= SYNC_STEP_LIVE }
-        .distinctUntilChanged()
-        .flatMapLatest { syncing ->
-            if (syncing) emptyFlow() else repository.getLiveStreamsFilteredFlow(null, "", "DEFAULT")
-                .survivingDatabaseClose()
+    /** Kanallar yazılıyor mu? Kanal adımı tamamlanınca film adımı beklenmeden liste okunur. */
+    private val liveWriting: Flow<Boolean> = playlistSyncState.map {
+        it.isSyncing && it.currentStepIndex <= SYNC_STEP_LIVE &&
+            it.steps.getOrNull(SYNC_STEP_LIVE - 1)?.status != SyncStepStatus.COMPLETED
+    }
+
+    /**
+     * [db] veritabanının bütün kanalları; [streams] null ise henüz okunmadı (boş liste "kanal yok" demektir).
+     * [blocked]: listenin süzüldüğü engel kümesi. Bilerek data class değil: binlerce kanal karşılaştırılmasın.
+     */
+    private class LiveSnapshot(val db: AppDatabase, val streams: List<LiveStream>?, val blocked: Set<String>? = null)
+
+    private val allLiveStreamsRaw: StateFlow<LiveSnapshot?> = repository.activeDbFlow
+        .flatMapLatest { db ->
+            if (db == null) {
+                flowOf(null)
+            } else {
+                db.liveDao().getAllStreams()
+                    .map { rows -> rows.map { it.toModel() } }
+                    .nullUntilRead(liveWriting)
+                    .catch { e ->
+                        // Veritabanı kapanırken okuma hata verebilir; akış yeni veritabanıyla sürer
+                        Log.w("MainViewModel", "Kanal listesi okunamadı (${e.javaClass.simpleName})")
+                        emit(emptyList())
+                    }
+                    .map { LiveSnapshot(db, it) }
+            }
         }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val allLiveStreams: StateFlow<List<LiveStream>> =
-        combine(allLiveStreamsRaw, liveContentFilter) { list, blocked ->
-            if (blocked == null) emptyList() else AdultFilter.filterBlocked(list, blocked) { it.categoryId }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Süzülmüş bütün kanallar. "Tüm kanallar" seçiliyken ekran listesi de budur; tablo ikinci kez okunmaz. */
+    private val liveSnapshot: StateFlow<LiveSnapshot?> =
+        combine(allLiveStreamsRaw, liveContentFilter) { snapshot, blocked ->
+            val list = snapshot?.streams ?: return@combine snapshot
+            LiveSnapshot(
+                snapshot.db,
+                if (blocked == null) emptyList() else AdultFilter.filterBlocked(list, blocked) { it.categoryId },
+                blocked
+            )
         }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val allLiveStreams: StateFlow<List<LiveStream>> = liveSnapshot
+        .map { it?.streams.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * [db] için süzülmüş bütün kanallar; henüz okunmadıysa null. Süzgeç değiştiğinde eski süzgeçle hazırlanmış
+     * liste yayınlanmaz, yenisi beklenir: "süzgeç kapalıyken boş" hâli "kanal yok" sanılmasın.
+     */
+    private fun allLiveStreamsOf(db: AppDatabase): Flow<List<LiveStream>?> =
+        combineTransform(liveSnapshot, liveContentFilter) { snapshot, blocked ->
+            if (snapshot == null || snapshot.db !== db) return@combineTransform
+            if (snapshot.streams == null || snapshot.blocked == blocked) emit(snapshot.streams)
+        }
 
     // ===== G-081: Gruplarım (özel kanal grupları) ve kanal sıralama =====
     val liveChannelGroups: StateFlow<List<com.tivimax.player.data.preferences.LiveChannelGroup>> =
@@ -697,13 +739,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Kanal kimliği → kanal. Kilitli kategoriler zaten süzülmüş listeden kurulur (ebeveyn kilidi korunur). */
-    private val liveStreamIndex: StateFlow<Map<Int, LiveStream>> = allLiveStreams
-        .map { list ->
-            val index = HashMap<Int, LiveStream>(list.size * 2)
-            for (stream in list) {
-                if (!index.containsKey(stream.streamId)) index[stream.streamId] = stream
+    private val liveStreamIndex: StateFlow<Map<Int, LiveStream>> = liveChannelGroups
+        .map { it.isNotEmpty() }
+        .distinctUntilChanged()
+        .flatMapLatest { hasGroups ->
+            // Dizin yalnız özel gruplar için kullanılır
+            if (!hasGroups) flowOf(emptyMap()) else allLiveStreams.map { list ->
+                val index = HashMap<Int, LiveStream>(list.size * 2)
+                for (stream in list) {
+                    if (!index.containsKey(stream.streamId)) index[stream.streamId] = stream
+                }
+                index as Map<Int, LiveStream>
             }
-            index as Map<Int, LiveStream>
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
@@ -1202,10 +1249,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Liste değişince de aynı bekleme (bkz. CategoryGate)
                 categoryGate.await(epoch, db)
                 if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
-                val filterCat = if (q.isNotBlank() || cat == "all" || cat == "favorites" || cat == "recents") null else cat
+                val filterCat = if (cat == "all") null else cat
                 // G-081: Özel grup seçiliyse liste grubun kendi sırasıdır (kilit süzgeci grup listesinde uygulanmış).
                 val groupId = com.tivimax.player.ui.live.groups.LiveGroups.groupIdOf(cat)
-                val sourceFlow = if (groupId != null) {
+                // Favoriler ve son izlenenler ekranda kendi listelerinden gelir; onlar için tablo ayrıca okunmaz
+                val usesAllChannels = cat == "favorites" || cat == "recents" || (cat == "all" && sort == SortOption.DEFAULT)
+                val sourceFlow: Flow<List<LiveStream>?> = if (groupId != null) {
                     liveGroupStreams.map { groups ->
                         val list = groups[groupId].orEmpty()
                         if (q.isBlank()) list else list.filter { TurkishStringNormalizer.matches(it.name, q) }
@@ -1213,6 +1262,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else if (q.isNotBlank()) {
                     // Arama bütün kanallarda, bellekteki süzülmüş listede yapılır ("ışık" yazınca "IŞIK" da bulunur)
                     allLiveStreams.map { list -> LiveChannelSearch.search(list, q, sort) }
+                } else if (usesAllChannels) {
+                    allLiveStreamsOf(db)
                 } else combine(
                     repository.getLiveStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_LIVE)),
                     liveContentFilter
@@ -1224,6 +1275,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .onEach { streams ->
                         // Eski oturumun geç gelen boş listesi "liste hazır" anahtarını geri yazmasın
                         if (sessionEpoch.value != epoch) return@onEach
+                        if (streams == null) {
+                            // İlk kurulumda kanallar yazılıyor: liste okunana dek "kanal yok" görünmesin
+                            if (liveStreams.value.isEmpty()) liveStreamsKey.value = null
+                            return@onEach
+                        }
                         liveStreams.value = streams
                         liveStreamsKey.value = cat to q
                         if (streams.isNotEmpty()) liveLoading.value = false

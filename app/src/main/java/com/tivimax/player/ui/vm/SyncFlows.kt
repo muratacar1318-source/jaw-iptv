@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformWhile
 
 /**
@@ -29,6 +31,25 @@ internal fun <T> Flow<List<T>>.holdWhile(writing: Flow<Boolean>): Flow<List<T>> 
                     hasContent = list.isNotEmpty()
                     !isWriting || list.isEmpty()
                 }
+            }
+        })
+    }
+}
+
+/**
+ * [holdWhile] gibi, ama "henüz okunmadı" ile "boş" ayrılır: yazma sürerken elde dolu liste yoksa null yayınlanır,
+ * liste yazma bitince okunur. Elde dolu liste varsa yazma boyunca o kalır.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun <T> Flow<List<T>>.nullUntilRead(writing: Flow<Boolean>): Flow<List<T>?> {
+    val source = this
+    return flow {
+        var hasContent = false
+        emitAll(writing.distinctUntilChanged().flatMapLatest { isWriting ->
+            when {
+                !isWriting -> source.onEach { hasContent = it.isNotEmpty() }
+                hasContent -> emptyFlow()
+                else -> flowOf<List<T>?>(null)
             }
         })
     }

@@ -64,6 +64,44 @@ class SyncFlowsTest {
     }
 
     @Test
+    fun `ilk yazmada liste okunmadi sayilir sonra bir kez okunur`() = runBlocking {
+        val table = MutableStateFlow(emptyList<Int>())
+        val writing = MutableStateFlow(true)
+        val seen = mutableListOf<List<Int>?>()
+        val job = launch(Dispatchers.Unconfined) { table.nullUntilRead(writing).collect { seen.add(it) } }
+        yield()
+        table.value = listOf(1)
+        yield()
+        assertEquals(listOf<List<Int>?>(null), seen)
+
+        writing.value = false
+        yield()
+        assertEquals(listOf(null, listOf(1)), seen)
+
+        // Elde dolu liste varken güncelleme: eski liste kalır, bitince tazelenir
+        writing.value = true
+        yield()
+        table.value = listOf(1, 2)
+        yield()
+        assertEquals(listOf(null, listOf(1)), seen)
+        writing.value = false
+        yield()
+        assertEquals(listOf(null, listOf(1), listOf(1, 2)), seen)
+        job.cancel()
+    }
+
+    @Test
+    fun `gercekten bos liste bos olarak yayinlanir`() = runBlocking {
+        val seen = mutableListOf<List<Int>?>()
+        val job = launch(Dispatchers.Unconfined) {
+            MutableStateFlow(emptyList<Int>()).nullUntilRead(MutableStateFlow(false)).collect { seen.add(it) }
+        }
+        yield()
+        assertEquals(listOf<List<Int>?>(emptyList()), seen)
+        job.cancel()
+    }
+
+    @Test
     fun `okuma hatasi akisi oldurmez veritabani degisince yeniden okunur`() = runBlocking {
         val database = MutableStateFlow<String?>("eski")
         val rows = flow {
