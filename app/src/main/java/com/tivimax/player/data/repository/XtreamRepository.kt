@@ -399,8 +399,10 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     /**
-     * Bir türün içeriği indirilmeden önce kategorileri hazır olmalı: kategorisiz inen içerikte +18 süzgeci çalışmaz.
-     * İlk istekte alınamayan kategoriler burada yeniden istenir; yine alınamazsa hata döner, o türün içeriği inmez.
+     * Bir türün içeriği kaydedilmeden önce kategorileri hazır olmalı: kategorisiz inen içerikte +18 süzgeci çalışmaz.
+     * İlk istekte alınamayan kategoriler burada yeniden istenir; yine alınamazsa hata döner. Çağıran, bu hatayı
+     * yalnız sunucuda o türden içerik varsa ([jsonArrayHasItems]) adımı başarısız saymak için kullanır: yalnız
+     * canlı yayın veren sağlayıcıda film ve dizi kategorisi isteği hata verse de eşitleme tamamlanabilsin.
      */
     private suspend fun missingCategoriesError(localIds: List<String>, fetch: suspend () -> Result<*>): Throwable? {
         if (localIds.isNotEmpty()) return null
@@ -416,8 +418,8 @@ class XtreamRepository(private val context: Context? = null) {
         if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
-            missingCategoriesError(db.liveDao().getAllCategoryIds()) { fetchAndSaveLiveCategories(onRetry) }
-                ?.let { return@withContext Result.failure(it) }
+            val categoryError =
+                missingCategoriesError(db.liveDao().getAllCategoryIds()) { fetchAndSaveLiveCategories(onRetry) }
             val url = buildApiUrl("get_live_streams")
             val request = Request.Builder().url(url).get().build()
             var totalSaved = 0
@@ -435,6 +437,10 @@ class XtreamRepository(private val context: Context? = null) {
             }
 
             try {
+                // Kategorisi alınamayan içerik kaydedilmez
+                if (categoryError != null && jsonArrayHasItems(tempFile)) {
+                    return@withContext Result.failure(categoryError)
+                }
                 tempFile.bufferedReader(Charsets.UTF_8).use { reader ->
                     val jsonReader = JsonReader(reader)
                     jsonReader.isLenient = true
@@ -641,8 +647,8 @@ class XtreamRepository(private val context: Context? = null) {
         if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
-            missingCategoriesError(db.vodDao().getAllCategoryIds()) { fetchAndSaveVodCategories(onRetry) }
-                ?.let { return@withContext Result.failure(it) }
+            val categoryError =
+                missingCategoriesError(db.vodDao().getAllCategoryIds()) { fetchAndSaveVodCategories(onRetry) }
             var totalSaved = 0
             var bulkSucceeded = false
             val seenIds = HashSet<Int>()
@@ -671,6 +677,10 @@ class XtreamRepository(private val context: Context? = null) {
                                     android.util.Log.d("SyncTiming", "Dosyaya indirildi: vod, ${tempFile.length()} bayt")
                                 }
                                 try {
+                                    // Kategorisi alınamayan içerik kaydedilmez
+                                    if (categoryError != null && jsonArrayHasItems(tempFile)) {
+                                        return@withContext Result.failure(categoryError)
+                                    }
                                     tempFile.bufferedReader(Charsets.UTF_8).use { reader ->
                                         parseAndInsertVodChunk(
                                             reader, db, chunkSize = 2000,
@@ -855,8 +865,8 @@ class XtreamRepository(private val context: Context? = null) {
         if (isM3uPlaylist) return@withContext Result.success(0)
         val syncStartMs = System.currentTimeMillis()
         try {
-            missingCategoriesError(db.seriesDao().getAllCategoryIds()) { fetchAndSaveSeriesCategories(onRetry) }
-                ?.let { return@withContext Result.failure(it) }
+            val categoryError =
+                missingCategoriesError(db.seriesDao().getAllCategoryIds()) { fetchAndSaveSeriesCategories(onRetry) }
             var totalSaved = 0
             var bulkSucceeded = false
             val seenIds = HashSet<Int>()
@@ -884,6 +894,10 @@ class XtreamRepository(private val context: Context? = null) {
                                     android.util.Log.d("SyncTiming", "Dosyaya indirildi: series, ${tempFile.length()} bayt")
                                 }
                                 try {
+                                    // Kategorisi alınamayan içerik kaydedilmez
+                                    if (categoryError != null && jsonArrayHasItems(tempFile)) {
+                                        return@withContext Result.failure(categoryError)
+                                    }
                                     tempFile.bufferedReader(Charsets.UTF_8).use { reader ->
                                         parseAndInsertSeriesChunk(
                                             reader, db, chunkSize = 2000,
@@ -1968,6 +1982,22 @@ internal suspend fun downloadBodyToFile(
         file.delete()
         throw e
     }
+}
+
+/**
+ * İndirilen dosya en az bir kayıt içeren bir JSON dizisi mi? Boş dizi, dizi olmayan ya da okunamayan içerik
+ * "kayıt yok" sayılır; bunların hatasını asıl ayrıştırma bildirir.
+ */
+internal fun jsonArrayHasItems(file: java.io.File): Boolean = try {
+    file.bufferedReader(Charsets.UTF_8).use { reader ->
+        val jsonReader = JsonReader(reader)
+        jsonReader.isLenient = true
+        if (jsonReader.peek() != JsonToken.BEGIN_ARRAY) return@use false
+        jsonReader.beginArray()
+        jsonReader.hasNext()
+    }
+} catch (_: Exception) {
+    false
 }
 
 /** G-028: "12,4 MB" biçiminde Türkçe boyut metni. */

@@ -91,6 +91,19 @@ class PlaylistJsonCompatTest {
     }
 
     @Test
+    fun `kismen okunamayan veri yedeklenecek veri sayilir`() {
+        val saglam = "[" + eskiKayit("p1", "jaw_pl_p1.db") + "]"
+        val kismi = "[" + eskiKayit("p1", "jaw_pl_p1.db") + ",{\"name\":\"Kimliksiz\"}]"
+        assertFalse(PlaylistRepository.hasUnreadableRecords(saglam, gson))
+        assertFalse(PlaylistRepository.hasUnreadableRecords(null, gson))
+        assertFalse(PlaylistRepository.hasUnreadableRecords("[]", gson))
+        assertTrue(PlaylistRepository.hasUnreadableRecords(kismi, gson))
+        assertTrue(PlaylistRepository.hasUnreadableRecords("bozuk", gson))
+        // Atlanan kayıt okunan listeye girmez; yedek olmadan ilk yazımda silinirdi
+        assertEquals(listOf("p1"), PlaylistRepository.parsePlaylistsJson(kismi, gson)!!.map { it.id })
+    }
+
+    @Test
     fun `eski kisa anahtarlarla yazilmis izleme ilerlemesi okunur`() {
         // v1.5.1 mapping.txt: streamId=a, positionMs=b, durationMs=c, timestamp=d
         val eski = """{"12":{"a":12,"b":60000,"c":7200000,"d":1700000000000}}"""

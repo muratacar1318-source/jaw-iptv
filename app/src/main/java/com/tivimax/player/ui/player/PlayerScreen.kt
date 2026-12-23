@@ -801,7 +801,7 @@ fun PlayerScreen(
         if (!isCasting) {
             if (!isLive && castPositionMs > 0L) {
                 saveCastPosition()
-                playerManager.syncPositionFromCast(castPositionMs)
+                playerManager.syncPositionFromCast(castPositionMs, castDurationMs)
             }
             castSent = false
             castPositionMs = 0L
@@ -820,7 +820,7 @@ fun PlayerScreen(
                 lastSavedPos = castPositionMs
                 saveCastPosition()
                 // Telefonun konumu da güncel kalsın: arka plana geçiş ve içerik değişimi kaydı onu yazar
-                playerManager.syncPositionFromCast(castPositionMs)
+                playerManager.syncPositionFromCast(castPositionMs, castDurationMs)
             }
         }
     }

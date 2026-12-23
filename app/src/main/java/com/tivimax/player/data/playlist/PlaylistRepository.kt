@@ -95,6 +95,21 @@ class PlaylistRepository(private val context: Context) {
             }
         }
 
+        /**
+         * Veride okunamayan kayıt var mı: tamamı okunamıyor ya da bir kısmı atlanıyor.
+         * Öyleyse üstüne yazmadan önce ham veri yedeklenir; atlanan kayıt kalıcı silinmesin.
+         */
+        fun hasUnreadableRecords(json: String?, gson: Gson): Boolean {
+            if (json.isNullOrBlank()) return false
+            val readable = parsePlaylistsJson(json, gson) ?: return true
+            return try {
+                val root = gson.fromJson(json, JsonElement::class.java)
+                root != null && root.isJsonArray && root.asJsonArray.size() > readable.size
+            } catch (_: Exception) {
+                true
+            }
+        }
+
         /** Tek kaydı okur; kimliği ya da veritabanı adı olmayan kayıt atlanır. */
         private fun readPlaylist(element: JsonElement, gson: Gson): Playlist? {
             return try {
@@ -203,6 +218,12 @@ class PlaylistRepository(private val context: Context) {
         return parsePlaylistsJson(json, gson) ?: emptyList()
     }
 
+    /** Okunamayan kayıt içeren veriyi, üstüne yazılmadan önce yedeğe alır. */
+    private fun backupUnreadable(prefs: androidx.datastore.preferences.core.MutablePreferences) {
+        val raw = prefs[KEY_PLAYLISTS] ?: return
+        if (hasUnreadableRecords(raw, gson)) prefs[KEY_PLAYLISTS_UNREADABLE] = raw
+    }
+
     suspend fun getPlaylists(): List<Playlist> {
         return playlistsFlow.first()
     }
@@ -217,11 +238,9 @@ class PlaylistRepository(private val context: Context) {
 
     suspend fun add(playlist: Playlist) {
         context.appDataStore.edit { prefs ->
-            val raw = prefs[KEY_PLAYLISTS]
-            val parsed = parsePlaylistsJson(raw, gson)
             // Okunamayan kayıt silinmez, yedeğe alınır; kullanıcı yine de liste ekleyebilsin
-            if (parsed == null && raw != null) prefs[KEY_PLAYLISTS_UNREADABLE] = raw
-            val current = parsed.orEmpty().toMutableList()
+            backupUnreadable(prefs)
+            val current = parsePlaylistsJson(prefs[KEY_PLAYLISTS], gson).orEmpty().toMutableList()
             val existingIndex = current.indexOfFirst { it.id == playlist.id }
             if (existingIndex >= 0) {
                 current[existingIndex] = playlist
@@ -245,6 +264,7 @@ class PlaylistRepository(private val context: Context) {
             // Kayıt okunamıyorsa üstüne yazılmaz
             val current = parsePlaylistsJson(prefs[KEY_PLAYLISTS], gson)?.toMutableList() ?: return@edit
             current.removeAll { it.id == id }
+            backupUnreadable(prefs)
             prefs[KEY_PLAYLISTS] = gson.toJson(current)
 
             val currentActive = prefs[KEY_ACTIVE_PLAYLIST_ID] ?: DEFAULT_PLAYLIST_ID
@@ -277,6 +297,7 @@ class PlaylistRepository(private val context: Context) {
                     isSynced = true,
                     lastSyncAt = timestamp ?: current[index].lastSyncAt
                 )
+                backupUnreadable(prefs)
                 prefs[KEY_PLAYLISTS] = gson.toJson(current)
             }
         }
@@ -326,6 +347,7 @@ class PlaylistRepository(private val context: Context) {
             val current = parsePlaylistsJson(prefs[KEY_PLAYLISTS], gson) ?: return@edit
             val updated = migrateHttpsToHttp(current, httpsUrl, httpUrl)
             if (updated != current) {
+                backupUnreadable(prefs)
                 prefs[KEY_PLAYLISTS] = gson.toJson(updated)
                 changed = true
             }

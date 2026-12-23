@@ -110,4 +110,18 @@ class SyncDownloadTest {
         assertEquals(false, eski.exists())
         assertTrue(yeni.exists())
     }
+
+    @Test
+    fun `jsonArrayHasItems yalniz kayit iceren dizide true doner`() {
+        fun dosya(metin: String): File = tempFolder.newFile().apply { writeText(metin, Charsets.UTF_8) }
+
+        assertTrue(jsonArrayHasItems(dosya("""[{"stream_id":1}]""")))
+        assertTrue(jsonArrayHasItems(dosya("  [ 1 ]")))
+        assertEquals(false, jsonArrayHasItems(dosya("[]")))
+        assertEquals(false, jsonArrayHasItems(dosya(" [ ] ")))
+        assertEquals(false, jsonArrayHasItems(dosya("{}")))
+        assertEquals(false, jsonArrayHasItems(dosya("")))
+        assertEquals(false, jsonArrayHasItems(dosya("<html>hata</html>")))
+        assertEquals(false, jsonArrayHasItems(File(tempFolder.root, "yok.json")))
+    }
 }
