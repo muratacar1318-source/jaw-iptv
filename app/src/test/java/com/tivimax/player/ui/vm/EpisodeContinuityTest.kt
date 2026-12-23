@@ -126,4 +126,26 @@ class EpisodeContinuityTest {
         // Dizi bilgisi olmayan ilerleme (film ya da eski kayıt)
         assertEquals(emptyList<String>(), ids(mapOf(progress(7)), emptyMap()))
     }
+
+    private val drama = series[0]
+    private val adult = series[1]
+
+    @Test
+    fun `kategoriler okunmadan karttaki bolum acilmaz`() {
+        assertFalse(canResumeEpisode(drama, filter = null, blockedNow = emptySet()))
+    }
+
+    @Test
+    fun `engelli kategorideki dizinin bolumu karttan acilmaz`() {
+        assertFalse(canResumeEpisode(adult, filter = setOf("yetiskin"), blockedNow = setOf("yetiskin")))
+        // Süzgeç akışı kilidin kapandığını henüz görmemiş olsa da o anki kilit durumu geçerlidir
+        assertFalse(canResumeEpisode(adult, filter = emptySet(), blockedNow = setOf("yetiskin")))
+        assertFalse(canResumeEpisode(adult, filter = setOf("yetiskin"), blockedNow = emptySet()))
+    }
+
+    @Test
+    fun `serbest kategorideki dizinin bolumu karttan acilir`() {
+        assertTrue(canResumeEpisode(drama, filter = emptySet(), blockedNow = emptySet()))
+        assertTrue(canResumeEpisode(drama, filter = setOf("yetiskin"), blockedNow = setOf("yetiskin")))
+    }
 }

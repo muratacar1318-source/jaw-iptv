@@ -25,6 +25,7 @@ import com.tivimax.player.ui.main.HomeTab
 import com.tivimax.player.ui.tv.guide.TvRemoteMap
 import com.tivimax.player.ui.vm.toEpgProgram
 import com.tivimax.player.ui.vm.EpisodeOrder
+import com.tivimax.player.ui.vm.canResumeEpisode
 import com.tivimax.player.ui.vm.containsEpisode
 import com.tivimax.player.ui.vm.continueEpisodes
 import com.tivimax.player.ui.vm.toEpisode
@@ -1994,6 +1995,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                     val activeId = playlistRepository.getActivePlaylistId()
                     if (id == activeId) {
+                        if (differentProvider) {
+                            // Eski hesabın kategorileri, seçimleri ve oynatma durumu bellekte kalmasın: oturum, liste
+                            // değişimindeki gibi sıfırlanır. İçerik süzgeci de kapanır; yeni hesabın kategorileri
+                            // okunmadan (eşitlemenin ilk adımı) hiçbir liste içerik yayınlamaz. Eşitleme bundan sonra başlar.
+                            playerManager.release()
+                            resetSessionState()
+                        }
                         // "Hesabım" eski aboneliği göstermesin
                         authResp.userInfo?.let { userInfo.value = it }
                         account.resetRefreshThrottle()
@@ -3904,6 +3912,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * beklemeden oynar; bilgi arkadan alınır ve gelince oynatıcıya ulaşır ("sonraki bölüm" o zaman çalışır).
      */
     fun resumeEpisode(ref: EpisodeRef, series: SeriesStream) {
+        // Kart dizi sayfasını atlar: kilit burada bir kez daha sorulur, kilitliyse sessizce ana sayfada kalınır
+        val blockedNow = AdultFilter.blockedIds(
+            seriesCategories.value.map { it.categoryId to it.categoryName }, hiddenCategories.value, isParentalUnlocked.value
+        )
+        if (!canResumeEpisode(series, seriesContentFilter.value, blockedNow)) return
         val cached = seriesInfoCache[series.seriesId]
         val episode = cached?.episodes?.values?.flatten()?.firstOrNull { it.id == ref.episodeId } ?: ref.toEpisode()
         playSeriesEpisode(episode, series.name, resume = true, series = series)

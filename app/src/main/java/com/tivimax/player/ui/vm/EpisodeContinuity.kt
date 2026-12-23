@@ -72,3 +72,12 @@ internal fun continueEpisodes(
         .sortedByDescending { it.first.timestamp }
         .distinctBy { it.third.seriesId }
 }
+
+/**
+ * "Devam et" kartındaki bölüm oynatılabilir mi? Kart dizi sayfasını atlayıp bölümü doğrudan açtığı için kilit
+ * oynatmadan hemen önce tek tek sorulur. [filter] içerik süzgecidir: kategoriler okunmadıysa null'dır ve bölüm
+ * açılmaz. [blockedNow] o anki kilit durumuyla hesaplanan engelli kategorilerdir: süzgeç akışı kilidin
+ * kapanmasını bir an geriden izlese de kilitli dizi açılmaz.
+ */
+internal fun canResumeEpisode(series: SeriesStream, filter: Set<String>?, blockedNow: Set<String>): Boolean =
+    filter != null && series.categoryId !in filter && series.categoryId !in blockedNow
