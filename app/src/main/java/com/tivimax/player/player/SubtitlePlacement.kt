@@ -1,5 +1,6 @@
 package com.tivimax.player.player
 
+import android.text.Layout
 import android.text.SpannableStringBuilder
 import androidx.annotation.OptIn
 import androidx.media3.common.text.Cue
@@ -50,21 +51,64 @@ internal object SubtitlePlacement {
      * Bu yazıların satır bilgisi kaldırılır; aynı anda görünenler üst üste binmesin diye tek yazıda birleşir.
      */
     fun liftBottomCues(cues: List<Cue>): List<Cue> {
-        val (bottom, others) = cues.partition {
-            it.bitmap == null && it.verticalType == Cue.TYPE_UNSET && isBottomLine(it.line, it.lineType, it.lineAnchor)
-        }
-        if (bottom.isEmpty()) return cues
-        return others + bottom.groupBy { it.position to it.positionAnchor }.values.map(::mergeBottomCues)
+        val groups = bottomGroups(cues)
+        if (groups.isEmpty()) return cues
+        val lifted = groups.flatten()
+        return cues.filter { cue -> lifted.none { it === cue } } + groups.map(::mergeBottomCues)
     }
 
-    private fun mergeBottomCues(cues: List<Cue>): Cue {
-        val ordered = cues.sortedBy {
-            if (it.line != Cue.DIMEN_UNSET && it.lineType == Cue.LINE_TYPE_NUMBER) it.line else 0f
+    /**
+     * Birlikte gösterilecek alt yazılar. Satır numaralılar yatay yerleri farklı olsa da tek gruptur ve satır
+     * sırasındadır (CEA-608 her satırı ayrı yazı olarak, kendi girintisiyle gönderir).
+     */
+    fun bottomGroups(cues: List<Cue>): List<List<Cue>> {
+        val candidates = cues.filter { it.bitmap == null && it.verticalType == Cue.TYPE_UNSET }
+        val lowestLine = bottomBlockTop(candidates.filter(::isNumbered).map { it.line to rowCount(it) })
+        val bottom = candidates.filter {
+            isBottomLine(it.line, it.lineType, it.lineAnchor) ||
+                (lowestLine != null && isNumbered(it) && it.line < 0f && it.line >= lowestLine)
         }
-        val builder = ordered.first().buildUpon()
-        if (ordered.size > 1) {
+        val firstNumbered = bottom.firstOrNull(::isNumbered)
+        return bottom
+            .groupBy { cue -> (if (firstNumbered != null && isNumbered(cue)) firstNumbered else cue).let { it.position to it.positionAnchor } }
+            .values
+            .map { group -> group.sortedBy { if (isNumbered(it)) it.line else 0f } }
+    }
+
+    /**
+     * Alttan kesintisiz gelen satır bloğunun en üst satırı; altta satır yoksa null.
+     * [lines]: satır numarası ve yazının kaç satır tuttuğu. Blok yarıda kesilirse üstte kalan satır,
+     * yukarı alınan yazının üstüne biner.
+     */
+    fun bottomBlockTop(lines: List<Pair<Float, Int>>): Float? {
+        val sorted = lines.filter { it.first < 0f }.sortedByDescending { it.first }
+        var top: Float? = null
+        var reach = -3f
+        for ((line, rows) in sorted) {
+            if (line < reach) break
+            top = line
+            reach = minOf(reach, line - rows)
+        }
+        return top
+    }
+
+    private fun isNumbered(cue: Cue) = cue.line != Cue.DIMEN_UNSET && cue.lineType == Cue.LINE_TYPE_NUMBER
+
+    private fun rowCount(cue: Cue) = 1 + (cue.text?.count { it == '\n' } ?: 0)
+
+    private fun mergeBottomCues(cues: List<Cue>): Cue {
+        val first = cues.first()
+        val builder = first.buildUpon()
+        if (cues.any { it.position != first.position || it.positionAnchor != first.positionAnchor }) {
+            // Satırların girintisi farklı: birinin yeri ötekine uymaz, yazı ortalanır
+            builder.setPosition(Cue.DIMEN_UNSET)
+                .setPositionAnchor(Cue.TYPE_UNSET)
+                .setSize(Cue.DIMEN_UNSET)
+                .setTextAlignment(Layout.Alignment.ALIGN_CENTER)
+        }
+        if (cues.size > 1) {
             val text = SpannableStringBuilder()
-            ordered.forEach { cue ->
+            cues.forEach { cue ->
                 if (text.isNotEmpty()) text.append("\n")
                 text.append(cue.text ?: "")
             }
