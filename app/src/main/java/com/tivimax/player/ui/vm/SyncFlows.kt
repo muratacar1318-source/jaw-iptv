@@ -2,6 +2,7 @@ package com.tivimax.player.ui.vm
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
@@ -31,4 +32,14 @@ internal fun <T> Flow<List<T>>.holdWhile(writing: Flow<Boolean>): Flow<List<T>> 
             }
         })
     }
+}
+
+/**
+ * Veritabanı kapanırken süren okuma hata verebilir. Hata [fallback] ile karşılanır, akış ölmez:
+ * [database] değişince kaynağa yeniden abone olunur.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun <T> Flow<T>.restartOnDatabaseChange(database: Flow<Any?>, fallback: (Throwable) -> T): Flow<T> {
+    val source = this
+    return database.distinctUntilChanged().flatMapLatest { source.catch { e -> emit(fallback(e)) } }
 }

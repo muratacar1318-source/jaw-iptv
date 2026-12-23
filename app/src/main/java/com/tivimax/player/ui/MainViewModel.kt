@@ -21,6 +21,7 @@ import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.ui.live.LiveChannelSearch
 import com.tivimax.player.ui.vm.holdWhile
+import com.tivimax.player.ui.vm.restartOnDatabaseChange
 import com.tivimax.player.ui.main.HomeTab
 import com.tivimax.player.ui.tv.guide.TvRemoteMap
 import com.tivimax.player.ui.vm.toEpgProgram
@@ -436,6 +437,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { profileRepository.setAskProfileOnStart(ask) }
     }
 
+    /** Uzun ömürlü veritabanı akışları için: kapanan veritabanının hatası boş liste sayılır, yenisi açılınca sürer. */
+    private fun <T> Flow<List<T>>.survivingDatabaseClose(): Flow<List<T>> =
+        restartOnDatabaseChange(repository.activeDbFlow) { e ->
+            Log.w("MainViewModel", "Liste akışı okunamadı (${e.javaClass.simpleName})")
+            emptyList()
+        }
+
     // Ana Sayfa Son Eklenen Film ve Dizi Önizlemeleri (Room LIMIT 20 + Yetişkin Filtreli)
     val recentVodPreview: StateFlow<List<VodStream>> =
         combine(vodCategories, vodContentFilter) { cats, blocked ->
@@ -453,7 +461,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             .flowOn(Dispatchers.Default)
-            .catch { emit(emptyList()) }
+            .survivingDatabaseClose()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val recentSeriesPreview: StateFlow<List<SeriesStream>> =
@@ -472,7 +480,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             .flowOn(Dispatchers.Default)
-            .catch { emit(emptyList()) }
+            .survivingDatabaseClose()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Favoriler & Son İzlenenler
@@ -495,7 +503,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 com.tivimax.player.ui.live.groups.LiveGroups.applyOrder(list, order)
             }
             .flowOn(Dispatchers.Default)
-            .catch { emit(emptyList()) }
+            .survivingDatabaseClose()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -508,7 +516,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .map { list -> AdultFilter.filterBlocked(list, blocked) { it.categoryId } }
             }
             .flowOn(Dispatchers.Default)
-            .catch { emit(emptyList()) }
+            .survivingDatabaseClose()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -521,7 +529,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .map { list -> AdultFilter.filterBlocked(list, blocked) { it.categoryId } }
             }
             .flowOn(Dispatchers.Default)
-            .catch { emit(emptyList()) }
+            .survivingDatabaseClose()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val recentChannels = MutableStateFlow<List<LiveStream>>(emptyList())
@@ -671,6 +679,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .distinctUntilChanged()
         .flatMapLatest { syncing ->
             if (syncing) emptyFlow() else repository.getLiveStreamsFilteredFlow(null, "", "DEFAULT")
+                .survivingDatabaseClose()
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -918,7 +927,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             .flowOn(Dispatchers.Default)
-            .catch { emit(emptyList()) }
+            .survivingDatabaseClose()
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Ana ekran "Devam et" rafındaki dizi bölümleri; dizi adı, kapağı ve kategorisi veritabanından gelir. */
@@ -935,7 +944,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             .flowOn(Dispatchers.Default)
-            .catch { emit(emptyList()) }
+            .survivingDatabaseClose()
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val isInPipMode = MutableStateFlow(false)
@@ -1192,6 +1201,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val (cat, q, sort) = selection
                 // Liste değişince de aynı bekleme (bkz. CategoryGate)
                 categoryGate.await(epoch, db)
+                if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
                 val filterCat = if (q.isNotBlank() || cat == "all" || cat == "favorites" || cat == "recents") null else cat
                 // G-081: Özel grup seçiliyse liste grubun kendi sırasıdır (kilit süzgeci grup listesinde uygulanmış).
                 val groupId = com.tivimax.player.ui.live.groups.LiveGroups.groupIdOf(cat)
@@ -1250,6 +1260,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val (cat, q, sort) = selection
                 // Liste değişince de aynı bekleme (bkz. CategoryGate)
                 categoryGate.await(epoch, db)
+                if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
                 val filterCat = if (q.isNotBlank() || cat == "all") null else cat
                 combine(
                     repository.getVodStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_VOD)),
@@ -1296,6 +1307,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val (cat, q, sort) = selection
                 // Liste değişince de aynı bekleme (bkz. CategoryGate)
                 categoryGate.await(epoch, db)
+                if (db == null) return@collectLatest // Veritabanı açılmadan "liste hazır, boş" denmesin
                 val filterCat = if (q.isNotBlank() || cat == "all") null else cat
                 combine(
                     repository.getSeriesStreamsFilteredFlow(filterCat, q, sort.name).holdWhile(writingStep(SYNC_STEP_SERIES)),
@@ -1363,11 +1375,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         emptyList()
                     }
                     if (ids.isEmpty()) return@mapLatest emptyList<LiveStream>()
-                    withContext(Dispatchers.IO) {
-                        val dao = db.liveDao()
-                        ids.distinct().take(20).mapNotNull { id ->
-                            dao.getStreamById(id)?.toModel()
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val dao = db.liveDao()
+                            ids.distinct().take(20).mapNotNull { id ->
+                                dao.getStreamById(id)?.toModel()
+                            }
                         }
+                    } catch (e: Exception) {
+                        // Veritabanı kapanırken okuma yarıda kalabilir; akış yeni veritabanıyla sürsün
+                        if (e is CancellationException) throw e
+                        Log.w("MainViewModel", "Recent live channels read failed (${e.javaClass.simpleName})")
+                        emptyList()
                     }
                 }
                 .flowOn(Dispatchers.Default)
@@ -3308,10 +3327,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         )
 
+        // Veritabanı açılınca ekran listeleri boş tablodan yenilenir; yazılacaklar önceden alınır
+        val demoLive = liveStreams.value.map { it.toEntity() }
+        val demoVod = vodStreams.value.map { it.toEntity() }
+        val demoSeries = seriesStreams.value.map { it.toEntity() }
         viewModelScope.launch(Dispatchers.IO) {
-            repository.database?.liveDao()?.insertStreams(liveStreams.value.map { it.toEntity() })
-            repository.database?.vodDao()?.insertStreams(vodStreams.value.map { it.toEntity() })
-            repository.database?.seriesDao()?.insertStreams(seriesStreams.value.map { it.toEntity() })
+            if (repository.database == null) repository.switchDatabase(AppDatabase.DEFAULT_DB_NAME)
+            repository.database?.liveDao()?.insertStreams(demoLive)
+            repository.database?.vodDao()?.insertStreams(demoVod)
+            repository.database?.seriesDao()?.insertStreams(demoSeries)
         }
 
         navigateTo(Screen.Home, addToBackStack = false)

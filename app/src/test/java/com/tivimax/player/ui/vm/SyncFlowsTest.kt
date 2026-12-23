@@ -1,7 +1,9 @@
 package com.tivimax.player.ui.vm
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -58,6 +60,27 @@ class SyncFlowsTest {
         yield()
         assertEquals(2, reads)
         assertEquals(listOf(listOf(1), listOf(1, 2)), seen)
+        job.cancel()
+    }
+
+    @Test
+    fun `okuma hatasi akisi oldurmez veritabani degisince yeniden okunur`() = runBlocking {
+        val database = MutableStateFlow<String?>("eski")
+        val rows = flow {
+            if (database.value == "eski") throw IllegalStateException("kapandı")
+            emit(listOf(7))
+            awaitCancellation()
+        }
+        val seen = mutableListOf<List<Int>>()
+        val job = launch(Dispatchers.Unconfined) {
+            rows.restartOnDatabaseChange(database) { emptyList() }.collect { seen.add(it) }
+        }
+        yield()
+        assertEquals(listOf(emptyList<Int>()), seen)
+
+        database.value = "yeni"
+        yield()
+        assertEquals(listOf(emptyList(), listOf(7)), seen)
         job.cancel()
     }
 
