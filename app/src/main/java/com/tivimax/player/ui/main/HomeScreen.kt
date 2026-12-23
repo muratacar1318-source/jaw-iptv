@@ -168,8 +168,10 @@ fun HomeScreen(viewModel: MainViewModel) {
 
     // Basılan düğme ekrandan kalkınca (Klasik liste, Tümü, Raflara dön) kumanda odaksız kalmasın.
     // Ekran kendi odağını verdiyse (açılan afişe dönüş gibi) araya girilmez.
-    LaunchedEffect(selectedTab, tvContentHasFocus, tvRailHasFocus, isSwitchingPlaylist) {
-        if (!isTvDevice || selectedTab == HomeTab.LIVE_TV || isSwitchingPlaylist) return@LaunchedEffect
+    // Hatırlatma kartı açıkken odak kartta kalır; kart kapanınca içeriğe döner.
+    val reminder by viewModel.inAppReminder.collectAsState()
+    LaunchedEffect(selectedTab, tvContentHasFocus, tvRailHasFocus, isSwitchingPlaylist, reminder == null) {
+        if (!isTvDevice || selectedTab == HomeTab.LIVE_TV || isSwitchingPlaylist || reminder != null) return@LaunchedEffect
         if (tvContentHasFocus || tvRailHasFocus) return@LaunchedEffect
         delay(500)
         moveFocusToTvContent()

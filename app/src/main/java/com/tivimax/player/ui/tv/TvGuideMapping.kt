@@ -212,9 +212,12 @@ internal fun rememberTvGroups(viewModel: MainViewModel): TvGroupList {
     }
 }
 
-/** Seçili grubun kanalları; favoriler ve son izlenenler kendi listelerinden gelir. */
+/**
+ * Seçili grubun kanalları; favoriler ve son izlenenler kendi listelerinden gelir.
+ * [refreshKey] değişince sabit tutulan son izlenenler listesi yenilenir.
+ */
 @Composable
-internal fun rememberTvChannels(viewModel: MainViewModel): List<LiveStream> {
+internal fun rememberTvChannels(viewModel: MainViewModel, refreshKey: Any? = null): List<LiveStream> {
     val selected by viewModel.selectedLiveCategory.collectAsState()
     val channels by viewModel.liveStreams.collectAsState()
     val favorites by viewModel.favoriteLiveStreams.collectAsState()
@@ -222,7 +225,7 @@ internal fun rememberTvChannels(viewModel: MainViewModel): List<LiveStream> {
     // İzledikçe sırası değişen geçmiş, grup açıkken sabit tutulur; satırlar ve kanal sırası kaymaz.
     // Kilit kapanınca geçmiş henüz yenilenmemiş olabilir; kopya güncel engelli kümeyle süzülür.
     val blockedIds by viewModel.blockedLiveCategoryIds.collectAsState()
-    val recentsSnapshot = remember(selected, recents.isEmpty(), blockedIds) {
+    val recentsSnapshot = remember(selected, recents.isEmpty(), blockedIds, refreshKey) {
         AdultFilter.filterBlocked(recents, blockedIds) { it.categoryId }
     }
     return when (selected) {

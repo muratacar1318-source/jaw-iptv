@@ -120,7 +120,8 @@ private fun TvGuideContent(
     onFullScreenChange: (Boolean) -> Unit,
     videoHost: TvVideoHostState
 ) {
-    val channels = rememberTvChannels(viewModel)
+    // Tam ekranda izlenen kanallar, rehbere dönünce son izlenenlerde görünsün
+    val channels = rememberTvChannels(viewModel, refreshKey = videoHost.isFullScreen)
     val groupList = rememberTvGroups(viewModel)
     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
     val isLoading by viewModel.liveLoading.collectAsState()
@@ -156,7 +157,11 @@ private fun TvGuideContent(
         }
     }
 
-    LaunchedEffect(isFullScreen) { onFullScreenChange(isFullScreen) }
+    LaunchedEffect(isFullScreen) {
+        onFullScreenChange(isFullScreen)
+        // Kendiliğinden açılan önizleme kaydedilmez; kullanıcı onu tam ekrana alınca kaydedilir
+        if (isFullScreen) viewModel.activePreviewChannel.value?.let { viewModel.recordRecentChannel(it) }
+    }
     DisposableEffect(Unit) {
         onDispose {
             onFullScreenChange(false)
@@ -174,12 +179,13 @@ private fun TvGuideContent(
 
     LaunchedEffect(Unit) {
         val previous = viewModel.activePreviewChannel.value
-        if (previous != null && !viewModel.playerManager.isPlaying.value) viewModel.previewChannel(previous)
+        if (previous != null && !viewModel.playerManager.isPlaying.value) viewModel.previewChannel(previous, recordRecent = false)
     }
     LaunchedEffect(channels.isNotEmpty()) {
         if (viewModel.activePreviewChannel.value == null && channels.isNotEmpty()) {
             val last = viewModel.recentChannels.value.firstOrNull { recent -> channels.any { it.streamId == recent.streamId } }
-            viewModel.previewChannel(last ?: channels.first())
+            // Kullanıcının seçimi değildir; kayıtlı son kanalı ezmesin
+            viewModel.previewChannel(last ?: channels.first(), recordRecent = false)
         }
     }
 
@@ -211,8 +217,8 @@ private fun TvGuideContent(
         }
     }
 
-    // Görünen satırların programları toplu ve gecikmeli yüklenir
-    LaunchedEffect(listState, channels) {
+    // Görünen satırların programları toplu ve gecikmeli yüklenir; bilgisi biten kanal 5 dakikada bir yenilenir
+    LaunchedEffect(listState, channels, nowSec / 300L) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { channels.getOrNull(it.index)?.streamId } }
             .distinctUntilChanged()
             .debounce(150L)
@@ -328,7 +334,12 @@ private fun TvGuideContent(
         val group = groupList.groups.getOrNull(index) ?: return
         when {
             group.isParentalLock() -> if (viewModel.isParentalUnlocked.value) viewModel.lockParental() else showParentalUnlock = true
-            group.isPlaylist() -> viewModel.switchPlaylist(group.playlistId())
+            group.isPlaylist() -> {
+                // Yeni listenin grupları başka sırada; imleç eski sırada kalmasın diye rehbere geçilir
+                viewModel.switchPlaylist(group.playlistId())
+                isCursorPending = true
+                state.showGrid()
+            }
             else -> {
                 selectTvGroup(viewModel, group.id)
                 state.showGrid()
@@ -345,6 +356,9 @@ private fun TvGuideContent(
             }
             is TvGuideIntent.GroupFocused -> Unit // Yükleme, imleç durunca yapılır
             is TvGuideIntent.GroupSelected -> selectGroup(intent.index)
+            // Sağ tuşu liste değiştirmez, +18 kilidine dokunmaz; bu satırlarda yalnız rehbere döner
+            is TvGuideIntent.GroupEntered ->
+                if (groupList.groups.getOrNull(intent.index)?.isChannelGroup() == true) selectGroup(intent.index) else state.showGrid()
             is TvGuideIntent.GroupMenu -> groupList.groups.getOrNull(intent.index)?.takeIf { it.isChannelGroup() }?.let {
                 openMenu(it.name, "Grup seçenekleri", groupActions(it))
             }

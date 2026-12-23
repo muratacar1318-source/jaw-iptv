@@ -14,6 +14,8 @@ sealed interface TvGuideIntent {
     data object ReturnToPlaying : TvGuideIntent
     data class GroupFocused(val index: Int) : TvGuideIntent
     data class GroupSelected(val index: Int) : TvGuideIntent
+    /** Sağ tuşu: gruptan rehbere geçiş. Kanal grubu olmayan satırı çalıştırmaz. */
+    data class GroupEntered(val index: Int) : TvGuideIntent
     data class GroupMenu(val index: Int) : TvGuideIntent
     data class ProgramSelected(val row: Int, val block: GuideBlock?) : TvGuideIntent
     data class ChannelMenu(val row: Int) : TvGuideIntent
@@ -89,7 +91,7 @@ class TvGuideState {
             TvKey.PAGE_UP, TvKey.CHANNEL_UP -> focusGroup(groupIndex - data.visibleRows, data)
             TvKey.PAGE_DOWN, TvKey.CHANNEL_DOWN -> focusGroup(groupIndex + data.visibleRows, data)
             TvKey.OK -> if (long) TvGuideIntent.GroupMenu(groupIndex) else TvGuideIntent.GroupSelected(groupIndex)
-            TvKey.RIGHT -> TvGuideIntent.GroupSelected(groupIndex)
+            TvKey.RIGHT -> TvGuideIntent.GroupEntered(groupIndex)
             TvKey.MENU -> TvGuideIntent.GroupMenu(groupIndex)
             TvKey.LEFT -> TvGuideIntent.OpenRail
             TvKey.BACK -> if (long) TvGuideIntent.ReturnToPlaying else TvGuideIntent.OpenRail

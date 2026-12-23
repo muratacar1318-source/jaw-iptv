@@ -3193,6 +3193,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             // Ekrandaki liste kilit süzgecinden geçmiştir; kayıttaki kilitli kanallar silinmesin diye yalnız bu kanal eklenir
             preferences.addRecentLiveChannel(channel.streamId)
+            // "Son kanalla başla" TV'de gezilerek açılan kanalı da bilsin
+            preferences.setLastPlayedStreamId(channel.streamId)
         }
     }
 
@@ -3301,9 +3303,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         saveCurrentVodProgressBeforeSwitch()
         currentPlayingEpisode.value = null
         recordRecentChannel(channel)
-        viewModelScope.launch {
-            preferences.setLastPlayedStreamId(channel.streamId)
-        }
         activePreviewChannel.value = channel
         val preferHls = streamFormat.value == "HLS"
         val urls = if (!channel.directSource.isNullOrBlank()) {

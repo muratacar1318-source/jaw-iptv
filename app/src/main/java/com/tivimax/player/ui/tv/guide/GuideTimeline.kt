@@ -32,7 +32,8 @@ data class GuideCursor(
 object GuideTimeline {
     const val SLOT_SEC = 1800L
     const val WINDOW_SEC = 2 * 3600L
-    const val FUTURE_LIMIT_SEC = 48 * 3600L
+    /** Bellekte 24 saatlik program tutulur (`EpgCache.AHEAD_MS`); rehber bilginin bittiği yerde durur. */
+    const val FUTURE_LIMIT_SEC = 24 * 3600L
 
     /** Kutucuğun başlığı okunabilsin diye ekranda kalması gereken en az süre. */
     private const val MIN_VISIBLE_SEC = 900L
@@ -113,9 +114,19 @@ object GuideTimeline {
             val window = maxOf(cursor.windowStartSec - 2 * SLOT_SEC, homeWindow)
             return cursor.copy(windowStartSec = window, anchorSec = maxOf(block.startSec, window, if (block.contains(nowSec)) nowSec else 0L))
         }
-        val previous = blocks.getOrNull(index - 1) ?: return null
+        val previous = blocks.getOrNull(index - 1)
+        if (previous == null || (previous.endSec <= nowSec && previous.program?.hasArchive != true)) {
+            // Arada bilgi yoksa ondan önceki arşivli programa atlanır
+            blocks.subList(0, index).lastOrNull { it.program?.hasArchive == true && it.startSec >= oldestSec }?.let {
+                return cursor.copy(anchorSec = it.startSec, windowStartSec = minOf(cursor.windowStartSec, floorSlot(it.startSec)))
+            }
+            // Zaten geçmişteyse gruplara atlamadan bir saat daha geri kayılır; o aralık bu sırada yüklenir
+            val window = maxOf(cursor.windowStartSec - 2 * SLOT_SEC, floorSlot(oldestSec))
+            return if (block.endSec <= nowSec && window < cursor.windowStartSec) {
+                cursor.copy(anchorSec = window, windowStartSec = window)
+            } else null
+        }
         if (previous.endSec <= nowSec && previous.startSec < oldestSec) return null
-        if (previous.endSec <= nowSec && previous.program?.hasArchive != true) return null
         if (previous.contains(nowSec)) return home(nowSec, cursor.row)
         val window = minOf(cursor.windowStartSec, floorSlot(previous.startSec))
         return cursor.copy(anchorSec = previous.startSec, windowStartSec = window)

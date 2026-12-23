@@ -57,6 +57,9 @@ internal val TvColorKeys = setOf(TvKey.RED, TvKey.GREEN, TvKey.YELLOW, TvKey.BLU
 data class TvRemoteMap(private val custom: Map<TvRemoteSlot, TvRemoteAction> = emptyMap()) {
     val isDefault: Boolean get() = custom.isEmpty()
 
+    /** Yukarı ve Aşağı, kısa basışta kanal geziyor mu? Ekrandaki tuş ipucu buna bakar. */
+    val canZapWithArrows: Boolean get() = action(TvRemoteSlot.UP).canRepeat && action(TvRemoteSlot.DOWN).canRepeat
+
     fun action(slot: TvRemoteSlot): TvRemoteAction = custom[slot] ?: slot.default
 
     fun action(key: TvKey, isLong: Boolean): TvRemoteAction =

@@ -73,6 +73,14 @@ class TvGuideStateTest {
     }
 
     @Test
+    fun `grupta sag secmez, rehbere gecmek ister`() {
+        press(TvKey.LEFT)
+        press(TvKey.DOWN)
+        assertEquals(TvGuideIntent.GroupEntered(3), press(TvKey.RIGHT))
+        assertEquals(TvGuideIntent.GroupSelected(3), press(TvKey.OK))
+    }
+
+    @Test
     fun `kanal tuslari sayfa kaydirir`() {
         press(TvKey.CHANNEL_DOWN)
         assertEquals(5, state.cursor.row)

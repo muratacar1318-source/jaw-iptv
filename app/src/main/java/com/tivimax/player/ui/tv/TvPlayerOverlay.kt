@@ -140,7 +140,9 @@ internal fun TvPlayerOverlay(
     val preview by viewModel.activePreviewChannel.collectAsState()
     val active = preview ?: channel
     val channels = rememberTvChannels(viewModel)
-    val groupList = rememberTvGroups(viewModel)
+    // Kilit ve liste satırları yalnız rehberde çalışır; hep sonda olduklarından çıkarılınca sıra bozulmaz
+    val allGroups = rememberTvGroups(viewModel)
+    val groupList = remember(allGroups) { allGroups.copy(groups = allGroups.groups.filter { it.isChannelGroup() }) }
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
     val recents by viewModel.recentChannels.collectAsState()
     val ownGroups by viewModel.liveChannelGroups.collectAsState()
@@ -221,7 +223,8 @@ internal fun TvPlayerOverlay(
     }
 
     val focusedChannel = if (state.layer == TvPlayerLayer.CHANNELS) channels.getOrNull(state.channelIndex) else null
-    LaunchedEffect(active.streamId) {
+    // Uzun süre aynı kanalda kalınca bilgi biter; 5 dakikada bir bakılır, süresi geçmediyse istek çıkmaz
+    LaunchedEffect(active.streamId, nowSec / 300L) {
         delay(300L) // Tuş basılı tutulup kanal gezilirken her kanal için istek gitmesin
         viewModel.loadEpgSummariesBatch(listOf(active.streamId))
     }
@@ -398,7 +401,8 @@ internal fun TvPlayerOverlay(
                     viewModel.toggleFavoriteLive(target.streamId.toString())
                 },
                 option("group", "Gruba ekle", Icons.Default.CreateNewFolder) { groupDialogChannel = target },
-                if (isLightMode) null else option("second", "İkinci ekranda aç", Icons.Default.AddToQueue) {
+                // Oynayan kanal ikinci kez açılmaz; tek bağlantılı abonelikte iki yayın birbirini düşürür
+                if (isLightMode || target.streamId == active.streamId) null else option("second", "İkinci ekranda aç", Icons.Default.AddToQueue) {
                     secondChannel = target
                     state.close()
                     viewModel.startDualView(target)
@@ -468,6 +472,9 @@ internal fun TvPlayerOverlay(
             }
             secondChannel = target
             viewModel.startDualView(target)
+        } else if (isDualView && target.streamId == secondChannel?.streamId) {
+            UserMessages.show("Bu kanal zaten açık, başka bir kanal seç")
+            return
         } else if (target.streamId != active.streamId) {
             viewModel.previewChannel(target)
         }
@@ -628,7 +635,13 @@ internal fun TvPlayerOverlay(
                 } else Modifier.fillMaxSize()
             ) {
                 if (videoHost == null) TvLiveVideo(viewModel, isCompact = isListOpen)
-                TvPlaybackStatus(isBuffering = isBuffering, reconnectStatus = reconnectStatus, errorMessage = playerError, isCompact = isListOpen)
+                TvPlaybackStatus(
+                    isBuffering = isBuffering,
+                    reconnectStatus = reconnectStatus,
+                    errorMessage = playerError,
+                    isCompact = isListOpen,
+                    canZapWithArrows = remoteMap.canZapWithArrows
+                )
             }
         }
 
@@ -782,7 +795,8 @@ private fun BoxScope.TvPlaybackStatus(
     isBuffering: Boolean,
     reconnectStatus: String?,
     errorMessage: String?,
-    isCompact: Boolean
+    isCompact: Boolean,
+    canZapWithArrows: Boolean
 ) {
     if (isBuffering) {
         CircularProgressIndicator(
@@ -813,7 +827,7 @@ private fun BoxScope.TvPlaybackStatus(
         )
         if (reconnectStatus == null && !isCompact) {
             Text(
-                text = "OK: Tekrar dene   ▲▼: Kanal değiştir",
+                text = if (canZapWithArrows) "OK: Tekrar dene   ▲▼: Kanal değiştir" else "OK: Tekrar dene",
                 color = JawColors.TextSecondary,
                 fontSize = JawText.Secondary
             )
