@@ -252,6 +252,8 @@ private fun TvGuideContent(
         menu = null
         state.showGrid()
         if (playing?.streamId != channel.streamId) viewModel.playLiveChannel(channel)
+        // Durdur tuşu ya da uyku zamanlayıcısı kapattıysa aynı kanal yeniden başlar; oynayan yayına dokunmaz
+        else viewModel.playerManager.play()
         isFullScreen = true
     }
 
@@ -415,6 +417,8 @@ private fun TvGuideContent(
             viewModel = viewModel,
             channel = activeChannel,
             videoHost = videoHost,
+            guideChannels = channels,
+            guideChannelItems = channelItems,
             onCloseFullScreen = {
                 isFullScreen = false
                 isCursorPending = true

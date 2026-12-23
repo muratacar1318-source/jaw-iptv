@@ -92,6 +92,7 @@ import com.tivimax.player.ui.tv.guide.TvPlayerTopLine
 import com.tivimax.player.ui.tv.guide.TvProgramInfoPanel
 import com.tivimax.player.ui.tv.guide.TvQuickMenu
 import com.tivimax.player.ui.tv.guide.TvRemoteAction
+import com.tivimax.player.ui.tv.guide.TvChannelUi
 import com.tivimax.player.ui.tv.guide.TvScheduleRowUi
 import com.tivimax.player.ui.tv.guide.TvSideMenu
 import com.tivimax.player.util.UserMessages
@@ -119,7 +120,9 @@ internal fun TvPlayerOverlay(
     channel: LiveStream,
     onCloseFullScreen: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
-    videoHost: TvVideoHostState? = null
+    videoHost: TvVideoHostState? = null,
+    guideChannels: List<LiveStream> = emptyList(),
+    guideChannelItems: List<TvChannelUi> = emptyList()
 ) {
     val playerManager = viewModel.playerManager
     val isPlaying by playerManager.isPlaying.collectAsState()
@@ -171,9 +174,11 @@ internal fun TvPlayerOverlay(
     var secondChannel by remember { mutableStateOf<LiveStream?>(null) }
     var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
 
-    // Liste her açılışta baştan dönüştürülmez; ilk açılışta bir kez hazırlanır
-    val channelItems = remember(channels, favoriteIds) {
-        lazy(LazyThreadSafetyMode.NONE) { channels.map { it.toChannelUi(favoriteIds) } }
+    // Liste her açılışta baştan dönüştürülmez; rehberin hazır listesi aynıysa o kullanılır
+    val channelItems = remember(channels, favoriteIds, guideChannelItems) {
+        lazy(LazyThreadSafetyMode.NONE) {
+            if (guideChannels == channels) guideChannelItems else channels.map { it.toChannelUi(favoriteIds) }
+        }
     }
 
     TvScreenEffects(viewModel, active.streamId)
@@ -477,6 +482,9 @@ internal fun TvPlayerOverlay(
             return
         } else if (target.streamId != active.streamId) {
             viewModel.previewChannel(target)
+        } else {
+            // Durdurulmuş ya da kapanmış yayın aynı kanal seçilince yeniden başlar
+            playerManager.play()
         }
         state.close()
         showZapInfo()
