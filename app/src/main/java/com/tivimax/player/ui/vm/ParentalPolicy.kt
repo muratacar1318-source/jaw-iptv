@@ -23,6 +23,10 @@ object AdultFilter {
     private val turkish = java.util.Locale.forLanguageTag("tr-TR")
     private val foldedKeywords = keywords.map { fold(it) }
 
+    // Sonuç yalnız ada bağlıdır; aynı yüzlerce kategori adı her süzgeç değişiminde yeniden taranmasın
+    private const val MAX_CACHED_NAMES = 4096
+    private val adultByName = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
     /** Küçük harfli metindeki Türkçe harfleri katlar: "YETISKIN" ile "yetişkin" aynı sayılır. */
     private fun fold(lower: String): String = lower
         .replace("\u0307", "")
@@ -35,6 +39,14 @@ object AdultFilter {
 
     /** Kategori adı yetişkin içeriği işaret ediyor mu? ("YETİŞKİN" gibi Türkçe büyük harfler de yakalanır.) */
     fun isAdult(name: String): Boolean {
+        adultByName[name]?.let { return it }
+        val result = computeIsAdult(name)
+        if (adultByName.size >= MAX_CACHED_NAMES) adultByName.clear()
+        adultByName[name] = result
+        return result
+    }
+
+    private fun computeIsAdult(name: String): Boolean {
         val forms = listOf(name.lowercase(turkish), name.lowercase(java.util.Locale.ROOT))
         return forms.any { lower ->
             val folded = fold(lower)

@@ -90,6 +90,10 @@ private data class VodShelfData(
 /** Son hesaplanan raflar. Ekrana dönünce liste aynıysa bekleme simgesi olmadan hemen çizilir. */
 private var lastShelfData: Triple<List<VodStream>, List<CategoryUiItem>, VodShelfData>? = null
 
+internal fun releaseVodShelfData() {
+    lastShelfData = null
+}
+
 /** Kategori raflarını arka planda hazırlar. */
 @Composable
 private fun rememberVodShelfData(movies: List<VodStream>, uiCategories: List<CategoryUiItem>): VodShelfData {
@@ -1536,7 +1540,8 @@ private fun VodMediaContentGrid(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            if (isLoading) {
+            // Liste daha okunmadıysa "film yok" yerine yükleniyor görünür
+            if (isLoading || (filteredMovies.isEmpty() && viewModel.vodStreamsKey.collectAsState().value == null)) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = JawColors.Accent)
                 }

@@ -10,6 +10,7 @@ import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.preferences.appDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -76,9 +77,13 @@ class ProfileRepository(private val context: Context) {
             if (!canRemove(id)) current else current.filter { it.id != id }
     }
 
-    val profilesFlow: Flow<List<Profile>> = context.appDataStore.data.map { parseProfiles(it[KEY_PROFILES]) }
+    // Başka bir ayar kaydedilince profil verisi yeniden ayrıştırılmaz
+    val profilesFlow: Flow<List<Profile>> = context.appDataStore.data
+        .map { it[KEY_PROFILES] }
+        .distinctUntilChanged()
+        .map { parseProfiles(it) }
 
-    val activeProfileIdFlow: Flow<String> = combine(profilesFlow, context.appDataStore.data.map { it[KEY_ACTIVE_PROFILE_ID] }) { list, saved ->
+    val activeProfileIdFlow: Flow<String> = combine(profilesFlow, context.appDataStore.data.map { it[KEY_ACTIVE_PROFILE_ID] }.distinctUntilChanged()) { list, saved ->
         resolveActiveId(list, saved)
     }
 

@@ -1,5 +1,6 @@
 package com.tivimax.player.ui.vm
 
+import android.util.Log
 import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.data.model.XtreamUserInfo
 import com.tivimax.player.data.network.BoundedDns
@@ -62,10 +63,16 @@ class AccountController(
 
     fun loadAccountContentCounts() {
         scope.launch(Dispatchers.IO) {
-            val liveCount = repository.database?.liveDao()?.getTotalStreamCount() ?: 0
-            val vodCount = repository.database?.vodDao()?.getTotalStreamCount() ?: 0
-            val seriesCount = repository.database?.seriesDao()?.getTotalStreamCount() ?: 0
-            _accountContentCounts.value = Triple(liveCount, vodCount, seriesCount)
+            try {
+                val liveCount = repository.database?.liveDao()?.getTotalStreamCount() ?: 0
+                val vodCount = repository.database?.vodDao()?.getTotalStreamCount() ?: 0
+                val seriesCount = repository.database?.seriesDao()?.getTotalStreamCount() ?: 0
+                _accountContentCounts.value = Triple(liveCount, vodCount, seriesCount)
+            } catch (e: Exception) {
+                // Liste değişirken veritabanı kapanabilir; sayılar yeni liste açılınca yeniden okunur
+                if (e is CancellationException) throw e
+                Log.w("AccountController", "İçerik sayıları okunamadı (${e.javaClass.simpleName})")
+            }
         }
     }
 

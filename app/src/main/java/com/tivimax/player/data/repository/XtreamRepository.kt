@@ -58,10 +58,12 @@ class XtreamRepository(private val context: Context? = null) {
     // Ayrıca her kayıt önce bütünüyle okunuyor (JsonParser), böylece tek bozuk kayıt listenin geri kalanını bozmuyor.
     private val gson: Gson = createXtreamGson()
 
-    var database: AppDatabase? = context?.let { AppDatabase.getInstance(it) }
+    /** Etkin listenin veritabanı; ilk [switchDatabase] çağrısına dek null (açılışta yanlış dosya açılıp kapanmasın). */
+    @Volatile
+    var database: AppDatabase? = null
         private set
 
-    private val _activeDb = MutableStateFlow<AppDatabase?>(database)
+    private val _activeDb = MutableStateFlow<AppDatabase?>(null)
     val activeDbFlow: StateFlow<AppDatabase?> = _activeDb.asStateFlow()
 
     private val dbSwitchMutex = Mutex()
@@ -70,16 +72,19 @@ class XtreamRepository(private val context: Context? = null) {
         val ctx = context ?: return
         dbSwitchMutex.withLock {
             withContext(Dispatchers.IO) {
-                if (database != null && AppDatabase.getCurrentDbName() == dbName && database?.isOpen == true) {
+                if (database != null && AppDatabase.getCurrentDbName() == dbName) {
                     _activeDb.value = database
                     return@withContext
                 }
+                val hadOpenDatabase = database != null
                 _activeDb.value = null
                 database = null
                 clearMemoryCaches()
-                // Aktif Flow toplayıcılarının eski Room örneğinden ayrılması için kısa bekleme
-                delay(100L)
-                AppDatabase.close()
+                if (hadOpenDatabase) {
+                    // Aktif Flow toplayıcılarının eski Room örneğinden ayrılması için kısa bekleme
+                    delay(100L)
+                    AppDatabase.close()
+                }
                 val newDb = AppDatabase.open(ctx, dbName)
                 database = newDb
                 _activeDb.value = newDb
@@ -170,7 +175,8 @@ class XtreamRepository(private val context: Context? = null) {
         }
     }
 
-    private val client = OkHttpClient.Builder()
+    // İlk istekte kurulur; açılışta ana iş parçacığını bekletmesin
+    private val client by lazy { OkHttpClient.Builder()
         .dns(BoundedDns.instance)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(90, TimeUnit.SECONDS)
@@ -186,7 +192,7 @@ class XtreamRepository(private val context: Context? = null) {
                 .build()
             chain.proceed(request)
         }
-        .build()
+        .build() }
 
     private var customServerUrl: String = ""
 

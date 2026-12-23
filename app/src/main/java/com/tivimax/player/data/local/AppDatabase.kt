@@ -38,17 +38,11 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var currentDbName: String = DEFAULT_DB_NAME
 
-        fun getInstance(context: Context): AppDatabase {
-            return instance ?: synchronized(this) {
-                instance ?: open(context, currentDbName)
-            }
-        }
-
         fun open(context: Context, dbName: String): AppDatabase {
             return synchronized(this) {
-                if (instance != null && currentDbName == dbName && instance?.isOpen == true) {
-                    return instance!!
-                }
+                // Room dosyayı ilk sorguda açar: isOpen'a bakılırsa daha sorgu yapılmamış örneğin yanına ikincisi kurulur.
+                // Örnek yalnız close() ile kapanır ve o zaman null olur.
+                instance?.takeIf { currentDbName == dbName }?.let { return it }
                 close()
                 currentDbName = dbName
                 Room.databaseBuilder(
@@ -71,9 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
                 val toClose = instance
                 instance = null
                 try {
-                    if (toClose?.isOpen == true) {
-                        toClose.close()
-                    }
+                    toClose?.close()
                 } catch (e: Exception) {
                     logSilentFailure("Veritabanı kapatılırken hata", e)
                 }

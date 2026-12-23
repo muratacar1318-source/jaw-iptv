@@ -283,7 +283,7 @@ class UserPreferences(private val context: Context) {
 
     val activePlaylistIdFlow: Flow<String> = context.appDataStore.data.map { prefs ->
         prefs[KEY_ACTIVE_PLAYLIST_ID] ?: "default"
-    }
+    }.distinctUntilChanged() // Her ayar kaydında bu akışa bağlı akışlar baştan kurulmasın
 
     suspend fun getActivePlaylistId(): String = activePlaylistIdFlow.first()
 
@@ -771,9 +771,15 @@ class UserPreferences(private val context: Context) {
         }
     }
 
-    /** Kanalı son izlenenlerin başına ekler; kayıttaki öteki kanallar (kilitli olanlar dahil) korunur. */
-    suspend fun addRecentLiveChannel(streamId: Int) {
-        val key = stringPreferencesKey(personalKey("recent_live_channels_json", getActivePlaylistId(), getActiveProfileId()))
+    /**
+     * Açılan kanalı tek kayıtta hem "son kanal" yapar hem son izlenenlerin başına ekler; kayıttaki öteki
+     * kanallar (kilitli olanlar dahil) korunur.
+     */
+    suspend fun recordPlayedLiveChannel(streamId: Int) {
+        val plId = getActivePlaylistId()
+        val profileId = getActiveProfileId()
+        val key = stringPreferencesKey(personalKey("recent_live_channels_json", plId, profileId))
+        val lastKey = intPreferencesKey(personalKey("last_played_stream_id", plId, profileId))
         context.appDataStore.edit { prefs ->
             val saved: List<Int> = try {
                 gson.fromJson<List<Int>>(prefs[key] ?: "[]", object : TypeToken<List<Int>>() {}.type) ?: emptyList()
@@ -781,6 +787,7 @@ class UserPreferences(private val context: Context) {
                 emptyList()
             }
             prefs[key] = gson.toJson((listOf(streamId) + saved).distinct().take(20))
+            prefs[lastKey] = streamId
         }
     }
 
@@ -962,12 +969,6 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setAutoStartLastChannel(enabled: Boolean) {
         context.appDataStore.edit { it[KEY_AUTO_START_LAST_CHANNEL] = enabled }
-    }
-
-    suspend fun setLastPlayedStreamId(streamId: Int, playlistId: String? = null) {
-        val plId = playlistId ?: getActivePlaylistId()
-        val key = intPreferencesKey(personalKey("last_played_stream_id", plId, getActiveProfileId()))
-        context.appDataStore.edit { it[key] = streamId }
     }
 
     val deviceModeFlow: Flow<DeviceMode?> = context.appDataStore.data.map { prefs ->
