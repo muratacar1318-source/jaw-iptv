@@ -166,6 +166,12 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     // Izgarada arama da olabilir: liste hem kategoriye hem aramaya ait olmalı
     val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery
     val isLoadFailed by viewModel.seriesLoadFailed.collectAsState()
+    val activePlaylist by viewModel.activePlaylist.collectAsState()
+    // M3U listede dizi hiç gelmez; orada indirme önerilmez
+    val unfinishedSetup: (@Composable () -> Unit)? =
+        if (isSetupUnfinished(activePlaylist) && activePlaylist?.isM3u != true) {
+            { UnfinishedSetupState(viewModel, "Diziler") }
+        } else null
 
     val prefersShelfMode by viewModel.seriesUseShelfMode.collectAsState()
     val tvCatalogLayout by viewModel.tvCatalogLayout.collectAsState()
@@ -462,6 +468,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         isLoading = isLoading,
                         isListReady = isGridListReady,
                         isLoadFailed = isLoadFailed,
+                        unfinishedSetup = unfinishedSetup,
                         onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
                         seriesList = seriesList,
                         favoriteSeriesIds = favoriteSeriesIds,
@@ -524,6 +531,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 isLoading = isLoading,
                 isListReady = isGridListReady,
                 isLoadFailed = isLoadFailed,
+                unfinishedSetup = unfinishedSetup,
                 onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
                 seriesList = seriesList,
                 favoriteSeriesIds = favoriteSeriesIds,
@@ -872,6 +880,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         isLoading = isLoading,
                         isListReady = isGridListReady,
                         isLoadFailed = isLoadFailed,
+                        unfinishedSetup = unfinishedSetup,
                         onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
                         seriesList = seriesList,
                         favoriteSeriesIds = favoriteSeriesIds,
@@ -1310,6 +1319,8 @@ private fun JawMediaContentGrid(
     isLoading: Boolean,
     isListReady: Boolean,
     isLoadFailed: Boolean,
+    /** İlk kurulum yarıda kaldıysa boş listede gösterilir. */
+    unfinishedSetup: (@Composable () -> Unit)?,
     onRetry: () -> Unit,
     seriesList: List<SeriesStream>,
     favoriteSeriesIds: Set<String>,
@@ -1514,6 +1525,8 @@ private fun JawMediaContentGrid(
                             actionLabel = "Tekrar dene",
                             onAction = onRetry
                         )
+                    } else if (selectedCategory == "all" && unfinishedSetup != null) {
+                        unfinishedSetup()
                     } else {
                         JawEmptyState(
                             icon = Icons.Default.FolderOpen,

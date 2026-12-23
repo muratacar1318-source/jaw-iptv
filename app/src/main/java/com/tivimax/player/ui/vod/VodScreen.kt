@@ -73,6 +73,8 @@ import com.tivimax.player.ui.catalog.TvPinnedShelfScroll
 import com.tivimax.player.ui.catalog.TvPosterShelf
 import com.tivimax.player.ui.catalog.TV_CATALOG_COLUMNS
 import com.tivimax.player.ui.catalog.TvCatalogLayout
+import com.tivimax.player.ui.catalog.UnfinishedSetupState
+import com.tivimax.player.ui.catalog.isSetupUnfinished
 import com.tivimax.player.data.preferences.UserPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -1566,6 +1568,8 @@ private fun VodMediaContentGrid(
                                 actionLabel = "Tekrar dene",
                                 onAction = { viewModel.loadVodStreams(selectedCategory) }
                             )
+                        } else if (selectedCategory == "all" && isSetupUnfinished(viewModel.activePlaylist.collectAsState().value)) {
+                            UnfinishedSetupState(viewModel, "Filmler")
                         } else {
                             JawEmptyState(
                                 icon = Icons.Default.FolderOpen,
