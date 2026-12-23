@@ -982,7 +982,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var epgJobPlaylistId: String? = null
     private var lastEpgCheckMs = 0L
 
-    private fun scheduleEpgSync() {
+    /** [userRequested]: kullanıcı güncelleme istedi; son başarısız denemenin ardından beklenmez. */
+    private fun scheduleEpgSync(userRequested: Boolean = false) {
         val previous = epgJob
         val previousPlaylistId = epgJobPlaylistId
         lastEpgCheckMs = SystemClock.elapsedRealtime()
@@ -997,7 +998,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // G-082: M3U listede rehber yalnız harici adresle iner; adres yoksa rehber yok (sessiz)
             val xmltvUrl = if (active?.isM3u == true) active.epgUrl.ifBlank { return@launch } else null
             // Yeni rehber yazıldıysa ekrandaki kanalların bilgisi veritabanından tazelenir
-            if (epgRepository.syncIfNeeded(xmltvUrl = xmltvUrl)) epgCache.refreshFromDatabase()
+            if (epgRepository.syncIfNeeded(xmltvUrl = xmltvUrl, ignoreFailure = userRequested)) epgCache.refreshFromDatabase()
         }
     }
 
@@ -1014,7 +1015,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setEpgDownloadEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setEpgDownloadEnabled(enabled)
-            if (enabled) scheduleEpgSync()
+            if (enabled) scheduleEpgSync(userRequested = true)
         }
     }
     val epgSummaryMap: MutableStateFlow<Map<Int, EpgProgram>> get() = epgCache.epgSummaryMap
@@ -2517,7 +2518,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 preferences.setPlaylistSynced(true, playlistId = targetPlaylistId)
                 playlistRepository.markSynced(targetPlaylistId, timestamp = null)
                 // G-060: İlk kurulumda rehber kanallarla gelsin; güncellemede filmlerin yazımını bekletmesin diye sona kalır
-                if (!background) scheduleEpgSync()
+                if (!background) scheduleEpgSync(userRequested = true)
                 if (!background) {
                     withContext(Dispatchers.Main) {
                         loadAllCategories()
@@ -2606,7 +2607,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             markFullSyncDone(targetPlaylistId)
             if (background) {
                 loadAccountContentCounts()
-                scheduleEpgSync()
+                scheduleEpgSync(userRequested = !automatic)
             } else {
                 withContext(Dispatchers.Main) { loadContentAfterSetup() }
             }

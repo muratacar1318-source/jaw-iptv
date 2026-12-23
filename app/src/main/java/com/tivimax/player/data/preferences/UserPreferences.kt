@@ -406,6 +406,14 @@ class UserPreferences(private val context: Context) {
         context.appDataStore.edit { it[longPreferencesKey(keyFor("epg_last_sync", plId))] = ms }
     }
 
+    /** Toplu rehberin son başarısız indirme anı (ms); yoksa 0. */
+    suspend fun getEpgLastFailureMs(playlistId: String): Long =
+        context.appDataStore.data.first()[longPreferencesKey(keyFor("epg_last_failure", playlistId))] ?: 0L
+
+    suspend fun setEpgLastFailureMs(ms: Long, playlistId: String) {
+        context.appDataStore.edit { it[longPreferencesKey(keyFor("epg_last_failure", playlistId))] = ms }
+    }
+
     suspend fun setPlaylistAutoUpdateHours(hours: Int) {
         context.appDataStore.edit { it[intPreferencesKey("playlist_auto_update_hours")] = hours }
     }
@@ -1154,7 +1162,7 @@ class UserPreferences(private val context: Context) {
             REMINDERS_BASE,
             "live_channel_groups_json", "favorite_live_order_json", // G-081
             "last_played_stream_id",
-            "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "playlist_full_sync",
+            "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "epg_last_failure", "playlist_full_sync",
             "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at"
         )
         context.appDataStore.edit { prefs ->

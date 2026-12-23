@@ -4,13 +4,14 @@ import android.content.Context
 import android.util.Log
 import android.util.Xml
 import androidx.room.withTransaction
-import com.tivimax.player.data.local.entity.EpgProgramEntity
+import com.tivimax.player.data.network.isConnectivityFailure
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.repository.XtreamRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import org.xmlpull.v1.XmlPullParserException
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -22,8 +23,9 @@ import java.util.zip.GZIPInputStream
  * G-060: Toplu program rehberini (XMLTV) arka planda indirip veritabanına yazar.
  *
  * - Dosya önce diske indirilir (G-028 yardımcısı), sonra akış halinde okunur; hiçbir zaman belleğe tamamen alınmaz.
- * - Yazma tek işlemde yapılır: önce `deleteAll()`, sonra 2.000'lik partilerle `insertAll`. Yarıda hata (ya da boş
- *   sonuç) olursa işlem geri alınır ve eski rehber kalır.
+ * - Ayrıştırma veritabanı kilidi tutulmadan ara dosyaya yapılır ([EpgStagingFile]).
+ * - Yazma tek işlemde yapılır: önce `deleteAll()`, sonra 2.000'lik partilerle `insertAll`. Yarıda hata olursa işlem
+ *   geri alınır ve eski rehber kalır. Dosyanın bir yeri bozuksa oraya kadar okunan kısım yeterliyse kullanılır.
  * - Aynı anda tek indirme. Hata/zaman aşımı sessizce eski veriyle devam eder; log'a yalnızca hata türü yazılır
  *   (sunucu adresi, kullanıcı adı ve şifre hiçbir log'a yazılmaz).
  */
@@ -36,22 +38,32 @@ class EpgRepository(
 
     /**
      * Gerekirse (anahtar açık, son indirmeden 12 saat geçmiş ya da hiç veri yok) rehberi indirir.
+     * @param ignoreFailure son başarısız denemenin ardından beklenmesin (kullanıcı güncelleme istedi)
      * @param xmltvUrl harici rehber adresi (ör. M3U listesinin `url-tvg` değeri); null ise sunucunun kendi rehberi.
      * @return yeni rehber yazıldıysa true
      */
-    suspend fun syncIfNeeded(force: Boolean = false, xmltvUrl: String? = null): Boolean = withContext(Dispatchers.IO) {
+    suspend fun syncIfNeeded(force: Boolean = false, xmltvUrl: String? = null, ignoreFailure: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         if (!preferences.epgDownloadEnabledFlow.first()) return@withContext false
         if (!running.compareAndSet(false, true)) return@withContext false
         var file: File? = null
+        var stagingFile: File? = null
+        var playlistId: String? = null
+        val db = xtream.database
         try {
-            val db = xtream.database ?: return@withContext false
+            if (db == null) return@withContext false
             // İndirme sürerken liste değişirse zaman damgası yanlış listeye yazılmasın
-            val playlistId = preferences.getActivePlaylistId()
+            playlistId = preferences.getActivePlaylistId()
             val now = System.currentTimeMillis()
             val epgDao = db.epgDao()
             if (!force) {
-                val last = preferences.getEpgLastSyncMs(playlistId)
-                if (last > 0L && now - last < SYNC_INTERVAL_MS && epgDao.count() > 0) return@withContext false
+                val wanted = EpgSyncPolicy.shouldDownload(
+                    lastSuccessMs = preferences.getEpgLastSyncMs(playlistId),
+                    lastFailureMs = preferences.getEpgLastFailureMs(playlistId),
+                    hasPrograms = epgDao.count() > 0,
+                    ignoreFailure = ignoreFailure,
+                    nowMs = now
+                )
+                if (!wanted) return@withContext false
             }
 
             val channelIds = db.liveDao().getDistinctEpgChannelIds()
@@ -69,29 +81,34 @@ class EpgRepository(
             val windowEnd = now + FUTURE_WINDOW_MS
 
             var saved = 0
-            db.withTransaction {
-                epgDao.deleteAll()
-                openXmltvStream(file!!).use { input ->
+            var broken: Exception? = null
+            stagingFile = File(dir, "programs-${java.util.UUID.randomUUID()}.bin")
+            val staging = EpgStagingFile(stagingFile)
+            staging.Writer().use { writer ->
+                openXmltvStream(file).use { input ->
                     val parser = Xml.newPullParser()
-                    parser.setInput(input, null)
-                    val batch = ArrayList<EpgProgramEntity>(BATCH_SIZE)
-                    XmltvParser.parse(parser, windowStart, windowEnd, channelIds) { program ->
-                        val pastWindow = pastWindows[program.channelEpgId] ?: EpgWindow.DEFAULT_PAST_MS
-                        if (!EpgWindow.keep(program.startMs, program.endMs, now, pastWindow)) return@parse
-                        saved++
-                        batch.add(program)
-                        if (batch.size >= BATCH_SIZE) {
-                            epgDao.insertAll(ArrayList(batch))
-                            batch.clear()
+                    try {
+                        parser.setInput(input, null)
+                        XmltvParser.parse(parser, windowStart, windowEnd, channelIds) { program ->
+                            val pastWindow = pastWindows[program.channelEpgId] ?: EpgWindow.DEFAULT_PAST_MS
+                            if (!EpgWindow.keep(program.startMs, program.endMs, now, pastWindow)) return@parse
+                            writer.add(program)
+                            saved++
                         }
-                    }
-                    if (batch.isNotEmpty()) {
-                        epgDao.insertAll(ArrayList(batch))
-                        batch.clear()
+                    } catch (e: XmlPullParserException) {
+                        broken = e
+                    } catch (e: java.io.EOFException) {
+                        broken = e
                     }
                 }
-                // Boş sonuç = bozuk/boş dosya: istisna işlemi geri alır, eski rehber korunur
-                if (saved == 0) throw java.io.IOException("Boş program rehberi")
+            }
+            // Boş ya da çok eksik sonuç: eski rehber korunur
+            if (saved == 0) throw java.io.IOException("Boş program rehberi")
+            broken?.let { if (!EpgSyncPolicy.acceptPartial(saved, epgDao.count())) throw it }
+
+            db.withTransaction {
+                epgDao.deleteAll()
+                staging.readBatches(saved, BATCH_SIZE) { epgDao.insertAll(it) }
             }
             preferences.setEpgLastSyncMs(System.currentTimeMillis(), playlistId)
             true
@@ -99,8 +116,12 @@ class EpgRepository(
             throw e
         } catch (e: Exception) {
             logWarn("Program rehberi indirilemedi (${e.javaClass.simpleName})")
+            // Sunucuya hiç ulaşılamadıysa dosya inmemiştir, bağlantı gelince beklemeden denenir.
+            // Liste bu arada değiştiyse veritabanı kapanmıştır; hata rehberin değildir.
+            if (!isConnectivityFailure(e) && xtream.database === db) playlistId?.let { preferences.setEpgLastFailureMs(System.currentTimeMillis(), it) }
             false
         } finally {
+            try { stagingFile?.delete() } catch (_: Exception) { /* sessiz: geçici dosya silinemedi */ }
             try { file?.delete() } catch (_: Exception) { /* sessiz: geçici dosya silinemedi */ }
             running.set(false)
         }
