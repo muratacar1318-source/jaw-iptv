@@ -170,7 +170,8 @@ class XtreamRepository(private val context: Context? = null) {
         }
     }
 
-    private val client = OkHttpClient.Builder()
+    // İlk istekte kurulur; açılışta ana iş parçacığını bekletmesin
+    private val client by lazy { OkHttpClient.Builder()
         .dns(BoundedDns.instance)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(90, TimeUnit.SECONDS)
@@ -186,7 +187,7 @@ class XtreamRepository(private val context: Context? = null) {
                 .build()
             chain.proceed(request)
         }
-        .build()
+        .build() }
 
     private var customServerUrl: String = ""
 
