@@ -40,6 +40,7 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.StreamingHttpClient
+import com.tivimax.player.data.network.isServerUnreachable
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -1348,6 +1349,8 @@ class TiviPlayerManager(private val context: Context) {
 
                 val skipToNextAddress = isLiveStream &&
                     OpeningPolicy.shouldSkipToNextAddress(httpStatusCode, hasRenderedFirstFrameOrReady, hasNextAddress())
+                // Bağlanıp yanıt vermeden kapatan sunucu da "bağlantı hatası" verir ama öteki uzantıyı açabilir
+                val isUnreachable = generateSequence<Throwable>(error) { it.cause }.take(8).any(::isServerUnreachable)
                 val isConnectionFailure = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                     error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
 
@@ -1414,7 +1417,7 @@ class TiviPlayerManager(private val context: Context) {
 
                 _reconnectStatus.value = null
 
-                if (hasNextAddress() && OpeningPolicy.shouldTryOtherAddress(isLiveStream, isConnectionFailure, httpStatusCode)) {
+                if (hasNextAddress() && OpeningPolicy.shouldTryOtherAddress(isLiveStream, isUnreachable, httpStatusCode)) {
                     val currentPos = if (isLiveStream) 0L else player.currentPosition
                     fallbackAttempt++
                     val nextUrl = fallbackUrls[fallbackAttempt]
@@ -1498,7 +1501,7 @@ class TiviPlayerManager(private val context: Context) {
     private var fallbackAttempt = 0
     private val liveAddressMemory = LiveAddressMemory()
     private var requestedFirstUrl = ""
-    // Türü adresinden anlaşılmayıp HLS olarak denenen adres
+    // Türü adresinden anlaşılmayıp HLS olarak denenen adres; yeni açılış ve "Tekrar dene" normal türle başlar
     private var hlsRetryUrl: String? = null
 
     private fun hasNextAddress(): Boolean = fallbackAttempt + 1 < fallbackUrls.size
@@ -1595,6 +1598,7 @@ class TiviPlayerManager(private val context: Context) {
         this.fallbackUrls = urls.toMutableList()
         this.fallbackAttempt = 0
         this.requestedFirstUrl = requestedUrls.firstOrNull() ?: ""
+        this.hlsRetryUrl = null
         this.isLiveStream = isLive
         _errorMessage.value = null
 
@@ -1739,6 +1743,7 @@ class TiviPlayerManager(private val context: Context) {
             firstFrameRendered = false
             _useTextureView.value = false
             currentPlayingUrl = null
+            hlsRetryUrl = null
             PlaybackEventLog.add("yeniden deneme", "kullanıcı: tekrar dene")
             playInternal(retryUrl, isLive = isLiveStream, startPositionMs = pos)
         }
@@ -1765,6 +1770,7 @@ class TiviPlayerManager(private val context: Context) {
             firstFrameRendered = false
             _useTextureView.value = false
             currentPlayingUrl = null
+            hlsRetryUrl = null
             PlaybackEventLog.add("yeniden deneme", "kullanıcı: alternatif akış ${fallbackAttempt + 1}/${fallbackUrls.size}")
             _errorMessage.value = null
             if (BuildConfig.DEBUG) {

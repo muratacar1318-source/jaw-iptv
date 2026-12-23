@@ -91,6 +91,18 @@ class SyncFlowsTest {
     }
 
     @Test
+    fun `kayitli liste okunmadan yazma baslarsa liste bir kez okunur`() = runBlocking {
+        val table = MutableStateFlow(listOf(1))
+        val seen = mutableListOf<List<Int>?>()
+        val job = launch(Dispatchers.Unconfined) { table.nullUntilRead(MutableStateFlow(true)).collect { seen.add(it) } }
+        yield()
+        table.value = listOf(1, 2)
+        yield()
+        assertEquals(listOf(null, listOf(1)), seen)
+        job.cancel()
+    }
+
+    @Test
     fun `gercekten bos liste bos olarak yayinlanir`() = runBlocking {
         val seen = mutableListOf<List<Int>?>()
         val job = launch(Dispatchers.Unconfined) {

@@ -15,8 +15,8 @@ internal object OpeningPolicy {
         !opened && hasNext && isPermanentHttpError(code)
 
     /** Film/dizide öteki uzantılar denensin mi? Sunucuya hiç bağlanılamadıysa hepsi aynı sunucudadır, denenmez. */
-    fun shouldTryOtherAddress(isLive: Boolean, isConnectionFailure: Boolean, httpCode: Int?): Boolean =
-        isLive || !isConnectionFailure || httpCode != null
+    fun shouldTryOtherAddress(isLive: Boolean, isUnreachable: Boolean, httpCode: Int?): Boolean =
+        isLive || !isUnreachable || httpCode != null
 
     private val MEDIA_EXTENSIONS = setOf(
         "mkv", "mp4", "m4v", "avi", "mov", "ts", "m2ts", "mpg", "mpeg", "flv", "webm", "wmv", "3gp", "mp3", "aac", "m4a"

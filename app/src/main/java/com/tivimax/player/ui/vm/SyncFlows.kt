@@ -6,9 +6,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformWhile
 
@@ -37,8 +37,8 @@ internal fun <T> Flow<List<T>>.holdWhile(writing: Flow<Boolean>): Flow<List<T>> 
 }
 
 /**
- * [holdWhile] gibi, ama "henüz okunmadı" ile "boş" ayrılır: yazma sürerken elde dolu liste yoksa null yayınlanır,
- * liste yazma bitince okunur. Elde dolu liste varsa yazma boyunca o kalır.
+ * [holdWhile] gibi, ama "henüz okunmadı" ile "boş" ayrılır: yazma sürerken elde dolu liste yoksa null yayınlanır ve
+ * tabloya bir kez bakılır: kayıt varsa o liste geçer, yoksa yazma bitince okunur. Elde dolu liste varsa yazma boyunca o kalır.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T> Flow<List<T>>.nullUntilRead(writing: Flow<Boolean>): Flow<List<T>?> {
@@ -49,7 +49,13 @@ internal fun <T> Flow<List<T>>.nullUntilRead(writing: Flow<Boolean>): Flow<List<
             when {
                 !isWriting -> source.onEach { hasContent = it.isNotEmpty() }
                 hasContent -> emptyFlow()
-                else -> flowOf<List<T>?>(null)
+                else -> flow<List<T>?> {
+                    emit(null)
+                    source.firstOrNull()?.takeIf { it.isNotEmpty() }?.let {
+                        hasContent = true
+                        emit(it)
+                    }
+                }
             }
         })
     }

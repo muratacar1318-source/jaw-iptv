@@ -34,9 +34,9 @@ class OpeningPolicyTest {
 
     @Test
     fun `filmde baglanti kurulamazsa oteki uzantilar denenmez`() {
-        assertFalse(OpeningPolicy.shouldTryOtherAddress(isLive = false, isConnectionFailure = true, httpCode = null))
-        assertTrue(OpeningPolicy.shouldTryOtherAddress(isLive = false, isConnectionFailure = false, httpCode = 404))
-        assertTrue(OpeningPolicy.shouldTryOtherAddress(isLive = true, isConnectionFailure = true, httpCode = null))
+        assertFalse(OpeningPolicy.shouldTryOtherAddress(isLive = false, isUnreachable = true, httpCode = null))
+        assertTrue(OpeningPolicy.shouldTryOtherAddress(isLive = false, isUnreachable = false, httpCode = 404))
+        assertTrue(OpeningPolicy.shouldTryOtherAddress(isLive = true, isUnreachable = true, httpCode = null))
     }
 
     @Test
