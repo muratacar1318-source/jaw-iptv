@@ -27,6 +27,7 @@ import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.player.components.LiveProgramNow
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -55,7 +56,8 @@ fun ChannelRowCard(
     var showContextMenu by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
 
-    LaunchedEffect(channel.streamId) {
+    // Program bitince satır eski programda kalmasın (en çok 5 dakikada bir yeniden istenir)
+    LaunchedEffect(channel.streamId, LiveProgramNow.reloadKey(epg, nowEpochSec)) {
         delay(150L)
         onLoadEpg()
     }

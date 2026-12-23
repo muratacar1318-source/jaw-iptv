@@ -60,6 +60,7 @@ import com.tivimax.player.ui.live.groups.AddToGroupDialog
 import com.tivimax.player.ui.live.groups.ChannelReorderPane
 import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
 import com.tivimax.player.ui.live.groups.LiveGroups
+import com.tivimax.player.ui.player.components.LiveProgramNow
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -122,6 +123,15 @@ fun LiveTvWideScreenLayout(
     var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
     var showGroupManager by remember { mutableStateOf(false) }
     LaunchedEffect(selectedCategory) { isReorderMode = false }
+
+    // Biten programlar yenilensin diye dakikada bir ilerleyen saat
+    var nowEpochSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            nowEpochSec = System.currentTimeMillis() / 1000L
+        }
+    }
 
     // Canlı TV açıldığında aktif kategoriye otomatik odaklan
     LaunchedEffect(Unit) {
@@ -564,7 +574,7 @@ fun LiveTvWideScreenLayout(
                                 }
                             }
 
-                            LaunchedEffect(channel.streamId) {
+                            LaunchedEffect(channel.streamId, LiveProgramNow.reloadKey(epg, nowEpochSec)) {
                                 delay(150) // Hızlı kaydırırken geçilen satırlar için istek atılmasın
                                 viewModel.loadEpgSummary(channel.streamId)
                             }
@@ -1057,9 +1067,8 @@ fun LiveTvWideScreenLayout(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        val upcomingPrograms = remember(currentEpgList) {
-                            if (currentEpgList.size > 1) currentEpgList.drop(1).take(6)
-                            else emptyList()
+                        val upcomingPrograms = remember(currentEpgList, nowEpochSec) {
+                            LiveProgramNow.split(currentEpgList, nowEpochSec).second.take(6)
                         }
 
                         if (upcomingPrograms.isNotEmpty()) {

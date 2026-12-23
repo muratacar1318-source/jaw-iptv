@@ -4,6 +4,9 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -140,9 +144,22 @@ internal fun VideoPlayerSurface(
                 delayedController.detach()
                 playerManager.detachView(playerView, tag = "VideoPlayerSurface-onRelease")
             },
-            modifier = modifier
+            modifier = if (isInPipMode) modifier else modifier.forcedAspectBox(aspectRatio)
         )
     }
+}
+
+/**
+ * "16:9" ve "4:3" seçiliyken görüntü kutusunu o oranda, ortalanmış kurar (içi doldurulur); kaynağın
+ * oranını bilmek gerekmez. Öteki kiplerde değiştirici olduğu gibi kalır.
+ */
+internal fun Modifier.forcedAspectBox(mode: AspectRatioMode): Modifier {
+    val ratio = when (mode) {
+        AspectRatioMode.RATIO_16_9 -> 16f / 9f
+        AspectRatioMode.RATIO_4_3 -> 4f / 3f
+        else -> return this
+    }
+    return this.fillMaxSize().wrapContentSize(Alignment.Center).aspectRatio(ratio)
 }
 
 @OptIn(UnstableApi::class)
@@ -159,7 +176,7 @@ private fun applyVideoSurfaceAspectRatio(
             AspectRatioMode.FILL -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FILL, 1.0f, 1.0f)
             AspectRatioMode.ZOOM -> Triple(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, 1.18f, 1.18f)
             AspectRatioMode.RATIO_16_9 -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FILL, 1.0f, 1.0f)
-            AspectRatioMode.RATIO_4_3 -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FIT, 0.75f, 1.0f)
+            AspectRatioMode.RATIO_4_3 -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FILL, 1.0f, 1.0f)
         }
     }
     var layoutChanged = false

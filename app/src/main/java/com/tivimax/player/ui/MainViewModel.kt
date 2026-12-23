@@ -565,6 +565,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val activePreviewChannel = MutableStateFlow<LiveStream?>(null)
     val isMiniPlayerActive = MutableStateFlow(false)
 
+    /** Oynatıcının ekran kilidi. Bölüm değişince ekran durumu baştan kurulduğu için burada tutulur; oynatıcıdan çıkınca sıfırlanır. */
+    val playerControlsLocked = MutableStateFlow(false)
+
     // Aktif Dizi Bölümü (Binge-Watching & Otomatik Sonraki Bölüm Geçişi)
     val currentPlayingEpisode = MutableStateFlow<Pair<SeriesEpisode, String>?>(null)
     /** Oynatılan bölümün dizisinin kategorisi; ana sayfadaki "Devam et" kartı kilide buna göre bakar. */

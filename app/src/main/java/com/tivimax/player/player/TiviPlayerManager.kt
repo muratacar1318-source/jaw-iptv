@@ -1096,7 +1096,8 @@ class TiviPlayerManager(private val context: Context) {
                                         streamingHttpClient.evictAll()
                                         player.seekToDefaultPosition()
                                         player.prepare()
-                                        player.play()
+                                        // Kullanıcı bu arada duraklattıysa yayın kendiliğinden başlamasın
+                                        if (player.playWhenReady) player.play()
                                     }
                                 }
                             }
@@ -1176,7 +1177,8 @@ class TiviPlayerManager(private val context: Context) {
                         pendingRetryJob = scope.launch {
                             delay(1500L)
                             if (playbackGeneration != gen || exoPlayer !== player) return@launch
-                            playInternal(sameUrl, isLive = false, startPositionMs = currentPos)
+                            // Duraklatma isteği beklemeden SONRA okunur: arka plana geçilmişse film kendiliğinden başlamasın
+                            playInternal(sameUrl, isLive = false, startPositionMs = currentPos, autoPlay = player.playWhenReady)
                         }
                         return
                     }
@@ -1188,7 +1190,8 @@ class TiviPlayerManager(private val context: Context) {
                         PlaybackEventLog.add("yeniden deneme", "canlı pencere gerisinde ($behindLiveWindowRetries/3)")
                         player.seekToDefaultPosition()
                         player.prepare()
-                        player.play()
+                        // Duraklatılmış yayın hata kurtarmasıyla kendiliğinden başlamasın
+                        if (player.playWhenReady) player.play()
                         return
                     }
                 }
@@ -1213,7 +1216,8 @@ class TiviPlayerManager(private val context: Context) {
                         player.seekTo(currentPos)
                     }
                     player.prepare()
-                    player.play()
+                    // Duraklatılmış içerik dekoder kurtarmasıyla kendiliğinden başlamasın
+                    if (player.playWhenReady) player.play()
                     return
                 }
 
@@ -1271,8 +1275,8 @@ class TiviPlayerManager(private val context: Context) {
                                 player.seekTo(player.currentPosition)
                             }
                             player.prepare()
-                            // Film: kullanıcı bu arada duraklattıysa duraklatılmış kalsın
-                            if (liveAtSchedule) player.play()
+                            // Film: kullanıcı bu arada duraklattıysa duraklatılmış kalsın (canlıda da aynı)
+                            if (player.playWhenReady) player.play()
                             isReconnecting = false
                         }
                         return
@@ -1289,7 +1293,8 @@ class TiviPlayerManager(private val context: Context) {
                     if (BuildConfig.DEBUG) {
                         Log.d(TAG_TIMING, "[+${timingOffsetMs()}ms] Fallback geçişi yapılıyor -> deneme=$fallbackAttempt/${fallbackUrls.size}")
                     }
-                    playInternal(nextUrl, isLive = isLiveStream, startPositionMs = currentPos)
+                    // Yedek adrese kendiliğinden geçiş duraklatma isteğini ezmesin
+                    playInternal(nextUrl, isLive = isLiveStream, startPositionMs = currentPos, autoPlay = player.playWhenReady)
                     return
                 }
 
@@ -1455,7 +1460,8 @@ class TiviPlayerManager(private val context: Context) {
         playWithFallbacks(listOf(url), isLive, startPositionMs)
     }
 
-    private fun playInternal(url: String, isLive: Boolean = false, startPositionMs: Long = 0L) {
+    /** [autoPlay] yalnız kendiliğinden yeniden denemelerde false olabilir: içerik hazırlanır ama duraklatılmış bekler. */
+    private fun playInternal(url: String, isLive: Boolean = false, startPositionMs: Long = 0L, autoPlay: Boolean = true) {
         if (url.isBlank()) return
         liveSuspendedInBackground = false
 
@@ -1507,8 +1513,11 @@ class TiviPlayerManager(private val context: Context) {
                 player.seekTo(startPositionMs)
             }
 
+            // Yeni kurulan oynatıcı "oynat" isteğiyle başlar; duraklatılmış kalacaksa hazırlıktan önce kapatılır
+            if (!autoPlay) player.pause()
             player.prepare()
-            player.play()
+            // Kendiliğinden yeniden deneme, kullanıcının duraklatmasını ezmesin
+            if (autoPlay) player.play()
             startPositionUpdates()
         } catch (e: Throwable) {
             android.util.Log.e("JawIPTV", "Player error during start", e)
@@ -1636,8 +1645,12 @@ class TiviPlayerManager(private val context: Context) {
 
     private fun playSecondary() {
         val p = secondaryExoPlayer ?: return
-        if (p.playbackState == Player.STATE_IDLE && p.mediaItemCount > 0 && secondaryRetryJob?.isActive != true) {
+        if ((p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_ENDED) &&
+            p.mediaItemCount > 0 && secondaryRetryJob?.isActive != true
+        ) {
             secondaryRetryAttempt = 0
+            // Sona ermiş yayında prepare() tek başına bir şey yapmaz; önce durdurulur
+            p.stop()
             p.seekToDefaultPosition()
             p.prepare()
         }
@@ -1711,6 +1724,15 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     fun stop() {
+        // Bekleyen yeniden deneme durdurulan yayını birkaç saniye sonra yeniden açmasın
+        pendingRetryJob?.cancel()
+        pendingRetryJob = null
+        // İptal edilen iş bunu sıfırlayamaz; true kalırsa sonraki kopuşta yeniden bağlanılmaz
+        isReconnecting = false
+        _reconnectStatus.value = null
+        cancelLiveStallWatchdog()
+        cancelFrozenVideoWatchdog()
+        cancelFirstFrameFallbackTimer()
         secondaryRetryJob?.cancel()
         secondaryRetryJob = null
         exoPlayer?.stop()
@@ -1952,9 +1974,9 @@ class TiviPlayerManager(private val context: Context) {
         return when (format.channelCount) {
             1 -> "Mono"
             2 -> "Stereo"
-            6 -> "5.1 Surround"
-            8 -> "7.1 Surround"
-            else -> if (format.channelCount > 0) "${format.channelCount} Kanal" else ""
+            6 -> "5.1 kanal"
+            8 -> "7.1 kanal"
+            else -> if (format.channelCount > 0) "${format.channelCount} kanal" else ""
         }
     }
 
@@ -1977,7 +1999,10 @@ class TiviPlayerManager(private val context: Context) {
                 val name = if (trackType == C.TRACK_TYPE_AUDIO) {
                     val channelDesc = getAudioChannelInfo(format)
                     val base = format.label?.takeIf { it.isNotBlank() } ?: displayLang.takeIf { it.isNotBlank() } ?: "Ses #${formatIndex + 1}"
-                    if (channelDesc.isNotBlank() && !base.contains(channelDesc, ignoreCase = true)) {
+                    // Yayıncının etiketi "Türkçe 5.1 Surround" olabilir: 5.1/7.1 yalnız sayısıyla aranır
+                    // (tek haneli "3 kanal" sayısıyla aranmaz; "Ses #3" ile karışır)
+                    val channelKey = if ('.' in channelDesc) channelDesc.substringBefore(' ') else channelDesc
+                    if (channelDesc.isNotBlank() && !base.contains(channelKey, ignoreCase = true)) {
                         "$base ($channelDesc)"
                     } else {
                         base
@@ -2278,11 +2303,13 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     fun startDualView(url: String, title: String) {
+        // Çoklu ekran zaten açıksa yalnız ikinci kanal değişiyor: ses ve pencere yerleri olduğu gibi kalır
+        val wasDualViewActive = _isDualViewActive.value
+        val keepSecondaryAudio = wasDualViewActive && !_isPrimaryAudioActive.value
         secondaryUrl = url
         _secondaryChannelTitle.value = title
         _isDualViewActive.value = true
-        _isPrimaryAudioActive.value = true
-        _isScreensSwapped.value = false
+        if (!wasDualViewActive) _isScreensSwapped.value = false
         _secondaryIsBuffering.value = true
         secondaryRetryJob?.cancel()
         secondaryRetryJob = null
@@ -2317,11 +2344,17 @@ class TiviPlayerManager(private val context: Context) {
                 // Yeniden deneme beklenirken (IDLE) pencere kapkara kalmasın, yükleniyor görünsün
                 _secondaryIsBuffering.value = playbackState == Player.STATE_BUFFERING ||
                     (playbackState == Player.STATE_IDLE && secondaryRetryJob?.isActive == true)
+                // Sağlayıcı bağlantıyı hatasız kapatınca pencere son karede donup kalmasın
+                if (playbackState == Player.STATE_ENDED && secondaryExoPlayer === player) scheduleRetry()
             }
 
             override fun onPlayerError(error: PlaybackException) {
                 Log.w("JawIPTV", "DualView ikincil oynatıcı hatası: ${error.errorCodeName} (${error.errorCode})", error)
                 if (secondaryExoPlayer !== player) return
+                scheduleRetry()
+            }
+
+            private fun scheduleRetry() {
                 // Uzun süre sorunsuz oynadıktan sonraki kopuş yeni bir kopuştur
                 if (SystemClock.elapsedRealtime() - lastSecondaryRetryMs > 60_000L) secondaryRetryAttempt = 0
                 if (secondaryRetryAttempt >= 3) {
@@ -2337,6 +2370,8 @@ class TiviPlayerManager(private val context: Context) {
                 secondaryRetryJob = scope.launch {
                     delay(delayMs)
                     if (secondaryExoPlayer !== player) return@launch
+                    // Sona ermiş yayında prepare() tek başına bir şey yapmaz; önce durdurulur
+                    player.stop()
                     player.seekToDefaultPosition()
                     player.prepare()
                 }
@@ -2350,6 +2385,8 @@ class TiviPlayerManager(private val context: Context) {
         player.prepare()
         player.playWhenReady = true
         secondaryExoPlayer = player
+        // Ses düzeyleri göstergeyle eşitlenir; yoksa iki pencere de sessiz kalabiliyordu
+        switchDualViewAudioFocus(primaryActive = !keepSecondaryAudio)
     }
 
     fun switchDualViewAudioFocus(primaryActive: Boolean) {

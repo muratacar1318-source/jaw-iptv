@@ -27,6 +27,7 @@ import com.tivimax.player.R
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.DelayedSubtitleController
 import com.tivimax.player.ui.MainViewModel
+import com.tivimax.player.ui.player.forcedAspectBox
 import com.tivimax.player.ui.player.rememberKeepScreenOn
 
 private const val VIEW_TAG = "TvPlayerOverlay"
@@ -135,7 +136,7 @@ internal fun TvLiveVideo(viewModel: MainViewModel, isCompact: Boolean, modifier:
                     AspectRatioMode.FILL -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FILL, 1.0f, 1.0f)
                     AspectRatioMode.ZOOM -> Triple(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, 1.18f, 1.18f)
                     AspectRatioMode.RATIO_16_9 -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FILL, 1.0f, 1.0f)
-                    AspectRatioMode.RATIO_4_3 -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FIT, 0.75f, 1.0f)
+                    AspectRatioMode.RATIO_4_3 -> Triple(AspectRatioFrameLayout.RESIZE_MODE_FILL, 1.0f, 1.0f)
                 }
                 if (view.resizeMode != resizeMode) view.resizeMode = resizeMode
                 if (view.scaleX != scaleX || view.scaleY != scaleY) {
@@ -148,7 +149,7 @@ internal fun TvLiveVideo(viewModel: MainViewModel, isCompact: Boolean, modifier:
                 subtitles.detach()
                 playerManager.detachView(view, tag = VIEW_TAG)
             },
-            modifier = modifier.fillMaxSize()
+            modifier = if (isCompact) modifier.fillMaxSize() else modifier.fillMaxSize().forcedAspectBox(aspectRatio)
         )
     }
 }

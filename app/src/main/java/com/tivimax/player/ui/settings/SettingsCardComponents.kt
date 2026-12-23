@@ -682,8 +682,9 @@ fun SettingsActionRow(
 ) {
     val isCustomAccent = accentColor != JawColors.Accent
     SettingsSingleFocusSurface(
-        onClick = onClick,
-        enabled = enabled && !isLoading,
+        // İş sürerken tıklama yok sayılır ama satır odakta kalır (TV'de odak kaybolmasın)
+        onClick = { if (!isLoading) onClick() },
+        enabled = enabled,
         shape = JawShapes.Small,
         containerColor = Color.Transparent,
         focusedContainerColor = JawColors.SurfaceElevated,
@@ -865,8 +866,9 @@ fun SettingsActionButton(
     val effectiveEnabled = enabled && !isLoading
 
     SettingsSingleFocusSurface(
-        onClick = onClick,
-        enabled = effectiveEnabled,
+        // İş sürerken tıklama yok sayılır ama düğme odakta kalır (TV'de odak kaybolmasın)
+        onClick = { if (!isLoading) onClick() },
+        enabled = enabled,
         shape = JawShapes.Medium,
         containerColor = containerColor,
         focusedContainerColor = focusedContainer,
@@ -926,8 +928,9 @@ fun SettingsIconActionButton(
     isLoading: Boolean = false
 ) {
     SettingsSingleFocusSurface(
-        onClick = onClick,
-        enabled = enabled && !isLoading,
+        // İş sürerken tıklama yok sayılır ama düğme odakta kalır (TV'de odak kaybolmasın)
+        onClick = { if (!isLoading) onClick() },
+        enabled = enabled,
         shape = CircleShape,
         containerColor = JawColors.SurfaceVariant,
         focusedContainerColor = JawColors.SurfaceElevated,
