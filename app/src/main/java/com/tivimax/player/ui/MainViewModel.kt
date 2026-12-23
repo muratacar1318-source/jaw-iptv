@@ -2441,7 +2441,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             vodPrewarmer.cancelAll("Playlist sync")
         }
 
-        syncJob = viewModelScope.launch(Dispatchers.IO) {
+        // İlk kurulumda kanallar hazır, rehber daha başlamadı
+        val epgPending = java.util.concurrent.atomic.AtomicBoolean(false)
+        val job = viewModelScope.launch(Dispatchers.IO) {
             val targetPlaylistId = playlistRepository.getActivePlaylistId()
             if (automatic) autoSyncPlaylistId = targetPlaylistId
             // G-082: M3U listenin kendi 4 adımlı akışı var; Xtream akışı aşağıda aynen çalışır
@@ -2517,8 +2519,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Liste kullanılabilir; "son güncelleme" zamanı ancak bütün adımlar bitince yazılır
                 preferences.setPlaylistSynced(true, playlistId = targetPlaylistId)
                 playlistRepository.markSynced(targetPlaylistId, timestamp = null)
-                // G-060: İlk kurulumda rehber kanallarla gelsin; güncellemede filmlerin yazımını bekletmesin diye sona kalır
-                if (!background) scheduleEpgSync(userRequested = true)
+                // G-060: Rehber, film ve dizi yazımını bekletmesin diye sona kalır; adımlar yarıda kalırsa aşağıda başlar
+                if (!background) epgPending.set(true)
                 if (!background) {
                     withContext(Dispatchers.Main) {
                         loadAllCategories()
@@ -2605,9 +2607,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             preferences.setPlaylistSynced(true, nowStr, playlistId = targetPlaylistId)
             playlistRepository.markSynced(targetPlaylistId, nowStr)
             markFullSyncDone(targetPlaylistId)
+            epgPending.set(false)
+            scheduleEpgSync(userRequested = !automatic)
             if (background) {
                 loadAccountContentCounts()
-                scheduleEpgSync(userRequested = !automatic)
             } else {
                 withContext(Dispatchers.Main) { loadContentAfterSetup() }
             }
@@ -2639,6 +2642,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     navigateTo(Screen.Home, addToBackStack = false)
                 }
             }
+        }
+        syncJob = job
+        // Film/dizi adımı hata verdi ya da kullanıcı kurulumdan erken çıktı: rehber yine de insin.
+        // Yerine yeni bir güncelleme başladıysa ya da liste değişiyorsa rehberi onlar başlatır.
+        job.invokeOnCompletion {
+            val replaced = syncJob !== job && syncJob?.isActive == true
+            if (epgPending.get() && !replaced && !_isSwitchingPlaylist.value) scheduleEpgSync(userRequested = true)
         }
     }
 
