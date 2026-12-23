@@ -1244,6 +1244,17 @@ class TiviPlayerManager(private val context: Context) {
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (exoPlayer !== player || !playWhenReady) return
+                // Yüklenirken duraklatılınca bekçiler durur; sürdürülünce durum değişmediği için burada yeniden kurulur
+                if (player.playbackState == Player.STATE_BUFFERING) armLiveStallWatchdog()
+                if (!firstFrameRendered &&
+                    (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
+                ) {
+                    armFirstFrameFallbackTimer(player)
+                }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 if (exoPlayer !== player) return
                 _isBuffering.value = false
@@ -1884,7 +1895,7 @@ class TiviPlayerManager(private val context: Context) {
 
     fun togglePlayPause() {
         exoPlayer?.let {
-            if (it.isPlaying) {
+            if (it.isPlaying || PlayToggle.isPauseRequest(it.playWhenReady, it.playbackState)) {
                 pause()
             } else {
                 play()
@@ -2659,6 +2670,12 @@ class TiviPlayerManager(private val context: Context) {
         _isBuffering.value = false
         _isPlaying.value = false
     }
+}
+
+internal object PlayToggle {
+    /** Yayın hazırken ya da yüklenirken "oynat" isteği sürüyorsa tuş duraklatır; durmuş ve bitmiş yayında oynatır. */
+    fun isPauseRequest(playWhenReady: Boolean, playbackState: Int): Boolean =
+        playWhenReady && (playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_READY)
 }
 
 object BufferPolicy {

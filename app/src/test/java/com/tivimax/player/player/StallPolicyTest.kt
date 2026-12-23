@@ -1,9 +1,19 @@
 package com.tivimax.player.player
 
+import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StallPolicyTest {
+    @Test
+    fun `yuklenirken basinca duraklatir`() {
+        assertEquals(true, PlayToggle.isPauseRequest(playWhenReady = true, playbackState = Player.STATE_BUFFERING))
+        assertEquals(true, PlayToggle.isPauseRequest(playWhenReady = true, playbackState = Player.STATE_READY))
+        assertEquals(false, PlayToggle.isPauseRequest(playWhenReady = false, playbackState = Player.STATE_BUFFERING))
+        assertEquals(false, PlayToggle.isPauseRequest(playWhenReady = true, playbackState = Player.STATE_IDLE))
+        assertEquals(false, PlayToggle.isPauseRequest(playWhenReady = true, playbackState = Player.STATE_ENDED))
+    }
+
     @Test
     fun `az bellekte geri tampon kisalir`() {
         assertEquals(5_000, BufferPolicy.vodBackBufferMs(32 * 1024 * 1024))
