@@ -436,6 +436,7 @@ private fun SubtitleTabContent(
                     icon = Icons.Default.Remove,
                     contentDescription = "Gecikmeyi azalt",
                     enabled = canDec,
+                    focusable = anySubSelected,
                     onClick = { onSubtitleDelayChange((subtitleDelayMs - 100L).coerceAtLeast(0L)) }
                 )
 
@@ -443,6 +444,7 @@ private fun SubtitleTabContent(
                     icon = Icons.Default.Add,
                     contentDescription = "Gecikmeyi artır",
                     enabled = canInc,
+                    focusable = anySubSelected,
                     onClick = { onSubtitleDelayChange((subtitleDelayMs + 100L).coerceAtMost(5000L)) }
                 )
 
@@ -450,6 +452,7 @@ private fun SubtitleTabContent(
                     icon = Icons.Default.Refresh,
                     contentDescription = "Gecikmeyi sıfırla",
                     enabled = canDec,
+                    focusable = anySubSelected,
                     accentTint = true,
                     onClick = { onSubtitleDelayChange(0L) }
                 )
@@ -602,7 +605,9 @@ private fun StepperIconButton(
     contentDescription: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    accentTint: Boolean = false
+    accentTint: Boolean = false,
+    // Sınıra gelen düğme TV'de odağı düşürmesin: basılamaz ama odakta kalabilir
+    focusable: Boolean = enabled
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
@@ -612,18 +617,19 @@ private fun StepperIconButton(
             .clip(JawShapes.Small)
             .background(
                 when {
+                    isFocused && !enabled -> JawColors.Accent.copy(alpha = 0.3f)
                     !enabled -> Color.White.copy(alpha = 0.03f)
                     isFocused -> JawColors.Accent
                     else -> Color.White.copy(alpha = 0.08f)
                 }
             )
             .then(
-                if (enabled) {
+                if (focusable) {
                     Modifier.dpadFocusable(
                         shape = JawShapes.Small,
                         drawFocusBorder = false,
                         scale = 1.0f,
-                        onClick = onClick,
+                        onClick = { if (enabled) onClick() },
                         onFocusStateChange = { isFocused = it }
                     )
                 } else Modifier

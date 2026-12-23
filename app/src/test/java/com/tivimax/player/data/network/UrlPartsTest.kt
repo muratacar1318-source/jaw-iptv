@@ -23,6 +23,21 @@ class UrlPartsTest {
     }
 
     @Test
+    fun `semasiz adrese http eklenir`() {
+        assertEquals("http://ornek.test", UrlParts.withScheme("ornek.test"))
+        assertEquals("http://ornek.test:8080", UrlParts.withScheme("  ornek.test:8080 "))
+        assertEquals("http://ornek.test/get.php?u=http://x.test", UrlParts.withScheme("ornek.test/get.php?u=http://x.test"))
+    }
+
+    @Test
+    fun `semali ve bos adres degismez`() {
+        assertEquals("http://ornek.test:8080", UrlParts.withScheme("http://ornek.test:8080"))
+        assertEquals("HTTPS://ornek.test", UrlParts.withScheme(" HTTPS://ornek.test"))
+        assertEquals("", UrlParts.withScheme(""))
+        assertEquals("", UrlParts.withScheme("   "))
+    }
+
+    @Test
     fun `geri izleme adresinde sifre yolu bolmez`() {
         val url = CatchupUrl.build("http://sunucu.test", "ali", "a/b#c", 5, 0L, 60_000L, "UTC")
         assertTrue(url, url.startsWith("http://sunucu.test/timeshift/ali/a%2Fb%23c/6/"))

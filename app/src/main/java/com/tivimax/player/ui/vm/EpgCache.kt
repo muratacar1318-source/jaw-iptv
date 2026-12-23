@@ -135,9 +135,10 @@ class EpgCache(
     /** G-060: Yeni rehber indirilince bellekteki kanalları veritabanından tazeler. */
     fun refreshFromDatabase() {
         val expectedGen = generation.get()
+        val emptyBefore = HashMap<Int, Long>(emptyIds)
         emptyIds.clear() // boş işaretli kanallar artık rehberde olabilir
         val job = scope.launch(Dispatchers.IO) {
-            for (streamId in epgSummaryMap.value.keys.toList()) {
+            for (streamId in refreshIds(epgSummaryMap.value.keys, emptyBefore)) {
                 if (generation.get() != expectedGen) return@launch
                 val fresh = loadFromDatabase(streamId) ?: continue
                 publish(streamId, fresh.first, fresh.second, expectedGen)
@@ -255,6 +256,18 @@ class EpgCache(
         }
         return next
     }
+}
+
+/** Tazelemede yeniden okunan boş işaretli kanal sayısı; ekrandakiler en son işaretlenenlerdir. */
+private const val MAX_EMPTY_REFRESH = 100
+
+/**
+ * Yeni rehber inince okunacak kanallar: önce bilgisi olanlar, sonra en son boş işaretlenenler (eskiden yeniye).
+ * Boşlar sonda okunur ki önbellek sınırında yeni gelenler elenmesin. [empty]: kanal → boş işaretlendiği an.
+ */
+internal fun refreshIds(filled: Set<Int>, empty: Map<Int, Long>): List<Int> {
+    val recentEmpty = empty.entries.sortedBy { it.value }.takeLast(MAX_EMPTY_REFRESH).map { it.key }
+    return (filled + recentEmpty).toList()
 }
 
 private val epgDateFormat = object : ThreadLocal<java.text.SimpleDateFormat>() {

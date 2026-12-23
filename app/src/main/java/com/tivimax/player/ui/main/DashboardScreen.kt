@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
-import com.tivimax.player.data.model.SeriesEpisode
 import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.data.model.VodStream
+import com.tivimax.player.data.preferences.EpisodeRef
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.catalog.TvContentEndPadding
@@ -71,25 +71,13 @@ private sealed class ContinueWatchingItem {
 
     data class Episode(
         override val progress: WatchProgress,
-        val episode: SeriesEpisode,
-        val seriesTitle: String,
-        val backdropUrl: String?,
-        val coverUrl: String?
-    ) : ContinueWatchingItem() {
-        override val key: String get() = "prog_ep_${episode.id}"
-        override val title: String get() = "${splitMediaTitle(seriesTitle).name} · S${episode.season} B${episode.episodeNum}"
-        override val imageUrl: String?
-            get() = backdropUrl?.takeIf { it.isNotBlank() } ?: episode.info?.movieImage?.takeIf { it.isNotBlank() }
-    }
-
-    data class Series(
-        override val progress: WatchProgress,
+        val ref: EpisodeRef,
         val series: SeriesStream
     ) : ContinueWatchingItem() {
-        override val key: String get() = "prog_ser_${series.seriesId}"
-        override val title: String get() = splitMediaTitle(series.name).name
+        override val key: String get() = "prog_ep_${ref.episodeId}"
+        override val title: String get() = "${splitMediaTitle(series.name).name} · S${ref.season} B${ref.episodeNum}"
         override val imageUrl: String?
-            get() = series.backdropPath?.firstOrNull { it.isNotBlank() } ?: series.cover
+            get() = series.backdropPath?.firstOrNull { it.isNotBlank() } ?: ref.image?.takeIf { it.isNotBlank() } ?: series.cover
     }
 }
 
@@ -99,20 +87,16 @@ private sealed class SpotlightContent {
     data class Progress(val progress: WatchProgress, val movie: VodStream) : SpotlightContent()
     data class EpisodeProgress(
         val progress: WatchProgress,
-        val episode: SeriesEpisode,
-        val seriesTitle: String,
-        val backdropUrl: String?,
-        val coverUrl: String?
+        val ref: EpisodeRef,
+        val series: SeriesStream
     ) : SpotlightContent()
-    data class SeriesProgress(val progress: WatchProgress, val series: SeriesStream) : SpotlightContent()
 
     val key: String
         get() = when (this) {
             is Movie -> "vod_${movie.streamId}"
             is Series -> "ser_${series.seriesId}"
             is Progress -> "prog_${movie.streamId}"
-            is EpisodeProgress -> "prog_ep_${episode.id}"
-            is SeriesProgress -> "prog_ser_${series.seriesId}"
+            is EpisodeProgress -> "prog_ep_${ref.episodeId}"
         }
 
     val title: String
@@ -120,8 +104,7 @@ private sealed class SpotlightContent {
             is Movie -> splitMediaTitle(movie.name).name
             is Series -> splitMediaTitle(series.name).name
             is Progress -> splitMediaTitle(movie.name).name
-            is EpisodeProgress -> "${splitMediaTitle(seriesTitle).name} · S${episode.season} B${episode.episodeNum}"
-            is SeriesProgress -> splitMediaTitle(series.name).name
+            is EpisodeProgress -> "${splitMediaTitle(series.name).name} · S${ref.season} B${ref.episodeNum}"
         }
 
     /** Dikey (2:3) kapak; vitrinde kesilmeden gösterilir. */
@@ -130,8 +113,7 @@ private sealed class SpotlightContent {
             is Movie -> movie.streamIcon
             is Series -> series.cover
             is Progress -> movie.streamIcon
-            is EpisodeProgress -> coverUrl
-            is SeriesProgress -> series.cover
+            is EpisodeProgress -> series.cover
         }?.takeIf { it.isNotBlank() }
 
     /** Yatay görsel; filmlerde sunucu vermez. */
@@ -139,8 +121,7 @@ private sealed class SpotlightContent {
         get() = when (this) {
             is Movie, is Progress -> null
             is Series -> series.backdropPath?.firstOrNull { it.isNotBlank() }
-            is EpisodeProgress -> backdropUrl?.takeIf { it.isNotBlank() } ?: episode.info?.movieImage?.takeIf { it.isNotBlank() }
-            is SeriesProgress -> series.backdropPath?.firstOrNull { it.isNotBlank() }
+            is EpisodeProgress -> series.backdropPath?.firstOrNull { it.isNotBlank() } ?: ref.image?.takeIf { it.isNotBlank() }
         }
 
     val year: String?
@@ -148,8 +129,7 @@ private sealed class SpotlightContent {
             is Movie -> splitMediaTitle(movie.name).year
             is Series -> releaseYear(series.releaseDate, series.name)
             is Progress -> splitMediaTitle(movie.name).year
-            is EpisodeProgress -> splitMediaTitle(seriesTitle).year
-            is SeriesProgress -> releaseYear(series.releaseDate, series.name)
+            is EpisodeProgress -> releaseYear(series.releaseDate, series.name)
         }
 
     val rating: String?
@@ -157,15 +137,14 @@ private sealed class SpotlightContent {
             is Movie -> formatSpotlightRating(movie.rating, movie.rating5Based)
             is Series -> formatSpotlightRating(series.rating, series.rating5Based)
             is Progress -> formatSpotlightRating(movie.rating, movie.rating5Based)
-            is EpisodeProgress -> formatSpotlightRating(episode.info?.rating, null)
-            is SeriesProgress -> formatSpotlightRating(series.rating, series.rating5Based)
+            is EpisodeProgress -> formatSpotlightRating(series.rating, series.rating5Based)
         }
 
     val eyebrow: String
         get() = when (this) {
             is Movie -> "Film"
             is Series -> "Dizi"
-            is Progress, is EpisodeProgress, is SeriesProgress -> "Kaldığın yerden"
+            is Progress, is EpisodeProgress -> "Kaldığın yerden"
         }
 
     val categorySubtitle: String?
@@ -174,7 +153,6 @@ private sealed class SpotlightContent {
             is Series -> series.genre?.takeIf { it.isNotBlank() }?.substringBefore(",")?.trim()
             is Progress -> formatRemainingDuration(progress)
             is EpisodeProgress -> formatRemainingDuration(progress)
-            is SeriesProgress -> formatRemainingDuration(progress)
         }
 
     val description: String?
@@ -182,22 +160,20 @@ private sealed class SpotlightContent {
             is Movie -> null
             is Series -> series.plot?.takeIf { it.isNotBlank() }
             is Progress -> null
-            is EpisodeProgress -> episode.info?.plot?.takeIf { it.isNotBlank() }
-                ?: episode.title.takeIf { it.isNotBlank() }
-            is SeriesProgress -> series.plot?.takeIf { it.isNotBlank() }
+            is EpisodeProgress -> ref.title.takeIf { it.isNotBlank() }
+                ?: series.plot?.takeIf { it.isNotBlank() }
         }
 
     val progressFraction: Float?
         get() = when (this) {
             is Progress -> progressFractionOf(progress)
             is EpisodeProgress -> progressFractionOf(progress)
-            is SeriesProgress -> progressFractionOf(progress)
             else -> null
         }
 
     val primaryActionLabel: String
         get() = when (this) {
-            is Progress, is EpisodeProgress, is SeriesProgress -> "Devam et"
+            is Progress, is EpisodeProgress -> "Devam et"
             else -> "İzle"
         }
 }
@@ -250,11 +226,7 @@ private fun formatSpotlightRating(raw: String?, rating5Based: Double?): String? 
 fun DashboardScreen(viewModel: MainViewModel) {
     val isTvDevice = LocalIsTvDevice.current
     val continueWatchingMovies by viewModel.continueWatchingMovies.collectAsState()
-    val currentPlayingEpisode by viewModel.currentPlayingEpisode.collectAsState()
-    val currentEpisodeCategoryId by viewModel.currentEpisodeCategoryId.collectAsState()
-    val blockedSeriesCategoryIds by viewModel.blockedSeriesCategoryIds.collectAsState()
-    val isEpisodeBlocked = currentEpisodeCategoryId in blockedSeriesCategoryIds
-    val currentSeriesInfo by viewModel.currentSeriesInfo.collectAsState()
+    val continueWatchingEpisodes by viewModel.continueWatchingEpisodes.collectAsState()
     val recentChannels by viewModel.recentChannels.collectAsState()
     val favoriteChannelsAll by viewModel.favoriteLiveStreams.collectAsState()
     val newlyAddedVodList by viewModel.recentVodPreview.collectAsState()
@@ -287,16 +259,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
         seriesCategories.firstOrNull { it.categoryId == "all" }?.itemCount?.takeIf { it > 0 } ?: newlyAddedSeriesList.size
     }
 
-    // Kaldığın Yerden Devam Et: filmler + varsa aktif dizi bölümü / kayıtlı dizi ilerlemeleri
-    val continueWatchingItems = remember(
-        continueWatchingMovies,
-        currentPlayingEpisode,
-        isEpisodeBlocked,
-        currentSeriesInfo,
-        watchProgressMap,
-        favoriteSeriesList,
-        newlyAddedSeriesList
-    ) {
+    // Kaldığın Yerden Devam Et: filmler + yarım kalan dizi bölümleri (dizi başına en son izlenen)
+    val continueWatchingItems = remember(continueWatchingMovies, continueWatchingEpisodes) {
         val merged = mutableListOf<ContinueWatchingItem>()
         val usedStreamIds = HashSet<Int>()
 
@@ -305,21 +269,9 @@ fun DashboardScreen(viewModel: MainViewModel) {
             usedStreamIds.add(movie.streamId)
         }
 
-        currentPlayingEpisode?.takeUnless { isEpisodeBlocked }?.let { (episode, seriesTitle) ->
-            val epId = episode.id.toIntOrNull()
-            val prog = epId?.let { watchProgressMap[it.toString()] }
-            if (prog != null && prog.positionMs > 10_000L && !prog.isWatched && usedStreamIds.add(prog.streamId)) {
-                val backdrop = currentSeriesInfo?.info?.backdropPath?.firstOrNull { it.isNotBlank() }
-                    ?: episode.info?.movieImage
-                merged.add(ContinueWatchingItem.Episode(prog, episode, seriesTitle, backdrop, currentSeriesInfo?.info?.cover))
-            }
-        }
-
-        val knownSeries = (favoriteSeriesList + newlyAddedSeriesList).distinctBy { it.seriesId }
-        knownSeries.forEach { series ->
-            val prog = watchProgressMap[series.seriesId.toString()]
-            if (prog != null && prog.positionMs > 10_000L && !prog.isWatched && usedStreamIds.add(prog.streamId)) {
-                merged.add(ContinueWatchingItem.Series(prog, series))
+        continueWatchingEpisodes.forEach { (progress, ref, series) ->
+            if (usedStreamIds.add(progress.streamId)) {
+                merged.add(ContinueWatchingItem.Episode(progress, ref, series))
             }
         }
 
@@ -333,12 +285,9 @@ fun DashboardScreen(viewModel: MainViewModel) {
             is ContinueWatchingItem.Movie -> SpotlightContent.Progress(firstContinue.progress, firstContinue.movie)
             is ContinueWatchingItem.Episode -> SpotlightContent.EpisodeProgress(
                 firstContinue.progress,
-                firstContinue.episode,
-                firstContinue.seriesTitle,
-                firstContinue.backdropUrl,
-                firstContinue.coverUrl
+                firstContinue.ref,
+                firstContinue.series
             )
-            is ContinueWatchingItem.Series -> SpotlightContent.SeriesProgress(firstContinue.progress, firstContinue.series)
             null -> {
                 val seriesWithBackdrop = newlyAddedSeriesList.firstOrNull { ser ->
                     ser.backdropPath?.any { it.isNotBlank() } == true
@@ -362,8 +311,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
         displayedSpotlight = target
     }
 
-    val activeSpotlight = displayedSpotlight?.takeUnless { isEpisodeBlocked && it is SpotlightContent.EpisodeProgress }
-        ?: initialSpotlight
+    // Raftan düşen bölüm (kilit kapandı, dizi gizlendi) vitrinde de kalmaz
+    val activeSpotlight = displayedSpotlight?.takeUnless { shown ->
+        shown is SpotlightContent.EpisodeProgress && continueWatchingItems.none { it.key == shown.key }
+    } ?: initialSpotlight
 
     // G-034: Ana sayfa dikey kaydırma konumu korunur
     val positionStore = viewModel.catalogPositions
@@ -423,12 +374,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                             is SpotlightContent.Movie -> viewModel.playVod(activeSpotlight.movie, resume = false)
                             is SpotlightContent.Series -> viewModel.loadSeriesDetail(activeSpotlight.series)
                             is SpotlightContent.Progress -> viewModel.playVod(activeSpotlight.movie, resume = true)
-                            is SpotlightContent.EpisodeProgress -> viewModel.playSeriesEpisode(
-                                activeSpotlight.episode,
-                                activeSpotlight.seriesTitle,
-                                resume = true
-                            )
-                            is SpotlightContent.SeriesProgress -> viewModel.loadSeriesDetail(activeSpotlight.series)
+                            is SpotlightContent.EpisodeProgress -> viewModel.resumeEpisode(activeSpotlight.ref, activeSpotlight.series)
                         }
                     },
                     onDetailClick = {
@@ -436,12 +382,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                             is SpotlightContent.Movie -> viewModel.loadVodDetail(activeSpotlight.movie)
                             is SpotlightContent.Series -> viewModel.loadSeriesDetail(activeSpotlight.series)
                             is SpotlightContent.Progress -> viewModel.loadVodDetail(activeSpotlight.movie)
-                            is SpotlightContent.EpisodeProgress -> viewModel.playSeriesEpisode(
-                                activeSpotlight.episode,
-                                activeSpotlight.seriesTitle,
-                                resume = true
-                            )
-                            is SpotlightContent.SeriesProgress -> viewModel.loadSeriesDetail(activeSpotlight.series)
+                            is SpotlightContent.EpisodeProgress -> viewModel.resumeEpisode(activeSpotlight.ref, activeSpotlight.series)
                         }
                     }
                 )
@@ -475,24 +416,16 @@ fun DashboardScreen(viewModel: MainViewModel) {
                                             is ContinueWatchingItem.Movie -> SpotlightContent.Progress(item.progress, item.movie)
                                             is ContinueWatchingItem.Episode -> SpotlightContent.EpisodeProgress(
                                                 item.progress,
-                                                item.episode,
-                                                item.seriesTitle,
-                                                item.backdropUrl,
-                                                item.coverUrl
+                                                item.ref,
+                                                item.series
                                             )
-                                            is ContinueWatchingItem.Series -> SpotlightContent.SeriesProgress(item.progress, item.series)
                                         }
                                     }
                                 },
                                 onClick = {
                                     when (item) {
                                         is ContinueWatchingItem.Movie -> viewModel.playVod(item.movie, resume = true)
-                                        is ContinueWatchingItem.Episode -> viewModel.playSeriesEpisode(
-                                            item.episode,
-                                            item.seriesTitle,
-                                            resume = true
-                                        )
-                                        is ContinueWatchingItem.Series -> viewModel.loadSeriesDetail(item.series)
+                                        is ContinueWatchingItem.Episode -> viewModel.resumeEpisode(item.ref, item.series)
                                     }
                                 }
                             )

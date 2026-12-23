@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -49,6 +50,8 @@ import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
 import com.tivimax.player.ui.components.requestFocusSafely
+import com.tivimax.player.ui.design.JawButton
+import com.tivimax.player.ui.design.JawButtonVariant
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
@@ -57,6 +60,7 @@ import com.tivimax.player.ui.live.groups.AddToGroupDialog
 import com.tivimax.player.ui.live.groups.ChannelReorderPane
 import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
 import com.tivimax.player.ui.live.groups.LiveGroups
+import com.tivimax.player.ui.player.components.LiveProgramNow
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -84,6 +88,8 @@ fun LiveTvWideScreenLayout(
     val isPlayerScreen = currentScreen is Screen.Player
     val playerInstanceVersion by viewModel.playerManager.playerInstanceVersion.collectAsState()
     val isPreviewBuffering by viewModel.playerManager.isBuffering.collectAsState()
+    val previewError by viewModel.playerManager.errorMessage.collectAsState()
+    val previewReconnect by viewModel.playerManager.reconnectStatus.collectAsState()
     var previewPlayerView by remember { mutableStateOf<PlayerView?>(null) }
 
     LaunchedEffect(previewPlayerView, playerInstanceVersion, activePreviewChannel?.streamId, isPlayerScreen) {
@@ -117,6 +123,15 @@ fun LiveTvWideScreenLayout(
     var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
     var showGroupManager by remember { mutableStateOf(false) }
     LaunchedEffect(selectedCategory) { isReorderMode = false }
+
+    // Biten programlar yenilensin diye dakikada bir ilerleyen saat
+    var nowEpochSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            nowEpochSec = System.currentTimeMillis() / 1000L
+        }
+    }
 
     // Canlı TV açıldığında aktif kategoriye otomatik odaklan
     LaunchedEffect(Unit) {
@@ -512,7 +527,13 @@ fun LiveTvWideScreenLayout(
                     }
                 } else if (finalChannels.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        if (selectedCategory == "favorites") {
+                        if (liveSearchQuery.isNotBlank()) {
+                            JawEmptyState(
+                                icon = Icons.Default.SearchOff,
+                                title = "\"$liveSearchQuery\" için sonuç yok",
+                                message = "Başka bir kelime dene."
+                            )
+                        } else if (selectedCategory == "favorites") {
                             JawEmptyState(
                                 icon = Icons.Default.StarBorder,
                                 title = "Henüz favorin yok",
@@ -524,10 +545,18 @@ fun LiveTvWideScreenLayout(
                                 title = "Bu grupta kanal yok",
                                 message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
+                        } else if (selectedCategory != "recents" && viewModel.liveLoadFailed.collectAsState().value) {
+                            JawEmptyState(
+                                icon = Icons.Default.WifiOff,
+                                title = "İçerik yüklenemedi",
+                                message = "Bağlantını kontrol edip tekrar dene.",
+                                actionLabel = "Tekrar dene",
+                                onAction = { viewModel.loadLiveStreams(selectedCategory) }
+                            )
                         } else {
                             JawEmptyState(
                                 icon = Icons.Default.FolderOpen,
-                                title = "Bu kategoride içerik yok"
+                                title = if (selectedCategory == "all") "Bu listede kanal yok" else "Bu kategoride içerik yok"
                             )
                         }
                     }
@@ -559,7 +588,7 @@ fun LiveTvWideScreenLayout(
                                 }
                             }
 
-                            LaunchedEffect(channel.streamId) {
+                            LaunchedEffect(channel.streamId, LiveProgramNow.reloadKey(epg, nowEpochSec)) {
                                 delay(150) // Hızlı kaydırırken geçilen satırlar için istek atılmasın
                                 viewModel.loadEpgSummary(channel.streamId)
                             }
@@ -811,7 +840,41 @@ fun LiveTvWideScreenLayout(
                             )
                         }
 
-                        if (isPreviewBuffering) {
+                        val hasPreviewIssue = previewReconnect != null || previewError != null
+                        if (hasPreviewIssue) {
+                            // Dar sütunda kutu yaklaşık 110dp yüksektir: üst rozetin altına iki satır ve düğme sığmalı
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.55f))
+                                    .padding(start = 10.dp, end = 10.dp, top = 28.dp, bottom = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                            ) {
+                                Text(
+                                    text = previewReconnect ?: previewError.orEmpty(),
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.Caption,
+                                    lineHeight = JawText.Body,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (previewReconnect != null) {
+                                    CircularProgressIndicator(
+                                        color = JawColors.Accent,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                } else {
+                                    JawButton(
+                                        text = "Tekrar dene",
+                                        onClick = { viewModel.retryLiveChannel(activePreviewChannel) },
+                                        variant = JawButtonVariant.SECONDARY
+                                    )
+                                }
+                            }
+                        } else if (isPreviewBuffering) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -880,7 +943,8 @@ fun LiveTvWideScreenLayout(
                         }
 
                         // Sağ Alt: Görsel "Tam ekran" ipucu rozeti (iç içe tıklama yok, tüm kart tek hedef)
-                        Row(
+                        // Hata katmanında gizlenir; dar kutuda "Tekrar dene" düğmesinin üstüne binerdi
+                        if (!hasPreviewIssue) Row(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(8.dp)
@@ -1017,9 +1081,8 @@ fun LiveTvWideScreenLayout(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        val upcomingPrograms = remember(currentEpgList) {
-                            if (currentEpgList.size > 1) currentEpgList.drop(1).take(6)
-                            else emptyList()
+                        val upcomingPrograms = remember(currentEpgList, nowEpochSec) {
+                            LiveProgramNow.split(currentEpgList, nowEpochSec).second.take(6)
                         }
 
                         if (upcomingPrograms.isNotEmpty()) {

@@ -132,9 +132,13 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
-        if (savedInstanceState == null) handleReminderIntent(intent) // G-064
-        // G-080: TV ana ekranındaki "Sıradaki" satırından açılış (yeniden oluşturmada tekrar oynatılmaz)
-        if (savedInstanceState == null) viewModel.openWatchDeepLink(intent?.data)
+        // Son uygulamalardan dönüşte sistem ilk niyeti yeniden verir; eski bildirim ya da bağlantı tekrar çalışmasın
+        val fromHistory = ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (savedInstanceState == null && !fromHistory) {
+            handleReminderIntent(intent) // G-064
+            // G-080: TV ana ekranındaki "Sıradaki" satırından açılış (yeniden oluşturmada tekrar oynatılmaz)
+            viewModel.openWatchDeepLink(intent?.data)
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val filter = IntentFilter(ACTION_PIP_PLAY_PAUSE)

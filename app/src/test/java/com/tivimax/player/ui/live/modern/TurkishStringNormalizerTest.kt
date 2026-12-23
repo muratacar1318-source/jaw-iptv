@@ -62,4 +62,12 @@ class TurkishGlobPatternTest {
     fun ozelDesenKarakterleriDuzYaziSayilir() {
         assertEquals("*[*][?][[]]1 -*", TurkishStringNormalizer.toGlobPattern("*?[]1 -"))
     }
+
+    @Test
+    fun onekDeseniAdinBasindanEslesir() {
+        assertEquals("[iIıİîÎ][tT]*", TurkishStringNormalizer.toGlobPrefixPattern("it"))
+        // Aranan yıldız karakteri korunur, yalnız baştaki joker atılır
+        assertEquals("[*][aAâÂ]*", TurkishStringNormalizer.toGlobPrefixPattern("*a"))
+        assertEquals("", TurkishStringNormalizer.toGlobPrefixPattern("  "))
+    }
 }

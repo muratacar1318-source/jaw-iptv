@@ -2,6 +2,7 @@ package com.tivimax.player.ui.vod
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,6 +55,7 @@ import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.util.LocalIsTvDevice
+import com.tivimax.player.util.UserMessages
 import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -76,6 +78,7 @@ fun VodDetailScreen(
     val isCompactWide = !isTv && configuration.screenWidthDp < 840
 
     val vodDetail by viewModel.currentVodDetail.collectAsState()
+    val isDetailFailed by viewModel.currentVodDetailFailed.collectAsState()
     val favoriteVodIds by viewModel.favoriteVodIds.collectAsState()
     val isFavorite = favoriteVodIds.contains(movie.streamId.toString())
 
@@ -109,7 +112,8 @@ fun VodDetailScreen(
     val info = vodDetail?.info
     val movieTitle = info?.name?.takeIf { it.isNotBlank() } ?: movie.name
     val mediaTitle = remember(movieTitle) { splitMediaTitle(movieTitle) }
-    val posterUrl = info?.coverBig ?: info?.movieImage ?: movie.streamIcon
+    // Sunucu bilmediği alanı boş metin gönderebilir; boş metin listedeki afişi gizlemesin
+    val posterUrl = listOf(info?.coverBig, info?.movieImage, movie.streamIcon).firstOrNull { !it.isNullOrBlank() }
 
     val qualityBadges = remember(movie.name, info?.name) {
         extractQualityBadges(movie.name + " " + (info?.name ?: ""))
@@ -129,7 +133,7 @@ fun VodDetailScreen(
         raw?.split(',', ';')?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
     }
     val ratingShort = remember(info?.rating, movie.rating, movie.rating5Based) {
-        val raw = info?.rating ?: movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) }
+        val raw = info?.rating?.takeIf { it.isNotBlank() } ?: movie.rating?.takeIf { it.isNotBlank() } ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) }
         val num = raw?.trim()?.substringBefore("/")?.replace(',', '.')?.toFloatOrNull()
         if (num != null && num > 0f) {
             if (num == num.toInt().toFloat()) "${num.toInt()}" else String.format(java.util.Locale.US, "%.1f", num)
@@ -345,6 +349,13 @@ fun VodDetailScreen(
                                 .padding(horizontal = 16.dp)
                         )
                     }
+                } else if (isDetailFailed) {
+                    item(key = "vod_info_error_mobile") {
+                        VodInfoErrorBlock(
+                            onRetry = { viewModel.loadVodDetail(movie) },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
                 }
 
                 // 4. İNCE ÇİZGİLİ META SATIRLARI (Kutusuz — Yönetmen, Oyuncular, Tür...)
@@ -516,6 +527,14 @@ fun VodDetailScreen(
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            } else if (isDetailFailed) {
+                                VodInfoErrorBlock(
+                                    onRetry = {
+                                        // Düğme yeniden denerken kaybolur; kumanda odağı boşta kalmasın
+                                        playButtonFocusRequester.requestFocusSafely()
+                                        viewModel.loadVodDetail(movie)
+                                    }
+                                )
                             }
                         }
                     }
@@ -541,6 +560,26 @@ fun VodDetailScreen(
                 }
             }
         }
+    }
+}
+
+/** Film bilgisi indirilemeyince özetin yerinde durur; film yine oynatılabilir, odak kendiliğinden buraya gelmez. */
+@Composable
+private fun VodInfoErrorBlock(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Film bilgileri yüklenemedi",
+            color = JawColors.TextSecondary,
+            fontSize = JawText.Body
+        )
+        JawButton(
+            text = "Tekrar dene",
+            variant = JawButtonVariant.SECONDARY,
+            onClick = onRetry
+        )
     }
 }
 
@@ -1163,7 +1202,10 @@ private fun openTrailer(context: android.content.Context, trailer: String?) {
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         context.startActivity(intent)
-    } catch (_: Exception) {}
+    } catch (e: Exception) {
+        Log.w("Trailer", "Fragman açılamadı (${e.javaClass.simpleName})")
+        UserMessages.show("Fragman bu cihazda açılamadı")
+    }
 }
 
 private fun formatDuration(millis: Long): String {
@@ -1200,7 +1242,8 @@ internal fun formatVodDuration(durationStr: String?, minutesStr: String?, durati
             if (h > 0) return "$h sa $m dk"
             if (m > 0) return "$m dk"
         }
-        return durationStr
+        // Sunucu süreyi bilmeyince "00:00:00" ya da "0" gönderir; bu süre gösterilmez
+        return durationStr.takeIf { s -> s.any { it in '1'..'9' } }
     }
     return null
 }

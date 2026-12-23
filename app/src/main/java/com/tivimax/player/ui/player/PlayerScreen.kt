@@ -98,6 +98,7 @@ import com.tivimax.player.ui.player.components.BouncyIconButton
 import com.tivimax.player.ui.player.components.LocalPlayerInteraction
 import com.tivimax.player.ui.player.components.LivePlayerActionBar
 import com.tivimax.player.ui.player.components.LiveMorePanel
+import com.tivimax.player.ui.player.components.LiveProgramNow
 import com.tivimax.player.ui.player.components.CastPlayingPanel
 import com.tivimax.player.ui.player.components.CastRouteButton
 import com.tivimax.player.cast.CastController
@@ -177,7 +178,8 @@ fun PlayerScreen(
     var showDualViewPicker by remember { mutableStateOf(false) }
 
     var showControls by remember { mutableStateOf(true) }
-    var isControlsLocked by remember { mutableStateOf(false) }
+    // Bölüm değişince bu ekranın durumu baştan kurulur; kilit açılmasın diye ViewModel'de tutulur
+    val isControlsLocked by viewModel.playerControlsLocked.collectAsState()
     var showChannelDrawer by remember { mutableStateOf(false) }
     var showSettingsPanel by remember { mutableStateOf(false) }
     var settingsInitialTab by remember { mutableStateOf(SettingsTab.AUDIO) }
@@ -285,6 +287,20 @@ fun PlayerScreen(
     val isFavorite = favoriteLiveIds.contains(streamId.toString())
     val epgList by viewModel.currentEpgList.collectAsState()
     val allLiveStreams by viewModel.liveStreams.collectAsState()
+
+    // Biten program kartta kalmasın: canlıda saat ilerledikçe şimdiki/sonraki program yeniden seçilir
+    var epgNowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
+    LaunchedEffect(isLive) {
+        while (isLive) {
+            epgNowSec = System.currentTimeMillis() / 1000L
+            delay(30_000L)
+        }
+    }
+    // Listenin son programı da bittiyse rehber en çok 5 dakikada bir yeniden istenir
+    val epgReloadKey = if (isLive) LiveProgramNow.reloadKey(epgList.lastOrNull(), epgNowSec) else 0L
+    LaunchedEffect(streamId, epgReloadKey) {
+        if (epgReloadKey != 0L) viewModel.loadEpgForChannel(streamId)
+    }
 
     val configuration = LocalConfiguration.current
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -477,8 +493,9 @@ fun PlayerScreen(
     val catchupSession by viewModel.catchupSession.collectAsState()
     val isCatchup = !isLive && catchupSession?.channel?.streamId == streamId
     val lastPlayedLiveChannel by viewModel.lastPlayedLiveChannel.collectAsState()
-    val previousEpisode = remember(currentEpisode) { viewModel.getPreviousEpisode() }
-    val nextEpisode = remember(currentEpisode) { viewModel.getNextEpisode() }
+    // Dizi bilgisi bölüm açıldıktan sonra da gelebilir ("Devam et" kartı); sonraki/önceki bölüm o zaman yeniden bulunur
+    val previousEpisode = remember(currentEpisode, currentSeriesInfo) { viewModel.getPreviousEpisode() }
+    val nextEpisode = remember(currentEpisode, currentSeriesInfo) { viewModel.getNextEpisode() }
     var autoNextDismissed by remember(currentEpisode) { mutableStateOf(false) }
 
     // Bölüm bittiğinde (STATE_ENDED veya son 1.5 sn) otomatik sonraki bölüme geçiş
@@ -652,6 +669,8 @@ fun PlayerScreen(
     DisposableEffect(Unit) {
         onDispose {
             playerManager.resetAutoFrameRate(activity)
+            // Kilit yalnız oynatıcıdan çıkınca sıfırlanır; bölüm değişiminde sürer
+            if (viewModel.currentScreen.value !is Screen.Player) viewModel.playerControlsLocked.value = false
             if (viewModel.currentScreen.value !is Screen.Player && !viewModel.isMiniPlayerActive.value) {
                 playerManager.stopAndClear()
             }
@@ -940,7 +959,7 @@ fun PlayerScreen(
                         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
                             val now = System.currentTimeMillis()
                             if (now - lastOkPressTime < 800L) {
-                                isControlsLocked = false
+                                viewModel.playerControlsLocked.value = false
                                 showLockBanner = false
                                 showInfoBanner("Ekran kilidi açıldı")
                                 return@onPreviewKeyEvent true
@@ -1290,7 +1309,7 @@ fun PlayerScreen(
                     onDoubleTap = { offset ->
                         registerInteraction()
                         if (isControlsLocked) {
-                            isControlsLocked = false
+                            viewModel.playerControlsLocked.value = false
                             showLockBanner = false
                             showInfoBanner("Ekran kilidi açıldı")
                         } else {
@@ -1644,7 +1663,7 @@ fun PlayerScreen(
                                 shape = CircleShape,
                                 drawFocusBorder = false,
                                 scale = 1.05f,
-                                onClick = { isControlsLocked = false },
+                                onClick = { viewModel.playerControlsLocked.value = false },
                                 onFocusStateChange = { isUnlockFocused = it }
                             )
                     ) {
@@ -1959,8 +1978,9 @@ fun PlayerScreen(
                                     isActive = isControlsLocked,
                                     size = if (isPortrait) 36.dp else 40.dp,
                                     onClick = {
-                                        isControlsLocked = !isControlsLocked
-                                        if (!isControlsLocked) {
+                                        val lockNow = !viewModel.playerControlsLocked.value
+                                        viewModel.playerControlsLocked.value = lockNow
+                                        if (!lockNow) {
                                             showLockBanner = false
                                             showInfoBanner("Ekran kilidi açıldı")
                                         } else {
@@ -2111,16 +2131,19 @@ fun PlayerScreen(
                             ) {
                                 val currentChannel = allLiveStreams.find { it.streamId == streamId }
                                     ?: LiveStream(streamId = streamId, name = title, categoryId = categoryId)
+                                val (currentProgram, nextPrograms) = remember(epgList, epgNowSec) {
+                                    LiveProgramNow.split(epgList, epgNowSec)
+                                }
 
                                 // BİRLEŞİK ALT BİLGİ PANELİ & AKSİYON DOCK'U
                                 TiviBottomInfoCard(
                                     visible = (showControls || showBottomInfoCard) && !showOverlayGuide,
                                     channel = currentChannel,
-                                    epg = epgList.firstOrNull(),
+                                    epg = currentProgram,
                                     isFavorite = isFavorite,
                                     diagnostics = streamDiagnostics,
                                     onToggleFavorite = { viewModel.toggleFavoriteLive(streamId.toString()) },
-                                    upcomingEpg = epgList.drop(1).take(3),
+                                    upcomingEpg = nextPrograms.take(3),
                                     onDismiss = {
                                         showControls = false
                                         showBottomInfoCard = false
@@ -2180,7 +2203,7 @@ fun PlayerScreen(
                                     // MOBİL: canlı yayındaki gibi sade alt şerit — opak panel yok, etiketsiz küçük ikonlar.
                                     // Oynat/duraklat ve ±10 sn ekranın ortasında olduğundan burada tekrarlanmaz.
                                     val hasSubtitlesActiveMobile = subtitleTracks.any { it.isSelected }
-                                    val hasEpisodesMobile = currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
+                                    val hasEpisodesMobile = currentEpisode != null && currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
                                     val mobileIconSize = if (isPortrait) 34.dp else 38.dp
                                     Column(
                                         modifier = Modifier
@@ -2363,7 +2386,7 @@ fun PlayerScreen(
                                         // 2. TIVIMATE YATAY YUVARLAK İKON + ETİKET ŞERİDİ
                                         val hasSubtitlesActive = subtitleTracks.any { it.isSelected }
                                         val speedLabel = if (playbackSpeed != 1.0f) "${playbackSpeed}x" else "Hız"
-                                        val hasEpisodes = currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
+                                        val hasEpisodes = currentEpisode != null && currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
 
                                         Box(
                                             modifier = Modifier.fillMaxWidth(),
@@ -2941,7 +2964,7 @@ fun PlayerScreen(
         )
 
         // BÖLÜMLER ÇEKMECESİ (sağ kenar tam yükseklik yarı saydam çekmece, 0.5dp sol çizgi, dış köşe yuvarlaklığı yok)
-        if (currentSeriesInfo != null) {
+        if (currentEpisode != null && currentSeriesInfo != null) {
             val episodesMap = currentSeriesInfo?.episodes ?: emptyMap()
             val seasonKeys = remember(episodesMap) {
                 episodesMap.keys.sortedBy { it.toIntOrNull() ?: 0 }
@@ -3256,10 +3279,12 @@ fun PlayerScreen(
 
         // ÇİFT EKRAN KANAL SEÇİCİ DİYALOĞU (G-023)
         if (isLive) {
+            // Seçici, Canlı ekranında seçili kategoriyle sınırlı kalmasın
+            val pickerStreams by viewModel.allLiveStreams.collectAsState()
             DualViewChannelPicker(
                 visible = showDualViewPicker,
                 isPortrait = isPortrait,
-                liveStreams = allLiveStreams,
+                liveStreams = pickerStreams,
                 currentStreamId = streamId,
                 onChannelSelected = { channel ->
                     viewModel.startDualView(channel)

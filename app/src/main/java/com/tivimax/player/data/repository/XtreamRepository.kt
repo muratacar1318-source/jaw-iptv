@@ -109,6 +109,27 @@ class XtreamRepository(private val context: Context? = null) {
         seriesCategoriesCache.clear()
     }
 
+    /**
+     * Liste başka sağlayıcıya çevrilince eski içeriği (kanal, film, dizi, kategoriler, rehber) siler.
+     * Veri sildiği için yalnız [dbName] hâlâ açık veritabanıysa çalışır; bu arada geçilen başka liste boşalmaz.
+     */
+    suspend fun clearContent(dbName: String) {
+        dbSwitchMutex.withLock {
+            val db = database ?: return
+            if (AppDatabase.getCurrentDbName() != dbName) return
+            db.withTransaction {
+                db.liveDao().clearAllStreams()
+                db.liveDao().clearCategories()
+                db.vodDao().clearAllStreams()
+                db.vodDao().clearCategories()
+                db.seriesDao().clearAllStreams()
+                db.seriesDao().clearCategories()
+                db.epgDao().deleteAll()
+            }
+            clearMemoryCaches()
+        }
+    }
+
     // 0ms gecikme için Bellek İçi Önbellek (In-Memory Cache)
     private val liveStreamsCache = ConcurrentHashMap<String, List<LiveStream>>()
     private val vodStreamsCache = ConcurrentHashMap<String, List<VodStream>>()
@@ -1279,11 +1300,18 @@ class XtreamRepository(private val context: Context? = null) {
         }
     }
 
+    /** Sorgu değişkeni sınırı aşılmasın: çok uzun kümede sorguda eleme yapılmaz, çağıran zaten süzer. */
+    private fun searchExclusions(ids: Set<String>): List<String> = if (ids.size > 900) emptyList() else ids.toList()
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun searchLiveStreamsFlow(query: String, categoryId: String? = null): Flow<List<LiveStream>> = activeDbFlow.flatMapLatest { db ->
+    fun searchLiveStreamsFlow(query: String, categoryId: String? = null, excludedCategoryIds: Set<String> = emptySet()): Flow<List<LiveStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.liveDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
+            dao.searchStreams(
+                TurkishStringNormalizer.toGlobPattern(query),
+                TurkishStringNormalizer.toGlobPrefixPattern(query),
+                searchExclusions(excludedCategoryIds)
+            )
         } else {
             dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
@@ -1497,10 +1525,14 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun searchVodStreamsFlow(query: String, categoryId: String? = null): Flow<List<VodStream>> = activeDbFlow.flatMapLatest { db ->
+    fun searchVodStreamsFlow(query: String, categoryId: String? = null, excludedCategoryIds: Set<String> = emptySet()): Flow<List<VodStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.vodDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
+            dao.searchStreams(
+                TurkishStringNormalizer.toGlobPattern(query),
+                TurkishStringNormalizer.toGlobPrefixPattern(query),
+                searchExclusions(excludedCategoryIds)
+            )
         } else {
             dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
@@ -1517,7 +1549,7 @@ class XtreamRepository(private val context: Context? = null) {
             cleanCat == null -> dao.getAllStreams()
             else -> dao.getStreamsByCategory(cleanCat)
         }
-        rows.map { list -> list.map { it.toModel() } }
+        rows.map { list -> orderVodRows(list, isM3uPlaylist, sort).map { it.toModel() } }
     }
 
     fun getPagedVodStreams(categoryId: String? = null): PagingSource<Int, VodStreamEntity>? {
@@ -1714,10 +1746,14 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun searchSeriesStreamsFlow(query: String, categoryId: String? = null): Flow<List<SeriesStream>> = activeDbFlow.flatMapLatest { db ->
+    fun searchSeriesStreamsFlow(query: String, categoryId: String? = null, excludedCategoryIds: Set<String> = emptySet()): Flow<List<SeriesStream>> = activeDbFlow.flatMapLatest { db ->
         val dao = db?.seriesDao() ?: return@flatMapLatest flowOf(emptyList())
         val sourceFlow = if (categoryId.isNullOrEmpty() || categoryId == "all") {
-            dao.searchStreams(TurkishStringNormalizer.toGlobPattern(query))
+            dao.searchStreams(
+                TurkishStringNormalizer.toGlobPattern(query),
+                TurkishStringNormalizer.toGlobPrefixPattern(query),
+                searchExclusions(excludedCategoryIds)
+            )
         } else {
             dao.searchStreamsInCategory(categoryId, TurkishStringNormalizer.toGlobPattern(query))
         }
@@ -1926,6 +1962,13 @@ class XtreamRepository(private val context: Context? = null) {
 
         /** Hazır sorguların veremediği sıralamalar; ötekiler listenin kendi sırasıdır. */
         private val SORTED_QUERIES = setOf("NAME_ASC", "NAME_DESC", "RATING_DESC", "ADDED_DESC")
+
+        /**
+         * M3U'da film kimliği adresten üretildiği için veritabanı sırası rastgeledir; varsayılan sırada
+         * filmler listedeki yerine (num) göre dizilir. Xtream'de ve seçilmiş sıralamada sıra değişmez.
+         */
+        internal fun orderVodRows(rows: List<VodStreamEntity>, isM3u: Boolean, sort: String): List<VodStreamEntity> =
+            if (isM3u && sort !in SORTED_QUERIES) rows.sortedBy { it.num } else rows
 
         /**
          * Eski içerik/kategori silme için ortak güvenlik filtresi:

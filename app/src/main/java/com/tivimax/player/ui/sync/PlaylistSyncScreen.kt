@@ -62,7 +62,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
             val isSynced = viewModel.preferences.isPlaylistSyncedFlow.first()
             if (isSynced) {
                 if (!viewModel.navigateBack()) {
-                    viewModel.navigateTo(Screen.Home)
+                    viewModel.navigateTo(Screen.Home, addToBackStack = false)
                 }
             } else {
                 // Yeni liste kurulamadıysa kullanıcı giriş ekranına değil, çalışan listesine döner
@@ -298,7 +298,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                             primaryFocusRequester = primaryActionFocusRequester,
                             onRetry = { viewModel.retryFailedSyncStep() },
                             onBack = { handleExit() },
-                            onEnterHome = { viewModel.navigateTo(Screen.Home) }
+                            onEnterHome = { viewModel.navigateTo(Screen.Home, addToBackStack = false) }
                         )
                     }
                 }
@@ -457,7 +457,7 @@ fun PlaylistSyncScreen(viewModel: MainViewModel) {
                         primaryFocusRequester = primaryActionFocusRequester,
                         onRetry = { viewModel.retryFailedSyncStep() },
                         onBack = { handleExit() },
-                        onEnterHome = { viewModel.navigateTo(Screen.Home) }
+                        onEnterHome = { viewModel.navigateTo(Screen.Home, addToBackStack = false) }
                     )
                 }
 

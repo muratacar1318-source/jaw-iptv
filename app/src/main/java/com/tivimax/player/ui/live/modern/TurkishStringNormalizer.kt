@@ -66,6 +66,9 @@ object TurkishStringNormalizer {
         return sb.append('*').toString()
     }
 
+    /** [toGlobPattern] deseninin "adı bununla başlayan" biçimi ("it" -> `[iI..][tT]*`). Boş sorgu için boş dize döner. */
+    fun toGlobPrefixPattern(query: String?): String = toGlobPattern(query).drop(1)
+
     private fun normalizeChar(c: Char): Char = when (c) {
         'I', 'İ', 'ı', 'î', 'Î' -> 'i'
         'Ğ', 'ğ' -> 'g'

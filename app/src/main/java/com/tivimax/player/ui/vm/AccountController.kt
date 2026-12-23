@@ -15,9 +15,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
+
+/** M3U bağlantı testi adresi: yalnız sunucu kökü. Liste adresi şifre içerir, isteği de listeyi baştan ürettirebilir. */
+internal fun testAddress(m3uUrl: String): String = m3uUrl.toHttpUrl().resolve("/")!!.toString()
 
 /**
  * G-054: Hesap/abonelik bilgisi, içerik sayıları ve bağlantı (hız) testi
@@ -172,8 +176,11 @@ class AccountController(
 
             withContext(Dispatchers.IO) {
                 try {
+                    // M3U listede sunucu adresi boştur; varsayılan sunucu değil listenin kendi sunucusu ölçülür
+                    val active = playlistRepository.getActivePlaylist()
+                    val target = if (active?.isM3u == true) testAddress(active.m3uUrl) else repository.serverUrl
                     val startTime = System.currentTimeMillis()
-                    val req = Request.Builder().url(repository.serverUrl).head().build()
+                    val req = Request.Builder().url(target).head().build()
                     val ping = speedTestClient.newCall(req).execute().use {
                         System.currentTimeMillis() - startTime
                     }

@@ -32,7 +32,8 @@ fun LiveTvTopBar(
     onViewModeToggle: () -> Unit,
     onOpenSortSheet: () -> Unit,
     onToggleShelfLayout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showSort: Boolean = true
 ) {
     Row(
         modifier = modifier
@@ -66,12 +67,14 @@ fun LiveTvTopBar(
                 onClick = onViewModeToggle
             )
 
-            TopBarActionIcon(
-                icon = Icons.AutoMirrored.Filled.Sort,
-                contentDescription = "Sırala",
-                tint = JawColors.TextPrimary,
-                onClick = onOpenSortSheet
-            )
+            if (showSort) {
+                TopBarActionIcon(
+                    icon = Icons.AutoMirrored.Filled.Sort,
+                    contentDescription = "Sırala",
+                    tint = JawColors.TextPrimary,
+                    onClick = onOpenSortSheet
+                )
+            }
 
             TopBarActionIcon(
                 icon = Icons.Default.ViewCarousel,

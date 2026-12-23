@@ -4,6 +4,14 @@ import java.net.URLEncoder
 
 /** Kullanıcı adı/şifre gibi değerleri adrese güvenle yerleştirir. Harf, rakam, `_`, `-`, `.` aynen kalır. */
 object UrlParts {
+    private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
+
+    /** Kullanıcının yazdığı adres: baştaki "http://" yoksa eklenir; boş değer boş kalır. */
+    fun withScheme(v: String): String {
+        val t = v.trim()
+        return if (t.isEmpty() || SCHEME.containsMatchIn(t)) t else "http://$t"
+    }
+
     /** Sorgu parametresi değeri (`?username=…`). */
     fun query(v: String): String = URLEncoder.encode(v, "UTF-8")
 

@@ -170,7 +170,7 @@ fun QuickPlaylistSwitchDialog(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = pl.username,
+                                            text = if (pl.isM3u) "Liste adresi" else pl.username,
                                             color = JawColors.TextMuted,
                                             fontSize = JawText.Caption,
                                             maxLines = 1,

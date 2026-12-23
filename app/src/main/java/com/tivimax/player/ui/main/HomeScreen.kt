@@ -168,8 +168,10 @@ fun HomeScreen(viewModel: MainViewModel) {
 
     // Basılan düğme ekrandan kalkınca (Klasik liste, Tümü, Raflara dön) kumanda odaksız kalmasın.
     // Ekran kendi odağını verdiyse (açılan afişe dönüş gibi) araya girilmez.
-    LaunchedEffect(selectedTab, tvContentHasFocus, tvRailHasFocus, isSwitchingPlaylist) {
-        if (!isTvDevice || selectedTab == HomeTab.LIVE_TV || isSwitchingPlaylist) return@LaunchedEffect
+    // Hatırlatma kartı açıkken odak kartta kalır; kart kapanınca içeriğe döner.
+    val reminder by viewModel.inAppReminder.collectAsState()
+    LaunchedEffect(selectedTab, tvContentHasFocus, tvRailHasFocus, isSwitchingPlaylist, reminder == null) {
+        if (!isTvDevice || selectedTab == HomeTab.LIVE_TV || isSwitchingPlaylist || reminder != null) return@LaunchedEffect
         if (tvContentHasFocus || tvRailHasFocus) return@LaunchedEffect
         delay(500)
         moveFocusToTvContent()
@@ -219,8 +221,10 @@ fun HomeScreen(viewModel: MainViewModel) {
         }
     }
 
-    val activeCons = userInfo?.activeCons?.ifEmpty { "1" } ?: "1"
-    val maxCons = userInfo?.maxConnections?.ifEmpty { "1" } ?: "1"
+    // Bilinmeyen değer null kalır, sayaç gizlenir; M3U listede hesap bilgisi yoktur
+    val isM3uList = activePlaylist?.isM3u == true
+    val activeCons = userInfo?.activeCons?.trim()?.ifBlank { null }?.takeIf { !isM3uList }
+    val maxCons = userInfo?.maxConnections?.trim()?.ifBlank { null }?.takeIf { !isM3uList }
 
     if (isTvDevice) {
         // ANDROID TV: solda simge şeridi, odak gelince içeriğin üstüne açılan ana menü.
@@ -454,7 +458,13 @@ fun HomeScreen(viewModel: MainViewModel) {
     updateInfo?.let { info ->
         val updateFocusRequester = remember { FocusRequester() }
 
-        LaunchedEffect(info.tagName) {
+        // Kurulum iptal edilirse ilerleme 100'de kalır; pencere düğmesiz kalmasın
+        val updateDownloaded = downloadProgress == 100
+        val updateButtonsVisible = downloadProgress == null || updateDownloaded
+
+        // Düğmeler geri gelince TV odağı yeniden verilir
+        LaunchedEffect(info.tagName, updateButtonsVisible) {
+            if (!updateButtonsVisible) return@LaunchedEffect
             repeat(3) {
                 withFrameNanos { }
                 delay(70)
@@ -463,7 +473,10 @@ fun HomeScreen(viewModel: MainViewModel) {
         }
 
         AlertDialog(
-            onDismissRequest = { viewModel.snoozeUpdate(info, hours = 24) },
+            onDismissRequest = {
+                // İndirme başladıysa kapatmak erteleme sayılmaz
+                if (downloadProgress == null) viewModel.snoozeUpdate(info, hours = 24) else viewModel.dismissUpdate()
+            },
             containerColor = JawColors.Surface,
             shape = JawShapes.Large,
             title = {
@@ -548,11 +561,13 @@ fun HomeScreen(viewModel: MainViewModel) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (downloadProgress == 100) "İndirme tamamlandı, kuruluyor…" else "Güncelleme indiriliyor…",
+                                    text = if (updateDownloaded) "İndirildi. Kurulum tamamlanmadıysa tekrar dene." else "Güncelleme indiriliyor…",
                                     color = JawColors.Accent,
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "%$downloadProgress",
                                     color = JawColors.TextPrimary,
@@ -575,7 +590,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                 }
             },
             confirmButton = {
-                if (downloadProgress == null) {
+                if (updateButtonsVisible) {
                     Surface(
                         shape = JawShapes.Medium,
                         color = JawColors.Accent,
@@ -600,7 +615,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Şimdi indir ve kur",
+                                text = if (updateDownloaded) "Tekrar dene" else "Şimdi indir ve kur",
                                 color = JawColors.OnAccent,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
@@ -612,7 +627,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                 }
             },
             dismissButton = {
-                if (downloadProgress == null) {
+                if (updateButtonsVisible) {
                     Surface(
                         shape = JawShapes.Medium,
                         color = JawColors.SurfaceVariant,
@@ -622,7 +637,9 @@ fun HomeScreen(viewModel: MainViewModel) {
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
                                 focusedBorderColor = JawColors.FocusBorder,
-                                onClick = { viewModel.snoozeUpdate(info, hours = 24) }
+                                onClick = {
+                                    if (updateDownloaded) viewModel.dismissUpdate() else viewModel.snoozeUpdate(info, hours = 24)
+                                }
                             )
                     ) {
                         Row(
@@ -631,13 +648,13 @@ fun HomeScreen(viewModel: MainViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Schedule,
+                                imageVector = if (updateDownloaded) Icons.Default.Close else Icons.Default.Schedule,
                                 contentDescription = null,
                                 tint = JawColors.TextPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Daha sonra",
+                                text = if (updateDownloaded) "Kapat" else "Daha sonra",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 color = JawColors.TextPrimary,

@@ -58,6 +58,7 @@ import androidx.compose.ui.text.withStyle
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.tv.JawSearchField
 import kotlinx.coroutines.delay
 
 // ============================================================================
@@ -78,10 +79,19 @@ fun TiviOverlayGuide(
         exit = slideOutHorizontally(tween(140), targetOffsetX = { -it }) + fadeOut(tween(140))
     ) {
         val categories by viewModel.visibleLiveCategories.collectAsState()
-        val allLiveStreams by viewModel.liveStreams.collectAsState()
+        // Canlı ekranındaki kategori ve aramayla süzülmüş liste değil, bütün kanallar
+        val allLiveStreams by viewModel.allLiveStreams.collectAsState()
         val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
         val recentChannels by viewModel.recentChannels.collectAsState()
         val epgSummaryMap by viewModel.epgSummaryMap.collectAsState()
+        // Biten programların satırı yenilensin diye dakikada bir ilerleyen saat
+        var nowEpochSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(60_000L)
+                nowEpochSec = System.currentTimeMillis() / 1000L
+            }
+        }
         // G-081: Gruplarım (yalnız gösterim; kullanıcı sırasıyla)
         val liveGroupCategories by viewModel.liveGroupCategories.collectAsState()
         val liveGroupStreams by viewModel.liveGroupStreams.collectAsState()
@@ -273,26 +283,10 @@ fun TiviOverlayGuide(
                                 .fillMaxWidth()
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            OutlinedTextField(
-                                keyboardOptions = tvKeyboardOptions(),
+                            JawSearchField(
                                 value = channelSearchQuery,
                                 onValueChange = { channelSearchQuery = it },
-                                placeholder = { Text("Kanal ara...", fontSize = JawText.Caption, color = JawColors.TextMuted) },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JawColors.TextSecondary, modifier = Modifier.size(16.dp)) },
-                                singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = JawColors.Accent,
-                                    unfocusedBorderColor = JawColors.Border,
-                                    focusedTextColor = JawColors.TextPrimary,
-                                    unfocusedTextColor = JawColors.TextPrimary,
-                                    focusedContainerColor = JawColors.SurfaceVariant,
-                                    unfocusedContainerColor = Color.White.copy(alpha = 0.05f)
-                                ),
-                                shape = JawShapes.Small,
-                                modifier = Modifier
-                                    .tvOpenKeyboardOnOk()
-                                    .fillMaxWidth()
-                                    .height(44.dp)
+                                placeholder = "Kanal ara"
                             )
                         }
 
@@ -323,10 +317,9 @@ fun TiviOverlayGuide(
                                 val isPlayingThis = channel.streamId == currentStreamId
                                 val epg = epgSummaryMap[channel.streamId]
 
-                                LaunchedEffect(channel.streamId) {
-                                    if (epg == null) {
-                                        viewModel.loadEpgSummary(channel.streamId)
-                                    }
+                                // Bilgi tazeyse loadEpgSummary hemen döner; program bittiyse en çok 5 dakikada bir yenilenir
+                                LaunchedEffect(channel.streamId, LiveProgramNow.reloadKey(epg, nowEpochSec)) {
+                                    viewModel.loadEpgSummary(channel.streamId)
                                 }
 
                                 GuideChannelItem(
@@ -679,8 +672,8 @@ fun TiviBottomInfoCard(
                     if (channel.programProgress > 0f) channel.programProgress else null
                 )
 
-                val rawNext = channel.nextProgram ?: epg?.getDecodedDescription()
-                val nextProg = rawNext?.decodeBase64IfNeeded()?.trim() ?: ""
+                val nextProg = channel.nextProgram?.decodeBase64IfNeeded()?.trim()?.takeIf { it.isNotBlank() }
+                    ?: upcomingEpg.firstOrNull()?.getDecodedTitle().orEmpty()
 
                 // Düz metin yayın teknik özeti (parlak renkli hap rozet yok)
                 val hasRes = diagnostics.resolutionBadge.isNotBlank()
@@ -1049,8 +1042,8 @@ fun TiviBottomInfoCard(
                             Spacer(modifier = Modifier.height(6.dp))
                         }
 
-                        // Sıradaki Program
-                        if (nextProg.isNotBlank()) {
+                        // Sıradaki Program (alttaki "Sonraki programlar" listesi varken aynı program iki kez yazılmaz)
+                        if (nextProg.isNotBlank() && upcomingEpg.isEmpty()) {
                             Text(
                                 text = "Sonraki · $nextProg",
                                 color = JawColors.TextSecondary,

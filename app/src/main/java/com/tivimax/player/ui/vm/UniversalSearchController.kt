@@ -32,7 +32,11 @@ class UniversalSearchController(
     private val preferences: UserPreferences,
     private val allowedLiveCategoryIds: () -> Set<String>,
     private val allowedVodCategoryIds: () -> Set<String>,
-    private val allowedSeriesCategoryIds: () -> Set<String>
+    private val allowedSeriesCategoryIds: () -> Set<String>,
+    // Gizli ve kilitli kategoriler sorguda elenir; yoksa sınırlı sonuç yerini onlar doldurur
+    private val blockedLiveCategoryIds: () -> Set<String>,
+    private val blockedVodCategoryIds: () -> Set<String>,
+    private val blockedSeriesCategoryIds: () -> Set<String>
 ) {
     val searchQuery = MutableStateFlow("")
     val searchFilter = MutableStateFlow(SearchFilter.ALL)
@@ -104,7 +108,9 @@ class UniversalSearchController(
             val qUpperTr = clean.uppercase(Locale.forLanguageTag("tr-TR"))
             val qUpperEn = clean.uppercase(Locale.ENGLISH)
             val qNorm = TurkishStringNormalizer.normalize(clean)
+            // Yazılışların çoğu aynı desene iner; aynı sorgu ikinci kez çalıştırılmaz
             val variants = setOf(clean, qLower, qUpperTr, qUpperEn, qNorm).filter { it.length >= 2 }
+                .distinctBy { TurkishStringNormalizer.toGlobPattern(it) }
 
             val needLive = activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.LIVE
             val needVod = activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.MOVIES
@@ -120,7 +126,7 @@ class UniversalSearchController(
                     val liveMap = mutableMapOf<Int, LiveStream>()
                     for (v in variants) {
                         try {
-                            val list = repository.searchLiveStreamsFlow(v).first()
+                            val list = repository.searchLiveStreamsFlow(v, excludedCategoryIds = blockedLiveCategoryIds()).first()
                             for (stream in list) {
                                 if (stream.categoryId in allowedLiveCats && TurkishStringNormalizer.matches(stream.name, clean)) {
                                     liveMap[stream.streamId] = stream
@@ -131,7 +137,10 @@ class UniversalSearchController(
                         }
                     }
                     liveMap.values.sortedWith(
+                        // Birebir ad en üstte: 30'luk kesmede de kaybolmaz
                         compareByDescending<LiveStream> {
+                            TurkishStringNormalizer.normalize(it.name) == qNorm
+                        }.thenByDescending {
                             TurkishStringNormalizer.normalize(it.name).startsWith(qNorm)
                         }.thenBy { it.name }
                     ).take(30)
@@ -142,7 +151,7 @@ class UniversalSearchController(
                     val vodMap = mutableMapOf<Int, VodStream>()
                     for (v in variants) {
                         try {
-                            val list = repository.searchVodStreamsFlow(v).first()
+                            val list = repository.searchVodStreamsFlow(v, excludedCategoryIds = blockedVodCategoryIds()).first()
                             for (stream in list) {
                                 if (stream.categoryId in allowedVodCats && TurkishStringNormalizer.matches(stream.name, clean)) {
                                     vodMap[stream.streamId] = stream
@@ -154,6 +163,8 @@ class UniversalSearchController(
                     }
                     vodMap.values.sortedWith(
                         compareByDescending<VodStream> {
+                            TurkishStringNormalizer.normalize(it.name) == qNorm
+                        }.thenByDescending {
                             TurkishStringNormalizer.normalize(it.name).startsWith(qNorm)
                         }.thenBy { it.name }
                     ).take(30)
@@ -164,7 +175,7 @@ class UniversalSearchController(
                     val seriesMap = mutableMapOf<Int, SeriesStream>()
                     for (v in variants) {
                         try {
-                            val list = repository.searchSeriesStreamsFlow(v).first()
+                            val list = repository.searchSeriesStreamsFlow(v, excludedCategoryIds = blockedSeriesCategoryIds()).first()
                             for (stream in list) {
                                 if (stream.categoryId in allowedSeriesCats && TurkishStringNormalizer.matches(stream.name, clean)) {
                                     seriesMap[stream.seriesId] = stream
@@ -176,6 +187,8 @@ class UniversalSearchController(
                     }
                     seriesMap.values.sortedWith(
                         compareByDescending<SeriesStream> {
+                            TurkishStringNormalizer.normalize(it.name) == qNorm
+                        }.thenByDescending {
                             TurkishStringNormalizer.normalize(it.name).startsWith(qNorm)
                         }.thenBy { it.name }
                     ).take(30)

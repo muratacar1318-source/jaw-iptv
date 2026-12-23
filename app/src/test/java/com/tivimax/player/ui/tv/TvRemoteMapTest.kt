@@ -45,6 +45,17 @@ class TvRemoteMapTest {
     }
 
     @Test
+    fun `kanal ipucu yalniz iki yon de kanal geziyorsa gosterilir`() {
+        assertTrue(TvRemoteMap().canZapWithArrows)
+        assertFalse(TvRemoteMap().with(TvRemoteSlot.UP, TvRemoteAction.INFO).canZapWithArrows)
+        assertFalse(TvRemoteMap().with(TvRemoteSlot.DOWN, TvRemoteAction.QUICK_MENU).canZapWithArrows)
+        val swapped = TvRemoteMap()
+            .with(TvRemoteSlot.UP, TvRemoteAction.PREVIOUS_CHANNEL)
+            .with(TvRemoteSlot.DOWN, TvRemoteAction.NEXT_CHANNEL)
+        assertTrue(swapped.canZapWithArrows)
+    }
+
+    @Test
     fun `atanan is panel yokken calisir`() {
         val state = TvPlayerPanelState()
         state.remote = TvRemoteMap()

@@ -194,7 +194,8 @@ private fun ProfileCard(
 @Composable
 private fun SubscriptionCard(userInfo: XtreamUserInfo?) {
     SettingsGroupCard(title = "Abonelik bilgileri") {
-        val expDateFormatted = AccountInfoFormatter.formatExpDate(userInfo?.expDate)
+        // Hesap bilgisi henüz alınmadıysa "Süresiz" demek yanıltır
+        val expDateFormatted = if (userInfo == null) "Bilinmiyor" else AccountInfoFormatter.formatExpDate(userInfo.expDate)
         SettingsInfoRow(
             label = "Bitiş tarihi",
             value = expDateFormatted

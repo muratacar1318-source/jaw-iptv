@@ -3,6 +3,7 @@ package com.tivimax.player.ui.live.modern
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.WifiOff
 import com.tivimax.player.ui.design.JawEmptyState
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.SwapVert
@@ -69,8 +70,10 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * Modern ve Akıcı Canlı TV Dikey Telefon Düzeni.
@@ -161,11 +164,14 @@ fun LiveTvModernPortraitLayout(
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
 
-    // Canlı TV sekmesine tekrar dokunulduğunda en üste yumuşak kaydır
+    // Canlı TV sekmesine tekrar dokunulduğunda en üste yumuşak kaydır.
+    // Ekranda olmayan görünümün kaydırması ilk çizimine dek bekler; ötekini tutmasın diye ayrı başlatılır
     LaunchedEffect(Unit) {
         viewModel.scrollToTopLiveEvent.collectLatest {
-            listState.animateScrollToItem(0)
-            gridState.animateScrollToItem(0)
+            coroutineScope {
+                launch { listState.animateScrollToItem(0) }
+                launch { gridState.animateScrollToItem(0) }
+            }
         }
     }
 
@@ -174,8 +180,8 @@ fun LiveTvModernPortraitLayout(
     LaunchedEffect(selectedCategory) {
         if (shownCategory == selectedCategory) return@LaunchedEffect
         shownCategory = selectedCategory
-        listState.scrollToItem(0)
-        gridState.scrollToItem(0)
+        launch { listState.scrollToItem(0) }
+        launch { gridState.scrollToItem(0) }
     }
 
     // Kategorilerde aramayı ViewModel arka planda yapar; burada yalnız kısa listeler süzülür
@@ -371,7 +377,9 @@ fun LiveTvModernPortraitLayout(
                 viewModel.setLiveViewMode(nextMode)
             },
             onOpenSortSheet = { showSortSheet = true },
-            onToggleShelfLayout = { viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_SHELF) }
+            onToggleShelfLayout = { viewModel.setLiveLayoutMode(UserPreferences.LIVE_LAYOUT_SHELF) },
+            // Favoriler, gruplar ve son izlenenler kendi sırasıyla gelir; bu seçim onları değiştirmez
+            showSort = !LiveGroups.isReorderable(selectedCategory) && selectedCategory != "recents"
         )
 
         // 3. YATAY KATEGORİ ÇİP SATIRI ("Tümü", "Favoriler", kategoriler, "Tümü ▾")
@@ -517,10 +525,18 @@ fun LiveTvModernPortraitLayout(
                                 title = "Bu grupta kanal yok",
                                 message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
+                        } else if (selectedCategory != "recents" && viewModel.liveLoadFailed.collectAsState().value) {
+                            JawEmptyState(
+                                icon = Icons.Default.WifiOff,
+                                title = "İçerik yüklenemedi",
+                                message = "Bağlantını kontrol edip tekrar dene.",
+                                actionLabel = "Tekrar dene",
+                                onAction = { viewModel.loadLiveStreams(selectedCategory) }
+                            )
                         } else {
                             JawEmptyState(
                                 icon = Icons.Default.FolderOpen,
-                                title = "Bu kategoride içerik yok"
+                                title = if (selectedCategory == "all") "Bu listede kanal yok" else "Bu kategoride içerik yok"
                             )
                         }
 
@@ -668,10 +684,9 @@ fun LiveTvModernPortraitLayout(
                                     onChannelClick = { viewModel.playLiveChannel(channel) },
                                     onFavoriteToggle = { viewModel.toggleFavoriteLive(channel.streamId.toString()) },
                                     onLoadEpg = { viewModel.loadEpgSummary(channel.streamId) },
-                                    onShowEpgDetail = {
-                                        viewModel.epgSummaryMap.value[channel.streamId]?.let { prog ->
-                                            onSelectProgramDetail(channel, prog)
-                                        }
+                                    // Program bilgisi yoksa menüde "Program rehberi" satırı görünmez
+                                    onShowEpgDetail = epgSummaryMap[channel.streamId]?.let { prog ->
+                                        { onSelectProgramDetail(channel, prog) }
                                     },
                                     onAddToGroup = { groupDialogChannel = channel },
                                     nowEpochSec = nowEpochSec

@@ -6,12 +6,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.tivimax.player.data.config.AppConfig
+import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.preferences.appDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class PlaylistRepository(private val context: Context) {
 
@@ -61,6 +63,39 @@ class PlaylistRepository(private val context: Context) {
                 return currentActiveId
             }
             return remainingPlaylists.firstOrNull()?.id
+        }
+
+        /** Aynı hesabın (ya da aynı liste adresinin) kurulumu bitmemiş kaydı; yeniden girişte ikinci kayıt açılmaz. */
+        fun findUnfinished(
+            playlists: List<Playlist>,
+            serverUrl: String,
+            username: String,
+            m3uUrl: String = ""
+        ): Playlist? {
+            return playlists.firstOrNull { p ->
+                when {
+                    p.isSynced -> false
+                    m3uUrl.isNotEmpty() -> p.isM3u && p.m3uUrl == m3uUrl
+                    else -> !p.isM3u && p.serverUrl.equals(serverUrl, ignoreCase = true) && p.username == username
+                }
+            }
+        }
+
+        /**
+         * Liste başka bir sağlayıcının hesabına mı çevrildi? Yalnız sunucu makinesi VE kullanıcı adı birlikte
+         * değiştiyse doğru: tek başına değişim çoğunlukla aynı sağlayıcıda yenilemedir, eski içerik işe yarar.
+         */
+        fun isDifferentProvider(
+            oldServerUrl: String,
+            oldUsername: String,
+            newServerUrl: String,
+            newUsername: String
+        ): Boolean {
+            if (oldUsername.trim() == newUsername.trim()) return false
+            val oldHost = UrlParts.withScheme(oldServerUrl).toHttpUrlOrNull()?.host
+            val newHost = UrlParts.withScheme(newServerUrl).toHttpUrlOrNull()?.host
+            if (oldHost != null && newHost != null) return oldHost != newHost
+            return !oldServerUrl.trim().trimEnd('/').equals(newServerUrl.trim().trimEnd('/'), ignoreCase = true)
         }
 
         /**

@@ -161,6 +161,9 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     // Kategoriden raflara dönerken bütün liste okunana dek eski kategorinin listesi durur; raflar onunla çizilmez
     val listKey by viewModel.seriesStreamsKey.collectAsState()
     val isListReady = listKey?.first == selectedCategory && listKey?.second.isNullOrBlank()
+    // Izgarada arama da olabilir: liste hem kategoriye hem aramaya ait olmalı
+    val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery
+    val isLoadFailed by viewModel.seriesLoadFailed.collectAsState()
 
     val useShelfMode by viewModel.seriesUseShelfMode.collectAsState()
     val favoriteSeriesIds by viewModel.favoriteSeriesIds.collectAsState()
@@ -438,6 +441,9 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     JawMediaContentGrid(
                         isLoading = isLoading,
+                        isListReady = isGridListReady,
+                        isLoadFailed = isLoadFailed,
+                        onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
                         seriesList = seriesList,
                         favoriteSeriesIds = favoriteSeriesIds,
                         searchQuery = searchQuery,
@@ -763,7 +769,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                             }
                         }
                         Text(
-                            text = selectedCategoryName,
+                            text = if (hasSearch) "Arama sonuçları" else selectedCategoryName,
                             color = JawColors.TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
@@ -785,6 +791,9 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     JawMediaContentGrid(
                         isLoading = isLoading,
+                        isListReady = isGridListReady,
+                        isLoadFailed = isLoadFailed,
+                        onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
                         seriesList = seriesList,
                         favoriteSeriesIds = favoriteSeriesIds,
                         searchQuery = searchQuery,
@@ -1223,6 +1232,9 @@ private fun SeriesCategoryPickerDialog(
 @Composable
 private fun JawMediaContentGrid(
     isLoading: Boolean,
+    isListReady: Boolean,
+    isLoadFailed: Boolean,
+    onRetry: () -> Unit,
     seriesList: List<SeriesStream>,
     favoriteSeriesIds: Set<String>,
     searchQuery: String,
@@ -1251,9 +1263,18 @@ private fun JawMediaContentGrid(
     ) {
         androidx.compose.foundation.lazy.grid.LazyGridState(savedPosition?.firstIndex ?: 0, savedPosition?.offset ?: 0)
     }
+    // Konum yeni liste gelince yeniden verilir ve ancak ondan sonra kaydedilir (bkz. VodMediaContentGrid)
+    val isPositionRestored = remember(positionKey) { mutableStateOf(isListReady) }
+    LaunchedEffect(positionKey, isListReady) {
+        if (isPositionRestored.value || !isListReady) return@LaunchedEffect
+        savedPosition?.let { gridState.scrollToItem(it.firstIndex, it.offset) }
+        isPositionRestored.value = true
+    }
     DisposableEffect(positionKey) {
         onDispose {
-            positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+            if (isPositionRestored.value) {
+                positionStore.save(positionKey, gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+            }
         }
     }
     // G-034: TV'de dönüşte son açılan afişe odak ver
@@ -1406,6 +1427,14 @@ private fun JawMediaContentGrid(
                             icon = Icons.Default.StarBorder,
                             title = "Henüz favorin yok",
                             message = if (LocalIsTvDevice.current) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                        )
+                    } else if (isLoadFailed) {
+                        JawEmptyState(
+                            icon = Icons.Default.WifiOff,
+                            title = "İçerik yüklenemedi",
+                            message = "Bağlantını kontrol edip tekrar dene.",
+                            actionLabel = "Tekrar dene",
+                            onAction = onRetry
                         )
                     } else {
                         JawEmptyState(

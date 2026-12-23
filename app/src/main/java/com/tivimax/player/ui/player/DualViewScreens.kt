@@ -473,8 +473,8 @@ fun DualViewSingleWindow(
 @OptIn(UnstableApi::class)
 private fun mapDualViewResizeMode(aspectRatio: AspectRatioMode): Int = when (aspectRatio) {
     AspectRatioMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-    AspectRatioMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-    AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    AspectRatioMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
     AspectRatioMode.RATIO_16_9 -> AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH
     AspectRatioMode.RATIO_4_3 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
 }

@@ -224,26 +224,27 @@ fun CategoryManagementDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Toplu Aksiyonlar
+                // Toplu Aksiyonlar: yalnız ekranda görünen (aramayla süzülmüş) kategorilere uygulanır
+                val isFiltering = searchQuery.isNotBlank()
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     JawButton(
-                        text = "Tümünü göster",
+                        text = if (isFiltering) "Bulunanları göster" else "Tümünü göster",
                         variant = JawButtonVariant.SECONDARY,
                         icon = Icons.Default.Visibility,
                         onClick = {
-                            viewModel.setAllCategoriesHidden(currentRawCategories.map { it.first }, isHidden = false)
+                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.first }, isHidden = false)
                         },
                         modifier = Modifier.weight(1f)
                     )
                     JawButton(
-                        text = "Tümünü gizle",
+                        text = if (isFiltering) "Bulunanları gizle" else "Tümünü gizle",
                         variant = JawButtonVariant.SECONDARY,
                         icon = Icons.Default.VisibilityOff,
                         onClick = {
-                            viewModel.setAllCategoriesHidden(currentRawCategories.map { it.first }, isHidden = true)
+                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.first }, isHidden = true)
                         },
                         modifier = Modifier.weight(1f)
                     )

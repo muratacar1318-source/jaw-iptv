@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.data.model.XtreamUserInfo
 import com.tivimax.player.data.preferences.UserPreferences
+import com.tivimax.player.data.repository.clearOldTempFiles
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.theme.AppThemes
 import com.tivimax.player.theme.JawPalette
@@ -1028,41 +1029,7 @@ private fun RenderSelectedSection(
         // ==========================================
         SettingsSection.APPEARANCE -> {
             val liveLayoutMode by viewModel.liveLayoutMode.collectAsState()
-            val portraitNavStyle by viewModel.portraitCategoryNavStyle.collectAsState()
             val appTheme by viewModel.appTheme.collectAsState()
-            var showPortraitNavDialog by remember { mutableStateOf(false) }
-
-            val portraitNavOptions = remember {
-                listOf(
-                    SettingsChoiceItem(
-                        UserPreferences.PORTRAIT_CAT_NAV_CHIPS,
-                        "Üstte kaydırmalı",
-                        "Kategoriler üst şeritte"
-                    ),
-                    SettingsChoiceItem(
-                        UserPreferences.PORTRAIT_CAT_NAV_SIDEBAR,
-                        "Yan panel",
-                        "Kategoriler solda liste halinde"
-                    ),
-                    SettingsChoiceItem(
-                        UserPreferences.PORTRAIT_CAT_NAV_DROPDOWN,
-                        "Açılır menü",
-                        "Afişler için en geniş alan"
-                    )
-                )
-            }
-
-            if (showPortraitNavDialog) {
-                SettingsSelectionDialog(
-                    title = "Film ve dizi kategorileri",
-                    options = portraitNavOptions,
-                    selectedValue = portraitNavStyle,
-                    onSelect = { style ->
-                        viewModel.setPortraitCategoryNavStyle(style)
-                    },
-                    onDismiss = { showPortraitNavDialog = false }
-                )
-            }
 
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 SettingsGroupCard(title = "Tema") {
@@ -1101,7 +1068,7 @@ private fun RenderSelectedSection(
                     }
                 }
 
-                // Raf/liste seçimi ve kategori çubuğu telefon ve tablete aittir; TV'de rehber açılır
+                // Raf/liste seçimi telefon ve tablete aittir; TV'de rehber açılır
                 if (!isTv) {
                     SettingsGroupCard(title = "Ekran düzeni") {
                         Column(
@@ -1149,16 +1116,6 @@ private fun RenderSelectedSection(
                                 )
                             }
                         }
-
-                        SettingsGroupDivider()
-
-                        SettingsValueRow(
-                            title = "Kategori çubuğu (telefon)",
-                            subtitle = "Film ve dizi kategorilerinin konumu",
-                            valueText = portraitNavOptions.firstOrNull { it.value == portraitNavStyle }?.label ?: "Üstte kaydırmalı",
-                            icon = Icons.Default.ViewAgenda,
-                            onClick = { showPortraitNavDialog = true }
-                        )
                     }
                 }
 
@@ -1232,7 +1189,6 @@ private fun RenderSelectedSection(
         // ==========================================
         SettingsSection.BACKUP_APP -> {
             val isCheckingUpdate by viewModel.autoUpdateManager.isChecking.collectAsState()
-            val playlistSyncState by viewModel.playlistSyncState.collectAsState()
             var crashCount by remember { mutableIntStateOf(0) }
             var isClearingCache by remember { mutableStateOf(false) }
 
@@ -1269,16 +1225,13 @@ private fun RenderSelectedSection(
                         onClick = {
                             if (isClearingCache) return@SettingsActionRow
                             isClearingCache = true
-                            val isSyncingNow = playlistSyncState.isSyncing
                             scope.launch {
                                 withContext(Dispatchers.IO) {
                                     runCatching {
-                                        val syncDir = File(context.cacheDir, "sync")
+                                        // Süren liste ya da rehber indirmesi bozulmasın: buralarda yalnız eski artıklar silinir
+                                        val tempDirs = setOf("sync", "epg", "m3u")
                                         context.cacheDir.listFiles()?.forEach { child ->
-                                            if (isSyncingNow && child.absolutePath == syncDir.absolutePath) {
-                                                return@forEach
-                                            }
-                                            child.deleteRecursively()
+                                            if (child.name in tempDirs) clearOldTempFiles(child) else child.deleteRecursively()
                                         }
                                     }
                                     runCatching {

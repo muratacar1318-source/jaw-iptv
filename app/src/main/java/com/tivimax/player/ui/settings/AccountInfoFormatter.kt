@@ -83,13 +83,14 @@ object AccountInfoFormatter {
         if (expDateStr.isNullOrBlank() || expDateStr == "0" || expDateStr.equals("null", ignoreCase = true)) {
             return "Süresiz"
         }
-        val sec = expDateStr.trim().toLongOrNull() ?: return "Süresiz"
+        // Okunamayan tarih "Süresiz" sayılmaz; kullanıcı aboneliğini bitmez sanmasın
+        val sec = expDateStr.trim().toLongOrNull() ?: return "Bilinmiyor"
         if (sec <= 0) return "Süresiz"
 
         return try {
             Instant.ofEpochSecond(sec).atZone(zoneId).format(dateFormatter)
         } catch (_: Exception) {
-            "Süresiz"
+            "Bilinmiyor"
         }
     }
 

@@ -91,6 +91,47 @@ class GuideTimelineTest {
     }
 
     @Test
+    fun `arsivde boslugun otesindeki programa atlanir`() {
+        val list = blocks(program(-180, -120, archive = true), program(-90, 0, archive = true), program(0, 30))
+        val oldest = now - 3 * 86_400L
+        val first = GuideTimeline.moveLeft(home, list, now, oldest)!!
+        assertEquals(base - 90 * 60L, first.anchorSec)
+        val second = GuideTimeline.moveLeft(first, list, now, oldest)!!
+        assertEquals(base - 180 * 60L, second.anchorSec)
+        assertEquals(base - 180 * 60L, second.windowStartSec)
+    }
+
+    @Test
+    fun `gecmiste solda bilgi yoksa zaman bir saat geri kayar`() {
+        val list = blocks(program(-60, 0, archive = true), program(0, 30))
+        val past = home.copy(anchorSec = base - 3600L, windowStartSec = base - 3600L)
+        val moved = GuideTimeline.moveLeft(past, list, now, now - 3 * 86_400L)
+        assertEquals(past.copy(anchorSec = base - 7200L, windowStartSec = base - 7200L), moved)
+    }
+
+    @Test
+    fun `gecmiste en eski ana gelinince gruplar acilir`() {
+        val list = blocks(program(-60, 0, archive = true), program(0, 30))
+        val past = home.copy(anchorSec = base - 3600L, windowStartSec = base - 3600L)
+        assertNull(GuideTimeline.moveLeft(past, list, now, base - 3600L))
+    }
+
+    @Test
+    fun `yayindaki programin solunda yalniz bosluk varsa gruplar acilir`() {
+        assertNull(GuideTimeline.moveLeft(home, blocks(program(0, 30)), now, now - 3 * 86_400L))
+    }
+
+    @Test
+    fun `sag bilginin bittigi yirmi dort saatte durur`() {
+        val hourly = (0 until 30).map { program(it * 60, it * 60 + 60) }
+        val list = GuideTimeline.blocks(hourly, base - 6 * 3600L, base + 40 * 3600L)
+        var cursor = home
+        repeat(60) { cursor = GuideTimeline.moveRight(cursor, list, now) }
+        assertEquals("P${23 * 60}", GuideTimeline.blockAt(list, cursor.anchorSec)?.program?.title)
+        assertTrue(cursor.windowStartSec + GuideTimeline.WINDOW_SEC <= GuideTimeline.floorSlot(now + 24 * 3600L))
+    }
+
+    @Test
     fun `satir degisince zaman noktasi korunur ve sinirda durur`() {
         val cursor = home.copy(anchorSec = base + 5000)
         assertEquals(cursor.copy(row = 1), GuideTimeline.moveRow(cursor, 1, 3))

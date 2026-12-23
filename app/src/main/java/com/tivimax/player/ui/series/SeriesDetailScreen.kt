@@ -4,6 +4,7 @@ package com.tivimax.player.ui.series
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
@@ -64,6 +65,7 @@ import com.tivimax.player.ui.vod.DetailInfoPanel
 import com.tivimax.player.ui.vod.DetailFactRow
 import com.tivimax.player.ui.vod.formatVodDuration
 import com.tivimax.player.util.LocalIsTvDevice
+import com.tivimax.player.util.UserMessages
 import com.tivimax.player.util.episodeNameOnly
 import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
@@ -95,22 +97,14 @@ fun SeriesDetailScreen(
     val playButtonFocusRequester = remember { FocusRequester() }
 
     val seasonKeys = remember(episodesMap) {
-        episodesMap.keys.sortedBy { it.toIntOrNull() ?: 1 }
+        sortSeasonKeys(episodesMap.keys)
     }
     val totalEpisodeCount = remember(episodesMap) {
         episodesMap.values.sumOf { it.size }
     }
 
     val resumeEpisode = remember(episodesMap, seasonKeys, watchProgressMap) {
-        val all = seasonKeys.flatMap { episodesMap[it] ?: emptyList() }
-        val last = all
-            .filter { watchProgressMap[it.id] != null }
-            .maxByOrNull { watchProgressMap[it.id]?.timestamp ?: 0L }
-        when {
-            last == null -> null
-            watchProgressMap[last.id]?.isWatched == true -> all.getOrNull(all.indexOf(last) + 1) ?: last
-            else -> last
-        }
+        resumeEpisodeOf(seasonKeys.flatMap { episodesMap[it] ?: emptyList() }, watchProgressMap)
     }
 
     var selectedSeason by remember(seasonKeys) {
@@ -184,7 +178,7 @@ fun SeriesDetailScreen(
             shape = JawShapes.Large,
             title = {
                 Text(
-                    text = "Sezon ${menuEpisode.season} · Bölüm ${menuEpisode.episodeNum}",
+                    text = "${seasonLabel(menuEpisode.season.toString())} · Bölüm ${menuEpisode.episodeNum}",
                     color = JawColors.TextPrimary,
                     fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
@@ -262,11 +256,11 @@ fun SeriesDetailScreen(
 
     val info = seriesInfoResponse?.info
     val seriesTitle = info?.name?.takeIf { it.isNotBlank() } ?: series.name
-    val backdropUrl = series.backdropPath?.firstOrNull()
-        ?: info?.backdropPath?.firstOrNull()
-        ?: info?.cover
-        ?: series.cover
-    val coverUrl = info?.cover ?: series.cover
+    // Sunucu bilmediği alanı boş metin gönderebilir; boş metin listedeki afişi gizlemesin
+    val coverUrl = info?.cover?.takeIf { it.isNotBlank() } ?: series.cover
+    val backdropUrl = series.backdropPath?.firstOrNull { !it.isNullOrBlank() }
+        ?: info?.backdropPath?.firstOrNull { !it.isNullOrBlank() }
+        ?: coverUrl
     val mediaTitle = remember(seriesTitle) { splitMediaTitle(seriesTitle) }
     // Yatay görsel yoksa dikey kapak kırpılmaz; film detayındaki gibi yanında bilgiyle gösterilir
     val hasBackdrop = backdropUrl != null && backdropUrl != info?.cover && backdropUrl != series.cover
@@ -274,7 +268,7 @@ fun SeriesDetailScreen(
         extractQualityBadges(series.name + " " + (info?.name ?: ""))
     }
     val ratingShort = remember(info?.rating, series.rating, series.rating5Based) {
-        val raw = info?.rating ?: series.rating ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) }
+        val raw = info?.rating?.takeIf { it.isNotBlank() } ?: series.rating?.takeIf { it.isNotBlank() } ?: series.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) }
         val num = raw?.trim()?.substringBefore("/")?.replace(',', '.')?.toFloatOrNull()
         if (num != null && num > 0f) {
             if (num == num.toInt().toFloat()) "${num.toInt()}" else String.format(java.util.Locale.US, "%.1f", num)
@@ -531,7 +525,7 @@ fun SeriesDetailScreen(
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "Sezon $seasonNum",
+                                                text = seasonLabel(seasonNum),
                                                 color = if (isSelected) JawColors.TextPrimary else JawColors.TextMuted,
                                                 fontSize = JawText.BodyProminent,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
@@ -985,7 +979,7 @@ fun SeriesDetailScreen(
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Text(
-                                                text = "Sezon $seasonNum",
+                                                text = seasonLabel(seasonNum),
                                                 color = if (isSelected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
                                                 fontSize = JawText.Secondary,
                                                 fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium
@@ -1010,9 +1004,9 @@ fun SeriesDetailScreen(
                 item(key = "episodes_heading") {
                     val resumeInSeason = resumeEpisode?.takeIf { it.season.toString() == selectedSeason }
                     val sub = if (resumeInSeason != null) {
-                        "Sezon $selectedSeason · Kaldığın bölüm: Bölüm ${resumeInSeason.episodeNum}"
+                        "${seasonLabel(selectedSeason)} · Kaldığın bölüm: Bölüm ${resumeInSeason.episodeNum}"
                     } else {
-                        "Sezon $selectedSeason"
+                        seasonLabel(selectedSeason)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1517,5 +1511,23 @@ private fun openTrailer(context: android.content.Context, trailer: String?) {
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         context.startActivity(intent)
-    } catch (_: Exception) {}
+    } catch (e: Exception) {
+        Log.w("Trailer", "Fragman açılamadı (${e.javaClass.simpleName})")
+        UserMessages.show("Fragman bu cihazda açılamadı")
+    }
+}
+
+/** Sezon sırası: "0" (özel bölümler) ve sayı olmayan anahtarlar sona gider. */
+internal fun sortSeasonKeys(keys: Collection<String>): List<String> =
+    keys.sortedBy { key -> key.toIntOrNull()?.takeIf { it > 0 } ?: Int.MAX_VALUE }
+
+private fun seasonLabel(season: String): String =
+    if (season.toIntOrNull() == 0) "Özel bölümler" else "Sezon $season"
+
+/** Kalınan bölüm: son izlenen yarımsa kendisi, bittiyse ondan sonraki ilk izlenmemiş bölüm. */
+internal fun resumeEpisodeOf(all: List<SeriesEpisode>, progress: Map<String, WatchProgress>): SeriesEpisode? {
+    val last = all.filter { progress[it.id] != null }
+        .maxByOrNull { progress[it.id]?.timestamp ?: 0L } ?: return null
+    if (progress[last.id]?.isWatched != true) return last
+    return all.drop(all.indexOf(last) + 1).firstOrNull { progress[it.id]?.isWatched != true } ?: last
 }
