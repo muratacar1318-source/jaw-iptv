@@ -5,6 +5,7 @@ import com.tivimax.player.BuildConfig
 import com.tivimax.player.data.epg.XmltvParser
 import com.tivimax.player.data.local.entity.EpgProgramEntity
 import com.tivimax.player.data.model.EpgProgram
+import com.tivimax.player.data.repository.ShortEpgPausedException
 import com.tivimax.player.data.repository.XtreamRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -191,6 +192,11 @@ class EpgCache(
                         Log.d("G005_EPG", "EPG parsed: streamId=$streamId, title='${currentProgram.getDecodedTitle()}', rawStart='${currentProgram.start}', startTimestamp=${currentProgram.startTimestamp}, getFormattedTime='${currentProgram.getFormattedTime()}', LiveTimeFormatter='${com.tivimax.player.ui.player.components.LiveTimeFormatter.formatTimeRange(currentProgram)}'")
                     }
                 } else {
+                    emptyIds[streamId] = System.currentTimeMillis()
+                }
+            }.onFailure { e ->
+                // Hata veren kanal her kaydırmada yeniden istenmesin; duraklatmada istek gitmedi, işaretlenmez
+                if (generation.get() == expectedGen && e !is ShortEpgPausedException) {
                     emptyIds[streamId] = System.currentTimeMillis()
                 }
             }

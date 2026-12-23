@@ -237,6 +237,7 @@ class XtreamRepository(private val context: Context? = null) {
         this.username = user.trim()
         this.password = pass.trim()
         this.isM3uPlaylist = isM3u
+        shortEpgPausedUntilNs = Long.MIN_VALUE
         m3uUrlCache.clear()
     }
 
@@ -1909,19 +1910,24 @@ class XtreamRepository(private val context: Context? = null) {
         }
     }
 
+    @Volatile private var shortEpgPausedUntilNs: Long = Long.MIN_VALUE
+
     suspend fun getShortEpg(streamId: Int): Result<List<EpgProgram>> = withContext(Dispatchers.IO) {
         // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
         if (isM3uPlaylist) return@withContext Result.success(emptyList())
+        if (System.nanoTime() < shortEpgPausedUntilNs) return@withContext Result.failure(ShortEpgPausedException())
         try {
             val url = buildApiUrl("get_short_epg", mapOf("stream_id" to streamId.toString(), "limit" to "5"))
             val request = Request.Builder().url(url).get().build()
             val listings = interactiveClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
+                    if (shouldPauseShortEpg(response.code)) {
+                        shortEpgPausedUntilNs = System.nanoTime() + SHORT_EPG_PAUSE_MS * 1_000_000L
+                        return@withContext Result.failure(ShortEpgPausedException())
+                    }
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
-                val body = response.body?.string() ?: "{}"
-                val epgResponse = gson.fromJson(body, ShortEpgResponse::class.java)
-                epgResponse.epgListings ?: emptyList()
+                parseShortEpg(gson, response.body?.string().orEmpty())
             }
             Result.success(listings)
         } catch (e: Exception) {
