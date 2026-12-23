@@ -196,16 +196,20 @@ class XtreamRepository(private val context: Context? = null) {
         .build()
 
     /** Kategori istekleri küçüktür: yanıt vermeyen sunucuda hata kısa sürede görünsün. Havuz [client] ile ortaktır. */
-    private val categoryClient = client.newBuilder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build()
+    private val categoryClient by lazy {
+        client.newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
 
     /** Kullanıcının başında beklediği istekler (giriş, ayrıntı, kısa rehber): kısa süreler, [client] ile ortak havuz. */
-    private val interactiveClient = client.newBuilder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
+    private val interactiveClient by lazy {
+        client.newBuilder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+    }
 
     private var customServerUrl: String = ""
 
