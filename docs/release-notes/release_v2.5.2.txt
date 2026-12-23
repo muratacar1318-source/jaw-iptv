@@ -1,0 +1,6 @@
+- Ana sayfadaki "Devam et": yarım kalan dizi bölümleri artık kaybolmuyor, dokununca kaldığın yerden açılıyor.
+- Oynatıcıda "Sonraki" satırı artık doğru programı gösteriyor; ekran kilidi ve görüntü oranı düzeltildi.
+- TV'de kumandayla gezinme ve rehber iyileştirildi; "Son kanalla açıl" artık son izlediğin kanalı açıyor.
+- Arama daha isabetli sonuç veriyor; Türkçe harfler sıralamada doğru yerde.
+- Liste eklerken sunucu adresi daha kolay kabul ediliyor; "Hesabım" güncel aboneliği gösteriyor.
+- Canlı TV, film ve dizi sayfalarında ve ayarlarda birçok küçük hata giderildi.
