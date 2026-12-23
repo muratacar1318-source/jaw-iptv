@@ -399,9 +399,22 @@ class TiviPlayerManager(private val context: Context) {
 
     private var mediaSession: MediaSession? = null
 
-    private var smartSubtitleAppliedForUrl: String? = null
+    // İçerik kuşağı yalnız yeni içerikte artar; yedek adres ve yeniden deneme aynı içeriktir
+    private var contentGeneration = 0L
+    private var tracksAppliedGeneration = -1L
+    private var ruleTurnedSubtitleOff = false
+    private var trackResetPending = false
+    private val trackChoices = TrackChoiceMemory()
     private var preferredAudioLang: String = "auto"
     private var preferredSubtitleLang: String = "auto"
+
+    private fun fillTrackPreferences(builder: DefaultTrackSelector.Parameters.Builder): DefaultTrackSelector.Parameters.Builder {
+        val text = TrackChoicePolicy.text(trackChoices.current, ruleTurnedSubtitleOff, preferredSubtitleLang)
+        builder.setPreferredAudioLanguage(TrackChoicePolicy.audioLanguage(trackChoices.current, preferredAudioLang))
+        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, text.disabled)
+        builder.setPreferredTextLanguage(text.language)
+        return builder
+    }
 
     private fun createTrackSelector(): DefaultTrackSelector {
         return DefaultTrackSelector(context).apply {
@@ -409,20 +422,7 @@ class TiviPlayerManager(private val context: Context) {
                 .setExceedRendererCapabilitiesIfNecessary(true)
                 .setExceedAudioConstraintsIfNecessary(true)
                 .setTunnelingEnabled(false)
-            if (preferredAudioLang.isNotBlank() && preferredAudioLang != "auto") {
-                builder.setPreferredAudioLanguage(preferredAudioLang)
-            } else {
-                builder.setPreferredAudioLanguage(null)
-            }
-            if (preferredSubtitleLang == "none") {
-                builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            } else if (preferredSubtitleLang.isNotBlank() && preferredSubtitleLang != "auto") {
-                builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                builder.setPreferredTextLanguage(preferredSubtitleLang)
-            } else {
-                builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                builder.setPreferredTextLanguage(null)
-            }
+            fillTrackPreferences(builder)
             parameters = builder.build()
         }
     }
@@ -1489,7 +1489,7 @@ class TiviPlayerManager(private val context: Context) {
         return lastSegment.isNotEmpty() && lastSegment.all { it.isDigit() }
     }
 
-    fun playWithFallbacks(requestedUrls: List<String>, isLive: Boolean = false, startPositionMs: Long = 0L, t0Ms: Long = 0L) {
+    fun playWithFallbacks(requestedUrls: List<String>, isLive: Boolean = false, startPositionMs: Long = 0L, t0Ms: Long = 0L, seriesId: Int? = null) {
         val urls = if (isLive) liveAddressMemory.order(requestedUrls) else requestedUrls
         val firstUrl = urls.firstOrNull() ?: ""
         val activePlayer = exoPlayer
@@ -1514,6 +1514,10 @@ class TiviPlayerManager(private val context: Context) {
         }
 
         playbackGeneration++
+        contentGeneration++
+        trackChoices.startContent(isLive, seriesId)
+        ruleTurnedSubtitleOff = false
+        trackResetPending = true
         playStartElapsedMs = if (t0Ms > 0L) t0Ms else SystemClock.elapsedRealtime()
         rebufferCount = 0
         firstFrameRendered = false
@@ -1590,7 +1594,6 @@ class TiviPlayerManager(private val context: Context) {
         this.currentPlayingUrl = url
         this.isLiveStream = isLive
         PlaybackEventLog.add("oynatma", (if (isLive) "canlı" else "film/dizi") + " başladı, konum=${startPositionMs / 1000} sn, akış=${fallbackAttempt + 1}/${maxOf(1, fallbackUrls.size)}")
-        this.smartSubtitleAppliedForUrl = null
         _errorMessage.value = null
         frameRateMeter.reset()
         _streamDiagnostics.value = StreamDiagnostics()
@@ -1599,6 +1602,13 @@ class TiviPlayerManager(private val context: Context) {
             val player = initializePlayer(isLive)
             player.stop()
             player.clearMediaItems()
+            // Önceki içerik durduktan sonra: erken yapılırsa hâlâ oynayan yayının sesi/altyazısı değişirdi
+            val trackParameters = trackSelector.buildUponParameters()
+            if (trackResetPending) {
+                trackResetPending = false
+                trackParameters.clearOverrides()
+            }
+            trackSelector.setParameters(fillTrackPreferences(trackParameters))
             if (isLive) {
                 streamingHttpClient.evictAll()
             }
@@ -2139,13 +2149,32 @@ class TiviPlayerManager(private val context: Context) {
         _subtitleTracks.value = subtitles
 
         // Akıllı Altyazı Eşleme Mantığı:
-        // İçerik başına sadece BİR KEZ uygulanır (currentPlayingUrl != null && smartSubtitleAppliedForUrl != currentPlayingUrl).
+        // İçerik başına sadece BİR KEZ uygulanır (yedek adres ve "Tekrar dene" aynı içeriktir).
         // Böylece kullanıcının sonradan yaptığı altyazı açma/kapama/değiştirme seçimleri asla ezilmez.
-        val currentUrl = currentPlayingUrl
-        if (currentUrl != null && smartSubtitleAppliedForUrl != currentUrl && audios.isNotEmpty()) {
-            smartSubtitleAppliedForUrl = currentUrl
-            applySmartSubtitleLogic(audios, subtitles)
+        if (currentPlayingUrl != null && tracksAppliedGeneration != contentGeneration && audios.isNotEmpty()) {
+            tracksAppliedGeneration = contentGeneration
+            applyTracksForNewContent(audios, subtitles)
         }
+    }
+
+    /** Dizide önceki bölümde elle seçilen ses/altyazı uygulanır; altyazı seçimi yoksa akıllı kural çalışır. */
+    private fun applyTracksForNewContent(audios: List<TrackInfo>, subtitles: List<TrackInfo>) {
+        val choice = trackChoices.current
+        choice.audio?.let { TrackChoicePolicy.find(audios, it, ::normalizeLanguageCode) }
+            ?.takeIf { !it.isSelected }
+            ?.let { selectTrackInternal(it, C.TRACK_TYPE_AUDIO) }
+        if (choice.subtitleOff) return
+        val subtitle = choice.subtitle?.let { TrackChoicePolicy.find(subtitles, it, ::normalizeLanguageCode) }
+        if (subtitle != null) {
+            if (!subtitle.isSelected) selectTrackInternal(subtitle, C.TRACK_TYPE_TEXT)
+            return
+        }
+        // Seçilen dil bu bölümde yok; ayar "kapalı" ise başka dilde altyazı kendiliğinden açılmasın
+        if (choice.subtitle != null && preferredSubtitleLang == "none") {
+            turnSubtitlesOffByRule()
+            return
+        }
+        applySmartSubtitleLogic(_audioTracks.value, subtitles)
     }
 
     private fun normalizeLanguageCode(lang: String?, label: String?): String {
@@ -2181,7 +2210,7 @@ class TiviPlayerManager(private val context: Context) {
             // Türkçe dublaj veya Türkçe ses: Altyazı kapalı gelsin
             val anySubSelected = subtitles.any { it.isSelected }
             if (anySubSelected) {
-                disableSubtitles()
+                turnSubtitlesOffByRule()
             }
             return
         }
@@ -2213,7 +2242,7 @@ class TiviPlayerManager(private val context: Context) {
         if (selectedSub != null) {
             val subNorm = normalizeLanguageCode(selectedSub.language, selectedSub.name)
             if (audioNorm.isNotBlank() && audioNorm == subNorm) {
-                disableSubtitles()
+                turnSubtitlesOffByRule()
             }
         }
     }
@@ -2233,6 +2262,7 @@ class TiviPlayerManager(private val context: Context) {
             )
 
             if (trackType == C.TRACK_TYPE_TEXT) {
+                ruleTurnedSubtitleOff = false
                 _subtitleTracks.value = _subtitleTracks.value.map {
                     it.copy(isSelected = (it.groupIndex == trackInfo.groupIndex && it.formatIndex == trackInfo.formatIndex))
                 }
@@ -2263,8 +2293,16 @@ class TiviPlayerManager(private val context: Context) {
                     it.copy(isSelected = (it.groupIndex == trackInfo.groupIndex && it.formatIndex == trackInfo.formatIndex))
                 }
                 // Kullanıcı ses dilini değiştirdiğinde akıllı altyazı kuralını hemen uygula
+                val subtitleBefore = _subtitleTracks.value.firstOrNull { it.isSelected }?.id
                 applySmartSubtitleLogic(_audioTracks.value, _subtitleTracks.value)
+                val subtitleAfter = _subtitleTracks.value.firstOrNull { it.isSelected }?.id
+                trackChoices.pickAudio(
+                    PickedTrack(trackInfo.language, trackInfo.name),
+                    ruleChangedSubtitle = subtitleBefore != subtitleAfter
+                )
             } else if (trackType == C.TRACK_TYPE_TEXT) {
+                trackChoices.pickSubtitle(PickedTrack(trackInfo.language, trackInfo.name))
+                ruleTurnedSubtitleOff = false
                 if (BuildConfig.DEBUG) {
                     val format = group.mediaTrackGroup.getFormat(trackInfo.formatIndex)
                     Log.d("SubtitleInfo", "Altyazı seçildi: sampleMimeType=${format.sampleMimeType}, language=${format.language}, label=${format.label}")
@@ -2276,7 +2314,18 @@ class TiviPlayerManager(private val context: Context) {
         }
     }
 
+    /** Kullanıcı altyazıyı kapattı: aynı içerikte ve aynı dizinin sonraki bölümünde kapalı kalır. */
     fun disableSubtitles() {
+        trackChoices.turnSubtitleOff()
+        turnTextOff()
+    }
+
+    private fun turnSubtitlesOffByRule() {
+        ruleTurnedSubtitleOff = true
+        turnTextOff()
+    }
+
+    private fun turnTextOff() {
         trackSelector.setParameters(
             trackSelector.buildUponParameters()
                 .clearOverridesOfType(C.TRACK_TYPE_TEXT)
@@ -2286,27 +2335,13 @@ class TiviPlayerManager(private val context: Context) {
     }
 
     fun setDefaultTrackLanguages(audioLang: String, subtitleLang: String) {
+        if (audioLang != preferredAudioLang || subtitleLang != preferredSubtitleLang) {
+            trackChoices.clear()
+            ruleTurnedSubtitleOff = false
+        }
         this.preferredAudioLang = audioLang
         this.preferredSubtitleLang = subtitleLang
-        val builder = trackSelector.buildUponParameters()
-        
-        if (audioLang.isNotBlank() && audioLang != "auto") {
-            builder.setPreferredAudioLanguage(audioLang)
-        } else {
-            builder.setPreferredAudioLanguage(null)
-        }
-
-        if (subtitleLang == "none") {
-            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-        } else if (subtitleLang.isNotBlank() && subtitleLang != "auto") {
-            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            builder.setPreferredTextLanguage(subtitleLang)
-        } else {
-            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            builder.setPreferredTextLanguage(null)
-        }
-
-        trackSelector.setParameters(builder.build())
+        trackSelector.setParameters(fillTrackPreferences(trackSelector.buildUponParameters()))
     }
 
     /** Önbellek ve kare hızı sürekli değişir; bilgi ekranda durduğu sürece saniyede bir çağrılır. */
