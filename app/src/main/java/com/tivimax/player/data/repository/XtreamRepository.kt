@@ -14,6 +14,7 @@ import com.tivimax.player.data.model.*
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.FailoverInterceptor
 import com.tivimax.player.data.network.UrlParts
+import com.tivimax.player.data.network.isConnectivityFailure
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
@@ -188,6 +189,12 @@ class XtreamRepository(private val context: Context? = null) {
         }
         .build()
 
+    /** Kategori istekleri küçüktür: yanıt vermeyen sunucuda hata kısa sürede görünsün. Havuz [client] ile ortaktır. */
+    private val categoryClient = client.newBuilder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
     private var customServerUrl: String = ""
 
     var serverUrl: String
@@ -274,9 +281,11 @@ class XtreamRepository(private val context: Context? = null) {
      * Ortak yeniden deneme motoru:
      * HTTP 429, 503, 502 ve SocketTimeout / IO istisnalarında en fazla 3 deneme yapar.
      * Bekleme süresi Retry-After başlığından okunur; yoksa sırasıyla 2s, 5s, 10s uygulanır.
+     * Bağlanamama ve zaman aşımında en fazla [MAX_CONNECTIVITY_ATTEMPTS] deneme: her biri zaten uzun bekletir.
      */
     suspend fun executeWithRetry(
         request: Request,
+        httpClient: OkHttpClient = client,
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
     ): okhttp3.Response {
         val maxAttempts = 3
@@ -286,7 +295,7 @@ class XtreamRepository(private val context: Context? = null) {
         for (attempt in 1..maxAttempts) {
             val startMs = System.currentTimeMillis()
             try {
-                val response = client.newCall(request).execute()
+                val response = httpClient.newCall(request).execute()
                 val firstByteMs = System.currentTimeMillis() - startMs
                 val code = response.code
 
@@ -328,14 +337,15 @@ class XtreamRepository(private val context: Context? = null) {
                 if (e is CancellationException) throw e
                 lastException = e
                 val isNetworkOrTimeout = e is SocketTimeoutException || e is java.io.IOException
-                if (attempt < maxAttempts && isNetworkOrTimeout) {
+                val attemptLimit = if (isConnectivityFailure(e)) MAX_CONNECTIVITY_ATTEMPTS else maxAttempts
+                if (attempt < attemptLimit && isNetworkOrTimeout) {
                     val waitSec = when (attempt) {
                         1 -> 2
                         2 -> 5
                         else -> 10
                     }
-                    android.util.Log.w("XtreamRepository", "Bağlantı hatası (${e.javaClass.simpleName}), $waitSec sn sonra tekrar deneniyor ($attempt/$maxAttempts)")
-                    onRetry?.invoke(attempt, maxAttempts, waitSec)
+                    android.util.Log.w("XtreamRepository", "Bağlantı hatası (${e.javaClass.simpleName}), $waitSec sn sonra tekrar deneniyor ($attempt/$attemptLimit)")
+                    onRetry?.invoke(attempt, attemptLimit, waitSec)
                     delay(waitSec * 1000L)
                 } else {
                     throw e
@@ -394,6 +404,8 @@ class XtreamRepository(private val context: Context? = null) {
             // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
             if (isM3uPlaylist) return@withContext Result.success(CategorySyncResult(0, 0, 0, 0))
             val liveRes = fetchAndSaveLiveCategories(onRetry)
+            // Sunucuya ulaşılamıyorsa öteki iki istek de aynı süreyi bekletir
+            liveRes.exceptionOrNull()?.let { if (isConnectivityFailure(it)) return@withContext Result.failure(it) }
             val vodRes = fetchAndSaveVodCategories(onRetry)
             val seriesRes = fetchAndSaveSeriesCategories(onRetry)
 
@@ -445,7 +457,7 @@ class XtreamRepository(private val context: Context? = null) {
             var totalSaved = 0
             val seenIds = HashSet<Int>()
 
-            val tempFile = executeWithRetry(request, onRetry).use { response ->
+            val tempFile = executeWithRetry(request, onRetry = onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -682,9 +694,11 @@ class XtreamRepository(private val context: Context? = null) {
 
             while (bulkAttempt < maxBulkAttempts && !bulkSucceeded) {
                 bulkAttempt++
+                var responded = false
                 try {
                     val request = Request.Builder().url(bulkUrl).get().build()
-                    executeWithRetry(request, onRetry).use { response ->
+                    executeWithRetry(request, onRetry = onRetry).use { response ->
+                        responded = true
                         if (response.isSuccessful) {
                             val body = response.body
                             if (body != null) {
@@ -728,6 +742,8 @@ class XtreamRepository(private val context: Context? = null) {
                     if (e is CancellationException) throw e
                     lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_vod_streams attempt $bulkAttempt failed (${e.javaClass.simpleName})")
+                    // Sunucuya ulaşılamıyor: ikinci tur ve kategori kategori indirme de aynı süreyi bekletip sonuç vermez
+                    if (!responded && isConnectivityFailure(e)) return@withContext Result.failure(e)
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
                     }
@@ -778,7 +794,7 @@ class XtreamRepository(private val context: Context? = null) {
                                         }
                                         val catUrl = buildApiUrl("get_vod_streams", mapOf("category_id" to cat.categoryId))
                                         val catRequest = Request.Builder().url(catUrl).get().build()
-                                        executeWithRetry(catRequest, onRetry).use { catResponse ->
+                                        executeWithRetry(catRequest, onRetry = onRetry).use { catResponse ->
                                             if (catResponse.isSuccessful) {
                                                 val catBody = catResponse.body
                                                 if (catBody != null) {
@@ -899,9 +915,11 @@ class XtreamRepository(private val context: Context? = null) {
 
             while (bulkAttempt < maxBulkAttempts && !bulkSucceeded) {
                 bulkAttempt++
+                var responded = false
                 try {
                     val request = Request.Builder().url(bulkUrl).get().build()
-                    executeWithRetry(request, onRetry).use { response ->
+                    executeWithRetry(request, onRetry = onRetry).use { response ->
+                        responded = true
                         if (response.isSuccessful) {
                             val body = response.body
                             if (body != null) {
@@ -945,6 +963,8 @@ class XtreamRepository(private val context: Context? = null) {
                     if (e is CancellationException) throw e
                     lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_series attempt $bulkAttempt failed (${e.javaClass.simpleName})")
+                    // Sunucuya ulaşılamıyor: ikinci tur ve kategori kategori indirme de aynı süreyi bekletip sonuç vermez
+                    if (!responded && isConnectivityFailure(e)) return@withContext Result.failure(e)
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
                     }
@@ -994,7 +1014,7 @@ class XtreamRepository(private val context: Context? = null) {
                                         }
                                         val catUrl = buildApiUrl("get_series", mapOf("category_id" to cat.categoryId))
                                         val catRequest = Request.Builder().url(catUrl).get().build()
-                                        executeWithRetry(catRequest, onRetry).use { catResponse ->
+                                        executeWithRetry(catRequest, onRetry = onRetry).use { catResponse ->
                                             if (catResponse.isSuccessful) {
                                                 val catBody = catResponse.body
                                                 if (catBody != null) {
@@ -1141,7 +1161,7 @@ class XtreamRepository(private val context: Context? = null) {
             val categories = mutableListOf<LiveCategory>()
             val seenCategoryIds = HashSet<String>()
 
-            executeWithRetry(request, onRetry).use { response ->
+            executeWithRetry(request, categoryClient, onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1354,7 +1374,7 @@ class XtreamRepository(private val context: Context? = null) {
             val categories = mutableListOf<VodCategory>()
             val seenCategoryIds = HashSet<String>()
 
-            executeWithRetry(request, onRetry).use { response ->
+            executeWithRetry(request, categoryClient, onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1575,7 +1595,7 @@ class XtreamRepository(private val context: Context? = null) {
             val categories = mutableListOf<SeriesCategory>()
             val seenCategoryIds = HashSet<String>()
 
-            executeWithRetry(request, onRetry).use { response ->
+            executeWithRetry(request, categoryClient, onRetry).use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1957,6 +1977,8 @@ class XtreamRepository(private val context: Context? = null) {
     companion object {
         /** Kategori kategori indirmede bu kadar art arda hatadan sonra kalanlar denenmez. */
         private const val MAX_CONSECUTIVE_CATEGORY_FAILURES = 5
+
+        private const val MAX_CONNECTIVITY_ATTEMPTS = 2
 
         /** Hazır sorguların veremediği sıralamalar; ötekiler listenin kendi sırasıdır. */
         private val SORTED_QUERIES = setOf("NAME_ASC", "NAME_DESC", "RATING_DESC", "ADDED_DESC")
