@@ -33,6 +33,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
@@ -3614,7 +3615,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val programTitle = program.getDecodedTitle().ifBlank { channel.name }
         playJob = viewModelScope.launch {
             // Ağ beklenirken ekrandaki yayın sürer; önizleme ancak arşiv açılmaya hazırken kapatılır
-            val zone = repository.getServerTimezone()
+            // Saat dilimi çoğunlukla girişten bilinir; bilinmiyorsa en çok 3 sn beklenir (istek sonraki sefer için sürer)
+            val zoneRequest = viewModelScope.async { repository.getServerTimezone() }
+            val zone = kotlinx.coroutines.withTimeoutOrNull(3_000L) { zoneRequest.await() }
             tvZapJob?.cancel()
             zapper.cancelPendingZap()
             isMiniPlayerActive.value = false

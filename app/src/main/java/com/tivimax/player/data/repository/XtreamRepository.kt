@@ -195,6 +195,12 @@ class XtreamRepository(private val context: Context? = null) {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    /** Kullanıcının başında beklediği istekler (giriş, ayrıntı, kısa rehber): kısa süreler, [client] ile ortak havuz. */
+    private val interactiveClient = client.newBuilder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
     private var customServerUrl: String = ""
 
     var serverUrl: String
@@ -362,7 +368,7 @@ class XtreamRepository(private val context: Context? = null) {
             val cleanPass = pass.trim()
             val apiUrl = "$cleanUrl/player_api.php?username=${UrlParts.query(cleanUser)}&password=${UrlParts.query(cleanPass)}"
             val request = Request.Builder().url(apiUrl).get().build()
-            val authResponse = client.newCall(request).execute().use { resp ->
+            val authResponse = interactiveClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) {
                     try {
                         android.util.Log.w("XtreamRepository", "Authentication failed with HTTP code ${resp.code}")
@@ -379,7 +385,13 @@ class XtreamRepository(private val context: Context? = null) {
             val status = authResponse?.userInfo?.status
             val problem = accountProblem(authResponse?.userInfo?.auth, status)
             when {
-                authResponse != null && problem == null -> Result.success(authResponse)
+                authResponse != null && problem == null -> {
+                    // Geri izleme aynı bilgiyi ayrıca istemesin
+                    authResponse.serverInfo?.timezone?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        serverTimezone = "$cleanUrl|$cleanUser" to it
+                    }
+                    Result.success(authResponse)
+                }
                 authResponse != null && subscriptionProblem(status) != null ->
                     Result.failure(SubscriptionInactiveException(problem.orEmpty(), authResponse))
                 else -> Result.failure(Exception(problem))
@@ -1816,7 +1828,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_vod_info", mapOf("vod_id" to vodId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val vodInfo: VodInfoResponse? = client.newCall(request).execute().use { response ->
+            val vodInfo: VodInfoResponse? = interactiveClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1836,7 +1848,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_series_info", mapOf("series_id" to seriesId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val seriesInfo: SeriesInfoResponse? = client.newCall(request).execute().use { response ->
+            val seriesInfo: SeriesInfoResponse? = interactiveClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1856,7 +1868,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_short_epg", mapOf("stream_id" to streamId.toString(), "limit" to "5"))
             val request = Request.Builder().url(url).get().build()
-            val listings = client.newCall(request).execute().use { response ->
+            val listings = interactiveClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1917,22 +1929,21 @@ class XtreamRepository(private val context: Context? = null) {
         }
 
     // G-061: Sunucunun saat dilimi (player_api.php → server_info.timezone); hesap başına bir kez okunur.
-    @Volatile private var serverTimezoneKey: String = ""
-    @Volatile private var serverTimezoneValue: String? = null
+    /** Hesap anahtarı → saat dilimi; tek alanda durur ki başka hesabın değeri okunmasın. */
+    @Volatile private var serverTimezone: Pair<String, String?>? = null
 
     /** Sunucunun saat dilimini döner (ör. "Europe/Istanbul"); okunamazsa null (çağıran cihaz dilimine düşer). */
     suspend fun getServerTimezone(): String? = withContext(Dispatchers.IO) {
         val key = "$serverUrl|$username"
-        if (serverTimezoneKey == key) return@withContext serverTimezoneValue
+        serverTimezone?.let { if (it.first == key) return@withContext it.second }
         try {
             val request = Request.Builder().url(buildApiUrl()).get().build()
-            val timezone = client.newCall(request).execute().use { resp ->
+            val timezone = interactiveClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
                 val body = resp.body?.string().orEmpty()
                 gson.fromJson(body, XtreamAuthResponse::class.java)?.serverInfo?.timezone?.trim()?.takeIf { it.isNotEmpty() }
             }
-            serverTimezoneValue = timezone
-            serverTimezoneKey = key
+            serverTimezone = key to timezone
             timezone
         } catch (e: Exception) {
             if (e is CancellationException) throw e
