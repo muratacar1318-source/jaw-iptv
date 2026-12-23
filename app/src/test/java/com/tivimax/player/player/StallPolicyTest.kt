@@ -1,7 +1,6 @@
 package com.tivimax.player.player
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StallPolicyTest {
@@ -16,8 +15,11 @@ class StallPolicyTest {
     }
 
     @Test
-    fun `film ilk kare yokken bekci kurulmaz`() {
-        assertNull(StallPolicy.timeoutMs(isLive = false, firstFrameShown = false))
+    fun `film acilisinda veri gelmezse 30 sn ve tek yeniden baglanma`() {
+        assertEquals(30_000L, StallPolicy.timeoutMs(isLive = false, firstFrameShown = false))
+        assertEquals(1, StallPolicy.maxRecoveries(isLive = false, firstFrameShown = false))
+        assertEquals(3, StallPolicy.maxRecoveries(isLive = false, firstFrameShown = true))
+        assertEquals(3, StallPolicy.maxRecoveries(isLive = true, firstFrameShown = false))
     }
 
     @Test
@@ -43,8 +45,8 @@ class StallPolicyTest {
     }
 
     @Test
-    fun `film ilk kare yokken sarma olsa da bekci kurulmaz`() {
-        assertNull(StallPolicy.timeoutMs(isLive = false, firstFrameShown = false, msSinceSeek = 500L))
+    fun `film ilk kare yokken sarma acilis suresini kisaltmaz`() {
+        assertEquals(30_000L, StallPolicy.timeoutMs(isLive = false, firstFrameShown = false, msSinceSeek = 500L))
     }
 
     @Test
