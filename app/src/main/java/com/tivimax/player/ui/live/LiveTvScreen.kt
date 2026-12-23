@@ -50,6 +50,7 @@ import com.tivimax.player.data.model.LiveCategory
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.data.model.SortOption
 import com.tivimax.player.data.preferences.UserPreferences
+import com.tivimax.player.ui.AdultFilter
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.ActionChipButton
@@ -106,10 +107,17 @@ fun LiveTvScreen(viewModel: MainViewModel) {
         }
     }
 
-    val displayedChannels = remember(channels, selectedCategory, favoriteStreams, recentChannels) {
+    // Önizleme kanalı geçmişin başına taşır; "Son izlenenler" açıkken sıra yerinde kalsın ki tam ekran için
+    // yapılan ikinci dokunuş başka kanala denk gelmesin. Kopya yalnız listeye kanal girip çıkınca yenilenir.
+    val blockedIds by viewModel.blockedLiveCategoryIds.collectAsState()
+    val recentIds = remember(recentChannels) { recentChannels.map { it.streamId }.toSet() }
+    val recentsSnapshot = remember(selectedCategory, recentIds, blockedIds) {
+        AdultFilter.filterBlocked(recentChannels, blockedIds) { it.categoryId }
+    }
+    val displayedChannels = remember(channels, selectedCategory, favoriteStreams, recentsSnapshot) {
         when (selectedCategory) {
             "favorites" -> favoriteStreams
-            "recents" -> recentChannels
+            "recents" -> recentsSnapshot
             else -> channels
         }
     }
@@ -133,12 +141,17 @@ fun LiveTvScreen(viewModel: MainViewModel) {
         }
     }
 
-    // Geniş ekranda ilk açılışta ilk kanalı otomatik önizlemeye al
+    // Geniş ekranda ilk açılışta ilk kanalı otomatik önizlemeye al. Tam ekrandan dönünce kanal seçili kalır
+    // ama oynatıcı temizlenmiştir (adres boş); o zaman aynı kanal yeniden bağlanır, yoksa önizleme siyah kalır.
     LaunchedEffect(useThreeColumns, channels, liveLayoutMode) {
-        if (liveLayoutMode != UserPreferences.LIVE_LAYOUT_SHELF && useThreeColumns && activePreviewChannel == null && channels.isNotEmpty()) {
-            if (viewModel.playerManager.player?.isPlaying != true) {
-                viewModel.previewChannel(channels.first(), recordRecent = false)
+        if (liveLayoutMode != UserPreferences.LIVE_LAYOUT_SHELF && useThreeColumns) {
+            val preview = viewModel.activePreviewChannel.value
+            val target = when {
+                preview == null -> channels.firstOrNull()?.takeIf { viewModel.playerManager.player?.isPlaying != true }
+                viewModel.playerManager.currentPlayingUrl == null -> preview
+                else -> null
             }
+            if (target != null) viewModel.previewChannel(target, recordRecent = false)
         }
     }
 
@@ -161,6 +174,7 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                 allLiveStreams = allLiveStreams,
                 visibleCategories = categories,
                 recentChannels = recentChannels,
+                favoriteChannels = favoriteStreams,
                 favoriteIds = favoriteIds,
                 epgSummaryMap = epgSummaryMap,
                 currentPlayingId = activePreviewChannel?.streamId,

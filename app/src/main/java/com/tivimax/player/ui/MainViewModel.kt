@@ -3245,8 +3245,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun expandMiniPlayerToFullscreen() {
+        // Kanal seçili kalır: tam ekranda program bilgisi yanıtı atılmaz, dönünce aynı kanal yeniden bağlanır
         val channel = activePreviewChannel.value ?: return
-        activePreviewChannel.value = null
         isMiniPlayerActive.value = false
         val preferHls = streamFormat.value == "HLS"
         val urls = if (!channel.directSource.isNullOrBlank()) {
@@ -3276,14 +3276,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         channelEpgJob = viewModelScope.launch {
             repository.getShortEpg(streamId).onSuccess { list ->
+                // M3U listede ve kısa rehberi boş dönen kanallarda bilgi yalnız veritabanındaki toplu rehberdedir
+                val shown = list.ifEmpty { readUpcomingPrograms(streamId) }
                 if (activePreviewChannel.value?.streamId == streamId) {
-                    currentEpgList.value = list
+                    currentEpgList.value = shown
                 }
             }.onFailure {
                 if (activePreviewChannel.value?.streamId == streamId) {
                     currentEpgList.value = emptyList()
                 }
             }
+        }
+    }
+
+    /** Kanalın veritabanındaki şu anki ve sıradaki programları (24 saat, en çok 7); okunamazsa boş liste. */
+    private suspend fun readUpcomingPrograms(streamId: Int): List<EpgProgram> = withContext(Dispatchers.IO) {
+        try {
+            val db = repository.database ?: return@withContext emptyList()
+            val epgId = db.liveDao().getStreamById(streamId)?.epgChannelId
+                ?.let { com.tivimax.player.data.epg.XmltvParser.normalizeChannelId(it) }
+                ?.takeIf { it.isNotEmpty() } ?: return@withContext emptyList()
+            val now = System.currentTimeMillis()
+            db.epgDao().programsFor(epgId, now, now + 24L * 3600_000L)
+                .take(7)
+                .map { it.toEpgProgram(now) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("MainViewModel", "Sıradaki programlar okunamadı (${e.javaClass.simpleName})")
+            emptyList()
         }
     }
 

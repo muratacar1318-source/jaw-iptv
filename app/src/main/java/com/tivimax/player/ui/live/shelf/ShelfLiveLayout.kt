@@ -53,6 +53,8 @@ fun ShelfLiveLayout(
     allLiveStreams: List<LiveStream>,
     visibleCategories: List<LiveCategory>,
     recentChannels: List<LiveStream>,
+    /** Kullanıcının "Sırala" ile verdiği sırada. */
+    favoriteChannels: List<LiveStream>,
     favoriteIds: Set<String>,
     epgSummaryMap: Map<Int, EpgProgram>,
     currentPlayingId: Int?,
@@ -88,10 +90,6 @@ fun ShelfLiveLayout(
                     !streamsByCategory[it.categoryId].isNullOrEmpty()
             }
             .distinctBy { it.categoryId }
-    }
-
-    val favoriteChannels = remember(allLiveStreams, favoriteIds) {
-        allLiveStreams.filter { favoriteIds.contains(it.streamId.toString()) }
     }
 
     // "Tümünü gör" ile açılan rafın kimliği; oynatıcıdan dönünce aynı ekran açık kalır
