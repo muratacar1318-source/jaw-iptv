@@ -3918,9 +3918,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             repository.buildLiveStreamUrls(channel.streamId, preferHls)
         }
-        val url = urls.firstOrNull() ?: ""
-        if (url.isNotBlank()) {
-            playerManager.startDualView(url, channel.name)
+        if (!urls.firstOrNull().isNullOrBlank()) {
+            playerManager.startDualView(urls, channel.name)
         }
     }
 
@@ -4117,7 +4116,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Log.d(TAG_TIMING, "[+${elapsed}ms] MainViewModel.playSeriesEpisode: DataStore okuma tamamlandı. startPositionMs=$startPos. playWithFallbacks çağrılıyor.")
             }
             val urls = repository.buildSeriesStreamUrls(episode.id, episode.containerExtension)
-            playerManager.playWithFallbacks(urls, isLive = false, startPositionMs = startPos, t0Ms = t0)
+            playerManager.playWithFallbacks(urls, isLive = false, startPositionMs = startPos, t0Ms = t0, seriesId = currentEpisodeSeriesId)
             navigateTo(
                 Screen.Player(
                     streamUrl = urls.firstOrNull() ?: "",
