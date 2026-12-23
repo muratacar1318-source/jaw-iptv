@@ -11,3 +11,12 @@ import java.net.UnknownHostException
  */
 internal fun isConnectivityFailure(e: Throwable?): Boolean =
     e is SocketTimeoutException || e is ConnectException || e is UnknownHostException || e is NoRouteToHostException
+
+/**
+ * Sunucuyla bağlantı hiç kurulamadı mı? Bağlanıp yanıtı geciktiren sunucu sayılmaz. Bağlanma ve okuma zaman aşımı
+ * aynı istisnadır; bağlanmada iletide "connect" geçer ("failed to connect to…", "Connect timed out").
+ */
+internal fun isServerUnreachable(e: Throwable?): Boolean = when (e) {
+    is SocketTimeoutException -> e.message?.contains("connect", ignoreCase = true) == true
+    else -> isConnectivityFailure(e)
+}

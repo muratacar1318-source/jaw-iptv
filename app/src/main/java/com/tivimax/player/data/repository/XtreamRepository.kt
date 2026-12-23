@@ -18,6 +18,7 @@ import com.tivimax.player.data.network.FailoverInterceptor
 import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.network.await
 import com.tivimax.player.data.network.isConnectivityFailure
+import com.tivimax.player.data.network.isServerUnreachable
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.preferences.appDataStore
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
@@ -799,7 +800,9 @@ class XtreamRepository(private val context: Context? = null) {
                     lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_vod_streams attempt $bulkAttempt failed (${e.javaClass.simpleName})")
                     // Sunucuya ulaşılamıyor: ikinci tur ve kategori kategori indirme de aynı süreyi bekletip sonuç vermez
-                    if (!responded && isConnectivityFailure(e)) return@withContext Result.failure(e)
+                    if (!responded && isServerUnreachable(e)) return@withContext Result.failure(e)
+                    // Sunucu ayakta ama bütün listeyi süresinde hazırlayamıyor: aynı uzun bekleme yinelenmeden parçalı indirmeye geçilir
+                    if (!responded && e is SocketTimeoutException) break
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
                     }
@@ -1020,7 +1023,9 @@ class XtreamRepository(private val context: Context? = null) {
                     lastBulkHttpCode = 0
                     android.util.Log.w("XtreamRepository", "Bulk get_series attempt $bulkAttempt failed (${e.javaClass.simpleName})")
                     // Sunucuya ulaşılamıyor: ikinci tur ve kategori kategori indirme de aynı süreyi bekletip sonuç vermez
-                    if (!responded && isConnectivityFailure(e)) return@withContext Result.failure(e)
+                    if (!responded && isServerUnreachable(e)) return@withContext Result.failure(e)
+                    // Sunucu ayakta ama bütün listeyi süresinde hazırlayamıyor: aynı uzun bekleme yinelenmeden parçalı indirmeye geçilir
+                    if (!responded && e is SocketTimeoutException) break
                     if (bulkAttempt < maxBulkAttempts && (e is SocketTimeoutException || e is java.io.IOException)) {
                         delay(2000)
                     }

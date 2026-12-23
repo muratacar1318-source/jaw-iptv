@@ -25,4 +25,15 @@ class ConnectivityFailureTest {
         assertFalse(isConnectivityFailure(Exception("HTTP Hatası: 502")))
         assertFalse(isConnectivityFailure(null))
     }
+
+    @Test
+    fun `yaniti geciken sunucu ulasilamaz sayilmaz`() {
+        assertFalse(isServerUnreachable(SocketTimeoutException("timeout")))
+        assertFalse(isServerUnreachable(SocketTimeoutException("Read timed out")))
+        assertFalse(isServerUnreachable(SocketTimeoutException()))
+        assertTrue(isServerUnreachable(SocketTimeoutException("failed to connect to /10.0.0.1 (port 80) after 10000ms")))
+        assertTrue(isServerUnreachable(SocketTimeoutException("Connect timed out")))
+        assertTrue(isServerUnreachable(ConnectException()))
+        assertTrue(isServerUnreachable(UnknownHostException()))
+    }
 }
