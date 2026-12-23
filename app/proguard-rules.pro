@@ -91,3 +91,4 @@
 # G-048: DataStore'da JSON olarak saklanan sınıflar (alan adları JSON anahtarıdır)
 -keep class com.tivimax.player.data.playlist.Playlist { <fields>; <init>(...); }
 -keep class com.tivimax.player.data.preferences.WatchProgress { <fields>; <init>(...); }
+-keep class com.tivimax.player.data.preferences.EpisodeRef { <fields>; <init>(...); }

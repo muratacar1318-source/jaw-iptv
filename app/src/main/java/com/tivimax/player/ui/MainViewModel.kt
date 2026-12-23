@@ -24,6 +24,10 @@ import com.tivimax.player.ui.vm.holdWhile
 import com.tivimax.player.ui.main.HomeTab
 import com.tivimax.player.ui.tv.guide.TvRemoteMap
 import com.tivimax.player.ui.vm.toEpgProgram
+import com.tivimax.player.ui.vm.EpisodeOrder
+import com.tivimax.player.ui.vm.containsEpisode
+import com.tivimax.player.ui.vm.continueEpisodes
+import com.tivimax.player.ui.vm.toEpisode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.tivimax.player.data.preferences.EpisodeRef
 import com.tivimax.player.data.preferences.WatchProgress
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -572,8 +577,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Aktif Dizi Bölümü (Binge-Watching & Otomatik Sonraki Bölüm Geçişi)
     val currentPlayingEpisode = MutableStateFlow<Pair<SeriesEpisode, String>?>(null)
-    /** Oynatılan bölümün dizisinin kategorisi; ana sayfadaki "Devam et" kartı kilide buna göre bakar. */
-    val currentEpisodeCategoryId = MutableStateFlow("")
+    /** Oynatılan bölümün dizisi; "Devam et" kaydına yazılır. Bilinmiyorsa null. */
+    private var currentEpisodeSeriesId: Int? = null
+    /** "Devam et" kartından açılan bölüm için arkada süren dizi bilgisi isteği (dizi kimliği ve işi). */
+    private var resumeInfoJob: Pair<Int, Job>? = null
 
     // Son İzlenen Önceki Canlı Kanal (Zapping Recall - Tek tuşla önceki kanala dönüş)
     val lastPlayedLiveChannel = MutableStateFlow<LiveStream?>(null)
@@ -872,7 +879,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 map.values
                     .filter { it.positionMs > 10_000L && !it.isWatched }
                     .sortedByDescending { it.timestamp }
-                    .take(30)
+                    // Kayıtların çoğu dizi bölümü olabilir; dar sınır filmleri raftan düşürür
+                    .take(200)
             },
             vodContentFilter
         ) { progressList, blocked -> progressList to blocked }
@@ -886,6 +894,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             val byId = filtered.associateBy { it.streamId }
                             progressList.mapNotNull { p -> byId[p.streamId]?.let { p to it } }.take(10)
                         }
+                }
+            }
+            .flowOn(Dispatchers.Default)
+            .catch { emit(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Ana ekran "Devam et" rafındaki dizi bölümleri; dizi adı, kapağı ve kategorisi veritabanından gelir. */
+    val continueWatchingEpisodes: StateFlow<List<Triple<WatchProgress, EpisodeRef, SeriesStream>>> =
+        combine(preferences.episodeRefsFlow, seriesContentFilter) { refs, blocked -> refs to blocked }
+            .flatMapLatest { (refs, blocked) ->
+                if (blocked == null || refs.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    combine(
+                        repository.getSeriesStreamsByIdsFlow(refs.values.map { it.seriesId }),
+                        watchProgressMap
+                    ) { series, progress -> continueEpisodes(progress, refs, series, blocked).take(10) }
                 }
             }
             .flowOn(Dispatchers.Default)
@@ -1521,7 +1546,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val episode = info.episodes?.values?.flatten()?.firstOrNull { it.id == link.episodeId }
                             ?: return@launch
                         loadSeriesDetail(series)
-                        playSeriesEpisode(episode, series.name, resume = true)
+                        playSeriesEpisode(episode, series.name, resume = true, series = series)
                     }
                 }
             } catch (e: CancellationException) {
@@ -1631,7 +1656,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         activePreviewChannel.value = null
         lastPlayedLiveChannel.value = null
         currentPlayingEpisode.value = null
-        currentEpisodeCategoryId.value = ""
+        currentEpisodeSeriesId = null
         isDemoMode = false
 
         liveStreamJob?.cancel()
@@ -3826,7 +3851,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun playSeriesEpisode(episode: SeriesEpisode, seriesTitle: String, resume: Boolean = true) {
+    /**
+     * Ana sayfadaki "Devam et" kartından bölümü kaldığı yerden açar. Dizi bilgisi bellekte yoksa bölüm
+     * beklemeden oynar; bilgi arkadan alınır ve gelince oynatıcıya ulaşır ("sonraki bölüm" o zaman çalışır).
+     */
+    fun resumeEpisode(ref: EpisodeRef, series: SeriesStream) {
+        val cached = seriesInfoCache[series.seriesId]
+        val episode = cached?.episodes?.values?.flatten()?.firstOrNull { it.id == ref.episodeId } ?: ref.toEpisode()
+        playSeriesEpisode(episode, series.name, resume = true, series = series)
+        if (cached != null) return
+        // Aynı dizinin bilgisi zaten isteniyorsa ikinci istek atılmaz
+        resumeInfoJob?.let { (id, job) -> if (id == series.seriesId && job.isActive) return }
+        resumeInfoJob?.second?.cancel()
+        val epoch = sessionEpoch.value
+        resumeInfoJob = series.seriesId to viewModelScope.launch {
+            repository.getSeriesInfo(series.seriesId)
+                .onSuccess { info ->
+                    if (sessionEpoch.value != epoch) return@onSuccess
+                    seriesInfoCache[series.seriesId] = info
+                    // Bölüm hâlâ oynuyorsa bilgi oynatıcıya da ulaşsın
+                    if (currentPlayingEpisode.value?.first?.id == ref.episodeId && containsEpisode(info, ref.episodeId)) {
+                        currentSeriesInfo.value = info
+                    }
+                }
+                .onFailure { e -> Log.w("MainViewModel", "Resume series info failed (${e.javaClass.simpleName})") }
+        }
+    }
+
+    /** Bölümün dizisini kaydeder; ana sayfa "Devam et" rafı bölümü uygulama kapanıp açıldıktan sonra da bulur. */
+    private fun saveEpisodeRef(episode: SeriesEpisode) {
+        val seriesId = currentEpisodeSeriesId ?: return
+        val streamId = episode.id.toIntOrNull() ?: return
+        val ref = EpisodeRef(
+            episodeId = episode.id,
+            seriesId = seriesId,
+            season = episode.season,
+            episodeNum = episode.episodeNum,
+            title = episode.title,
+            ext = episode.containerExtension,
+            image = episode.info?.movieImage?.takeIf { it.isNotBlank() }
+        )
+        viewModelScope.launch(Dispatchers.IO) { preferences.saveEpisodeRef(streamId, ref) }
+    }
+
+    /** [series] verilmezse açık dizi sayfasından alınır; oynatıcıdan geçilen bölüm aynı dizidendir. */
+    fun playSeriesEpisode(episode: SeriesEpisode, seriesTitle: String, resume: Boolean = true, series: SeriesStream? = null) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastPlayActionTime < 500L) return
         lastPlayActionTime = now
@@ -3842,8 +3911,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         isMiniPlayerActive.value = false
         activePreviewChannel.value = null
         saveCurrentVodProgressBeforeSwitch()
-        // Oynatıcıdan ya da ana sayfadan açılan bölüm aynı dizidendir; bilinen kategori korunur
-        (currentScreen.value as? Screen.SeriesDetail)?.let { currentEpisodeCategoryId.value = it.seriesStream.categoryId }
+        (series ?: (currentScreen.value as? Screen.SeriesDetail)?.seriesStream)?.let { currentEpisodeSeriesId = it.seriesId }
+        saveEpisodeRef(episode)
+        // Bellekte başka dizinin bilgisi kalmış olabilir (detayına bakılıp dönülmüş); "sonraki bölüm" ona geçmesin
+        if (!containsEpisode(currentSeriesInfo.value, episode.id)) {
+            currentSeriesInfo.value = seriesInfoCache.values.firstOrNull { containsEpisode(it, episode.id) }
+        }
         currentPlayingEpisode.value = Pair(episode, seriesTitle)
         catchupSession.value = null
         playerManager.stopAndClear()
@@ -3875,27 +3948,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun getNextEpisode(): SeriesEpisode? {
         val (currentEp, _) = currentPlayingEpisode.value ?: return null
         val episodesMap = currentSeriesInfo.value?.episodes ?: return null
-        val sortedKeys = episodesMap.keys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
-        val currentKeyIndex = sortedKeys.indexOfFirst { key ->
-            episodesMap[key]?.any { it.id == currentEp.id } == true
-        }.takeIf { it >= 0 } ?: sortedKeys.indexOfFirst { key ->
-            key.toIntOrNull() == currentEp.season || key == currentEp.season.toString()
-        }
-        if (currentKeyIndex < 0) return null
-
-        val currentSeasonEpisodes = episodesMap[sortedKeys[currentKeyIndex]] ?: emptyList()
-        val currentIndex = currentSeasonEpisodes.indexOfFirst { it.id == currentEp.id }
-
-        if (currentIndex in 0 until currentSeasonEpisodes.size - 1) {
-            return currentSeasonEpisodes[currentIndex + 1]
-        }
-
-        // Mevcut sezon bittiyse sıradaki boş olmayan sezonun 1. bölümüne geç (atlanan veya "01" biçimli sezonlar dahil)
-        for (nextKeyIdx in (currentKeyIndex + 1) until sortedKeys.size) {
-            val nextEp = episodesMap[sortedKeys[nextKeyIdx]]?.firstOrNull()
-            if (nextEp != null) return nextEp
-        }
-        return null
+        return EpisodeOrder.next(episodesMap, currentEp.id)
     }
 
     fun playNextEpisode(): Boolean {
@@ -3908,27 +3961,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun getPreviousEpisode(): SeriesEpisode? {
         val (currentEp, _) = currentPlayingEpisode.value ?: return null
         val episodesMap = currentSeriesInfo.value?.episodes ?: return null
-        val sortedKeys = episodesMap.keys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
-        val currentKeyIndex = sortedKeys.indexOfFirst { key ->
-            episodesMap[key]?.any { it.id == currentEp.id } == true
-        }.takeIf { it >= 0 } ?: sortedKeys.indexOfFirst { key ->
-            key.toIntOrNull() == currentEp.season || key == currentEp.season.toString()
-        }
-        if (currentKeyIndex < 0) return null
-
-        val currentSeasonEpisodes = episodesMap[sortedKeys[currentKeyIndex]] ?: emptyList()
-        val currentIndex = currentSeasonEpisodes.indexOfFirst { it.id == currentEp.id }
-
-        if (currentIndex > 0) {
-            return currentSeasonEpisodes[currentIndex - 1]
-        }
-
-        // Mevcut sezonun 1. bölümüyse bir önceki boş olmayan sezonun son bölümüne geç
-        for (prevKeyIdx in (currentKeyIndex - 1) downTo 0) {
-            val prevEp = episodesMap[sortedKeys[prevKeyIdx]]?.lastOrNull()
-            if (prevEp != null) return prevEp
-        }
-        return null
+        return EpisodeOrder.previous(episodesMap, currentEp.id)
     }
 
     fun playPreviousEpisode(): Boolean {

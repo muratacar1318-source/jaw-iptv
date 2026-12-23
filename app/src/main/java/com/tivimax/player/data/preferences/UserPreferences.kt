@@ -80,6 +80,44 @@ fun trimProgress(
     return kept.associate { it.key to it.value }
 }
 
+/**
+ * Açılan bölümün hangi diziye ait olduğu. İlerleme kaydında yalnız bölüm kimliği var; ana sayfadaki
+ * "Devam et" rafı diziyi buradan bulur. Bütün alanlar varsayılan değerli: eksik kayıt okunurken çökmez.
+ */
+data class EpisodeRef(
+    @SerializedName("episodeId") val episodeId: String = "",
+    @SerializedName("seriesId") val seriesId: Int = 0,
+    @SerializedName("season") val season: Int = 1,
+    @SerializedName("episodeNum") val episodeNum: Int = 0,
+    @SerializedName("title") val title: String = "",
+    @SerializedName("ext") val ext: String = "mp4",
+    @SerializedName("image") val image: String? = null,
+    @SerializedName("savedAt") val savedAt: Long = 0L
+)
+
+/** Bölüm bilgisi kaydında tutulacak en fazla kayıt sayısı. */
+const val MAX_EPISODE_REFS = 100
+
+/** [ref] kaydını ekler; sınır aşılırsa en eski kayıtlar atılır, yeni eklenen her zaman kalır. */
+internal fun addEpisodeRef(
+    map: Map<String, EpisodeRef>,
+    key: String,
+    ref: EpisodeRef,
+    max: Int = MAX_EPISODE_REFS
+): Map<String, EpisodeRef> {
+    val older = (map - key).entries.sortedByDescending { it.value.savedAt }.take(max - 1)
+    return older.associate { it.key to it.value } + (key to ref)
+}
+
+/** Bozuk kayıtta boş harita döner. */
+internal fun parseEpisodeRefs(gson: Gson, json: String): Map<String, EpisodeRef> = try {
+    val type = object : TypeToken<Map<String, EpisodeRef>>() {}.type
+    gson.fromJson<Map<String, EpisodeRef>>(json, type) ?: emptyMap()
+} catch (e: Exception) {
+    logSilentFailure("Bölüm bilgisi verisi okunamadı", e)
+    emptyMap()
+}
+
 class UserPreferences(private val context: Context) {
 
     private val gson = Gson()
@@ -443,6 +481,16 @@ class UserPreferences(private val context: Context) {
             }
     }.flowOn(Dispatchers.Default)
 
+    /** Açılan bölümlerin dizi bilgisi; anahtar [watchProgressMapFlow] anahtarıyla aynıdır. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val episodeRefsFlow: Flow<Map<String, EpisodeRef>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        val key = stringPreferencesKey(personalKey("episode_refs_json", id, pid))
+        context.appDataStore.data
+            .map { prefs -> prefs[key] ?: "{}" }
+            .distinctUntilChanged()
+            .map { json -> parseEpisodeRefs(gson, json) }
+    }.flowOn(Dispatchers.Default)
+
     suspend fun saveCredentials(username: String, pass: String, serverUrl: String) {
         context.appDataStore.edit { prefs ->
             prefs[KEY_USERNAME] = username
@@ -550,6 +598,16 @@ class UserPreferences(private val context: Context) {
             val knownDurationMs = if (durationMs > 0L) durationMs else map[entryKey]?.durationMs ?: 0L
             map[entryKey] = WatchProgress(streamId, positionMs, knownDurationMs)
             prefs[key] = gson.toJson(trimProgress(map, MAX_WATCH_PROGRESS_ENTRIES, keepKey = entryKey)) // G-056
+        }
+    }
+
+    /** Bölüm açılırken bir kez yazılır; [streamId] ilerleme kaydındaki kimliktir. */
+    suspend fun saveEpisodeRef(streamId: Int, ref: EpisodeRef, playlistId: String? = null) {
+        val plId = playlistId ?: getActivePlaylistId()
+        val key = stringPreferencesKey(personalKey("episode_refs_json", plId, getActiveProfileId()))
+        context.appDataStore.edit { prefs ->
+            val map = parseEpisodeRefs(gson, prefs[key] ?: "{}")
+            prefs[key] = gson.toJson(addEpisodeRef(map, streamId.toString(), ref.copy(savedAt = System.currentTimeMillis())))
         }
     }
 
@@ -1079,7 +1137,7 @@ class UserPreferences(private val context: Context) {
     suspend fun removePlaylistPreferences(playlistId: String) {
         val baseKeys = listOf(
             "fav_live", "fav_vod", "fav_series",
-            "watch_progress_json",
+            "watch_progress_json", "episode_refs_json",
             "locked_categories",
             "pinned_categories",
             "recent_live_channels_json",

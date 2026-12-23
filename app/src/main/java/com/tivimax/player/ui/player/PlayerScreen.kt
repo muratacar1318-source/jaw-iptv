@@ -493,8 +493,9 @@ fun PlayerScreen(
     val catchupSession by viewModel.catchupSession.collectAsState()
     val isCatchup = !isLive && catchupSession?.channel?.streamId == streamId
     val lastPlayedLiveChannel by viewModel.lastPlayedLiveChannel.collectAsState()
-    val previousEpisode = remember(currentEpisode) { viewModel.getPreviousEpisode() }
-    val nextEpisode = remember(currentEpisode) { viewModel.getNextEpisode() }
+    // Dizi bilgisi bölüm açıldıktan sonra da gelebilir ("Devam et" kartı); sonraki/önceki bölüm o zaman yeniden bulunur
+    val previousEpisode = remember(currentEpisode, currentSeriesInfo) { viewModel.getPreviousEpisode() }
+    val nextEpisode = remember(currentEpisode, currentSeriesInfo) { viewModel.getNextEpisode() }
     var autoNextDismissed by remember(currentEpisode) { mutableStateOf(false) }
 
     // Bölüm bittiğinde (STATE_ENDED veya son 1.5 sn) otomatik sonraki bölüme geçiş
@@ -2202,7 +2203,7 @@ fun PlayerScreen(
                                     // MOBİL: canlı yayındaki gibi sade alt şerit — opak panel yok, etiketsiz küçük ikonlar.
                                     // Oynat/duraklat ve ±10 sn ekranın ortasında olduğundan burada tekrarlanmaz.
                                     val hasSubtitlesActiveMobile = subtitleTracks.any { it.isSelected }
-                                    val hasEpisodesMobile = currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
+                                    val hasEpisodesMobile = currentEpisode != null && currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
                                     val mobileIconSize = if (isPortrait) 34.dp else 38.dp
                                     Column(
                                         modifier = Modifier
@@ -2385,7 +2386,7 @@ fun PlayerScreen(
                                         // 2. TIVIMATE YATAY YUVARLAK İKON + ETİKET ŞERİDİ
                                         val hasSubtitlesActive = subtitleTracks.any { it.isSelected }
                                         val speedLabel = if (playbackSpeed != 1.0f) "${playbackSpeed}x" else "Hız"
-                                        val hasEpisodes = currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
+                                        val hasEpisodes = currentEpisode != null && currentSeriesInfo != null && !currentSeriesInfo?.episodes.isNullOrEmpty()
 
                                         Box(
                                             modifier = Modifier.fillMaxWidth(),
@@ -2963,7 +2964,7 @@ fun PlayerScreen(
         )
 
         // BÖLÜMLER ÇEKMECESİ (sağ kenar tam yükseklik yarı saydam çekmece, 0.5dp sol çizgi, dış köşe yuvarlaklığı yok)
-        if (currentSeriesInfo != null) {
+        if (currentEpisode != null && currentSeriesInfo != null) {
             val episodesMap = currentSeriesInfo?.episodes ?: emptyMap()
             val seasonKeys = remember(episodesMap) {
                 episodesMap.keys.sortedBy { it.toIntOrNull() ?: 0 }
