@@ -10,6 +10,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+private const val MAX_ZAP_DIGITS = 5
+
+/** Kumandadan girilen kanal numarasına rakam ekler; en uzun numara dolduysa yeni numara başlar. */
+internal fun appendZapDigit(current: String, digit: Int): String =
+    if (current.length >= MAX_ZAP_DIGITS) digit.toString() else current + digit
+
 /**
  * G-054: Kanal geçişi (numara ile geçiş, CH+/CH−, önceki kanala dönüş) — MainViewModel'den taşındı; mantık değişmedi.
  * MainViewModel'de kalan ve sonradan kurulan şeyler (ham/süzülmüş kanal listeleri, engel kümesi, oynatma)
@@ -55,7 +61,7 @@ class ZapController(
 
     fun onNumericKeyPressed(digit: Int) {
         val current = zapperNumber.value
-        val newNumber = if (current.length >= 4) digit.toString() else current + digit.toString()
+        val newNumber = appendZapDigit(current, digit)
         zapperNumber.value = newNumber
         isZapperActive.value = true
 
