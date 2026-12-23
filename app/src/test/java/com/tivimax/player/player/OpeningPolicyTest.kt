@@ -3,6 +3,7 @@ package com.tivimax.player.player
 import com.tivimax.player.player.OpeningPolicy.SurfaceStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -76,6 +77,36 @@ class OpeningPolicyTest {
         assertEquals(hlsFirst, memory.order(hlsFirst))
         memory.remember(other[0], urls(2)[1])
         assertEquals(other, memory.order(other))
+    }
+
+    @Test
+    fun `biten canli yayin uc kez artan beklemeyle denenir`() {
+        assertEquals(listOf(600L, 1_500L, 3_000L), (0 until LiveEndPolicy.MAX_RETRIES).map { LiveEndPolicy.retryDelayMs(it) })
+        assertNull(LiveEndPolicy.retryDelayMs(3))
+    }
+
+    @Test
+    fun `turu belirsiz adres yalniz bir kez HLS olarak denenir`() {
+        assertTrue(OpeningPolicy.shouldRetryAsHls(isUnrecognizedFormat = true, isTypeKnown = false, alreadyTried = false))
+        assertFalse(OpeningPolicy.shouldRetryAsHls(isUnrecognizedFormat = true, isTypeKnown = false, alreadyTried = true))
+        assertFalse(OpeningPolicy.shouldRetryAsHls(isUnrecognizedFormat = true, isTypeKnown = true, alreadyTried = false))
+        assertFalse(OpeningPolicy.shouldRetryAsHls(isUnrecognizedFormat = false, isTypeKnown = false, alreadyTried = false))
+    }
+
+    @Test
+    fun `dosya uzantisi betikten ayrilir`() {
+        assertTrue(OpeningPolicy.hasMediaExtension("http://a.test/movie/u/p/1.MKV?x=1"))
+        assertFalse(OpeningPolicy.hasMediaExtension("http://a.test/play.php?id=5"))
+        assertFalse(OpeningPolicy.hasMediaExtension("http://a.test/play?file=x.mp4"))
+        assertFalse(OpeningPolicy.hasMediaExtension("http://a.test/u/p/5"))
+    }
+
+    @Test
+    fun `ikinci ekran acilamayinca siradaki adrese gecer`() {
+        assertEquals(1, OpeningPolicy.nextSecondaryIndex(0, 4, opened = false))
+        assertEquals(0, OpeningPolicy.nextSecondaryIndex(3, 4, opened = false))
+        assertEquals(1, OpeningPolicy.nextSecondaryIndex(1, 4, opened = true))
+        assertEquals(0, OpeningPolicy.nextSecondaryIndex(0, 1, opened = false))
     }
 
     @Test

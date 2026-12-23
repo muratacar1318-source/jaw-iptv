@@ -1162,7 +1162,14 @@ class TiviPlayerManager(private val context: Context) {
                         if (isLiveStream) {
                             // Uzun süre sorunsuz oynadıktan sonraki kopuş yeni bir kopuştur
                             if (SystemClock.elapsedRealtime() - lastLiveEndRecoveryMs > 60_000L) liveEndRecoveries = 0
-                            if (liveEndRecoveries >= 1) {
+                            val retryDelayMs = LiveEndPolicy.retryDelayMs(liveEndRecoveries)
+                            if (retryDelayMs == null && hasNextAddress()) {
+                                lastLiveEndRecoveryMs = SystemClock.elapsedRealtime()
+                                fallbackAttempt++
+                                PlaybackEventLog.add("yeniden deneme", "canlı yayın bitti, yedek akış $fallbackAttempt/${fallbackUrls.size}")
+                                _reconnectStatus.value = "Yayın yeniden bağlanıyor..."
+                                playInternal(fallbackUrls[fallbackAttempt], isLive = true, autoPlay = player.playWhenReady)
+                            } else if (retryDelayMs == null) {
                                 _isBuffering.value = false
                                 _isPlaying.value = false
                                 _reconnectStatus.value = null
@@ -1176,10 +1183,10 @@ class TiviPlayerManager(private val context: Context) {
                                 val urlAtEnd = currentPlayingUrl
                                 pendingRetryJob?.cancel()
                                 pendingRetryJob = scope.launch {
-                                    delay(600L)
+                                    delay(retryDelayMs)
                                     if (playbackGeneration != gen || exoPlayer !== player || currentPlayingUrl != urlAtEnd) return@launch
                                     if (isLiveStream && player.playbackState == Player.STATE_ENDED) {
-                                        PlaybackEventLog.add("yeniden deneme", "canlı yayın bitti, yeniden bağlanılıyor ($liveEndRecoveries/1)")
+                                        PlaybackEventLog.add("yeniden deneme", "canlı yayın bitti, yeniden bağlanılıyor ($liveEndRecoveries/${LiveEndPolicy.MAX_RETRIES})")
                                         player.stop()
                                         streamingHttpClient.evictAll()
                                         player.seekToDefaultPosition()
@@ -1307,6 +1314,24 @@ class TiviPlayerManager(private val context: Context) {
                     player.prepare()
                     // Duraklatılmış içerik dekoder kurtarmasıyla kendiliğinden başlamasın
                     if (player.playWhenReady) player.play()
+                    return
+                }
+
+                val failedUrl = currentPlayingUrl
+                if (failedUrl != null && failedUrl.startsWith("http", ignoreCase = true) && OpeningPolicy.shouldRetryAsHls(
+                        isUnrecognizedFormat = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+                        isTypeKnown = resolveMimeType(failedUrl, isLiveStream) != null || OpeningPolicy.hasMediaExtension(failedUrl),
+                        alreadyTried = hlsRetryUrl == failedUrl
+                    )
+                ) {
+                    hlsRetryUrl = failedUrl
+                    PlaybackEventLog.add("yeniden deneme", "biçim tanınmadı, HLS olarak deneniyor")
+                    playInternal(
+                        failedUrl,
+                        isLive = isLiveStream,
+                        startPositionMs = if (isLiveStream) 0L else player.currentPosition,
+                        autoPlay = player.playWhenReady
+                    )
                     return
                 }
 
@@ -1462,6 +1487,8 @@ class TiviPlayerManager(private val context: Context) {
     private var fallbackAttempt = 0
     private val liveAddressMemory = LiveAddressMemory()
     private var requestedFirstUrl = ""
+    // Türü adresinden anlaşılmayıp HLS olarak denenen adres
+    private var hlsRetryUrl: String? = null
 
     private fun hasNextAddress(): Boolean = fallbackAttempt + 1 < fallbackUrls.size
 
@@ -1619,7 +1646,8 @@ class TiviPlayerManager(private val context: Context) {
             }
 
             val mediaItemBuilder = MediaItem.Builder().setUri(url)
-            resolveMimeType(url, isLive)?.let { mediaItemBuilder.setMimeType(it) }
+            (resolveMimeType(url, isLive) ?: MimeTypes.APPLICATION_M3U8.takeIf { url == hlsRetryUrl })
+                ?.let { mediaItemBuilder.setMimeType(it) }
 
             val mediaItem = mediaItemBuilder.build()
             player.setMediaItem(mediaItem)
@@ -2450,7 +2478,9 @@ class TiviPlayerManager(private val context: Context) {
         _subtitleDelayMs.value = delayMs.coerceIn(0L, 5000L)
     }
 
-    fun startDualView(url: String, title: String) {
+    fun startDualView(requestedUrls: List<String>, title: String) {
+        val urls = liveAddressMemory.order(requestedUrls)
+        val url = urls.firstOrNull() ?: return
         // Çoklu ekran zaten açıksa yalnız ikinci kanal değişiyor: ses ve pencere yerleri olduğu gibi kalır
         val wasDualViewActive = _isDualViewActive.value
         val keepSecondaryAudio = wasDualViewActive && !_isPrimaryAudioActive.value
@@ -2488,7 +2518,11 @@ class TiviPlayerManager(private val context: Context) {
 
         player.volume = 0f
         player.addListener(object : Player.Listener {
+            private var urlIndex = 0
+            private var isOpened = false
+
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) isOpened = true
                 // Yeniden deneme beklenirken (IDLE) pencere kapkara kalmasın, yükleniyor görünsün
                 _secondaryIsBuffering.value = playbackState == Player.STATE_BUFFERING ||
                     (playbackState == Player.STATE_IDLE && secondaryRetryJob?.isActive == true)
@@ -2520,21 +2554,31 @@ class TiviPlayerManager(private val context: Context) {
                     if (secondaryExoPlayer !== player) return@launch
                     // Sona ermiş yayında prepare() tek başına bir şey yapmaz; önce durdurulur
                     player.stop()
-                    player.seekToDefaultPosition()
+                    val nextIndex = OpeningPolicy.nextSecondaryIndex(urlIndex, urls.size, isOpened)
+                    if (nextIndex != urlIndex) {
+                        urlIndex = nextIndex
+                        secondaryUrl = urls[nextIndex]
+                        player.setMediaItem(liveMediaItem(urls[nextIndex]))
+                    } else {
+                        player.seekToDefaultPosition()
+                    }
                     player.prepare()
                 }
             }
         })
 
-        val mediaItemBuilder = MediaItem.Builder().setUri(url)
-        resolveMimeType(url, isLive = true)?.let { mediaItemBuilder.setMimeType(it) }
-
-        player.setMediaItem(mediaItemBuilder.build())
+        player.setMediaItem(liveMediaItem(url))
         player.prepare()
         player.playWhenReady = true
         secondaryExoPlayer = player
         // Ses düzeyleri göstergeyle eşitlenir; yoksa iki pencere de sessiz kalabiliyordu
         switchDualViewAudioFocus(primaryActive = !keepSecondaryAudio)
+    }
+
+    private fun liveMediaItem(url: String): MediaItem {
+        val builder = MediaItem.Builder().setUri(url)
+        resolveMimeType(url, isLive = true)?.let { builder.setMimeType(it) }
+        return builder.build()
     }
 
     fun switchDualViewAudioFocus(primaryActive: Boolean) {

@@ -3802,9 +3802,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             repository.buildLiveStreamUrls(channel.streamId, preferHls)
         }
-        val url = urls.firstOrNull() ?: ""
-        if (url.isNotBlank()) {
-            playerManager.startDualView(url, channel.name)
+        if (!urls.firstOrNull().isNullOrBlank()) {
+            playerManager.startDualView(urls, channel.name)
         }
     }
 

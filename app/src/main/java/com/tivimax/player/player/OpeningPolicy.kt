@@ -18,6 +18,23 @@ internal object OpeningPolicy {
     fun shouldTryOtherAddress(isLive: Boolean, isConnectionFailure: Boolean, httpCode: Int?): Boolean =
         isLive || !isConnectionFailure || httpCode != null
 
+    private val MEDIA_EXTENSIONS = setOf(
+        "mkv", "mp4", "m4v", "avi", "mov", "ts", "m2ts", "mpg", "mpeg", "flv", "webm", "wmv", "3gp", "mp3", "aac", "m4a"
+    )
+
+    /** Adres bir video/ses dosyasını mı gösteriyor? "play.php" gibi betikler sayılmaz. */
+    fun hasMediaExtension(url: String): Boolean =
+        url.substringBefore('?').substringBefore('#').substringAfterLast('/')
+            .substringAfterLast('.', "").lowercase(java.util.Locale.US) in MEDIA_EXTENSIONS
+
+    /** Uzantısından türü anlaşılmayan adres (ör. play.php?id=5) tanınmadıysa bir kez HLS olarak denensin mi? */
+    fun shouldRetryAsHls(isUnrecognizedFormat: Boolean, isTypeKnown: Boolean, alreadyTried: Boolean): Boolean =
+        isUnrecognizedFormat && !isTypeKnown && !alreadyTried
+
+    /** İkinci ekranın sıradaki adresi: açılmış yayın koptuysa aynı adres, hiç açılmadıysa bir sonraki (sonda başa döner). */
+    fun nextSecondaryIndex(current: Int, size: Int, opened: Boolean): Int =
+        if (opened || size <= 1) current else (current + 1) % size
+
     enum class SurfaceStep { SWITCH, WAIT_AGAIN, STOP }
 
     /** Süre dolduğu hâlde ilk kare yok: görüntü verisi geldiyse yüzey değişir, henüz gelmediyse yeniden beklenir. */
@@ -27,6 +44,15 @@ internal object OpeningPolicy {
         isBuffering -> SurfaceStep.WAIT_AGAIN
         else -> SurfaceStep.STOP
     }
+}
+
+/** Canlı yayın hatasız sona erdiğinde (sunucu bağlantıyı kapattı) yapılacaklar. */
+internal object LiveEndPolicy {
+    private val RETRY_DELAYS_MS = longArrayOf(600L, 1_500L, 3_000L)
+    const val MAX_RETRIES = 3
+
+    /** Aynı adrese yeniden bağlanmadan önceki bekleme; haklar bittiyse null (yedek adres, o da yoksa hata). */
+    fun retryDelayMs(recoveries: Int): Long? = RETRY_DELAYS_MS.getOrNull(recoveries)
 }
 
 /**
