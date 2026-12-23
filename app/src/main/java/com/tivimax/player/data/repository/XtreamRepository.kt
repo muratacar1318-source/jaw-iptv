@@ -1,6 +1,8 @@
 package com.tivimax.player.data.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.paging.PagingSource
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -15,6 +17,8 @@ import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.FailoverInterceptor
 import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.network.isConnectivityFailure
+import com.tivimax.player.data.preferences.UserPreferences
+import com.tivimax.player.data.preferences.appDataStore
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
@@ -26,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -453,6 +458,33 @@ class XtreamRepository(private val context: Context? = null) {
         return fetch().exceptionOrNull()
     }
 
+    /**
+     * Yeni liste eldekinin yarısından azsa silmeye izin var mı? İlk seferinde sayı saklanır; sonraki tam indirme
+     * aynı sayıyı verirse paket gerçekten küçülmüştür. Süresi dolan hesapta bazı paneller birkaç kayıtlık sahte
+     * liste gönderir: içerik boşa silinmesin diye hesap silmeden hemen önce sunucuya sorulur.
+     */
+    private suspend fun shrinkConfirmed(existingCount: Int, seenCount: Int, label: String): Boolean {
+        val store = context?.appDataStore ?: return false
+        val key = stringPreferencesKey(UserPreferences.shrunkSyncKey(AppDatabase.getCurrentDbName(), label))
+        if (!isShrunk(existingCount, seenCount)) {
+            if (seenCount > 0 && store.data.first()[key] != null) store.edit { it.remove(key) }
+            return false
+        }
+        val now = System.currentTimeMillis()
+        return when (shrinkDecision(ShrunkSync.decode(store.data.first()[key]), seenCount, now)) {
+            ShrinkDecision.REMEMBER -> {
+                store.edit { it[key] = ShrunkSync(seenCount, now).encode() }
+                false
+            }
+            ShrinkDecision.WAIT -> false
+            ShrinkDecision.CONFIRMED -> {
+                val active = authenticate(serverUrl, username, password).isSuccess
+                if (active) store.edit { it.remove(key) }
+                active
+            }
+        }
+    }
+
     suspend fun syncLiveStreams(
         onProgress: ((savedCount: Int) -> Unit)? = null,
         onRetry: ((attempt: Int, max: Int, waitSec: Int) -> Unit)? = null
@@ -532,7 +564,7 @@ class XtreamRepository(private val context: Context? = null) {
 
             // Sunucuda artık bulunmayan eski canlı yayınları temizle
             val existingIds = db.liveDao().getAllStreamIds()
-            val staleIds = safeStaleIds(existingIds, seenIds, "LiveStreams")
+            val staleIds = safeStaleIds(existingIds, seenIds, "LiveStreams", shrinkConfirmed(existingIds.size, seenIds.size, "LiveStreams"))
             if (staleIds.isNotEmpty()) {
                 db.withTransaction {
                     staleIds.chunked(900).forEach { chunk ->
@@ -876,7 +908,7 @@ class XtreamRepository(private val context: Context? = null) {
             // Sunucuda artık bulunmayan eski VOD filmlerini temizle
             if (bulkSucceeded || failedCategoryCount == 0) {
                 val existingIds = db.vodDao().getAllStreamIds()
-                val staleIds = safeStaleIds(existingIds, seenIds, "VodStreams")
+                val staleIds = safeStaleIds(existingIds, seenIds, "VodStreams", shrinkConfirmed(existingIds.size, seenIds.size, "VodStreams"))
                 if (staleIds.isNotEmpty()) {
                     db.withTransaction {
                         staleIds.chunked(900).forEach { chunk ->
@@ -1096,7 +1128,7 @@ class XtreamRepository(private val context: Context? = null) {
             // Sunucuda artık bulunmayan eski dizileri temizle
             if (bulkSucceeded || failedCategoryCount == 0) {
                 val existingIds = db.seriesDao().getAllSeriesIds()
-                val staleIds = safeStaleIds(existingIds, seenIds, "SeriesStreams")
+                val staleIds = safeStaleIds(existingIds, seenIds, "SeriesStreams", shrinkConfirmed(existingIds.size, seenIds.size, "SeriesStreams"))
                 if (staleIds.isNotEmpty()) {
                     db.withTransaction {
                         staleIds.chunked(900).forEach { chunk ->
@@ -1214,6 +1246,11 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.liveDao().updateAllCategoryItemCounts()
+                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
+                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
+                    emptyStaleCategories(db.liveDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
+                        .chunked(900).forEach { chunk -> db.liveDao().deleteCategoriesByIds(chunk) }
+                }
             }
 
             Result.success(categories)
@@ -1427,6 +1464,11 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.vodDao().updateAllCategoryItemCounts()
+                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
+                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
+                    emptyStaleCategories(db.vodDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
+                        .chunked(900).forEach { chunk -> db.vodDao().deleteCategoriesByIds(chunk) }
+                }
             }
 
             Result.success(categories)
@@ -1648,6 +1690,11 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.seriesDao().updateAllCategoryItemCounts()
+                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
+                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
+                    emptyStaleCategories(db.seriesDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
+                        .chunked(900).forEach { chunk -> db.seriesDao().deleteCategoriesByIds(chunk) }
+                }
             }
 
             Result.success(categories)
@@ -2004,15 +2051,21 @@ class XtreamRepository(private val context: Context? = null) {
         /**
          * Eski içerik/kategori silme için ortak güvenlik filtresi:
          * - Görülen kimlikler boşsa silme yapılmaz (boş liste döner).
-         * - Görülen kimlik sayısı mevcut kimliklerin yarısından azsa silme yapılmaz (boş liste döner).
+         * - Görülen kimlik sayısı mevcut kimliklerin yarısından azsa silme yapılmaz (boş liste döner);
+         *   küçülme ardışık iki indirmede doğrulandıysa ([shrinkConfirmed]) yapılır.
          * - Normal durumda mevcut - görülen farkı döndürülür.
          */
-        internal fun <T> safeStaleIds(existing: Collection<T>, seen: Set<T>, label: String): List<T> {
+        internal fun <T> safeStaleIds(
+            existing: Collection<T>,
+            seen: Set<T>,
+            label: String,
+            shrinkConfirmed: Boolean = false
+        ): List<T> {
             if (seen.isEmpty()) {
                 logWarn("[$label] Görülen liste boş, silme atlandı")
                 return emptyList()
             }
-            if (existing.isNotEmpty() && seen.size < existing.size / 2) {
+            if (!shrinkConfirmed && isShrunk(existing.size, seen.size)) {
                 logWarn("[$label] Yeni liste mevcut listenin yarısından az (${seen.size} < ${existing.size / 2}), silme atlandı")
                 return emptyList()
             }

@@ -131,6 +131,11 @@ class UserPreferences(private val context: Context) {
             }
         }
 
+        private const val SHRUNK_SYNC_PREFIX = "shrunk_sync__"
+
+        /** Küçülen listenin ilk görülen sayısı (veritabanı ve içerik türü başına). */
+        fun shrunkSyncKey(dbName: String, label: String): String = "$SHRUNK_SYNC_PREFIX${dbName}__$label"
+
         /** G-075: Aktif profil kimliği (küresel anahtar; ProfileRepository ile aynı). */
         val KEY_ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
         private const val MAIN_PROFILE = "main"
@@ -1174,6 +1179,8 @@ class UserPreferences(private val context: Context) {
                     prefs.remove(k)
                 }
             }
+            val shrunkPrefix = shrunkSyncKey(com.tivimax.player.data.playlist.PlaylistRepository.dbNameFor(playlistId), "")
+            prefs.asMap().keys.filter { it.name.startsWith(shrunkPrefix) }.forEach { prefs.remove(it) }
         }
     }
 }
