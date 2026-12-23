@@ -177,7 +177,8 @@ fun PlayerScreen(
     val isScreensSwapped by playerManager.isScreensSwapped.collectAsState()
     var showDualViewPicker by remember { mutableStateOf(false) }
 
-    var showControls by remember { mutableStateOf(true) }
+    // TV'de film/dizi arayüzsüz başlar; arayüz Aşağı tuşuyla ya da duraklatınca gelir
+    var showControls by remember { mutableStateOf(isLive || !isTvDevice) }
     // Bölüm değişince bu ekranın durumu baştan kurulur; kilit açılmasın diye ViewModel'de tutulur
     val isControlsLocked by viewModel.playerControlsLocked.collectAsState()
     var showChannelDrawer by remember { mutableStateOf(false) }
@@ -188,7 +189,7 @@ fun PlayerScreen(
     var showRecentChannelsBar by remember { mutableStateOf(false) }
     var showNumericKeypad by remember { mutableStateOf(false) }
     var showCategoryManagementDialog by remember { mutableStateOf(false) }
-    var showBottomInfoCard by remember { mutableStateOf(true) }
+    var showBottomInfoCard by remember { mutableStateOf(isLive || !isTvDevice) }
     var showEpisodesDrawer by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
 
@@ -887,7 +888,7 @@ fun PlayerScreen(
 
     // Geri tuşu: tek kaynak. Android 13+ tahmini geri hareketinde geri, tuş olayı olarak gelmez;
     // bu yüzden kumanda ve dokunmatik için bütün geri davranışı burada, öncelik sırasıyla.
-    BackHandler {
+    val handleBack: () -> Unit = {
         registerInteraction()
         if (isCasting && !isTvDevice) {
             leavePlayerWhileCasting()
@@ -901,7 +902,11 @@ fun PlayerScreen(
             if (showOverlayGuide) showOverlayGuide = false
             else if (showRecentChannelsBar) showRecentChannelsBar = false
             else if (showEpisodesDrawer) showEpisodesDrawer = false
-            else if (showSettingsPanel) showSettingsPanel = false
+            else if (showSettingsPanel) {
+                showSettingsPanel = false
+                // Ses/altyazıdan geri gelince oynatıcı arayüzüne dönülür (bu arada süresi dolup kapanmış olsa bile)
+                if (isTvDevice) showControls = true
+            }
             else if (showMoreSheet) showMoreSheet = false
             else if (showChannelDrawer) showChannelDrawer = false
             else if (showDualViewPicker) showDualViewPicker = false
@@ -916,8 +921,8 @@ fun PlayerScreen(
             viewModel.dismissZapper()
         } else if (nextCardVisible && !showControls) {
             autoNextDismissed = true
-        } else if (showControls && (isLive || !isBuffering)) {
-            // Denetimler açıkken geri önce denetimleri gizler (yüklenen film/dizide doğrudan çıkılır)
+        } else if (showControls && (isLive || isTvDevice || !isBuffering)) {
+            // Denetimler açıkken geri önce denetimleri gizler (telefonda yüklenen film/dizide doğrudan çıkılır)
             showControls = false
             showBottomInfoCard = false
             try { playerFocusRequester.requestFocus() } catch (_: Exception) {}
@@ -941,6 +946,7 @@ fun PlayerScreen(
             onBack()
         }
     }
+    BackHandler(onBack = handleBack)
 
     CompositionLocalProvider(LocalPlayerInteraction provides registerInteraction) {
         Box(
@@ -977,6 +983,15 @@ fun PlayerScreen(
                         }
                         showLockBanner = true
                         showControls = true
+                        return@onPreviewKeyEvent true
+                    }
+
+                    // Eski Android TV'lerde sistem ilk Geri'yi odağı düğmeden almak için harcar ve arayüz ancak
+                    // ikinci basışta kapanırdı; odak bir düğmedeyken Geri burada karşılanır.
+                    if (isTvDevice && keyCode == KeyEvent.KEYCODE_BACK && !isPlayerRootFocused && !showSleepTimerDialog &&
+                        (showControls || showSettingsPanel || showEpisodesDrawer || nextCardVisible)
+                    ) {
+                        if (keyEvent.nativeKeyEvent.repeatCount == 0) handleBack()
                         return@onPreviewKeyEvent true
                     }
 
@@ -1204,12 +1219,19 @@ fun PlayerScreen(
                                 registerInteraction()
                                 return@onPreviewKeyEvent true
                             } else {
-                                showControls = true
+                                if (isTvDevice && playerManager.player?.playWhenReady == false) {
+                                    // Arayüz kapalıyken duraklatılmış film/dizi arayüz açılmadan sürer
+                                    playerManager.play()
+                                } else {
+                                    if (isTvDevice && isPlaying) playerManager.pause()
+                                    showControls = true
+                                }
                                 registerInteraction()
                                 return@onPreviewKeyEvent true
                             }
                         }
                         KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                            if (isTvDevice && !isLive && isPlaying) showControls = true
                             playerManager.togglePlayPause()
                             registerInteraction()
                             return@onPreviewKeyEvent true
@@ -1220,6 +1242,7 @@ fun PlayerScreen(
                             return@onPreviewKeyEvent true
                         }
                         KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                            if (isTvDevice && !isLive) showControls = true
                             playerManager.pause()
                             registerInteraction()
                             return@onPreviewKeyEvent true
@@ -2959,6 +2982,10 @@ fun PlayerScreen(
             diagnostics = streamDiagnostics,
             onClose = {
                 showSettingsPanel = false
+                if (isTvDevice) {
+                    registerInteraction()
+                    showControls = true
+                }
                 orientationManager?.setImmersiveMode(true)
                 try {
                     playerFocusRequester.requestFocus()

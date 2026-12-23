@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tivimax.player.player.SubtitlePlacement
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
@@ -32,7 +33,7 @@ internal fun SettingsSubtitleCard(
             "COK_BUYUK" -> "26"
             else -> subtitleSize
         }
-        val previewSp = currentNorm.toFloatOrNull() ?: 18f
+        val previewSp = SubtitlePlacement.textSp(subtitleSize)
         val previewColor = when (subtitleColor) {
             "SARI" -> JawColors.Gold
             "YESIL" -> JawColors.Success
