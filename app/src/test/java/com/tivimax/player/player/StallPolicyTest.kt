@@ -5,6 +5,13 @@ import org.junit.Test
 
 class StallPolicyTest {
     @Test
+    fun `az bellekte geri tampon kisalir`() {
+        assertEquals(5_000, BufferPolicy.vodBackBufferMs(32 * 1024 * 1024))
+        assertEquals(20_000, BufferPolicy.vodBackBufferMs(100 * 1024 * 1024))
+        assertEquals(20_000, BufferPolicy.vodBackBufferMs(200 * 1024 * 1024))
+    }
+
+    @Test
     fun `canli ilk kare yokken 20 sn`() {
         assertEquals(20_000L, StallPolicy.timeoutMs(isLive = true, firstFrameShown = false))
     }

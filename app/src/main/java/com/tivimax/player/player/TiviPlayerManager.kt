@@ -735,7 +735,7 @@ class TiviPlayerManager(private val context: Context) {
                 )
                 .setTargetBufferBytes(vodTargetBufferBytes)
                 .setPrioritizeTimeOverSizeThresholds(false)
-                .setBackBuffer(20_000, true)
+                .setBackBuffer(BufferPolicy.vodBackBufferMs(vodTargetBufferBytes), true)
                 .build()
         }
     }
@@ -2580,6 +2580,11 @@ class TiviPlayerManager(private val context: Context) {
         _isBuffering.value = false
         _isPlaying.value = false
     }
+}
+
+object BufferPolicy {
+    /** Az bellekte izlenmiş 20 saniye, ileriye ayrılan tamponu yiyip takılmaya yol açıyor. */
+    fun vodBackBufferMs(targetBufferBytes: Int): Int = if (targetBufferBytes < 100 * 1024 * 1024) 5_000 else 20_000
 }
 
 /**
