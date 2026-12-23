@@ -2087,7 +2087,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         addM3uPlaylist(name = playlistName.ifBlank { "Ana liste" }, m3uUrl = m3uUrl, epgUrl = epgUrl)
     }
 
-    /** G-082: Adres indirilebiliyor ve #EXTM3U ile başlıyorsa M3U listeyi ekler ve ona geçer. */
+    /** G-082: Adres indirilebiliyor ve #EXTM3U ile başlıyorsa M3U listeyi ekler ve ona geçer; hesap adresiyse hesap olarak ekler. */
     fun addM3uPlaylist(
         name: String,
         m3uUrl: String,
@@ -2098,16 +2098,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _loginLoading.value = true
             _loginError.value = null
             val cleanUrl = UrlParts.withScheme(m3uUrl)
-            val ok = cleanUrl.isNotEmpty() && m3uSync.probe(cleanUrl)
-            if (!ok) {
-                _loginLoading.value = false
-                _loginError.value = m3uOpenError
-                onResult?.invoke(Result.failure(Exception(m3uOpenError)))
-                return@launch
-            }
             val existingPlaylists = playlistRepository.getPlaylists()
             // Kurulumu yarıda kalmış aynı liste varsa onun kaydı kullanılır
             val unfinished = PlaylistRepository.findUnfinished(existingPlaylists, serverUrl = "", username = "", m3uUrl = cleanUrl)
+            // Adres bir hesabın liste adresiyse hesap olarak eklenir: diziler ve geri izleme de gelir
+            val account = com.tivimax.player.data.m3u.XtreamAccountUrl.parse(cleanUrl)
+                ?.takeIf { unfinished == null && com.tivimax.player.data.m3u.XtreamAccountUrl.isOwnGuide(epgUrl, it) }
+            var openError = m3uOpenError
+            if (account != null) {
+                val auth = repository.authenticate(account.serverUrl, account.username, account.password)
+                if (auth.isSuccess) {
+                    addPlaylist(
+                        name = name.trim().ifBlank { "Oynatma Listesi" },
+                        serverUrl = account.serverUrl,
+                        username = account.username,
+                        password = account.password,
+                        onResult = onResult
+                    )
+                    return@launch
+                }
+                // Liste de açılmazsa asıl neden (abonelik) gösterilir
+                val inactive = auth.exceptionOrNull() as? com.tivimax.player.data.repository.SubscriptionInactiveException
+                openError = inactive?.message ?: m3uOpenError
+            }
+            val ok = cleanUrl.isNotEmpty() && m3uSync.probe(cleanUrl)
+            if (!ok) {
+                _loginLoading.value = false
+                _loginError.value = openError
+                onResult?.invoke(Result.failure(Exception(openError)))
+                return@launch
+            }
             val newId = unfinished?.id ?: if (existingPlaylists.isEmpty()) {
                 PlaylistRepository.DEFAULT_PLAYLIST_ID
             } else {
