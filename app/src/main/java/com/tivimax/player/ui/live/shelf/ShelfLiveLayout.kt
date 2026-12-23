@@ -37,11 +37,37 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.tv.JawSearchField
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private const val SEE_ALL_RECENT = "raf:son"
 private const val SEE_ALL_FAVORITES = "raf:favori"
 private const val SEE_ALL_CHANNELS = "raf:tumu"
+
+/** Son gruplama. Ekrana dönünce kanal listesi aynıysa raflar beklemeden çizilir. */
+private var lastGrouping: Pair<List<LiveStream>, Map<String, List<LiveStream>>>? = null
+
+/** Kanalları kategoriye göre arka planda gruplar; yeni liste hazırlanırken eski gruplama ekranda kalır. */
+@Composable
+private fun rememberChannelsByCategory(channels: List<LiveStream>): Map<String, List<LiveStream>>? {
+    val grouped by produceState(initialValue = lastGrouping?.takeIf { it.first === channels }?.second, channels) {
+        val cached = lastGrouping
+        if (cached != null && cached.first === channels) {
+            value = cached.second
+            return@produceState
+        }
+        // Liste boşalınca eski listenin rafları kalmaz
+        if (channels.isEmpty()) {
+            value = null
+            return@produceState
+        }
+        val computed = withContext(Dispatchers.Default) { channels.groupBy { it.categoryId } }
+        lastGrouping = channels to computed
+        value = computed
+    }
+    return grouped
+}
 
 /**
  * JAW IPTV Raf Düzeni.
@@ -79,15 +105,14 @@ fun ShelfLiveLayout(
         searchQuery = ""
     }
 
-    val streamsByCategory = remember(allLiveStreams) {
-        allLiveStreams.groupBy { it.categoryId }
-    }
+    // İlk gruplama bitene dek null: raflar eksik çizilmez, kayıtlı kaydırma konumu kısa listede sıfırlanmaz
+    val streamsByCategory = rememberChannelsByCategory(allLiveStreams)
 
     val contentCategories = remember(visibleCategories, streamsByCategory) {
         visibleCategories
             .filter {
                 it.categoryId != "all" && it.categoryId != "favorites" && it.categoryId != "recents" &&
-                    !streamsByCategory[it.categoryId].isNullOrEmpty()
+                    !streamsByCategory?.get(it.categoryId).isNullOrEmpty()
             }
             .distinctBy { it.categoryId }
     }
@@ -100,7 +125,7 @@ fun ShelfLiveLayout(
         SEE_ALL_FAVORITES -> "Favori kanallar" to favoriteChannels
         SEE_ALL_CHANNELS -> "Tüm kanallar" to allLiveStreams
         else -> contentCategories.firstOrNull { it.categoryId == id }
-            ?.let { it.categoryName to streamsByCategory[id].orEmpty() }
+            ?.let { it.categoryName to streamsByCategory?.get(id).orEmpty() }
     }
     val listState = rememberLazyListState()
 
@@ -118,6 +143,13 @@ fun ShelfLiveLayout(
             modifier = modifier,
             nowEpochSec = nowEpochSec
         )
+        return
+    }
+
+    if (seeAllId != null && streamsByCategory == null && allLiveStreams.isNotEmpty()) {
+        Box(modifier = modifier.fillMaxSize().jawBackdrop(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
+        }
         return
     }
 
@@ -264,6 +296,10 @@ fun ShelfLiveLayout(
                         fontSize = JawText.Body
                     )
                 }
+            }
+        } else if (streamsByCategory == null) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = JawColors.Accent, strokeWidth = 2.5.dp)
             }
         } else {
             LazyColumn(

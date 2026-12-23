@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.SwapVert
 import com.tivimax.player.ui.design.JawButton
 import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.live.UniqueChannels
 import com.tivimax.player.ui.live.groups.AddToGroupDialog
 import com.tivimax.player.ui.live.groups.ChannelReorderPane
 import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
@@ -207,7 +208,7 @@ fun LiveTvModernPortraitLayout(
     // Kategorilerde aramayı ViewModel arka planda yapar; burada yalnız kısa listeler süzülür
     val uniqueChannels = remember(displayedChannels) {
         // Kart anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir
-        displayedChannels.distinctBy { it.streamId }
+        UniqueChannels.of(displayedChannels)
     }
     val filteredChannels = remember(uniqueChannels, searchQuery, selectedCategory) {
         if (searchQuery.isBlank() || (selectedCategory != "favorites" && selectedCategory != "recents")) {

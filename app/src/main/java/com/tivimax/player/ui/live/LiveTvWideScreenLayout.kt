@@ -102,7 +102,7 @@ fun LiveTvWideScreenLayout(
 
     val isTv = LocalIsTvDevice.current
     // Satır anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir
-    val uniqueChannels = remember(displayedChannels) { displayedChannels.distinctBy { it.streamId } }
+    val uniqueChannels = remember(displayedChannels) { UniqueChannels.of(displayedChannels) }
     // Kategorilerde aramayı ViewModel yapar; favoriler ve son izlenenler ayrı kaynaktan geldiği için burada süzülür
     val finalChannels = remember(uniqueChannels, liveSearchQuery, selectedCategory) {
         if (liveSearchQuery.isBlank() || (selectedCategory != "favorites" && selectedCategory != "recents")) {
