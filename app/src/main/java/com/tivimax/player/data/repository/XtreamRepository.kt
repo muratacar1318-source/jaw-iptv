@@ -506,7 +506,7 @@ class XtreamRepository(private val context: Context? = null) {
                         if (chunk.size >= 2000) {
                             val toInsert = ArrayList(chunk)
                             db.withTransaction {
-                                db.liveDao().insertStreams(toInsert)
+                                db.writeChangedLive(toInsert)
                             }
                             totalSaved += toInsert.size
                             onProgress?.invoke(totalSaved)
@@ -517,7 +517,7 @@ class XtreamRepository(private val context: Context? = null) {
                     if (chunk.isNotEmpty()) {
                         val toInsert = ArrayList(chunk)
                         db.withTransaction {
-                            db.liveDao().insertStreams(toInsert)
+                            db.writeChangedLive(toInsert)
                         }
                         totalSaved += toInsert.size
                         onProgress?.invoke(totalSaved)
@@ -582,12 +582,12 @@ class XtreamRepository(private val context: Context? = null) {
                     if (dbMutex != null) {
                         dbMutex.withLock {
                             db.withTransaction {
-                                db.vodDao().insertStreams(toInsert)
+                                db.writeChangedVod(toInsert)
                             }
                         }
                     } else {
                         db.withTransaction {
-                            db.vodDao().insertStreams(toInsert)
+                            db.writeChangedVod(toInsert)
                         }
                     }
                     count += toInsert.size
@@ -600,12 +600,12 @@ class XtreamRepository(private val context: Context? = null) {
                 if (dbMutex != null) {
                     dbMutex.withLock {
                         db.withTransaction {
-                            db.vodDao().insertStreams(toInsert)
+                            db.writeChangedVod(toInsert)
                         }
                     }
                 } else {
                     db.withTransaction {
-                        db.vodDao().insertStreams(toInsert)
+                        db.writeChangedVod(toInsert)
                     }
                 }
                 count += toInsert.size
@@ -645,12 +645,12 @@ class XtreamRepository(private val context: Context? = null) {
                     if (dbMutex != null) {
                         dbMutex.withLock {
                             db.withTransaction {
-                                db.seriesDao().insertStreams(toInsert)
+                                db.writeChangedSeries(toInsert)
                             }
                         }
                     } else {
                         db.withTransaction {
-                            db.seriesDao().insertStreams(toInsert)
+                            db.writeChangedSeries(toInsert)
                         }
                     }
                     count += toInsert.size
@@ -663,12 +663,12 @@ class XtreamRepository(private val context: Context? = null) {
                 if (dbMutex != null) {
                     dbMutex.withLock {
                         db.withTransaction {
-                            db.seriesDao().insertStreams(toInsert)
+                            db.writeChangedSeries(toInsert)
                         }
                     }
                 } else {
                     db.withTransaction {
-                        db.seriesDao().insertStreams(toInsert)
+                        db.writeChangedSeries(toInsert)
                     }
                 }
                 count += toInsert.size

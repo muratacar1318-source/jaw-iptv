@@ -77,6 +77,10 @@ interface LiveDao {
     @Query("SELECT EXISTS(SELECT 1 FROM live_streams)")
     fun hasStreamsFlow(): Flow<Boolean>
 
+    // Güncellemede değişmeyen satırlar yazılmasın diye karşılaştırılır; çağıran en çok 900 kimlik verir
+    @Query("SELECT * FROM live_streams WHERE streamId IN (:ids)")
+    suspend fun getStreamRows(ids: List<Int>): List<LiveStreamEntity>
+
     @Query("SELECT streamId FROM live_streams")
     suspend fun getAllStreamIds(): List<Int>
 
@@ -190,6 +194,10 @@ interface VodDao {
     @Query("SELECT EXISTS(SELECT 1 FROM vod_streams)")
     fun hasStreamsFlow(): Flow<Boolean>
 
+    // LiveDao.getStreamRows ile aynı
+    @Query("SELECT * FROM vod_streams WHERE streamId IN (:ids)")
+    suspend fun getStreamRows(ids: List<Int>): List<VodStreamEntity>
+
     @Query("SELECT streamId FROM vod_streams")
     suspend fun getAllStreamIds(): List<Int>
 
@@ -294,6 +302,10 @@ interface SeriesDao {
     // Kayıtlı dizi var mı: içerik sonradan gelince kategorisiz tür denetimi yeniden yapılır
     @Query("SELECT EXISTS(SELECT 1 FROM series_streams)")
     fun hasStreamsFlow(): Flow<Boolean>
+
+    // LiveDao.getStreamRows ile aynı
+    @Query("SELECT * FROM series_streams WHERE seriesId IN (:ids)")
+    suspend fun getSeriesRows(ids: List<Int>): List<SeriesStreamEntity>
 
     @Query("SELECT seriesId FROM series_streams")
     suspend fun getAllSeriesIds(): List<Int>
