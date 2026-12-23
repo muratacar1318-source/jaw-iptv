@@ -191,6 +191,15 @@ class UniversalSearchController(
         }
     }
 
+    /** Engelli kategoriler değişince: artık görünmemesi gerekenler hemen çıkar, sorgu varsa arama yenilenir. */
+    fun onBlockedCategoriesChanged(blockedLive: Set<String>, blockedVod: Set<String>, blockedSeries: Set<String>) {
+        searchJob?.cancel()
+        liveResults.value = liveResults.value.filter { it.categoryId !in blockedLive }
+        vodResults.value = vodResults.value.filter { it.categoryId !in blockedVod }
+        seriesResults.value = seriesResults.value.filter { it.categoryId !in blockedSeries }
+        triggerSearch(searchQuery.value)
+    }
+
     /** Devam eden aramayı iptal eder (oturum sıfırlanırken kullanılır). */
     fun cancelSearch() {
         searchJob?.cancel()

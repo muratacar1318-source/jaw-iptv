@@ -16,6 +16,7 @@ import com.tivimax.player.data.epg.EpgWindow
 import com.tivimax.player.data.model.EpgProgram
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.data.model.decodeBase64IfNeeded
+import com.tivimax.player.ui.AdultFilter
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.tv.guide.GuideBlock
 import com.tivimax.player.ui.tv.guide.GuideProgram
@@ -219,7 +220,11 @@ internal fun rememberTvChannels(viewModel: MainViewModel): List<LiveStream> {
     val favorites by viewModel.favoriteLiveStreams.collectAsState()
     val recents by viewModel.recentChannels.collectAsState()
     // İzledikçe sırası değişen geçmiş, grup açıkken sabit tutulur; satırlar ve kanal sırası kaymaz.
-    val recentsSnapshot = remember(selected, recents.isEmpty()) { recents }
+    // Kilit kapanınca geçmiş henüz yenilenmemiş olabilir; kopya güncel engelli kümeyle süzülür.
+    val blockedIds by viewModel.blockedLiveCategoryIds.collectAsState()
+    val recentsSnapshot = remember(selected, recents.isEmpty(), blockedIds) {
+        AdultFilter.filterBlocked(recents, blockedIds) { it.categoryId }
+    }
     return when (selected) {
         "favorites" -> favorites
         "recents" -> recentsSnapshot

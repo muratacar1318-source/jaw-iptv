@@ -52,8 +52,9 @@ class MainActivity : FragmentActivity() {
     private fun handleReminderIntent(intent: Intent?) {
         if (intent?.action != com.tivimax.player.data.reminder.ReminderScheduler.ACTION_OPEN) return
         val streamId = intent.getIntExtra(com.tivimax.player.data.reminder.ReminderScheduler.EXTRA_STREAM_ID, 0)
+        val playlistId = intent.getStringExtra(com.tivimax.player.data.reminder.ReminderScheduler.EXTRA_PLAYLIST_ID).orEmpty()
         intent.action = null
-        if (::viewModel.isInitialized) viewModel.openReminderChannel(streamId)
+        if (::viewModel.isInitialized) viewModel.openReminderChannel(streamId, playlistId)
     }
 
     private val pipActionReceiver = object : BroadcastReceiver() {

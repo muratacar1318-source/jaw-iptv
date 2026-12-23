@@ -101,6 +101,7 @@ import com.tivimax.player.ui.player.components.LiveMorePanel
 import com.tivimax.player.ui.player.components.CastPlayingPanel
 import com.tivimax.player.ui.player.components.CastRouteButton
 import com.tivimax.player.cast.CastController
+import com.tivimax.player.cast.CastMediaFormat
 import com.tivimax.player.ui.player.components.PlayerSidePanel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -483,6 +484,7 @@ fun PlayerScreen(
     // Bölüm bittiğinde (STATE_ENDED veya son 1.5 sn) otomatik sonraki bölüme geçiş
     val isCurrentlyScrubbing by rememberUpdatedState(isScrubbing || gestureScrubActive)
     val latestNextEpisode by rememberUpdatedState(nextEpisode)
+    val latestAutoNextDismissed by rememberUpdatedState(autoNextDismissed)
     var autoNextTriggered by remember(streamId, currentEpisode) { mutableStateOf(false) }
 
     DisposableEffect(streamId, currentEpisode, playerInstanceVersion, isLive) {
@@ -492,6 +494,7 @@ fun PlayerScreen(
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == androidx.media3.common.Player.STATE_ENDED &&
                         !autoNextTriggered &&
+                        !latestAutoNextDismissed &&
                         !isCurrentlyScrubbing &&
                         latestNextEpisode != null
                     ) {
@@ -516,7 +519,7 @@ fun PlayerScreen(
             while (!autoNextTriggered) {
                 delay(1000L)
                 if (autoNextTriggered || isCurrentlyScrubbing || !playerManager.isPlaying.value) continue
-                if (latestNextEpisode == null) continue
+                if (latestNextEpisode == null || latestAutoNextDismissed) continue
                 val pos = playerManager.currentPosition.value
                 val dur = playerManager.duration.value
                 if (dur > 30_000L && pos >= dur - 1500L) {
@@ -562,7 +565,10 @@ fun PlayerScreen(
     // Ekrandan çıkıldığında veya arkaya atıldığında son konumu kaydet
     DisposableEffect(streamId) {
         onDispose {
-            if (!isLive && playerManager.currentPosition.value > 0L) {
+            // Başka içeriğe geçildiyse oynatıcıdaki konum artık yeni içeriğindir; eskisini görünüm modeli kaydetti
+            val nextPlayer = viewModel.currentScreen.value as? Screen.Player
+            val switchedContent = nextPlayer != null && (nextPlayer.streamId != streamId || nextPlayer.isLive != isLive)
+            if (!isLive && !switchedContent && playerManager.currentPosition.value > 0L) {
                 viewModel.saveWatchProgress(streamId, playerManager.currentPosition.value, playerManager.duration.value)
             }
         }
@@ -719,51 +725,128 @@ fun PlayerScreen(
         if (!isTvDevice) CastController.init(context)
     }
 
+    // Film/bölümde TV'nin son bilinen konumu ve süresi (izleme kaydı ve telefonda devam için)
+    var castSent by remember(streamId, isLive) { mutableStateOf(false) }
+    var castPositionMs by remember(streamId, isLive) { mutableLongStateOf(0L) }
+    var castDurationMs by remember(streamId, isLive) { mutableLongStateOf(0L) }
+    val readCastPosition: () -> Unit = {
+        if (!isTvDevice && !isLive && castSent) {
+            val pos = CastController.positionMs()
+            if (pos > 0L) {
+                castPositionMs = pos
+                val dur = CastController.durationMs()
+                if (dur > 0L) castDurationMs = dur
+            }
+        }
+    }
+    val saveCastPosition: () -> Unit = {
+        val dur = if (castDurationMs > 0L) castDurationMs else playerManager.duration.value
+        viewModel.saveWatchProgress(streamId, castPositionMs, dur)
+    }
+
     // Yansıtma açıkken (ve kanal/bölüm değişince) geçerli yayını TV'ye gönder, telefondakini durdur.
     LaunchedEffect(isCasting, streamId, isLive) {
         if (!isCasting || isTvDevice) return@LaunchedEffect
-        val sent = if (isLive) {
-            val chan = allLiveStreams.firstOrNull { it.streamId == streamId }
-            CastController.castLive(
+        val chan = if (isLive) allLiveStreams.firstOrNull { it.streamId == streamId } else null
+        // Film/bölümde oynatıcının seçtiği adres (yedek biçim olabilir) belli olsun
+        if (!isLive) delay(400L)
+        val url = if (isLive) {
+            viewModel.repository.buildLiveStreamUrl(streamId, useHls = true)
+        } else {
+            playerManager.currentPlayingUrl ?: streamUrl
+        }
+        val castable = url.isNotBlank() &&
+            (if (isLive) CastMediaFormat.kindForLiveUrl(url) else CastMediaFormat.kindForUrl(url)) != null
+        val startMs = if (isLive) 0L else playerManager.currentPosition.value
+        val wasPlaying = playerManager.isPlaybackRequested
+        // Tek bağlantılı hesapta TV reddedilmesin diye telefonun bağlantısı göndermeden önce kapatılır.
+        // Gönderilemeyecek biçimde telefondaki oynatmaya dokunulmaz.
+        if (castable) playerManager.suspendForCast()
+        val sent = when {
+            url.isBlank() -> false
+            isLive -> CastController.castLive(
                 channelName = chan?.name ?: title,
                 logoUrl = chan?.streamIcon,
-                url = viewModel.repository.buildLiveStreamUrl(streamId, useHls = true)
+                url = url
             )
-        } else {
-            delay(400L)
-            val url = playerManager.currentPlayingUrl ?: streamUrl
-            if (url.isBlank()) false
-            else CastController.castVod(
+            else -> CastController.castVod(
                 title = title,
                 posterUrl = null,
                 url = url,
-                startMs = playerManager.currentPosition.value
+                startMs = startMs
             )
         }
         if (sent) {
-            playerManager.pause()
+            castSent = true
             delay(600L)
-            playerManager.pause()
+            // Durdurma sonrası boşa çıkan bağlantılar da kapansın
+            playerManager.suspendForCast()
         } else {
             // Gönderilemeyen yayında TV oturumu kapatılır; telefondaki oynatma sürer
             CastController.stopCasting()
+            if (castable && wasPlaying) playerManager.play()
         }
     }
 
-    // Oynatıcı ekranından çıkınca TV yansıtması da biter (açıkta yönetilemeyen oturum kalmasın)
+    // Yansıtma sürerken telefon başka yoldan yeniden bağlanırsa (medya tuşu, arka plandan dönüş) yeniden kapatılır
+    LaunchedEffect(isCasting, castSent, isPlaying, isBuffering) {
+        if (!isTvDevice && isCasting && castSent && (isPlaying || isBuffering) && CastController.isCasting.value) {
+            playerManager.suspendForCast()
+        }
+    }
+
+    // Film/bölümde TV konumu izlenir; yansıtma bitince telefon o konumda duraklatılmış bekler
+    LaunchedEffect(isCasting, streamId, isLive) {
+        if (isTvDevice) return@LaunchedEffect
+        if (!isCasting) {
+            if (!isLive && castPositionMs > 0L) {
+                saveCastPosition()
+                playerManager.syncPositionFromCast(castPositionMs, castDurationMs)
+            }
+            castSent = false
+            castPositionMs = 0L
+            castDurationMs = 0L
+            return@LaunchedEffect
+        }
+        if (isLive) return@LaunchedEffect
+        var lastSavedAt = 0L
+        var lastSavedPos = 0L
+        while (true) {
+            delay(3000L)
+            readCastPosition()
+            val now = System.currentTimeMillis()
+            if (castPositionMs > 0L && castPositionMs != lastSavedPos && now - lastSavedAt >= 15_000L) {
+                lastSavedAt = now
+                lastSavedPos = castPositionMs
+                saveCastPosition()
+                // Telefonun konumu da güncel kalsın: arka plana geçiş ve içerik değişimi kaydı onu yazar
+                playerManager.syncPositionFromCast(castPositionMs, castDurationMs)
+            }
+        }
+    }
+
+    // Oynatıcıdan tamamen çıkınca TV yansıtması da biter (açıkta yönetilemeyen oturum kalmasın); kanal/bölüm değişiminde sürer
     DisposableEffect(Unit) {
         onDispose {
-            if (CastController.isCasting.value) CastController.stopCasting()
+            val leavingPlayer = viewModel.currentScreen.value !is Screen.Player || activity?.isFinishing == true
+            if (leavingPlayer && CastController.isCasting.value) CastController.stopCasting()
         }
     }
 
     val leavePlayerWhileCasting: () -> Unit = {
+        readCastPosition()
         CastController.stopCasting()
         if (!isLive) {
-            val pos = playerManager.currentPosition.value
-            if (pos > 0) {
-                viewModel.saveWatchProgress(streamId, pos, playerManager.duration.value)
+            if (castPositionMs > 0L) {
+                saveCastPosition()
+            } else {
+                val pos = playerManager.currentPosition.value
+                if (pos > 0) {
+                    viewModel.saveWatchProgress(streamId, pos, playerManager.duration.value)
+                }
             }
+            // Konum kaydedildi; yansıtma bitişi aynı kaydı ikinci kez yazmasın
+            castPositionMs = 0L
             playerManager.release()
         } else {
             val curChan = allLiveStreams.firstOrNull { it.streamId == streamId } ?: lastPlayedLiveChannel
@@ -3267,7 +3350,10 @@ fun PlayerScreen(
                 onTogglePlay = { CastController.togglePlayPause() },
                 onNextChannel = { viewModel.zapNextChannel(streamId) },
                 onPreviousChannel = { viewModel.zapPreviousChannel(streamId) },
-                onStop = { CastController.stopCasting() },
+                onStop = {
+                    readCastPosition()
+                    CastController.stopCasting()
+                },
                 onBack = leavePlayerWhileCasting
             )
         }

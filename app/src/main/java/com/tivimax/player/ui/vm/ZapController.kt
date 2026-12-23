@@ -22,7 +22,8 @@ class ZapController(
     private val lastPlayedLiveChannel: StateFlow<LiveStream?>,
     private val allLiveStreams: () -> List<LiveStream>,
     private val allLiveStreamsRaw: () -> List<LiveStream>,
-    private val blockedLiveCategoryIds: () -> Set<String>,
+    /** Engelli kategoriler; kategoriler henüz okunmadıysa null (o sırada hiçbir kanala geçilmez). */
+    private val blockedLiveCategoryIds: () -> Set<String>?,
     private val isTvMode: () -> Boolean,
     private val showLiveTvTab: () -> Unit,
     private val playLiveChannel: (LiveStream) -> Unit,
@@ -64,11 +65,14 @@ class ZapController(
         val found = allList.firstOrNull { it.num == targetNum }
             ?: allList.firstOrNull { it.streamId == targetNum }
             ?: allList.getOrNull(targetNum - 1)
-        val matched = if (found != null && found.categoryId in blockedLiveCategoryIds()) {
-            UserMessages.show("Bu kanal kilitli")
-            null
-        } else {
-            found
+        val blocked = blockedLiveCategoryIds()
+        val matched = when {
+            found == null || blocked == null -> null
+            found.categoryId in blocked -> {
+                UserMessages.show("Bu kanal kilitli")
+                null
+            }
+            else -> found
         }
         zapperMatchedChannel.value = matched
 
@@ -146,7 +150,8 @@ class ZapController(
 
     fun zapRecall(): LiveStream? {
         val prev = lastPlayedLiveChannel.value ?: return null
-        if (prev.categoryId in blockedLiveCategoryIds()) {
+        val blocked = blockedLiveCategoryIds() ?: return null
+        if (prev.categoryId in blocked) {
             UserMessages.show("Bu kanal kilitli")
             return null
         }

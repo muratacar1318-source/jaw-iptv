@@ -16,6 +16,28 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private const val NOT_CONFIRMED = -1
+
+/**
+ * İçerik süzgeci akışı: engelli kategori kimlikleri; kategoriler henüz bilinmiyorsa null.
+ *
+ * "Hazır mı" bilgisi ile engelli küme tek değerde tutulur. Ayrı iki akış olsalardı, arka planda birleştiren
+ * liste akışları ikisini farklı anlarda görebilir, liste değişirken bir an süzgeçsiz liste yayabilirdi.
+ *
+ * [categoryLessAt]: türün kategorisiz olduğunun doğrulandığı oturum; yalnız [sessionEpoch] ile aynıyken geçerlidir.
+ * Bu yüzden oturum sayacı veritabanı değişmeden önce artırılır: eski listenin doğrulaması yeni listeye taşınmaz.
+ */
+internal fun contentFilterFlow(
+    categories: Flow<List<Pair<String, String>>>,
+    hidden: Flow<Set<String>>,
+    unlocked: Flow<Boolean>,
+    categoryLessAt: Flow<Int>,
+    sessionEpoch: Flow<Int>
+): Flow<Set<String>?> =
+    combine(categories, hidden, unlocked, categoryLessAt, sessionEpoch) { cats, hiddenIds, isUnlocked, lessAt, epoch ->
+        AdultFilter.blockedIdsOrNull(cats, hiddenIds, isUnlocked, categoryLess = lessAt == epoch)
+    }
+
 /**
  * G-054: Ebeveyn kilidi ve kategori yönetimi (MainViewModel'den taşındı; mantık değişmedi).
  * Kategori listeleri MainViewModel'de yaşar ve kurucudan verilir (başlatma sırası için).
@@ -27,7 +49,9 @@ class CategoryAccessController(
     private val vodCategories: StateFlow<List<VodCategory>>,
     private val seriesCategories: StateFlow<List<SeriesCategory>>,
     // G-075: Aktif profil çocuk profiliyse +18 hiçbir şekilde açılmaz (tek karar noktası burası).
-    isKidsProfileFlow: Flow<Boolean>
+    isKidsProfileFlow: Flow<Boolean>,
+    /** Oturum sayacı (liste değişince artar): "kategorisiz içerik" doğrulaması yalnız yapıldığı oturumda geçerlidir. */
+    private val sessionEpoch: StateFlow<Int>
 ) {
     // Kategori Yönetimi & Ebeveyn Kilidi (MainViewModel'den taşındı)
     val hiddenCategories = preferences.lockedCategoriesFlow.stateIn(scope, SharingStarted.Eagerly, emptySet())
@@ -53,6 +77,43 @@ class CategoryAccessController(
         combine(seriesCategories, hiddenCategories, isParentalUnlocked) { cats, hidden, unlocked ->
             AdultFilter.blockedIds(cats.map { it.categoryId to it.categoryName }, hidden, unlocked)
         }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+
+    // Türün kategorisiz olduğunun doğrulandığı oturum; oturum sayacından farklıysa doğrulama geçersizdir.
+    private val liveCategoryLessAt = MutableStateFlow(NOT_CONFIRMED)
+    private val vodCategoryLessAt = MutableStateFlow(NOT_CONFIRMED)
+    private val seriesCategoryLessAt = MutableStateFlow(NOT_CONFIRMED)
+
+    /**
+     * İçerik süzgeçleri: engelli kategori kimlikleri; kategoriler henüz bilinmiyorsa null.
+     * Liste yayınlayan akışlar bunlarla süzülür ve null iken boş liste verir (bkz. [contentFilterFlow]).
+     * Yukarıdaki kümeler ise kategoriler yokken yalnız gizlenenleri içerir; tek tek kararlarda kullanılır.
+     */
+    val liveContentFilter: StateFlow<Set<String>?> = contentFilter(
+        liveCategories.map { cats -> cats.map { it.categoryId to it.categoryName } }, liveCategoryLessAt
+    )
+    val vodContentFilter: StateFlow<Set<String>?> = contentFilter(
+        vodCategories.map { cats -> cats.map { it.categoryId to it.categoryName } }, vodCategoryLessAt
+    )
+    val seriesContentFilter: StateFlow<Set<String>?> = contentFilter(
+        seriesCategories.map { cats -> cats.map { it.categoryId to it.categoryName } }, seriesCategoryLessAt
+    )
+
+    private fun contentFilter(categories: Flow<List<Pair<String, String>>>, categoryLessAt: StateFlow<Int>): StateFlow<Set<String>?> =
+        contentFilterFlow(categories, hiddenCategories, isParentalUnlocked, categoryLessAt, sessionEpoch)
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** [epoch] oturumunda bu türün hiç kategorisi olmadığı ama içeriği olduğu doğrulandı: süzgeç kategori beklemez. */
+    fun markLiveCategoryLess(epoch: Int) {
+        liveCategoryLessAt.value = epoch
+    }
+
+    fun markVodCategoryLess(epoch: Int) {
+        vodCategoryLessAt.value = epoch
+    }
+
+    fun markSeriesCategoryLess(epoch: Int) {
+        seriesCategoryLessAt.value = epoch
+    }
 
     /** Listede +18 kategori var mı? (Kilit düğmesi yalnız o zaman gösterilir; kilit açıkken de var sayılır.) */
     val hasAdultLiveCategory: StateFlow<Boolean> = combine(liveCategories, isKidsProfile) { cats, kids -> !kids && cats.any { AdultFilter.isAdult(it.categoryName) } }

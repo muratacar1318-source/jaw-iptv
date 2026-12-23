@@ -27,7 +27,23 @@ class ProfileReminderJsonCompatTest {
         val list = ReminderRules.fromJson("""[{"a":5,"b":"Kanal","c":"Maç","d":1000,"e":2000}]""")
         assertEquals(listOf(ProgramReminder(5, "Kanal", "Maç", 1000L, 2000L)), list)
         val json = ReminderRules.toJson(list)
-        assertEquals(setOf("streamId", "channelName", "title", "startMs", "endMs"), keys(json))
+        assertEquals(setOf("streamId", "channelName", "title", "startMs", "endMs", "playlistId"), keys(json))
         assertEquals(list, ReminderRules.fromJson(json))
+    }
+
+    @Test
+    fun `liste kimligi olmayan eski hatirlatici okunur`() {
+        val list = ReminderRules.fromJson(
+            """[{"streamId":5,"channelName":"Kanal","title":"Maç","startMs":1000,"endMs":2000}]"""
+        )
+        assertEquals("", list.single().playlistId)
+        assertEquals(ProgramReminder(5, "Kanal", "Maç", 1000L, 2000L).hashCode(), list.single().hashCode())
+    }
+
+    @Test
+    fun `liste kimligi yazilir ve geri okunur, anahtar degismez`() {
+        val reminder = ProgramReminder(5, "Kanal", "Maç", 1000L, 2000L, playlistId = "liste-a")
+        assertEquals(listOf(reminder), ReminderRules.fromJson(ReminderRules.toJson(listOf(reminder))))
+        assertEquals("5:1000", reminder.key)
     }
 }

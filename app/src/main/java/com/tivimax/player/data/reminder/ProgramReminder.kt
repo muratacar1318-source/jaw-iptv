@@ -18,7 +18,9 @@ data class ProgramReminder(
     @SerializedName(value = "startMs", alternate = ["d"])
     val startMs: Long,
     @SerializedName(value = "endMs", alternate = ["e"])
-    val endMs: Long
+    val endMs: Long,
+    @SerializedName("playlistId")
+    val playlistId: String = ""
 ) {
     /** Aynı kanalın aynı saatteki programı tek hatırlatıcıdır. */
     val key: String get() = "$streamId:$startMs"
@@ -91,6 +93,11 @@ object ReminderRules {
             val parsed: List<ProgramReminder?>? = gson.fromJson(json, listType)
             // Gson eksik alanları null bırakabilir; geçersiz kayıtlar atılır
             parsed.orEmpty().filterNotNull().filter { (it.channelName as String?) != null && (it.title as String?) != null }
+                // Eski kayıtlarda liste kimliği yok; null kalırsa nesne kullanılırken çöker
+                .map {
+                    if ((it.playlistId as String?) != null) it
+                    else ProgramReminder(it.streamId, it.channelName, it.title, it.startMs, it.endMs)
+                }
         } catch (_: Exception) {
             emptyList()
         }

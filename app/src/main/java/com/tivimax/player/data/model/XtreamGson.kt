@@ -125,6 +125,23 @@ internal class EpisodesDeserializer : JsonDeserializer<Map<String, List<SeriesEp
         if (!list.isJsonArray) return emptyList()
         return list.asJsonArray.filter { it.isJsonObject }
             .mapNotNull { context.deserialize<SeriesEpisode?>(it, SeriesEpisode::class.java) }
+            .mapNotNull { cleaned(it) }
+    }
+
+    /** Gson açık null'u null olamaz alana yazar: kimliksiz bölüm atlanır, boş ad ve uzantı varsayılan olur. */
+    private fun cleaned(e: SeriesEpisode): SeriesEpisode? {
+        val id: String? = e.id
+        val title: String? = e.title
+        val extension: String? = e.containerExtension
+        if (id == null) return null
+        return SeriesEpisode(
+            id = id,
+            episodeNum = e.episodeNum,
+            title = title ?: "",
+            containerExtension = if (extension.isNullOrBlank()) "mp4" else extension,
+            info = e.info,
+            season = e.season
+        )
     }
 
     /** Modelde `season` varsayılanı 1 olduğundan "alan yok" durumu ham veriden okunur. */

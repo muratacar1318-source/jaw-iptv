@@ -21,11 +21,25 @@ object AdultFilter {
         "+18", "18+", "+ 18", "18 +", "xxx", "adult", "for adults", "yetişkin", "erotik", "porn"
     )
     private val turkish = java.util.Locale.forLanguageTag("tr-TR")
+    private val foldedKeywords = keywords.map { fold(it) }
+
+    /** Küçük harfli metindeki Türkçe harfleri katlar: "YETISKIN" ile "yetişkin" aynı sayılır. */
+    private fun fold(lower: String): String = lower
+        .replace("\u0307", "")
+        .replace('ı', 'i')
+        .replace('ş', 's')
+        .replace('ğ', 'g')
+        .replace('ü', 'u')
+        .replace('ö', 'o')
+        .replace('ç', 'c')
 
     /** Kategori adı yetişkin içeriği işaret ediyor mu? ("YETİŞKİN" gibi Türkçe büyük harfler de yakalanır.) */
     fun isAdult(name: String): Boolean {
         val forms = listOf(name.lowercase(turkish), name.lowercase(java.util.Locale.ROOT))
-        return forms.any { lower -> keywords.any { lower.contains(it) } }
+        return forms.any { lower ->
+            val folded = fold(lower)
+            foldedKeywords.any { folded.contains(it) }
+        }
     }
 
     /** Engellenen kategori kimlikleri: kullanıcının gizledikleri ∪ (kilit kapalıysa) yetişkin olanlar. */
@@ -33,6 +47,19 @@ object AdultFilter {
         val adult = if (unlocked) emptySet() else categories.filter { it.first != "all" && isAdult(it.second) }.map { it.first }
         return hidden + adult
     }
+
+    /**
+     * İçerik süzgeci: engelli kategori kimlikleri; kategoriler henüz bilinmiyorsa null.
+     * null iken içerik gösterilmez: kategorisi bilinmeyen içerikte yetişkin olanı ayırt edilemez.
+     * [categoryLess]: o türün hiç kategorisi olmadığı ama içeriği olduğu doğrulandı. Beklenecek kategori yoktur;
+     * süzgeç hazırdır ve yalnız gizlenenler engellenir.
+     */
+    fun blockedIdsOrNull(
+        categories: List<Pair<String, String>>,
+        hidden: Set<String>,
+        unlocked: Boolean,
+        categoryLess: Boolean
+    ): Set<String>? = if (categories.isEmpty() && !categoryLess) null else blockedIds(categories, hidden, unlocked)
 
     /** Engelli kategorideki kayıtları çıkarır; engel yoksa listeyi aynen döner. */
     fun <T> filterBlocked(items: List<T>, blocked: Set<String>, categoryOf: (T) -> String): List<T> =

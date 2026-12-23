@@ -251,6 +251,9 @@ fun DashboardScreen(viewModel: MainViewModel) {
     val isTvDevice = LocalIsTvDevice.current
     val continueWatchingMovies by viewModel.continueWatchingMovies.collectAsState()
     val currentPlayingEpisode by viewModel.currentPlayingEpisode.collectAsState()
+    val currentEpisodeCategoryId by viewModel.currentEpisodeCategoryId.collectAsState()
+    val blockedSeriesCategoryIds by viewModel.blockedSeriesCategoryIds.collectAsState()
+    val isEpisodeBlocked = currentEpisodeCategoryId in blockedSeriesCategoryIds
     val currentSeriesInfo by viewModel.currentSeriesInfo.collectAsState()
     val recentChannels by viewModel.recentChannels.collectAsState()
     val favoriteChannelsAll by viewModel.favoriteLiveStreams.collectAsState()
@@ -288,6 +291,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
     val continueWatchingItems = remember(
         continueWatchingMovies,
         currentPlayingEpisode,
+        isEpisodeBlocked,
         currentSeriesInfo,
         watchProgressMap,
         favoriteSeriesList,
@@ -301,7 +305,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             usedStreamIds.add(movie.streamId)
         }
 
-        currentPlayingEpisode?.let { (episode, seriesTitle) ->
+        currentPlayingEpisode?.takeUnless { isEpisodeBlocked }?.let { (episode, seriesTitle) ->
             val epId = episode.id.toIntOrNull()
             val prog = epId?.let { watchProgressMap[it.toString()] }
             if (prog != null && prog.positionMs > 10_000L && !prog.isWatched && usedStreamIds.add(prog.streamId)) {
@@ -358,7 +362,8 @@ fun DashboardScreen(viewModel: MainViewModel) {
         displayedSpotlight = target
     }
 
-    val activeSpotlight = displayedSpotlight ?: initialSpotlight
+    val activeSpotlight = displayedSpotlight?.takeUnless { isEpisodeBlocked && it is SpotlightContent.EpisodeProgress }
+        ?: initialSpotlight
 
     // G-034: Ana sayfa dikey kaydırma konumu korunur
     val positionStore = viewModel.catalogPositions

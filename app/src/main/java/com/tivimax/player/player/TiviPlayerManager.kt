@@ -1673,6 +1673,38 @@ class TiviPlayerManager(private val context: Context) {
         return true
     }
 
+    /** TV'ye yansıtma başlarken telefonun yayın bağlantısını kapatır; [play] kaldığı yerden yeniden bağlar. */
+    fun suspendForCast() {
+        pendingRetryJob?.cancel()
+        pendingRetryJob = null
+        secondaryRetryJob?.cancel()
+        secondaryRetryJob = null
+        _reconnectStatus.value = null
+        exoPlayer?.pause()
+        exoPlayer?.stop()
+        // Hiç oynamamış içerikte konum döngüsü kendiliğinden durmaz; TV'den işlenen konumu ve süreyi ezmesin
+        stopPositionUpdates()
+        secondaryExoPlayer?.stop()
+        streamingHttpClient.evictAll()
+        if (isLiveStream && exoPlayer != null && currentUrl.isNotBlank() && currentPlayingUrl != null) {
+            liveSuspendedInBackground = true
+        }
+        PlaybackEventLog.add("yansıtma", "telefon bağlantısı kapatıldı")
+    }
+
+    /**
+     * Yansıtma sürerken TV'deki film/bölüm konumunu ve süresini telefona işler: bağlantı açmaz, olay günlüğüne
+     * yazmaz. [play] ve konum kayıtları bu konumdan sürer. Süre de işlenir: telefonda içerik hiç açılmadan
+     * yansıtıldıysa süre bilinmez ve izleme kaydına 0 yazılırdı ("izlendi" işareti düşerdi).
+     */
+    fun syncPositionFromCast(positionMs: Long, durationMs: Long) {
+        if (isLiveStream) return
+        val target = positionMs.coerceAtLeast(0L)
+        _currentPosition.value = target
+        if (durationMs > 0L) _duration.value = durationMs
+        exoPlayer?.seekTo(target)
+    }
+
     fun pause() {
         exoPlayer?.pause()
         secondaryExoPlayer?.pause()

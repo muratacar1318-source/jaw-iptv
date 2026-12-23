@@ -99,6 +99,16 @@ class XtreamGsonTest {
     }
 
     @Test
+    fun `bolumde null ad ve uzanti varsayilan olur, kimliksiz bolum atlanir`() {
+        val r = dizi("""{"episodes":{"1":[{"id":"1","title":null,"container_extension":null,"season":2},{"id":null,"title":"X"}]}}""")
+        val bolum = r.episodes!!.getValue("1").single()
+        assertEquals("1", bolum.id)
+        assertEquals("", bolum.title)
+        assertEquals("mp4", bolum.containerExtension)
+        assertEquals(2, bolum.season)
+    }
+
+    @Test
     fun `bolum suresi bossa null, doluysa okunur`() {
         val r = dizi("""{"episodes":{"1":[{"id":"1","info":{"duration_secs":"","plot":"P"}},{"id":"2","info":{"duration_secs":"60"}}]}}""")
         val list = r.episodes!!.getValue("1")

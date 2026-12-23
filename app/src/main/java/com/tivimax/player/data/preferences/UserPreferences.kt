@@ -545,7 +545,10 @@ class UserPreferences(private val context: Context) {
                 mutableMapOf()
             }
             val entryKey = streamId.toString()
-            map[entryKey] = WatchProgress(streamId, positionMs, durationMs)
+            // Süresi bilinmeden gelen kayıt (oynatıcı hazır olmadan çıkış, TV'ye yansıtma) eldeki süreyi silmesin:
+            // süre 0 olursa "izlendi" işareti ve ilerleme çubuğu kaybolur
+            val knownDurationMs = if (durationMs > 0L) durationMs else map[entryKey]?.durationMs ?: 0L
+            map[entryKey] = WatchProgress(streamId, positionMs, knownDurationMs)
             prefs[key] = gson.toJson(trimProgress(map, MAX_WATCH_PROGRESS_ENTRIES, keepKey = entryKey)) // G-056
         }
     }

@@ -32,4 +32,14 @@ class CastMediaFormatTest {
         assertNull(CastMediaFormat.kindForUrl("http://s.tv/movie/u/p/12.mkv"))
         assertNull(CastMediaFormat.kindForUrl("http://s.tv/live/u/p/7"))
     }
+
+    @Test
+    fun canliYayin_uzantisizAdresHlsSayilir_tsGonderilmez() {
+        assertEquals(CastMediaKind.HLS, CastMediaFormat.kindForLiveUrl("http://s.tv/live/u/p/7.m3u8"))
+        assertEquals(CastMediaKind.HLS, CastMediaFormat.kindForLiveUrl("http://s.tv/u/p/7"))
+        assertEquals(CastMediaKind.HLS, CastMediaFormat.kindForLiveUrl("http://s.tv/play.php?id=7"))
+        assertEquals(CastMediaKind.MP4, CastMediaFormat.kindForLiveUrl("http://s.tv/kanal/yayin.mp4"))
+        assertNull(CastMediaFormat.kindForLiveUrl("http://s.tv/live/u/p/7.ts"))
+        assertNull(CastMediaFormat.kindForLiveUrl("http://s.tv/live/u/p/7.TS?token=1"))
+    }
 }
