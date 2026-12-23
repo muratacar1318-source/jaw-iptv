@@ -8,6 +8,7 @@ import com.tivimax.player.data.local.entity.LiveStreamEntity
 import com.tivimax.player.data.local.entity.VodCategoryEntity
 import com.tivimax.player.data.local.entity.VodStreamEntity
 import com.tivimax.player.data.network.BoundedDns
+import com.tivimax.player.data.network.await
 import com.tivimax.player.data.repository.downloadBodyToFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -50,7 +51,7 @@ class M3uSync(private val context: Context) {
      */
     suspend fun probe(url: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            client.newCall(buildRequest(url)).execute().use { resp ->
+            client.newCall(buildRequest(url)).await().use { resp ->
                 if (!resp.isSuccessful) return@use false
                 val body = resp.body ?: return@use false
                 body.byteStream().bufferedReader(Charsets.UTF_8).use { reader ->
@@ -74,7 +75,7 @@ class M3uSync(private val context: Context) {
     /** Listeyi geçici dosyaya indirir ve başlığını doğrular. Geçersizse dosyayı silip IOException fırlatır. */
     suspend fun download(url: String, onBytes: ((Long) -> Unit)? = null): File = withContext(Dispatchers.IO) {
         cleanupTempFiles()
-        val response = client.newCall(buildRequest(url)).execute()
+        val response = client.newCall(buildRequest(url)).await()
         if (!response.isSuccessful) {
             val code = response.code
             response.close()

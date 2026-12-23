@@ -16,6 +16,7 @@ import com.tivimax.player.data.model.*
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.FailoverInterceptor
 import com.tivimax.player.data.network.UrlParts
+import com.tivimax.player.data.network.await
 import com.tivimax.player.data.network.isConnectivityFailure
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.preferences.appDataStore
@@ -280,7 +281,7 @@ class XtreamRepository(private val context: Context? = null) {
 
     /** G-060: Verilen program rehberi adresini (ör. M3U listesindeki harici adres) dosyaya indirir. Adres log'a yazılmaz. */
     suspend fun downloadXmltvFromUrl(url: String, dir: java.io.File): java.io.File = withContext(Dispatchers.IO) {
-        val response = client.newCall(Request.Builder().url(url).get().build()).execute()
+        val response = client.newCall(Request.Builder().url(url).get().build()).await()
         if (!response.isSuccessful) {
             val code = response.code
             response.close()
@@ -307,7 +308,7 @@ class XtreamRepository(private val context: Context? = null) {
         for (attempt in 1..maxAttempts) {
             val startMs = System.currentTimeMillis()
             try {
-                val response = httpClient.newCall(request).execute()
+                val response = httpClient.newCall(request).await()
                 val firstByteMs = System.currentTimeMillis() - startMs
                 val code = response.code
 
@@ -374,7 +375,7 @@ class XtreamRepository(private val context: Context? = null) {
             val cleanPass = pass.trim()
             val apiUrl = "$cleanUrl/player_api.php?username=${UrlParts.query(cleanUser)}&password=${UrlParts.query(cleanPass)}"
             val request = Request.Builder().url(apiUrl).get().build()
-            val authResponse = interactiveClient.newCall(request).execute().use { resp ->
+            val authResponse = interactiveClient.newCall(request).await().use { resp ->
                 if (!resp.isSuccessful) {
                     try {
                         android.util.Log.w("XtreamRepository", "Authentication failed with HTTP code ${resp.code}")
@@ -1277,7 +1278,7 @@ class XtreamRepository(private val context: Context? = null) {
             val request = Request.Builder().url(url).get().build()
             var count = 0
 
-            client.newCall(request).execute().use { response ->
+            client.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1495,7 +1496,7 @@ class XtreamRepository(private val context: Context? = null) {
             val request = Request.Builder().url(url).get().build()
             var count = 0
 
-            client.newCall(request).execute().use { response ->
+            client.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1721,7 +1722,7 @@ class XtreamRepository(private val context: Context? = null) {
             val request = Request.Builder().url(url).get().build()
             var count = 0
 
-            client.newCall(request).execute().use { response ->
+            client.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1876,7 +1877,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_vod_info", mapOf("vod_id" to vodId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val vodInfo: VodInfoResponse? = interactiveClient.newCall(request).execute().use { response ->
+            val vodInfo: VodInfoResponse? = interactiveClient.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1896,7 +1897,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_series_info", mapOf("series_id" to seriesId.toString()))
             val request = Request.Builder().url(url).get().build()
-            val seriesInfo: SeriesInfoResponse? = interactiveClient.newCall(request).execute().use { response ->
+            val seriesInfo: SeriesInfoResponse? = interactiveClient.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(Exception("HTTP Hatası: ${response.code}"))
                 }
@@ -1919,7 +1920,7 @@ class XtreamRepository(private val context: Context? = null) {
         try {
             val url = buildApiUrl("get_short_epg", mapOf("stream_id" to streamId.toString(), "limit" to "5"))
             val request = Request.Builder().url(url).get().build()
-            val listings = interactiveClient.newCall(request).execute().use { response ->
+            val listings = interactiveClient.newCall(request).await().use { response ->
                 if (!response.isSuccessful) {
                     if (shouldPauseShortEpg(response.code)) {
                         shortEpgPausedUntilNs = System.nanoTime() + SHORT_EPG_PAUSE_MS * 1_000_000L
@@ -1991,7 +1992,7 @@ class XtreamRepository(private val context: Context? = null) {
         serverTimezone?.let { if (it.first == key) return@withContext it.second }
         try {
             val request = Request.Builder().url(buildApiUrl()).get().build()
-            val timezone = interactiveClient.newCall(request).execute().use { resp ->
+            val timezone = interactiveClient.newCall(request).await().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
                 val body = resp.body?.string().orEmpty()
                 gson.fromJson(body, XtreamAuthResponse::class.java)?.serverInfo?.timezone?.trim()?.takeIf { it.isNotEmpty() }
