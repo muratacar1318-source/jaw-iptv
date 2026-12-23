@@ -122,7 +122,6 @@ fun ChannelRowCard(
                         Modifier.dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Small,
-                            scale = 1.015f,
                             onClick = onChannelClick,
                             onFocusStateChange = { isFocused = it }
                         )

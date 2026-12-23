@@ -50,8 +50,13 @@ Yükseklik: telefon 44dp, TV 48dp. Köşe `Medium`. Buton metni cümle düzenind
 - Bileşen: `JawChoiceChip`. Anahtar (switch): `JawSwitchRow` (başlık + açıklama + `Switch` vurgu renginde).
 
 ## Odak (TV kumandası)
-- Her odaklanabilir öğe: 2dp `Accent` çerçeve + 1.03–1.05 büyüme (`dpadFocusable` varsayılanı).
+- Her odaklanabilir öğe: 2dp çerçeve (afişte 3dp), öğenin kendi köşesiyle. Öğe odakta BÜYÜMEZ; büyüyünce kenarı kırpılıp kesik görünür.
+- Liste ve menü satırı (ana menü, gruplar, kategoriler): çerçeve yerine `Accent` dolgu + `OnAccent` yazı (`TvListRow`).
 - Beyaz, altın, gri odak çerçevesi KULLANMA (tek istisna: `Accent` renkli dolgu butonda çerçeve beyaz olabilir).
+
+## Hafif kip
+- Bütün animasyonların süresi `JawMotionScale` ile 0 olur; yeni animasyon için ayrıca koşul yazılmaz.
+- Bulanıklık, giriş geçişi gibi ağır çizimler `LocalLightMode.current` ile kapatılır.
 
 ## Yazı ölçeği (sp)
 22 ekran başlığı · 17 bölüm başlığı · 15 vurgulu gövde · 14 gövde · 13 ikincil · 11 açıklama/rozet.

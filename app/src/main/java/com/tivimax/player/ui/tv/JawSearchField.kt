@@ -124,7 +124,6 @@ internal fun JawSearchField(
                 .dpadFocusable(
                     shape = JawShapes.Medium,
                     focusedBorderColor = JawColors.FocusBorder,
-                    scale = 1.02f,
                     onClick = { activateInput() },
                     onFocusStateChange = { hasContainerFocus = it }
                 )
@@ -222,7 +221,6 @@ internal fun JawSearchField(
                     .dpadFocusable(
                         shape = JawShapes.Medium,
                         focusedBorderColor = JawColors.FocusBorder,
-                        scale = 1.04f,
                         onClick = { onValueChange("") }
                     )
             ) {

@@ -85,7 +85,6 @@ fun CategorySelectorBottomSheet(
                         .dpadFocusable(
                             shape = JawShapes.Small,
                             focusedBorderColor = JawColors.FocusBorder,
-                            scale = 1.04f,
                             onClick = onDismiss
                         )
                 ) {
@@ -141,7 +140,6 @@ fun CategorySelectorBottomSheet(
                             .dpadFocusable(
                                 focusedBorderColor = JawColors.FocusBorder,
                                 shape = JawShapes.Medium,
-                                scale = 1.02f,
                                 onClick = {
                                     onCategorySelected(category.categoryId)
                                     onDismiss()

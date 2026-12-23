@@ -59,7 +59,6 @@ fun ChannelGridCard(
                         Modifier.dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Medium,
-                            scale = 1.04f,
                             onClick = onChannelClick,
                             onFocusStateChange = { isFocused = it }
                         )

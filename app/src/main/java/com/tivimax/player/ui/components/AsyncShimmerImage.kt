@@ -23,6 +23,7 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.LocalLightMode
 
 private enum class ImageLoadStatus { LOADING, SUCCESS, ERROR }
 
@@ -39,8 +40,9 @@ fun AsyncShimmerImage(
     alignment: Alignment = Alignment.Center
 ) {
     val context = LocalContext.current
+    val isLightMode = LocalLightMode.current
 
-    val imageRequest = remember(model, contentScale, placeholderIcon, crossfade, maxDecodeWidthPx, maxDecodeHeightPx) {
+    val imageRequest = remember(model, contentScale, placeholderIcon, crossfade, maxDecodeWidthPx, maxDecodeHeightPx, isLightMode) {
         when {
             model == null || (model is String && model.isBlank()) -> null
             model is ImageRequest -> model
@@ -57,6 +59,7 @@ fun AsyncShimmerImage(
                         }
                     }
                     .allowHardware(true)
+                    .allowRgb565(isLightMode) // Hafif kipte afişler yarı bellek kullanır
                     .memoryCachePolicy(CachePolicy.ENABLED)
                     .diskCachePolicy(CachePolicy.ENABLED)
                     .crossfade(crossfade)

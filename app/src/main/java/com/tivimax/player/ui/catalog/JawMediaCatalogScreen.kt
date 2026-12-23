@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.data.model.SortOption
+import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.*
@@ -118,6 +119,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     val isMobilePortrait = !isTvDevice && !isWideScreen
 
     var showCategorySheet by remember { mutableStateOf(false) }
+    var showCategoryDialog by remember { mutableStateOf(false) }
     var mobileSortMenuOpen by remember { mutableStateOf(false) }
 
     val totalSeriesCount = remember(categories) {
@@ -165,7 +167,10 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery
     val isLoadFailed by viewModel.seriesLoadFailed.collectAsState()
 
-    val useShelfMode by viewModel.seriesUseShelfMode.collectAsState()
+    val prefersShelfMode by viewModel.seriesUseShelfMode.collectAsState()
+    val tvCatalogLayout by viewModel.tvCatalogLayout.collectAsState()
+    // TV'de tek düzen vardır ve yalnız Ayarlar'dan değişir; ekrandaki düzen düğmeleri telefon ve tablete aittir
+    val useShelfMode = if (isTvDevice) tvCatalogLayout == UserPreferences.TV_CATALOG_SHELVES else prefersShelfMode
     val favoriteSeriesIds by viewModel.favoriteSeriesIds.collectAsState()
     val hasAdultSeries by viewModel.hasAdultSeriesCategory.collectAsState()
     var shelfSortMenuOpen by remember { mutableStateOf(false) }
@@ -191,6 +196,14 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             totalCount = totalSeriesCount,
             onCategorySelected = { viewModel.loadSeriesStreams(it) },
             onDismissRequest = { showCategorySheet = false }
+        )
+    }
+
+    if (showCategoryDialog) {
+        CategoryManagementDialog(
+            viewModel = viewModel,
+            initialTab = 2,
+            onDismiss = { showCategoryDialog = false }
         )
     }
 
@@ -463,6 +476,66 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    } else if (isTvDevice && !useShelfMode) {
+        TvCatalogLayout(
+            title = if (hasSearch) "Arama sonuçları" else selectedCategoryName,
+            countText = if (isGridListReady && !isLoading) "${seriesList.size} dizi" else "",
+            allLabel = "Tüm diziler",
+            totalCount = totalSeriesCount,
+            categories = uiCategories,
+            selectedCategoryId = selectedCategory,
+            isContentReady = isGridListReady && !isLoading,
+            onCategorySelected = { viewModel.loadSeriesStreams(it) },
+            onManageCategories = { showCategoryDialog = true },
+            categoryFooter = { ParentalLockRow(viewModel, hasAdultSeries) },
+            actions = {
+                SeriesTonalPill(label = "Ara", icon = Icons.Default.Search, onClick = { viewModel.navigateTo(Screen.Search) })
+                SeriesTonalPill(
+                    label = when (currentSort) {
+                        SortOption.ADDED_DESC -> "Eklenme"
+                        SortOption.RATING_DESC -> "Puan"
+                        SortOption.NAME_ASC -> "A - Z"
+                        SortOption.NAME_DESC -> "Z - A"
+                        SortOption.DEFAULT -> "Sırala"
+                    },
+                    icon = Icons.AutoMirrored.Filled.Sort,
+                    isActive = currentSort != SortOption.DEFAULT,
+                    onClick = { shelfSortMenuOpen = true }
+                )
+                SeriesSortDropdownMenu(
+                    expanded = shelfSortMenuOpen,
+                    currentSort = currentSort,
+                    onSelect = {
+                        viewModel.setSeriesSort(it)
+                        shelfSortMenuOpen = false
+                    },
+                    onDismiss = { shelfSortMenuOpen = false }
+                )
+            }
+        ) {
+            JawMediaContentGrid(
+                isLoading = isLoading,
+                isListReady = isGridListReady,
+                isLoadFailed = isLoadFailed,
+                onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
+                seriesList = seriesList,
+                favoriteSeriesIds = favoriteSeriesIds,
+                searchQuery = searchQuery,
+                onClearSearch = { viewModel.setSeriesSearchQuery("") },
+                onSearchAllLive = { viewModel.searchAcrossAllLive(searchQuery) },
+                onSearchAllVod = { viewModel.searchAcrossAllVod(searchQuery) },
+                onSearchAllSeries = { viewModel.searchAcrossAllSeries(searchQuery) },
+                currentSort = currentSort,
+                onSortSelected = { sort -> viewModel.setSeriesSort(sort) },
+                onSeriesClick = { series -> viewModel.loadSeriesDetail(series) },
+                onSeriesFocus = { series -> viewModel.prefetchSeriesDetail(series) },
+                isWideScreen = true,
+                isMobileCompact = false,
+                selectedCategory = selectedCategory,
+                positionStore = viewModel.catalogPositions,
+                isTvPane = true
+            )
+        }
     } else if (useShelfMode && !hasActiveCategory && !hasSearch && !isLoading && (seriesList.isNotEmpty() || !isListReady)) {
         // TV & GENİŞ EKRAN SİNEMA DİZİ RAFLARI GÖRÜNÜMÜ (Default dispatcher'da gruplama)
         val shelfData = if (isListReady) rememberSeriesShelfData(seriesList, uiCategories) else SeriesShelfData()
@@ -470,7 +543,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
         val shelfPosterWidth = if (isTvDevice) 132.dp else 148.dp
         val topPosterWidth = if (isTvDevice) 132.dp else 152.dp
 
-        // TV: üst kontrol şeridi (Kategoriler, Ara, Sırala…) listenin dışında, hep görünür; Menü tuşu kategorileri açar.
+        // TV: üst kontrol şeridi (Ara, Sırala…) listenin dışında, hep görünür; Menü tuşu kategori düzenlemeyi açar.
         val shelfControls: @Composable () -> Unit = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -504,7 +577,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SeriesTonalPill(
+                    if (!isTvDevice) SeriesTonalPill(
                         label = "Kategoriler",
                         icon = Icons.Default.Folder,
                         onClick = { showShelfCategoryPicker = true }
@@ -544,7 +617,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     }
 
 
-                    SeriesTonalPill(
+                    if (!isTvDevice) SeriesTonalPill(
                         label = "Klasik liste",
                         icon = Icons.AutoMirrored.Filled.MenuOpen,
                         onClick = { viewModel.setSeriesUseShelfMode(false) }
@@ -559,7 +632,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     if (isTvDevice && ev.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN &&
                         ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_MENU
                     ) {
-                        showShelfCategoryPicker = true
+                        showCategoryDialog = true
                         true
                     } else false
                 }
@@ -751,7 +824,6 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                 .dpadFocusable(
                                     shape = JawShapes.Pill,
                                     focusedBorderColor = JawColors.FocusBorder,
-                                    scale = 1.04f,
                                     onClick = {
                                         viewModel.setSeriesUseShelfMode(true)
                                         if (hasSearch) viewModel.setSeriesSearchQuery("")
@@ -778,7 +850,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         )
                     }
 
-                    if (useShelfMode) {
+                    if (useShelfMode && !isTvDevice) {
                         SeriesTonalPill(
                             label = "Kategoriler",
                             icon = Icons.AutoMirrored.Filled.MenuOpen,
@@ -910,7 +982,6 @@ private fun SeriesTonalPill(
         modifier = Modifier.dpadFocusable(
             shape = JawShapes.Pill,
             focusedBorderColor = JawColors.FocusBorder,
-            scale = 1.04f,
             onClick = onClick
         )
     ) {
@@ -1004,7 +1075,6 @@ private fun SeriesSortDropdownMenu(
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
                                 focusedBorderColor = JawColors.FocusBorder,
-                                scale = 1.02f,
                                 onClick = { onSelect(opt) },
                                 onFocusStateChange = { isFocused = it }
                             )
@@ -1155,7 +1225,6 @@ private fun SeriesCategoryPickerDialog(
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
                                 focusedBorderColor = JawColors.FocusBorder,
-                                scale = 1.02f,
                                 onClick = { onSelect(cat.id) },
                                 onFocusStateChange = { isFocused = it }
                             )
@@ -1250,7 +1319,8 @@ private fun JawMediaContentGrid(
     isMobileCompact: Boolean,
     selectedCategory: String,
     positionStore: com.tivimax.player.ui.vm.CatalogPositionStore,
-    lockChip: @Composable () -> Unit = {}
+    lockChip: @Composable () -> Unit = {},
+    isTvPane: Boolean = false
 ) {
     var isSortMenuOpen by remember { mutableStateOf(false) }
 
@@ -1302,12 +1372,13 @@ private fun JawMediaContentGrid(
     val configuration = LocalConfiguration.current
     val gridCells = when {
         isMobileCompact -> GridCells.Fixed(3)
+        isTvPane -> GridCells.Fixed(TV_CATALOG_COLUMNS)
         !isTvForRestore && isWideScreen -> GridCells.Adaptive(minSize = 136.dp)
         else -> GridCells.Fixed((configuration.screenWidthDp / 155).coerceIn(4, 7))
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (!isMobileCompact || searchQuery.isNotBlank()) {
+        if ((!isMobileCompact && !isTvPane) || searchQuery.isNotBlank()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1367,7 +1438,7 @@ private fun JawMediaContentGrid(
                     )
                 }
 
-                if (!isMobileCompact) {
+                if (!isMobileCompact && !isTvPane) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)

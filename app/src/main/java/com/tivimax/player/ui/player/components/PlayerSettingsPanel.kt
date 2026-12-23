@@ -146,7 +146,6 @@ fun PlayerSettingsPanel(
                         .dpadFocusable(
                             shape = RectangleShape,
                             drawFocusBorder = false,
-                            scale = 1.0f,
                             onClick = { selectedTab = tab },
                             onFocusStateChange = { isFocused = it }
                         )
@@ -255,7 +254,6 @@ private fun SettingsSelectionRow(
             .dpadFocusable(
                 shape = RectangleShape,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -510,7 +508,6 @@ private fun SubtitleTabContent(
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = { onSubtitleSizeChange(sizeVal) },
                                 onFocusStateChange = { isSizeFocused = it }
                             ),
@@ -580,7 +577,6 @@ private fun SubtitleTabContent(
                             .dpadFocusable(
                                 shape = CircleShape,
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = { onSubtitleColorChange(colorKey) },
                                 onFocusStateChange = { isColorFocused = it }
                             ),
@@ -628,7 +624,6 @@ private fun StepperIconButton(
                     Modifier.dpadFocusable(
                         shape = JawShapes.Small,
                         drawFocusBorder = false,
-                        scale = 1.0f,
                         onClick = { if (enabled) onClick() },
                         onFocusStateChange = { isFocused = it }
                     )
@@ -724,7 +719,7 @@ internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
     var isFocused by remember { mutableStateOf(false) }
 
     val resBadge = diagnostics.resolutionBadge.ifBlank { diagnostics.resolution }.trim()
-    val headerParts = listOf(resBadge, diagnostics.bitrate.trim()).filter { it.isNotBlank() }
+    val headerParts = listOf(resBadge, diagnostics.frameRateBadge, diagnostics.bitrate.trim()).filter { it.isNotBlank() }
     val headerText = if (headerParts.isNotEmpty()) {
         headerParts.joinToString(" · ")
     } else {
@@ -761,7 +756,6 @@ internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
                 .dpadFocusable(
                     shape = RectangleShape,
                     drawFocusBorder = false,
-                    scale = 1.0f,
                     onClick = { isExpanded = !isExpanded },
                     onFocusStateChange = { isFocused = it }
                 )

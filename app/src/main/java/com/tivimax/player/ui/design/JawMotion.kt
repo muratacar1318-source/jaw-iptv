@@ -27,6 +27,11 @@ fun JawEnterTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    // Hafif kipte ayrı çizim katmanı da açılmaz
+    if (LocalLightMode.current) {
+        Box(modifier = modifier.fillMaxSize()) { content() }
+        return
+    }
     val progress = remember(key) { Animatable(0f) }
     LaunchedEffect(key) {
         progress.animateTo(1f, tween(JAW_ENTER_DURATION_MS, easing = FastOutSlowInEasing))

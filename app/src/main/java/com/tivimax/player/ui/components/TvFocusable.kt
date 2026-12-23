@@ -3,9 +3,6 @@ package com.tivimax.player.ui.components
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.SoundEffectConstants
 import android.view.ViewConfiguration
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -27,14 +24,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.util.LocalIsTvDevice
@@ -51,11 +46,14 @@ private class PendingClickHolder(
 fun FocusRequester.requestFocusSafely(): Boolean =
     runCatching { requestFocus(FocusDirection.Enter) }.getOrDefault(false)
 
+/**
+ * TV kumandası odağı ve tıklama. Odaktaki öğe büyümez: çerçeve öğenin kendi sınırına, kendi köşesiyle çizilir.
+ * Büyüyen öğe, kendi kırpma alanına ya da listenin kenarına takılıp köşeleri kesik görünüyordu.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dpadFocusable(
     focusedBorderColor: Color = JawColors.FocusBorder,
     shape: Shape = RoundedCornerShape(10.dp),
-    scale: Float = 1.035f,
     onClick: (() -> Unit)? = null,
     onFocusStateChange: ((Boolean) -> Unit)? = null,
     drawFocusBorder: Boolean = true,
@@ -101,26 +99,7 @@ fun Modifier.dpadFocusable(
 
     val hasClickHandler = onClick != null || onLongClick != null
 
-    // Odak büyümesi kısa bir geçişle yapılır (anlık sıçrama yerine). Durum yalnız bu değiştiricinin içinde okunur;
-    // kartın içeriği yeniden çizilmez. Odakta değilken ve geçiş bitince katman tamamen kaldırılır.
-    val focusScale by animateFloatAsState(
-        targetValue = if (isFocused) scale else 1f,
-        animationSpec = tween(durationMillis = 110, easing = FastOutSlowInEasing),
-        label = "dpadFocusScale"
-    )
-    val focusTransformModifier = if (isFocused || focusScale != 1f) {
-        Modifier
-            .zIndex(if (isFocused) 2f else 1f)
-            .graphicsLayer {
-                scaleX = focusScale
-                scaleY = focusScale
-            }
-    } else {
-        Modifier
-    }
-
     this
-        .then(focusTransformModifier)
         .onFocusChanged { state ->
             val nowFocused = state.isFocused
             if (nowFocused && !isFocused) {

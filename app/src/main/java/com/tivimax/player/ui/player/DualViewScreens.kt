@@ -300,7 +300,6 @@ private fun DualViewBarIconButton(
             .dpadFocusable(
                 shape = CircleShape,
                 drawFocusBorder = false,
-                scale = 1.06f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -358,7 +357,6 @@ fun DualViewSingleWindow(
             .dpadFocusable(
                 shape = RectangleShape,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onFocusAudio,
                 onFocusStateChange = { isWindowFocused = it }
             )
@@ -597,7 +595,6 @@ fun DualViewChannelPicker(
                                 .dpadFocusable(
                                     shape = CircleShape,
                                     drawFocusBorder = false,
-                                    scale = 1.06f,
                                     onClick = onDismiss,
                                     onFocusStateChange = { isCloseFocused = it }
                                 ),
@@ -692,7 +689,6 @@ fun DualViewChannelPicker(
                                         .dpadFocusable(
                                             shape = RectangleShape,
                                             drawFocusBorder = false,
-                                            scale = 1.0f,
                                             onClick = { onChannelSelected(channel) },
                                             onFocusStateChange = { isItemFocused = it }
                                         )

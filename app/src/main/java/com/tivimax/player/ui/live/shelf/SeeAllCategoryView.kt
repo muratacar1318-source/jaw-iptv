@@ -89,7 +89,6 @@ fun SeeAllCategoryView(
                         .dpadFocusable(
                             shape = JawShapes.Small,
                             focusedBorderColor = JawColors.FocusBorder,
-                            scale = 1.04f,
                             onClick = onBack,
                             onFocusStateChange = { isBackFocused = it }
                         )

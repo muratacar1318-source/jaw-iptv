@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -55,6 +56,9 @@ private val TvRailExpandedWidth = 230.dp
 /**
  * TV ana menüsü: kapalıyken dar simge şeridi, odak gelince adlarıyla açılır.
  * İçeriğin üstüne açılır; içerik yerinden oynamaz.
+ *
+ * [canTakeFocus] false iken hiçbir satır odak alamaz: ekran değişirken odağı kaybolan içerik yerine sistem
+ * ilk odaklanabilir öğeyi, yani menüyü seçiyor ve menü bir an açılıp kapanıyordu.
  */
 @Composable
 fun TvSideRail(
@@ -62,6 +66,7 @@ fun TvSideRail(
     footerItems: List<TvRailItemUi>,
     selectedKey: String,
     selectedFocusRequester: FocusRequester,
+    canTakeFocus: () -> Boolean,
     onSelect: (String) -> Unit,
     onFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -95,13 +100,13 @@ fun TvSideRail(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items.forEach { item ->
-                RailItem(item, item.key == selectedKey, isExpanded, selectedFocusRequester, onSelect)
+                RailItem(item, item.key == selectedKey, isExpanded, selectedFocusRequester, canTakeFocus, onSelect)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             footerItems.forEach { item ->
-                RailItem(item, item.key == selectedKey, isExpanded, selectedFocusRequester, onSelect)
+                RailItem(item, item.key == selectedKey, isExpanded, selectedFocusRequester, canTakeFocus, onSelect)
             }
         }
     }
@@ -113,6 +118,7 @@ private fun RailItem(
     isSelected: Boolean,
     isExpanded: Boolean,
     selectedFocusRequester: FocusRequester,
+    canTakeFocus: () -> Boolean,
     onSelect: (String) -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -124,9 +130,9 @@ private fun RailItem(
     Row(
         modifier = Modifier
             .then(if (isSelected) Modifier.focusRequester(selectedFocusRequester) else Modifier)
+            .focusProperties { canFocus = canTakeFocus() }
             .dpadFocusable(
                 shape = JawShapes.Pill,
-                scale = 1f,
                 drawFocusBorder = false,
                 onClick = { onSelect(item.key) },
                 onFocusStateChange = { isFocused = it }

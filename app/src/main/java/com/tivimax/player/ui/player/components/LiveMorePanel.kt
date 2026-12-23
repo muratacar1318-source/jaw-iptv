@@ -156,7 +156,6 @@ private fun MoreActionRow(
             .dpadFocusable(
                 shape = RectangleShape,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),

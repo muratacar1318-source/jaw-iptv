@@ -648,6 +648,15 @@ fun PlayerScreen(
         }
     }
 
+    // Yayın bilgisi ekrandayken önbellek ve kare hızı saniyede bir yenilenir
+    val isStreamInfoVisible = showControls || showBottomInfoCard || showMoreSheet || showSettingsPanel
+    LaunchedEffect(isStreamInfoVisible) {
+        while (isStreamInfoVisible) {
+            playerManager.updateDiagnostics()
+            delay(1000L)
+        }
+    }
+
     // Video READY olup kare hızı/boyutu belli olduğunda ekran yenileme hızını eşle (AFR)
     LaunchedEffect(isPlaying, streamDiagnostics.frameRate, streamDiagnostics.resolution, streamId, playerInstanceVersion) {
         if (activity != null && isPlaying) {
@@ -1662,7 +1671,6 @@ fun PlayerScreen(
                             .dpadFocusable(
                                 shape = CircleShape,
                                 drawFocusBorder = false,
-                                scale = 1.05f,
                                 onClick = { viewModel.playerControlsLocked.value = false },
                                 onFocusStateChange = { isUnlockFocused = it }
                             )
@@ -1831,7 +1839,6 @@ fun PlayerScreen(
                                             .dpadFocusable(
                                                 shape = JawShapes.Pill,
                                                 drawFocusBorder = false,
-                                                scale = 1.05f,
                                                 onClick = { viewModel.returnToLiveFromCatchup() },
                                                 onFocusStateChange = { focused ->
                                                     isBackToLiveFocused = focused
@@ -1886,7 +1893,6 @@ fun PlayerScreen(
                                             .dpadFocusable(
                                                 shape = JawShapes.Pill,
                                                 drawFocusBorder = false,
-                                                scale = 1.05f,
                                                 onClick = { showSleepTimerDialog = true },
                                                 onFocusStateChange = { focused ->
                                                     isTimerFocused = focused
@@ -2681,7 +2687,6 @@ fun PlayerScreen(
                                 .dpadFocusable(
                                     shape = JawShapes.Pill,
                                     focusedBorderColor = Color.White,
-                                    scale = 1.05f,
                                     onClick = { showChannelDrawer = false },
                                     onFocusStateChange = { drawerCloseFocused = it }
                                 )
@@ -2725,7 +2730,6 @@ fun PlayerScreen(
                                 modifier = Modifier.dpadFocusable(
                                     shape = JawShapes.Small,
                                     focusedBorderColor = Color.White,
-                                    scale = 1.03f,
                                     onClick = { viewModel.loadLiveStreams(cat.categoryId) },
                                     onFocusStateChange = { isCatFocused = it }
                                 )
@@ -2787,7 +2791,6 @@ fun PlayerScreen(
                                     .dpadFocusable(
                                         shape = JawShapes.Medium,
                                         focusedBorderColor = Color.White,
-                                        scale = 1.02f,
                                         onClick = {
                                             showChannelDrawer = false
                                             viewModel.playLiveChannel(channel)
@@ -3119,7 +3122,6 @@ fun PlayerScreen(
                                                 .dpadFocusable(
                                                     shape = JawShapes.Small,
                                                     drawFocusBorder = false,
-                                                    scale = 1.02f,
                                                     onClick = { activeSeasonKey = sKey },
                                                     onFocusStateChange = { isSeasonFocused = it }
                                                 )
@@ -3176,7 +3178,6 @@ fun PlayerScreen(
                                                 .dpadFocusable(
                                                     shape = RectangleShape,
                                                     drawFocusBorder = false,
-                                                    scale = 1.0f,
                                                     onClick = {
                                                         viewModel.playSeriesEpisode(ep, currentSeriesInfo?.info?.name ?: title)
                                                         showEpisodesDrawer = false
@@ -3420,7 +3421,6 @@ private fun TiviTopCircleButton(
             .dpadFocusable(
                 shape = CircleShape,
                 drawFocusBorder = false,
-                scale = 1.06f,
                 onClick = {
                     registerInteraction()
                     onClick()
@@ -3487,7 +3487,6 @@ private fun TiviVodCircleAction(
             .dpadFocusable(
                 shape = JawShapes.Small,
                 drawFocusBorder = false,
-                scale = 1.05f,
                 onClick = {
                     registerInteraction()
                     onClick()
@@ -3916,7 +3915,6 @@ private fun NextEpisodeCountdownOverlay(
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 drawFocusBorder = false,
-                                scale = 1.03f,
                                 onClick = onDismiss,
                                 onFocusStateChange = { cancelFocused = it }
                             )
@@ -3945,7 +3943,6 @@ private fun NextEpisodeCountdownOverlay(
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 drawFocusBorder = false,
-                                scale = 1.04f,
                                 onClick = onWatchNow,
                                 onFocusStateChange = { watchNowFocused = it }
                             )

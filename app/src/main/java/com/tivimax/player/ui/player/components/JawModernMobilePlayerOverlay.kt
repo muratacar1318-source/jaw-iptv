@@ -227,7 +227,6 @@ private fun UnlockOverlayPill(
                 .dpadFocusable(
                     shape = JawShapes.Pill,
                     drawFocusBorder = false,
-                    scale = 1.0f,
                     onClick = onUnlock,
                     onFocusStateChange = { isFocused = it }
                 )
@@ -733,7 +732,6 @@ private fun OverlayCircleButton(
             .dpadFocusable(
                 shape = JawShapes.Pill,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -783,7 +781,6 @@ private fun OverlayTransportButton(
             .dpadFocusable(
                 shape = JawShapes.Pill,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             ),
@@ -826,7 +823,6 @@ private fun OverlayStripAction(
             .dpadFocusable(
                 shape = JawShapes.Small,
                 drawFocusBorder = false,
-                scale = 1.0f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )
@@ -897,7 +893,6 @@ fun JawPlayerPortraitMenuArea(
                         .dpadFocusable(
                             shape = RectangleShape,
                             drawFocusBorder = false,
-                            scale = 1.0f,
                             onClick = { selectedTab = index },
                             onFocusStateChange = { isFocused = it }
                         )
@@ -946,7 +941,6 @@ fun JawPlayerPortraitMenuArea(
                                 .dpadFocusable(
                                     shape = RectangleShape,
                                     drawFocusBorder = false,
-                                    scale = 1.0f,
                                     onClick = onNextEpisode,
                                     onFocusStateChange = { isNextFocused = it }
                                 ),

@@ -169,7 +169,6 @@ fun CategoryChipsRow(
                         .dpadFocusable(
                             focusedBorderColor = JawColors.FocusBorder,
                             shape = JawShapes.Pill,
-                            scale = 1.03f,
                             onClick = onOpenAllCategories,
                             onFocusStateChange = { isFocused = it }
                         )
@@ -242,7 +241,6 @@ private fun CategoryChipItem(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = JawShapes.Pill,
-                scale = 1.03f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )

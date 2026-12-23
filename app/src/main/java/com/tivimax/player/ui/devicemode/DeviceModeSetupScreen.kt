@@ -265,7 +265,6 @@ private fun DeviceModeCard(
             .dpadFocusable(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = JawShapes.Large,
-                scale = 1.04f,
                 onClick = onSelect,
                 onFocusStateChange = { isFocused = it }
             )

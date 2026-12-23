@@ -176,7 +176,6 @@ fun <T> TvPosterShelf(
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 focusedBorderColor = JawColors.FocusBorder,
-                                scale = 1.02f,
                                 onClick = onSeeAllClick,
                                 onFocusStateChange = { headerFocused = it }
                             )

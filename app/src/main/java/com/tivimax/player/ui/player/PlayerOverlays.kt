@@ -125,7 +125,6 @@ internal fun PlayerErrorOverlay(
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = onRetry,
                                 onFocusStateChange = { retryFocused = it }
                             )
@@ -164,7 +163,6 @@ internal fun PlayerErrorOverlay(
                             .dpadFocusable(
                                 shape = JawShapes.Small,
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = onRetryFallback,
                                 onFocusStateChange = { altFocused = it }
                             )
@@ -191,7 +189,6 @@ internal fun PlayerErrorOverlay(
                         .dpadFocusable(
                             shape = JawShapes.Small,
                             drawFocusBorder = false,
-                            scale = 1.0f,
                             onClick = onBack,
                             onFocusStateChange = { backFocused = it }
                         )
@@ -398,7 +395,6 @@ internal fun SleepTimerDialog(
                             .dpadFocusable(
                                 shape = RectangleShape,
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = {
                                     onSetTimer(mins)
                                     onDismiss()
@@ -453,7 +449,6 @@ internal fun SleepTimerDialog(
                             .dpadFocusable(
                                 shape = RectangleShape,
                                 drawFocusBorder = false,
-                                scale = 1.0f,
                                 onClick = {
                                     onCancelTimer()
                                     onDismiss()
@@ -489,7 +484,6 @@ internal fun SleepTimerDialog(
                         .dpadFocusable(
                             shape = RectangleShape,
                             drawFocusBorder = false,
-                            scale = 1.0f,
                             onClick = onDismiss,
                             onFocusStateChange = { dismissFocused = it }
                         ),

@@ -71,6 +71,9 @@ import com.tivimax.player.util.LocalIsTvDevice
 import com.tivimax.player.ui.catalog.TV_SHELF_MAX_ITEMS
 import com.tivimax.player.ui.catalog.TvPinnedShelfScroll
 import com.tivimax.player.ui.catalog.TvPosterShelf
+import com.tivimax.player.ui.catalog.TV_CATALOG_COLUMNS
+import com.tivimax.player.ui.catalog.TvCatalogLayout
+import com.tivimax.player.data.preferences.UserPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -193,7 +196,10 @@ fun VodScreen(viewModel: MainViewModel) {
     // Izgarada arama da olabilir: liste hem kategoriye hem aramaya ait olmalı
     val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery
 
-    val useShelfMode by viewModel.vodUseShelfMode.collectAsState()
+    val prefersShelfMode by viewModel.vodUseShelfMode.collectAsState()
+    val tvCatalogLayout by viewModel.tvCatalogLayout.collectAsState()
+    // TV'de tek düzen vardır ve yalnız Ayarlar'dan değişir; ekrandaki düzen düğmeleri telefon ve tablete aittir
+    val useShelfMode = if (isTvDevice) tvCatalogLayout == UserPreferences.TV_CATALOG_SHELVES else prefersShelfMode
     val favoriteVodIds by viewModel.favoriteVodIds.collectAsState()
     val hasAdultVod by viewModel.hasAdultVodCategory.collectAsState()
     var shelfSortMenuOpen by remember { mutableStateOf(false) }
@@ -508,6 +514,61 @@ fun VodScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    } else if (isTvDevice && !useShelfMode) {
+        TvCatalogLayout(
+            title = if (hasSearch) "Arama sonuçları" else selectedCategoryName,
+            countText = if (isGridListReady && !isLoading) "${filteredMovies.size} film" else "",
+            allLabel = "Tüm filmler",
+            totalCount = totalVodCount,
+            categories = uiCategories,
+            selectedCategoryId = selectedCategory,
+            isContentReady = isGridListReady && !isLoading,
+            onCategorySelected = { viewModel.loadVodStreams(it) },
+            onManageCategories = { showCategoryDialog = true },
+            categoryFooter = { ParentalLockRow(viewModel, hasAdultVod) },
+            actions = {
+                VodTonalPill(label = "Ara", icon = Icons.Default.Search, onClick = { viewModel.navigateTo(Screen.Search) })
+                VodTonalPill(
+                    label = when (currentSort) {
+                        SortOption.ADDED_DESC -> "Eklenme"
+                        SortOption.RATING_DESC -> "Puan"
+                        SortOption.NAME_ASC -> "A - Z"
+                        SortOption.NAME_DESC -> "Z - A"
+                        SortOption.DEFAULT -> "Sırala"
+                    },
+                    icon = Icons.AutoMirrored.Filled.Sort,
+                    isActive = currentSort != SortOption.DEFAULT,
+                    onClick = { shelfSortMenuOpen = true }
+                )
+                VodSortDropdownMenu(
+                    expanded = shelfSortMenuOpen,
+                    currentSort = currentSort,
+                    onSelect = {
+                        viewModel.setVodSort(it)
+                        shelfSortMenuOpen = false
+                    },
+                    onDismiss = { shelfSortMenuOpen = false }
+                )
+            }
+        ) {
+            VodMediaContentGrid(
+                viewModel = viewModel,
+                filteredMovies = filteredMovies,
+                featuredMovie = null,
+                selectedHeroMovie = null,
+                onSelectHeroMovie = {},
+                watchProgressMap = watchProgressMap,
+                favoriteVodIds = favoriteVodIds,
+                searchQuery = searchQuery,
+                selectedCategory = selectedCategory,
+                currentSort = currentSort,
+                isLoading = isLoading,
+                isListReady = isGridListReady,
+                isWideScreen = true,
+                isMobileCompact = false,
+                isTvPane = true
+            )
+        }
     } else if (useShelfMode && !hasActiveCategory && !hasSearch && !isLoading && (movies.isNotEmpty() || !isListReady)) {
         // TV & GENİŞ EKRAN SİNEMA RAF GÖRÜNÜMÜ (Gruplama ve puan sıralaması Default dispatcher'da)
         val shelfData = if (isListReady) rememberVodShelfData(movies, uiCategories) else VodShelfData()
@@ -515,7 +576,7 @@ fun VodScreen(viewModel: MainViewModel) {
         val shelfPosterWidth = if (isTvDevice) 132.dp else 148.dp
         val topPosterWidth = if (isTvDevice) 132.dp else 152.dp
 
-        // TV: üst kontrol şeridi (Kategoriler, Ara, Sırala…) listenin dışında, hep görünür; Menü tuşu kategorileri açar.
+        // TV: üst kontrol şeridi (Ara, Sırala…) listenin dışında, hep görünür; Menü tuşu kategori düzenlemeyi açar.
         val shelfControls: @Composable () -> Unit = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -549,7 +610,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    VodTonalPill(
+                    if (!isTvDevice) VodTonalPill(
                         label = "Kategoriler",
                         icon = Icons.Default.Folder,
                         onClick = { showShelfCategoryPicker = true }
@@ -589,7 +650,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     }
 
 
-                    VodTonalPill(
+                    if (!isTvDevice) VodTonalPill(
                         label = "Klasik liste",
                         icon = Icons.AutoMirrored.Filled.MenuOpen,
                         onClick = { viewModel.setVodUseShelfMode(false) }
@@ -611,7 +672,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     if (isTvDevice && ev.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN &&
                         ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_MENU
                     ) {
-                        showShelfCategoryPicker = true
+                        showCategoryDialog = true
                         true
                     } else false
                 }
@@ -815,7 +876,6 @@ fun VodScreen(viewModel: MainViewModel) {
                                 .dpadFocusable(
                                     shape = JawShapes.Pill,
                                     focusedBorderColor = JawColors.FocusBorder,
-                                    scale = 1.04f,
                                     onClick = {
                                         viewModel.setVodUseShelfMode(true)
                                         if (hasSearch) viewModel.setVodSearchQuery("")
@@ -842,7 +902,7 @@ fun VodScreen(viewModel: MainViewModel) {
                         )
                     }
 
-                    if (useShelfMode) {
+                    if (useShelfMode && !isTvDevice) {
                         VodTonalPill(
                             label = "Kategoriler",
                             icon = Icons.AutoMirrored.Filled.MenuOpen,
@@ -970,7 +1030,6 @@ private fun VodTonalPill(
         modifier = Modifier.dpadFocusable(
             shape = JawShapes.Pill,
             focusedBorderColor = JawColors.FocusBorder,
-            scale = 1.04f,
             onClick = onClick
         )
     ) {
@@ -1064,7 +1123,6 @@ private fun VodSortDropdownMenu(
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
                                 focusedBorderColor = JawColors.FocusBorder,
-                                scale = 1.02f,
                                 onClick = { onSelect(opt) },
                                 onFocusStateChange = { isFocused = it }
                             )
@@ -1215,7 +1273,6 @@ private fun VodCategoryPickerDialog(
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
                                 focusedBorderColor = JawColors.FocusBorder,
-                                scale = 1.02f,
                                 onClick = { onSelect(cat.id) },
                                 onFocusStateChange = { isFocused = it }
                             )
@@ -1304,7 +1361,8 @@ private fun VodMediaContentGrid(
     isLoading: Boolean,
     isListReady: Boolean,
     isWideScreen: Boolean,
-    isMobileCompact: Boolean
+    isMobileCompact: Boolean,
+    isTvPane: Boolean = false
 ) {
     var isSortMenuOpen by remember { mutableStateOf(false) }
 
@@ -1359,13 +1417,14 @@ private fun VodMediaContentGrid(
     val configuration = LocalConfiguration.current
     val gridCells = when {
         isMobileCompact -> GridCells.Fixed(3)
+        isTvPane -> GridCells.Fixed(TV_CATALOG_COLUMNS)
         !isTvForRestore && isWideScreen -> GridCells.Adaptive(minSize = 136.dp)
         else -> GridCells.Fixed((configuration.screenWidthDp / 155).coerceIn(4, 7))
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Mobilde üst çubuk zaten sıralama ve kategoriyi içerir; sadece arama aktifse temizleme hapı göster
-        if (!isMobileCompact || searchQuery.isNotBlank()) {
+        if ((!isMobileCompact && !isTvPane) || searchQuery.isNotBlank()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1425,7 +1484,7 @@ private fun VodMediaContentGrid(
                     )
                 }
 
-                if (!isMobileCompact) {
+                if (!isMobileCompact && !isTvPane) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1524,7 +1583,7 @@ private fun VodMediaContentGrid(
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Geniş ekranda çerçevesiz sakin öne çıkan şeridi
-                    if (isWideScreen && heroMovie != null && searchQuery.isBlank()) {
+                    if (!isTvForRestore && isWideScreen && heroMovie != null && searchQuery.isBlank()) {
                         Surface(
                             shape = JawShapes.Large,
                             color = JawColors.SurfaceElevated.copy(alpha = 0.72f),
@@ -1595,7 +1654,6 @@ private fun VodMediaContentGrid(
                                             .dpadFocusable(
                                                 focusedBorderColor = Color.White,
                                                 shape = JawShapes.Medium,
-                                                scale = 1.04f,
                                                 onClick = { viewModel.loadVodDetail(heroMovie) }
                                             )
                                     ) {
@@ -1646,7 +1704,7 @@ private fun VodMediaContentGrid(
                                 isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
                                 onFocusChange = {
                                     if (it) {
-                                        onSelectHeroMovie(movie)
+                                        if (!isTvForRestore) onSelectHeroMovie(movie)
                                         viewModel.prefetchVodDetail(movie)
                                     }
                                 },

@@ -715,7 +715,8 @@ internal fun TvPlayerOverlay(
                 badges = listOf(
                     diagnostics.resolutionBadge.ifBlank { extractQualityBadges(active.name).firstOrNull().orEmpty() },
                     diagnostics.frameRateBadge,
-                    diagnostics.audioCodecBadge
+                    diagnostics.audioCodecBadge,
+                    diagnostics.bufferHealthSecs.let { if (it.isBlank()) "" else "Önbellek $it" }
                 ).filter { it.isNotBlank() },
                 cards = if (isInfoOpen) cardActions.map { it.first } else emptyList(),
                 focusedCard = if (state.infoRow == 0) state.cardIndex else -1,

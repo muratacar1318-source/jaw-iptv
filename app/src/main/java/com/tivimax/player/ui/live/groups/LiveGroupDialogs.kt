@@ -132,7 +132,6 @@ private fun GroupListRow(
             .dpadFocusable(
                 shape = JawShapes.Small,
                 focusedBorderColor = JawColors.FocusBorder,
-                scale = 1.02f,
                 onClick = onClick,
                 onFocusStateChange = { isFocused = it }
             )

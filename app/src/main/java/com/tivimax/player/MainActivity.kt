@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import com.tivimax.player.ui.design.JawMotionScale
+import com.tivimax.player.ui.design.LocalLightMode
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -111,6 +115,7 @@ class MainActivity : FragmentActivity() {
         return cached == DeviceMode.TV || isTvDevice()
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -150,7 +155,11 @@ class MainActivity : FragmentActivity() {
             )
         }
 
-        setContent {
+        // Animasyon süresi buradan yönetilir; pencereler de aynı ayarı devralır (hafif kip)
+        val motionScale = JawMotionScale(this)
+        setContent(parent = window.decorView.createLifecycleAwareWindowRecomposer(motionScale, lifecycle)) {
+            val lightMode by viewModel.lightMode.collectAsState()
+            LaunchedEffect(lightMode) { motionScale.setLightMode(lightMode) }
             val appTheme by viewModel.appTheme.collectAsState()
             val deviceMode by viewModel.deviceMode.collectAsState()
             val currentScreen by viewModel.currentScreen.collectAsState()
@@ -188,6 +197,7 @@ class MainActivity : FragmentActivity() {
             CompositionLocalProvider(
                 LocalDeviceMode provides deviceMode,
                 LocalIsTvDevice provides isTv,
+                LocalLightMode provides lightMode,
                 LocalOrientationManager provides orientationManager
             ) {
                 TiviMaxTheme(themeName = appTheme) {

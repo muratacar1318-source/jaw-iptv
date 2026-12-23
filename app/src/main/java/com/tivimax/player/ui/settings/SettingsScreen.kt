@@ -975,7 +975,7 @@ private fun RenderSelectedSection(
                     val lightMode by viewModel.lightMode.collectAsState()
                     SettingsToggleRow(
                         title = "Hafif kip",
-                        subtitle = "Zayıf cihazlar için ek özellikleri kapatır",
+                        subtitle = "Zayıf cihazlar için animasyonları ve ek özellikleri kapatır",
                         checked = lightMode,
                         icon = Icons.Default.BatterySaver,
                         onCheckedChange = { enabled ->
@@ -1068,7 +1068,38 @@ private fun RenderSelectedSection(
                     }
                 }
 
-                // Raf/liste seçimi telefon ve tablete aittir; TV'de rehber açılır
+                if (isTv) {
+                    val tvCatalogLayout by viewModel.tvCatalogLayout.collectAsState()
+                    SettingsGroupCard(title = "Film ve dizi düzeni") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            SettingsOptionCard(
+                                title = "Gruplar",
+                                description = "Solda kategoriler, sağda afişler",
+                                icon = Icons.AutoMirrored.Filled.ViewList,
+                                selected = tvCatalogLayout == UserPreferences.TV_CATALOG_GROUPS,
+                                compactVertical = true,
+                                onClick = { viewModel.setTvCatalogLayout(UserPreferences.TV_CATALOG_GROUPS) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            SettingsOptionCard(
+                                title = "Raflar",
+                                description = "Her kategori yatay bir satır",
+                                icon = Icons.Default.ViewCarousel,
+                                selected = tvCatalogLayout == UserPreferences.TV_CATALOG_SHELVES,
+                                compactVertical = true,
+                                onClick = { viewModel.setTvCatalogLayout(UserPreferences.TV_CATALOG_SHELVES) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // Canlı TV raf/liste seçimi telefon ve tablete aittir; TV'de rehber açılır
                 if (!isTv) {
                     SettingsGroupCard(title = "Ekran düzeni") {
                         Column(
