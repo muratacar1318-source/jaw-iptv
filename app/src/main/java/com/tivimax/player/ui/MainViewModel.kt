@@ -3323,10 +3323,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (current.size > 20) current.removeAt(current.size - 1)
         recentChannels.value = current
         viewModelScope.launch(Dispatchers.IO) {
-            // Ekrandaki liste kilit süzgecinden geçmiştir; kayıttaki kilitli kanallar silinmesin diye yalnız bu kanal eklenir
-            preferences.addRecentLiveChannel(channel.streamId)
-            // "Son kanalla başla" TV'de gezilerek açılan kanalı da bilsin
-            preferences.setLastPlayedStreamId(channel.streamId)
+            // Ekrandaki liste kilit süzgecinden geçmiştir; kayıttaki kilitli kanallar silinmesin diye yalnız bu kanal eklenir.
+            // "Son kanalla başla" TV'de gezilerek açılan kanalı da bilsin diye son kanal da burada yazılır.
+            preferences.recordPlayedLiveChannel(channel.streamId)
         }
     }
 
