@@ -232,4 +232,56 @@ class PlaylistArchitectureTest {
         assertFalse(AppConfig.isJawServer(""))
         assertFalse(AppConfig.isJawServer(null))
     }
+
+    private val unfinishedXtream = Playlist("x1", "Yarım", "http://sunucu.test:8080", "ali", "s", "x1.db")
+    private val unfinishedM3u = Playlist(
+        "m1", "Yarım M3U", "", "", "", "m1.db", type = Playlist.TYPE_M3U, m3uUrl = "http://liste.test/a.m3u"
+    )
+
+    @Test
+    fun `yarim kalan ayni hesap bulunur`() {
+        val list = listOf(unfinishedM3u, unfinishedXtream)
+        assertEquals("x1", PlaylistRepository.findUnfinished(list, "http://SUNUCU.test:8080", "ali")?.id)
+        assertNull(PlaylistRepository.findUnfinished(list, "http://sunucu.test:8080", "veli"))
+        assertNull(PlaylistRepository.findUnfinished(list, "http://baska.test", "ali"))
+    }
+
+    @Test
+    fun `esitlenmis kayit yarim sayilmaz`() {
+        val list = listOf(unfinishedXtream.copy(isSynced = true), unfinishedM3u.copy(isSynced = true))
+        assertNull(PlaylistRepository.findUnfinished(list, "http://sunucu.test:8080", "ali"))
+        assertNull(PlaylistRepository.findUnfinished(list, "", "", "http://liste.test/a.m3u"))
+    }
+
+    @Test
+    fun `yarim kalan m3u adresiyle bulunur ve xtream ile karismaz`() {
+        val list = listOf(unfinishedXtream, unfinishedM3u)
+        assertEquals("m1", PlaylistRepository.findUnfinished(list, "", "", "http://liste.test/a.m3u")?.id)
+        assertNull(PlaylistRepository.findUnfinished(list, "", "", "http://liste.test/b.m3u"))
+        assertNull(PlaylistRepository.findUnfinished(listOf(unfinishedM3u), "", ""))
+    }
+
+    @Test
+    fun `yalniz sunucu ve kullanici birlikte degisince baska saglayici sayilir`() {
+        val old = "http://sunucu.test:8080"
+        assertTrue(PlaylistRepository.isDifferentProvider(old, "ali", "http://baska.test:8080", "veli"))
+        // Yalnız şifre, yalnız kullanıcı, yalnız sunucu
+        assertFalse(PlaylistRepository.isDifferentProvider(old, "ali", old, "ali"))
+        assertFalse(PlaylistRepository.isDifferentProvider(old, "ali", old, "veli"))
+        assertFalse(PlaylistRepository.isDifferentProvider(old, "ali", "http://baska.test:8080", "ali"))
+    }
+
+    @Test
+    fun `ayni makinede sema port yol ve harf farki baska saglayici degildir`() {
+        val old = "http://sunucu.test:8080"
+        assertFalse(PlaylistRepository.isDifferentProvider(old, "ali", "http://sunucu.test:2095", "veli"))
+        assertFalse(PlaylistRepository.isDifferentProvider(old, "ali", "https://SUNUCU.test/panel/", "veli"))
+        assertFalse(PlaylistRepository.isDifferentProvider(old, "ali", "sunucu.test", "veli"))
+    }
+
+    @Test
+    fun `cozumlenemeyen adres duz metin karsilastirilir`() {
+        assertFalse(PlaylistRepository.isDifferentProvider("http://a b", "ali", "HTTP://A B/", "veli"))
+        assertTrue(PlaylistRepository.isDifferentProvider("http://a b", "ali", "http://c d", "veli"))
+    }
 }

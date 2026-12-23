@@ -57,8 +57,8 @@ fun JawTopNavBar(
     onPlaylistsClick: () -> Unit,
     onSyncClick: () -> Unit,
     activePlaylistName: String,
-    activeCons: String,
-    maxCons: String,
+    activeCons: String?,
+    maxCons: String?,
     isSyncing: Boolean = false,
     syncPercentage: Int = 0,
     selectedTabFocusRequester: FocusRequester? = null,
@@ -289,28 +289,30 @@ fun JawTopNavBar(
                     }
                 }
 
-                // Sakin Hat Sayacı Göstergesi
-                Row(
-                    modifier = Modifier
-                        .height(30.dp)
-                        .clip(JawShapes.Pill)
-                        .background(JawColors.Surface)
-                        .padding(horizontal = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
+                // Sakin Hat Sayacı Göstergesi (hesap bilgisi yoksa uydurma sayı yerine gizlenir)
+                if (activeCons != null && maxCons != null) {
+                    Row(
                         modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(JawColors.Success)
-                    )
-                    Text(
-                        text = "$activeCons/$maxCons",
-                        color = JawColors.TextSecondary,
-                        fontSize = JawText.Caption,
-                        fontWeight = FontWeight.Medium
-                    )
+                            .height(30.dp)
+                            .clip(JawShapes.Pill)
+                            .background(JawColors.Surface)
+                            .padding(horizontal = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(JawColors.Success)
+                        )
+                        Text(
+                            text = "$activeCons/$maxCons",
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Caption,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
         }

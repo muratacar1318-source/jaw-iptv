@@ -15,6 +15,7 @@ import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.profile.Profile
 import com.tivimax.player.data.profile.ProfileRepository
 import com.tivimax.player.data.network.BoundedDns
+import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.repository.XtreamRepository
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.TiviPlayerManager
@@ -27,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -1794,14 +1796,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val cleanServer = if (serverUrl.isBlank() || serverUrl.contains("my-iptv-server")) {
                 AppConfig.DEFAULT_SERVER_URL
             } else {
-                serverUrl.trimEnd('/')
+                UrlParts.withScheme(serverUrl).trimEnd('/')
             }
 
             val authResult = repository.authenticate(cleanServer, username, password)
             authResult.fold(
                 onSuccess = { authResp ->
                     val existingPlaylists = playlistRepository.getPlaylists()
-                    val newId = if (existingPlaylists.isEmpty()) {
+                    // Kurulumu yarıda kalmış aynı hesap varsa onun kaydı kullanılır
+                    val unfinished = PlaylistRepository.findUnfinished(existingPlaylists, cleanServer, username)
+                    val newId = unfinished?.id ?: if (existingPlaylists.isEmpty()) {
                         PlaylistRepository.DEFAULT_PLAYLIST_ID
                     } else {
                         java.util.UUID.randomUUID().toString()
@@ -1809,7 +1813,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val playlistName = name.trim().ifBlank {
                         if (username.isNotBlank()) username else "Oynatma Listesi"
                     }
-                    val dbName = PlaylistRepository.dbNameFor(newId)
+                    val dbName = unfinished?.dbName ?: PlaylistRepository.dbNameFor(newId)
 
                     val newPlaylist = Playlist(
                         id = newId,
@@ -1830,8 +1834,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         password = password,
                         serverUrl = cleanServer,
                         expDate = authResp.userInfo?.expDate ?: "",
-                        maxCons = authResp.userInfo?.maxConnections ?: "1",
-                        activeCons = authResp.userInfo?.activeCons ?: "1",
+                        maxCons = authResp.userInfo?.maxConnections ?: "",
+                        activeCons = authResp.userInfo?.activeCons ?: "",
                         status = authResp.userInfo?.status ?: "",
                         isTrial = authResp.userInfo?.isTrial ?: "",
                         createdAt = authResp.userInfo?.createdAt ?: "",
@@ -1872,7 +1876,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val cleanServer = if (serverUrl.isBlank() || serverUrl.contains("my-iptv-server")) {
                 AppConfig.DEFAULT_SERVER_URL
             } else {
-                serverUrl.trimEnd('/')
+                UrlParts.withScheme(serverUrl).trimEnd('/')
             }
             val newName = name.trim().ifBlank { target.name }
             val newUsername = username.trim()
@@ -1904,6 +1908,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         isSynced = false,
                         lastSyncAt = ""
                     )
+                    val differentProvider = PlaylistRepository.isDifferentProvider(
+                        target.serverUrl, target.username, cleanServer, newUsername
+                    )
+                    if (differentProvider && id == playlistRepository.getActivePlaylistId()) {
+                        // Süren eşitleme ve rehber indirmesi eski hesabın içeriğini yazıyor olabilir:
+                        // kayıt değişmeden ve içerik silinmeden önce gerçekten bitmeleri beklenir
+                        epgJob?.cancel()
+                        syncJob?.cancelAndJoin()
+                        epgJob?.cancelAndJoin()
+                        cancelPlaylistSync()
+                        autoSyncResume = null
+                    }
                     playlistRepository.update(updated)
 
                     preferences.saveAuth(
@@ -1911,16 +1927,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         password = newPassword,
                         serverUrl = cleanServer,
                         expDate = authResp.userInfo?.expDate ?: "",
-                        maxCons = authResp.userInfo?.maxConnections ?: "1",
-                        activeCons = authResp.userInfo?.activeCons ?: "1",
+                        maxCons = authResp.userInfo?.maxConnections ?: "",
+                        activeCons = authResp.userInfo?.activeCons ?: "",
                         status = authResp.userInfo?.status ?: "",
                         isTrial = authResp.userInfo?.isTrial ?: "",
                         createdAt = authResp.userInfo?.createdAt ?: "",
                         playlistId = id
                     )
+                    if (differentProvider) clearOldProviderContent(target)
 
                     val activeId = playlistRepository.getActivePlaylistId()
                     if (id == activeId) {
+                        // "Hesabım" eski aboneliği göstermesin
+                        authResp.userInfo?.let { userInfo.value = it }
+                        account.resetRefreshThrottle()
                         vodInfoCache.clear()
                         seriesInfoCache.clear()
                         repository.updateCredentials(cleanServer, newUsername, newPassword)
@@ -1936,6 +1956,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     onResult?.invoke(Result.failure(Exception(errorMsg)))
                 }
             )
+        }
+    }
+
+    /**
+     * Liste başka sağlayıcıya çevrildi: eski içerik yeni hesapla açılmaz ve eksik yanıt koruması
+     * (safeStaleIds) yüzünden eşitlemede silinmeyebilir. Favoriler ve izleme geçmişi tercihlerde kalır.
+     */
+    private suspend fun clearOldProviderContent(old: Playlist) {
+        try {
+            if (old.id == playlistRepository.getActivePlaylistId()) {
+                repository.clearContent(old.dbName)
+                epgCache.clear()
+            } else {
+                withContext(Dispatchers.IO) { getApplication<Application>().deleteDatabase(old.dbName) }
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("MainViewModel", "Eski içerik silinemedi (${e.javaClass.simpleName})")
         }
     }
 
@@ -1985,7 +2023,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _loginLoading.value = true
             _loginError.value = null
-            val cleanUrl = m3uUrl.trim()
+            val cleanUrl = UrlParts.withScheme(m3uUrl)
             val ok = cleanUrl.isNotEmpty() && m3uSync.probe(cleanUrl)
             if (!ok) {
                 _loginLoading.value = false
@@ -1994,7 +2032,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val existingPlaylists = playlistRepository.getPlaylists()
-            val newId = if (existingPlaylists.isEmpty()) {
+            // Kurulumu yarıda kalmış aynı liste varsa onun kaydı kullanılır
+            val unfinished = PlaylistRepository.findUnfinished(existingPlaylists, serverUrl = "", username = "", m3uUrl = cleanUrl)
+            val newId = unfinished?.id ?: if (existingPlaylists.isEmpty()) {
                 PlaylistRepository.DEFAULT_PLAYLIST_ID
             } else {
                 java.util.UUID.randomUUID().toString()
@@ -2005,13 +2045,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 serverUrl = "",
                 username = "",
                 password = "",
-                dbName = PlaylistRepository.dbNameFor(newId),
+                dbName = unfinished?.dbName ?: PlaylistRepository.dbNameFor(newId),
                 createdAt = System.currentTimeMillis(),
                 isSynced = false,
                 lastSyncAt = "",
                 type = Playlist.TYPE_M3U,
                 m3uUrl = cleanUrl,
-                epgUrl = epgUrl.trim()
+                epgUrl = UrlParts.withScheme(epgUrl)
             )
             playlistRepository.add(newPlaylist)
             _loginLoading.value = false
@@ -2035,8 +2075,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val newName = name.trim().ifBlank { target.name }
-            val newUrl = m3uUrl.trim()
-            val newEpg = epgUrl.trim()
+            val newUrl = UrlParts.withScheme(m3uUrl)
+            val newEpg = UrlParts.withScheme(epgUrl)
             val urlChanged = newUrl != target.m3uUrl
             if (urlChanged) {
                 _loginLoading.value = true

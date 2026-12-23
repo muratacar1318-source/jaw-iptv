@@ -276,12 +276,12 @@ class UserPreferences(private val context: Context) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val maxConnectionsFlow: Flow<String> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[stringPreferencesKey(keyFor("max_connections", id))] ?: "1" }
+        context.appDataStore.data.map { it[stringPreferencesKey(keyFor("max_connections", id))] ?: "" }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val activeConnectionsFlow: Flow<String> = activePlaylistIdFlow.flatMapLatest { id ->
-        context.appDataStore.data.map { it[stringPreferencesKey(keyFor("active_connections", id))] ?: "1" }
+        context.appDataStore.data.map { it[stringPreferencesKey(keyFor("active_connections", id))] ?: "" }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -457,8 +457,8 @@ class UserPreferences(private val context: Context) {
         password: String,
         serverUrl: String = AppConfig.DEFAULT_SERVER_URL,
         expDate: String = "",
-        maxCons: String = "1",
-        activeCons: String = "1",
+        maxCons: String = "",
+        activeCons: String = "",
         status: String = "",
         isTrial: String = "",
         createdAt: String = "",
