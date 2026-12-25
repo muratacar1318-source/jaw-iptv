@@ -413,7 +413,8 @@ private fun FavoritesSegmentedTabs(
                         .height(36.dp)
                         .dpadFocusable(
                             shape = JawShapes.Pill,
-                            focusedBorderColor = if (isSelected) Color.White else JawColors.FocusBorder,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            isAccentFilled = isSelected,
                             onClick = { onSelectTab(index) },
                             onFocusStateChange = { isFocused = it }
                         )

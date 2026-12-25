@@ -52,7 +52,10 @@ Yükseklik: telefon 44dp, TV 48dp. Köşe `Medium`. Buton metni cümle düzenind
 ## Odak (TV kumandası)
 - Her odaklanabilir öğe: 2dp çerçeve (afişte 3dp), öğenin kendi köşesiyle. Öğe odakta BÜYÜMEZ; büyüyünce kenarı kırpılıp kesik görünür.
 - Liste ve menü satırı (ana menü, gruplar, kategoriler): çerçeve yerine `Accent` dolgu + `OnAccent` yazı (`TvListRow`).
-- Beyaz, altın, gri odak çerçevesi KULLANMA (tek istisna: `Accent` renkli dolgu butonda çerçeve beyaz olabilir).
+- Altın, gri odak çerçevesi KULLANMA. `Accent` dolgulu butonda (ör. "Devam et") açık çerçeve görünmez; yerine butonun içine koyu halka çizilir: `dpadFocusable(isAccentFilled = true)` ya da `Modifier.jawInvertedFocusRing(shape)`.
+- Yuvarlak köşeli kartın içindeki odaklanabilir satır kartın kenarına yapışmaz: en az 4dp iç boşluk, satır köşesi bir basamak küçük (kart `Large` → satır `Medium`). Yapışırsa kartın köşesi odak çerçevesini keser.
+- Ekrana sığmayabilecek buton sırası alt satıra iner (`FlowRow`); yarım görünen buton bırakılmaz.
+- Tuş sesi yalnız `LocalKeySoundMode` ayarıyla çalınır (`playKeyClick`, `playKeyMove`); doğrudan `playSoundEffect` çağrılmaz.
 
 ## Hafif kip
 - Bütün animasyonların süresi `JawMotionScale` ile 0 olur; yeni animasyon için ayrıca koşul yazılmaz.

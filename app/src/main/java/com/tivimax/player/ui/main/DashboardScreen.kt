@@ -801,7 +801,8 @@ private fun HeroButton(
         modifier = modifier
             .heightIn(min = JawSizes.ButtonHeight)
             .dpadFocusable(
-                focusedBorderColor = if (primary) Color.White else JawColors.FocusBorder,
+                focusedBorderColor = JawColors.FocusBorder,
+                isAccentFilled = primary,
                 shape = JawShapes.Medium,
                 onClick = onClick
             )

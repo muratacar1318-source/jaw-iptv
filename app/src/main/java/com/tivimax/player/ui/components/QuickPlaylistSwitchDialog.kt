@@ -110,6 +110,8 @@ fun QuickPlaylistSwitchDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 320.dp)
+                            // Yuvarlak köşe satırın odak çerçevesini kesmesin
+                            .padding(4.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
                         playlists.forEachIndexed { idx, pl ->

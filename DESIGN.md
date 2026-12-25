@@ -15,7 +15,7 @@ afişin üstünde görünür. Önceki lacivert + elektrik mavisi, hazır "yapay 
 | Yüzey / kart | #18181B / #1F1F23 / #27272C | Kart, liste satırı, panel |
 | Vurgu (Accent) | #F2F1EE kırık beyaz | Birincil düğme zemini, seçili durum, ilerleme, kaydırıcı |
 | Vurgu üstü (OnAccent) | #0E0E10 | Vurgu zeminindeki yazı/ikon — **beyaz yazı vurgu zeminine asla konmaz** |
-| Odak (FocusBorder) | #FFFFFF | TV odak çerçevesi |
+| Odak (FocusBorder) | #FFFFFF | TV odak çerçevesi; beyaz dolgulu butonda içte koyu halka |
 | Canlı | #FF4B4B | Yalnız "canlı" rozeti/noktası ve logodaki nokta |
 | Puan / favori | #F2C14E | Yalnız yıldız, puan, favori |
 | Şu an (OnAir) | #8AB8EA | Yalnız TV rehberi ve TV oynatıcısı: oynayan kanal, şimdiki saat çizgisi, programın geçen kısmı |

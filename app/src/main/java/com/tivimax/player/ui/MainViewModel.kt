@@ -42,7 +42,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.tivimax.player.data.preferences.ControlsTimeout
 import com.tivimax.player.data.preferences.EpisodeRef
+import com.tivimax.player.data.preferences.KeySoundMode
 import com.tivimax.player.data.preferences.WatchProgress
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -1014,6 +1016,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val autoFrameRate = preferences.autoFrameRateFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     /** Hafif kip: zayıf cihazlarda kare hızı eşleme, donmuş görüntü denetimi, çoklu ekran, animasyonlar ve detay ön yüklemesi kapanır. */
     val lightMode = preferences.lightModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val keySound = preferences.keySoundFlow.stateIn(viewModelScope, SharingStarted.Eagerly, KeySoundMode.OFF)
+    /** Bölüm bitince sonrakine kendiliğinden geçilsin mi? */
+    val autoNextEpisode = preferences.autoNextEpisodeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val controlsTimeout = preferences.controlsTimeoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, ControlsTimeout.NORMAL)
     /** Yayın tam ekranken kumanda tuşlarının yaptığı işler. */
     val tvRemoteMap = preferences.tvRemoteMapFlow.map { TvRemoteMap.decode(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, TvRemoteMap())

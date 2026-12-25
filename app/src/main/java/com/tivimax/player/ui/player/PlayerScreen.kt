@@ -82,6 +82,7 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.JawChoiceChip
+import com.tivimax.player.ui.design.jawInvertedFocusRing
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.dpadFocusable
@@ -438,9 +439,10 @@ fun PlayerScreen(
     }
 
     // lastInteractionTime anahtar değildir: döngü onu zaten yeniden okur, her tuşta bütün oynatıcı yeniden çizilmez
-    LaunchedEffect(showControls, showBottomInfoCard, isPlaying, isUserInteracting, isControlsLocked) {
+    val controlsTimeout by viewModel.controlsTimeout.collectAsState()
+    LaunchedEffect(showControls, showBottomInfoCard, isPlaying, isUserInteracting, isControlsLocked, controlsTimeout) {
         if ((showControls || showBottomInfoCard) && isPlaying && !isUserInteracting) {
-            val timeout = if (isControlsLocked) 4000L else if (isLive) 4000L else 7000L
+            val timeout = if (isControlsLocked) 4000L else controlsTimeout.scale(if (isLive) 4000L else 7000L)
             while (true) {
                 val elapsed = System.currentTimeMillis() - lastInteractionTime
                 val remaining = timeout - elapsed
@@ -515,7 +517,9 @@ fun PlayerScreen(
     // Dizi bilgisi bölüm açıldıktan sonra da gelebilir ("Devam et" kartı); sonraki/önceki bölüm o zaman yeniden bulunur
     val previousEpisode = remember(currentEpisode, currentSeriesInfo) { viewModel.getPreviousEpisode() }
     val nextEpisode = remember(currentEpisode, currentSeriesInfo) { viewModel.getNextEpisode() }
-    var autoNextDismissed by remember(currentEpisode) { mutableStateOf(false) }
+    // Ayarlardan kapatıldıysa geri sayım kartı çıkmaz, bölüm bitince oynatıcı düğmeleri görünür
+    val isAutoNextEnabled by viewModel.autoNextEpisode.collectAsState()
+    var autoNextDismissed by remember(currentEpisode, isAutoNextEnabled) { mutableStateOf(!isAutoNextEnabled) }
 
     // Bölüm bittiğinde (STATE_ENDED veya son 1.5 sn) otomatik sonraki bölüme geçiş
     val isCurrentlyScrubbing by rememberUpdatedState(isScrubbing || gestureScrubActive)
@@ -4064,7 +4068,7 @@ private fun NextEpisodeCountdownOverlay(
                             .clip(JawShapes.Small)
                             .background(JawColors.Accent)
                             .then(
-                                if (watchNowFocused) Modifier.border(1.5.dp, Color.White, JawShapes.Small)
+                                if (watchNowFocused) Modifier.jawInvertedFocusRing(JawShapes.Small)
                                 else Modifier
                             )
                             .focusRequester(watchNowFocusRequester)

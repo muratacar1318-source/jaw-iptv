@@ -645,7 +645,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                             .focusRequester(updateFocusRequester)
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
-                                focusedBorderColor = Color.White,
+                                isAccentFilled = true,
                                 onClick = { viewModel.downloadAndInstallUpdate(info) }
                             )
                     ) {
@@ -755,7 +755,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         .focusRequester(syncConfirmFocusRequester)
                         .dpadFocusable(
                             shape = JawShapes.Medium,
-                            focusedBorderColor = Color.White,
+                            isAccentFilled = true,
                             onClick = {
                                 showSyncConfirmationDialog = false
                                 // Süren güncelleme baştan başlatılmaz

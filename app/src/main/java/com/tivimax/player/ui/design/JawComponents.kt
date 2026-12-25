@@ -80,7 +80,7 @@ fun JawButton(
     }
 
     val focusedBorder = when (variant) {
-        JawButtonVariant.PRIMARY, JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.DANGER -> Color.White
         else -> JawColors.FocusBorder
     }
 
@@ -96,6 +96,7 @@ fun JawButton(
                     Modifier.dpadFocusable(
                         shape = JawShapes.Medium,
                         focusedBorderColor = focusedBorder,
+                        isAccentFilled = variant == JawButtonVariant.PRIMARY,
                         onClick = onClick,
                         onFocusStateChange = { isFocused = it }
                     )

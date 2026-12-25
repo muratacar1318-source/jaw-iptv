@@ -26,6 +26,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -36,6 +37,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -47,6 +49,10 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.LocalKeySoundMode
+import com.tivimax.player.ui.design.jawInvertedFocusRing
+import com.tivimax.player.ui.design.playKeyClick
+import com.tivimax.player.ui.design.playKeyMove
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -66,16 +72,24 @@ fun SettingsSingleFocusSurface(
     focusedBorderColor: Color = JawColors.Accent,
     @Suppress("UNUSED_PARAMETER") focusedScale: Float = 1.03f,
     role: Role? = null,
+    // Zemini vurgu rengi olan düğmede beyaz çerçeve görünmez; koyu halka çizilir
+    isAccentFilled: Boolean = false,
     content: @Composable (isFocused: Boolean) -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
+    val isTv = LocalIsTvDevice.current
+    val view = LocalView.current
+    val keySound = LocalKeySoundMode.current
+    val showsInvertedRing = isFocused && enabled && isAccentFilled
     val bgColor = when {
         !enabled -> containerColor.copy(alpha = if (containerColor == Color.Transparent) 0f else 0.45f)
         isFocused -> focusedContainerColor
         else -> containerColor
     }
-    val activeBorder = if (isFocused && enabled) {
+    val activeBorder = if (showsInvertedRing) {
+        null
+    } else if (isFocused && enabled) {
         BorderStroke(2.dp, focusedBorderColor)
     } else {
         border
@@ -87,17 +101,82 @@ fun SettingsSingleFocusSurface(
         border = activeBorder,
         modifier = modifier
             .clip(shape)
-            .onFocusChanged { isFocused = it.isFocused }
+            .then(if (showsInvertedRing) Modifier.jawInvertedFocusRing(shape) else Modifier)
+            .onFocusChanged {
+                if (isTv && it.isFocused && !isFocused) view.playKeyMove(keySound)
+                isFocused = it.isFocused
+            }
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 role = role,
-                onClick = onClick
+                onClick = {
+                    if (isTv) view.playKeyClick(keySound)
+                    onClick()
+                }
             )
     ) {
         content(isFocused)
     }
+}
+
+/** Ayar satırlarının yazısı: TV'de uzaktan okunsun diye bir basamak büyük. */
+private object SettingsType {
+    val title: TextUnit
+        @Composable get() = if (LocalIsTvDevice.current) JawText.BodyProminent else JawText.Body
+    val subtitle: TextUnit
+        @Composable get() = if (LocalIsTvDevice.current) JawText.Secondary else JawText.Caption
+}
+
+/** Satır başındaki simge kutusu; satır odaktayken dolar, hangi satırda olunduğu uzaktan da seçilir. */
+@Composable
+private fun SettingsIconTile(icon: ImageVector, isFocused: Boolean, customTint: Color? = null) {
+    val isTv = LocalIsTvDevice.current
+    Box(
+        modifier = Modifier
+            .size(if (isTv) 38.dp else 32.dp)
+            .clip(JawShapes.Small)
+            .background(
+                when {
+                    customTint != null -> customTint.copy(alpha = 0.14f)
+                    isFocused -> JawColors.Accent
+                    else -> JawColors.SurfaceVariant
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = when {
+                customTint != null -> customTint
+                isFocused -> JawColors.OnAccent
+                else -> JawColors.TextSecondary
+            },
+            modifier = Modifier.size(if (isTv) 21.dp else 18.dp)
+        )
+    }
+}
+
+/** Satırın o anki değeri: TV'de hap içinde, telefonda düz yazı. */
+@Composable
+private fun SettingsRowValue(text: String, isFocused: Boolean, modifier: Modifier = Modifier) {
+    val isTv = LocalIsTvDevice.current
+    Text(
+        text = text,
+        color = if (isFocused || isTv) JawColors.TextPrimary else JawColors.TextSecondary,
+        fontSize = JawText.Secondary,
+        fontWeight = if (isTv) FontWeight.SemiBold else FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = if (isTv) {
+            modifier
+                .clip(JawShapes.Pill)
+                .background(if (isFocused) JawColors.SurfaceAccent else JawColors.SurfaceVariant)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        } else modifier
+    )
 }
 
 /**
@@ -113,15 +192,23 @@ fun SettingsSectionHeader(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = JawColors.Accent,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(JawShapes.Medium)
+                    .background(JawColors.SurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = JawColors.Accent,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -249,23 +336,28 @@ fun SettingsBackPill(
 }
 
 /**
- * Sol menü kategori satırı (Yatay / Android TV).
- * Çerçevesiz tonlu aktif hap + 3dp sol vurgu çubuğu.
+ * Sol menü kategori satırı (Yatay / Android TV): açık bölüm tonlu zemin + 3dp vurgu çubuğu.
+ * TV'de odaktaki satır öteki TV menüleri gibi dolar ([TvListRow] ile aynı dil).
  */
 @Composable
 fun SettingsRailItem(
     title: String,
-    subtitle: String = "",
     icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    valueSummary: String = ""
 ) {
+    val isTv = LocalIsTvDevice.current
     SettingsSingleFocusSurface(
         onClick = onClick,
         shape = JawShapes.Medium,
         containerColor = if (selected) JawColors.Accent.copy(alpha = 0.14f) else Color.Transparent,
-        focusedContainerColor = if (selected) JawColors.Accent.copy(alpha = 0.22f) else JawColors.SurfaceElevated,
+        focusedContainerColor = when {
+            isTv -> JawColors.Accent
+            selected -> JawColors.Accent.copy(alpha = 0.22f)
+            else -> JawColors.SurfaceElevated
+        },
         border = null,
         focusedBorderColor = JawColors.Accent,
         role = Role.Tab,
@@ -273,11 +365,12 @@ fun SettingsRailItem(
             .fillMaxWidth()
             .semantics { this.selected = selected }
     ) { isFocused ->
+        val isFilled = isTv && isFocused
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 46.dp)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .defaultMinSize(minHeight = 44.dp)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -285,40 +378,50 @@ fun SettingsRailItem(
                     .width(3.dp)
                     .height(22.dp)
                     .clip(JawShapes.Pill)
-                    .background(if (selected) JawColors.Accent else Color.Transparent)
+                    .background(
+                        when {
+                            !selected -> Color.Transparent
+                            isFilled -> JawColors.OnAccent
+                            else -> JawColors.Accent
+                        }
+                    )
             )
             Spacer(modifier = Modifier.width(10.dp))
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = when {
+                    isFilled -> JawColors.OnAccent
                     selected || isFocused -> JawColors.Accent
                     else -> JawColors.TextSecondary
                 },
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
+            Text(
+                text = title,
+                color = when {
+                    isFilled -> JawColors.OnAccent
+                    selected || isFocused -> JawColors.TextPrimary
+                    else -> JawColors.TextSecondary
+                },
+                fontSize = SettingsType.title,
+                fontWeight = if (selected || isFilled) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (valueSummary.isNotBlank()) {
                 Text(
-                    text = title,
-                    color = if (selected || isFocused) JawColors.TextPrimary else JawColors.TextSecondary,
-                    fontSize = JawText.Body,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    text = valueSummary,
+                    color = if (isFilled) JawColors.OnAccent.copy(alpha = 0.7f) else JawColors.TextMuted,
+                    fontSize = SettingsType.subtitle,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .widthIn(max = 76.dp)
                 )
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        color = JawColors.TextMuted,
-                        fontSize = JawText.Caption,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
@@ -339,7 +442,7 @@ fun SettingsCategoryListItem(
 ) {
     SettingsSingleFocusSurface(
         onClick = onClick,
-        shape = if (inGroup) JawShapes.Small else JawShapes.Large,
+        shape = if (inGroup) JawShapes.Medium else JawShapes.Large,
         containerColor = if (inGroup) Color.Transparent else JawColors.Surface,
         focusedContainerColor = JawColors.SurfaceElevated,
         border = if (inGroup) null else BorderStroke(0.75.dp, JawColors.Border),
@@ -355,20 +458,7 @@ fun SettingsCategoryListItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(JawShapes.Small)
-                    .background(if (isFocused) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            SettingsIconTile(icon = icon, isFocused = isFocused)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -412,6 +502,9 @@ fun SettingsCategoryListItem(
     }
 }
 
+/** Satır kartın kenarına yapışmaz: yapışınca kartın yuvarlak köşesi odak çerçevesini keser (iç köşe = 16 - 4 = 12dp). */
+private val SettingsCardInset = 4.dp
+
 /**
  * gruplanmış ayar kartı:
  * Üstte sakin bölüm etiketi + altında temiz yüzey kartı (iç satırlar çerçevesiz, 0.5dp ince ayırıcıyla bölünür).
@@ -435,8 +528,8 @@ fun SettingsGroupCard(
                 if (title.isNotBlank()) {
                     Text(
                         text = title,
-                        color = JawColors.TextMuted,
-                        fontSize = JawText.Caption,
+                        color = if (LocalIsTvDevice.current) JawColors.TextSecondary else JawColors.TextMuted,
+                        fontSize = SettingsType.subtitle,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -463,7 +556,7 @@ fun SettingsGroupCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 2.dp),
+                    .padding(SettingsCardInset),
                 content = content
             )
         }
@@ -500,7 +593,7 @@ fun SettingsToggleRow(
     SettingsSingleFocusSurface(
         onClick = { if (enabled) onCheckedChange(!checked) },
         enabled = enabled,
-        shape = JawShapes.Small,
+        shape = JawShapes.Medium,
         containerColor = Color.Transparent,
         focusedContainerColor = JawColors.SurfaceElevated,
         focusedBorderColor = JawColors.Accent,
@@ -516,25 +609,12 @@ fun SettingsToggleRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 56.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(JawShapes.Small)
-                        .background(if (isFocused) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                SettingsIconTile(icon = icon, isFocused = isFocused)
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -543,7 +623,7 @@ fun SettingsToggleRow(
                 Text(
                     text = title,
                     color = if (enabled) JawColors.TextPrimary else JawColors.TextMuted,
-                    fontSize = JawText.Body,
+                    fontSize = SettingsType.title,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -552,7 +632,7 @@ fun SettingsToggleRow(
                     Text(
                         text = subtitle,
                         color = JawColors.TextSecondary,
-                        fontSize = JawText.Caption,
+                        fontSize = SettingsType.subtitle,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -592,7 +672,7 @@ fun SettingsValueRow(
     SettingsSingleFocusSurface(
         onClick = onClick,
         enabled = enabled,
-        shape = JawShapes.Small,
+        shape = JawShapes.Medium,
         containerColor = Color.Transparent,
         focusedContainerColor = JawColors.SurfaceElevated,
         focusedBorderColor = JawColors.Accent,
@@ -603,25 +683,12 @@ fun SettingsValueRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 56.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(JawShapes.Small)
-                        .background(if (isFocused) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                SettingsIconTile(icon = icon, isFocused = isFocused)
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -630,7 +697,7 @@ fun SettingsValueRow(
                 Text(
                     text = title,
                     color = if (enabled) JawColors.TextPrimary else JawColors.TextMuted,
-                    fontSize = JawText.Body,
+                    fontSize = SettingsType.title,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -639,21 +706,14 @@ fun SettingsValueRow(
                     Text(
                         text = subtitle,
                         color = JawColors.TextSecondary,
-                        fontSize = JawText.Caption,
+                        fontSize = SettingsType.subtitle,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             if (valueText.isNotBlank()) {
-                Text(
-                    text = valueText,
-                    color = if (isFocused) JawColors.Accent else JawColors.TextSecondary,
-                    fontSize = JawText.Secondary,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                SettingsRowValue(text = valueText, isFocused = isFocused, modifier = Modifier.widthIn(max = 220.dp))
             }
             Icon(
                 imageVector = Icons.Default.ChevronRight,
@@ -685,7 +745,7 @@ fun SettingsActionRow(
         // İş sürerken tıklama yok sayılır ama satır odakta kalır (TV'de odak kaybolmasın)
         onClick = { if (!isLoading) onClick() },
         enabled = enabled,
-        shape = JawShapes.Small,
+        shape = JawShapes.Medium,
         containerColor = Color.Transparent,
         focusedContainerColor = JawColors.SurfaceElevated,
         focusedBorderColor = JawColors.Accent,
@@ -696,35 +756,12 @@ fun SettingsActionRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 56.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(JawShapes.Small)
-                        .background(
-                            when {
-                                isCustomAccent -> accentColor.copy(alpha = 0.14f)
-                                isFocused -> JawColors.Accent.copy(alpha = 0.16f)
-                                else -> JawColors.SurfaceVariant
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = when {
-                            isCustomAccent -> accentColor
-                            isFocused -> JawColors.Accent
-                            else -> JawColors.TextSecondary
-                        },
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                SettingsIconTile(icon = icon, isFocused = isFocused, customTint = accentColor.takeIf { isCustomAccent })
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -737,7 +774,7 @@ fun SettingsActionRow(
                         accentColor == JawColors.Danger -> JawColors.Danger
                         else -> JawColors.TextPrimary
                     },
-                    fontSize = JawText.Body,
+                    fontSize = SettingsType.title,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -746,7 +783,7 @@ fun SettingsActionRow(
                     Text(
                         text = subtitle,
                         color = JawColors.TextSecondary,
-                        fontSize = JawText.Caption,
+                        fontSize = SettingsType.subtitle,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -796,20 +833,20 @@ fun SettingsInfoRow(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 46.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
             color = JawColors.TextSecondary,
-            fontSize = JawText.Body,
+            fontSize = SettingsType.title,
             modifier = Modifier.padding(end = 12.dp)
         )
         Text(
             text = value,
             color = valueColor,
-            fontSize = JawText.Body,
+            fontSize = SettingsType.title,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -860,7 +897,7 @@ fun SettingsActionButton(
         else -> null
     }
     val focusedBorder = when (variant) {
-        JawButtonVariant.PRIMARY, JawButtonVariant.DANGER -> Color.White
+        JawButtonVariant.DANGER -> Color.White
         else -> JawColors.Accent
     }
     val effectiveEnabled = enabled && !isLoading
@@ -874,6 +911,7 @@ fun SettingsActionButton(
         focusedContainerColor = focusedContainer,
         border = restingBorder,
         focusedBorderColor = focusedBorder,
+        isAccentFilled = variant == JawButtonVariant.PRIMARY,
         role = Role.Button,
         modifier = modifier.defaultMinSize(minHeight = minHeight)
     ) {
@@ -1376,6 +1414,8 @@ fun <T> SettingsSelectionDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 340.dp)
+                            // Yuvarlak köşe satırın odak çerçevesini kesmesin
+                            .padding(4.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
                         options.forEachIndexed { index, item ->
