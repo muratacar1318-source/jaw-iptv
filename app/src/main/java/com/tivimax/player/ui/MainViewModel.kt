@@ -1984,7 +1984,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val cleanServer = if (serverUrl.isBlank() || serverUrl.contains("my-iptv-server")) {
                 AppConfig.DEFAULT_SERVER_URL
             } else {
-                UrlParts.withScheme(serverUrl).trimEnd('/')
+                com.tivimax.player.data.m3u.XtreamAccountUrl.serverUrlFrom(serverUrl)
             }
 
             val authResult = repository.authenticate(cleanServer, username, password)
@@ -2064,7 +2064,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val cleanServer = if (serverUrl.isBlank() || serverUrl.contains("my-iptv-server")) {
                 AppConfig.DEFAULT_SERVER_URL
             } else {
-                UrlParts.withScheme(serverUrl).trimEnd('/')
+                com.tivimax.player.data.m3u.XtreamAccountUrl.serverUrlFrom(serverUrl)
             }
             val newName = name.trim().ifBlank { target.name }
             val newUsername = username.trim()

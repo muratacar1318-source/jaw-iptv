@@ -510,6 +510,10 @@ class TiviPlayerManager(private val context: Context) {
     private val _secondaryIsBuffering = MutableStateFlow(false)
     val secondaryIsBuffering: StateFlow<Boolean> = _secondaryIsBuffering.asStateFlow()
 
+    /** Bütün denemeler tükenince ikinci pencerede kalan mesaj; [retrySecondary] ile yeniden denenir. */
+    private val _secondaryErrorMessage = MutableStateFlow<String?>(null)
+    val secondaryErrorMessage: StateFlow<String?> = _secondaryErrorMessage.asStateFlow()
+
     private val _isScreensSwapped = MutableStateFlow(false)
     val isScreensSwapped: StateFlow<Boolean> = _isScreensSwapped.asStateFlow()
 
@@ -1831,6 +1835,7 @@ class TiviPlayerManager(private val context: Context) {
             p.mediaItemCount > 0 && secondaryRetryJob?.isActive != true
         ) {
             secondaryRetryAttempt = 0
+            _secondaryErrorMessage.value = null
             // Sona ermiş yayında prepare() tek başına bir şey yapmaz; önce durdurulur
             p.stop()
             p.seekToDefaultPosition()
@@ -1838,6 +1843,9 @@ class TiviPlayerManager(private val context: Context) {
         }
         p.play()
     }
+
+    /** Açılamayan ikinci kanalı yeniden dener; birinci kanala dokunmaz. */
+    fun retrySecondary() = playSecondary()
 
     /** Arka planda canlı yayın bağlantısı kapatıldı mı (dönüşte yeniden bağlanılır). */
     private var liveSuspendedInBackground = false
@@ -2503,8 +2511,12 @@ class TiviPlayerManager(private val context: Context) {
                 if (remaining % 60 == 0) _sleepTimerSeconds.value = remaining
             }
             _sleepTimerSeconds.value = null
+            val wasPlaying = isPlaybackRequested
+            // Çift ekranda canlı bağlantı kapatılmaz; ikinci yayın bırakılmazsa iki bağlantı da sabaha kadar açık kalır
             pause()
+            if (_isDualViewActive.value) closeDualView()
             suspendLiveForBackground()
+            if (wasPlaying) UserMessages.show("Uyku zamanlayıcı oynatmayı durdurdu")
         }
     }
 
@@ -2534,6 +2546,7 @@ class TiviPlayerManager(private val context: Context) {
         _isDualViewActive.value = true
         if (!wasDualViewActive) _isScreensSwapped.value = false
         _secondaryIsBuffering.value = true
+        _secondaryErrorMessage.value = null
         secondaryRetryJob?.cancel()
         secondaryRetryJob = null
         secondaryRetryAttempt = 0
@@ -2587,7 +2600,10 @@ class TiviPlayerManager(private val context: Context) {
                 if (SystemClock.elapsedRealtime() - lastSecondaryRetryMs > 60_000L) secondaryRetryAttempt = 0
                 if (secondaryRetryAttempt >= 3) {
                     _secondaryIsBuffering.value = false
-                    UserMessages.show("İkinci kanal açılamadı.")
+                    val isPrimaryPlaying = exoPlayer?.isPlaying == true
+                    _secondaryErrorMessage.value = DualViewPolicy.secondaryError(isPrimaryPlaying)
+                    // Açılamayan pencere sesi tutup çalışan kanalı susturmasın
+                    if (isPrimaryPlaying && !_isPrimaryAudioActive.value) switchDualViewAudioFocus(primaryActive = true)
                     return
                 }
                 val delayMs = 1_000L shl secondaryRetryAttempt // 1, 2, 4 sn
@@ -2654,6 +2670,7 @@ class TiviPlayerManager(private val context: Context) {
         _isDualViewActive.value = false
         _secondaryChannelTitle.value = ""
         _secondaryIsBuffering.value = false
+        _secondaryErrorMessage.value = null
         _isScreensSwapped.value = false
         secondaryUrl = ""
         exoPlayer?.volume = 1f

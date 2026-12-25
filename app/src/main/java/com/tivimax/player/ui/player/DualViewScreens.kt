@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -84,6 +85,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
+import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
 @OptIn(UnstableApi::class)
@@ -337,6 +339,10 @@ fun DualViewSingleWindow(
     var localPlayerView by remember { mutableStateOf<PlayerView?>(null) }
     var isWindowFocused by remember { mutableStateOf(false) }
     val keepScreenAwake = rememberKeepScreenOn(playerManager)
+    val primaryError by playerManager.errorMessage.collectAsState()
+    val reconnectStatus by playerManager.reconnectStatus.collectAsState()
+    val secondaryError by playerManager.secondaryErrorMessage.collectAsState()
+    val error = if (isPrimary) primaryError.takeIf { reconnectStatus == null } else secondaryError
 
     LaunchedEffect(localPlayerView, isPrimary, playerInstanceVersion) {
         val view = localPlayerView ?: return@LaunchedEffect
@@ -357,7 +363,13 @@ fun DualViewSingleWindow(
             .dpadFocusable(
                 shape = RectangleShape,
                 drawFocusBorder = false,
-                onClick = onFocusAudio,
+                onClick = {
+                    when {
+                        error == null -> onFocusAudio()
+                        isPrimary -> playerManager.retryCurrent()
+                        else -> playerManager.retrySecondary()
+                    }
+                },
                 onFocusStateChange = { isWindowFocused = it }
             )
             .then(
@@ -431,6 +443,9 @@ fun DualViewSingleWindow(
             }
         }
 
+        // Yalnız bu pencere açılamadı: mesaj pencerenin içinde kalır, öteki kanal izlenmeye devam eder
+        error?.let { DualViewError(message = it, modifier = Modifier.align(Alignment.Center)) }
+
         // Minimal Köşe Aktif Ses ve Kanal Göstergesi (Tek sade koyu hap: hoparlör ikonu + kanal adı)
         Surface(
             shape = JawShapes.Small,
@@ -465,6 +480,33 @@ fun DualViewSingleWindow(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DualViewError(message: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .widthIn(max = 320.dp)
+            .clip(JawShapes.Medium)
+            .background(JawColors.OverlayPanel)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = message,
+            color = JawColors.TextPrimary,
+            fontSize = JawText.Secondary,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = if (LocalIsTvDevice.current) "Tekrar denemek için OK tuşuna bas" else "Tekrar denemek için dokun",
+            color = JawColors.TextSecondary,
+            fontSize = JawText.Caption,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

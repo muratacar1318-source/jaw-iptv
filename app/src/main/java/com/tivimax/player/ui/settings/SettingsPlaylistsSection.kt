@@ -632,6 +632,7 @@ fun PlaylistFormDialog(
                     OutlinedTextField(
                         keyboardOptions = tvKeyboardOptions(
                             KeyboardOptions(
+                                autoCorrectEnabled = false,
                                 keyboardType = KeyboardType.Uri,
                                 imeAction = ImeAction.Next
                             )
@@ -657,6 +658,7 @@ fun PlaylistFormDialog(
                     OutlinedTextField(
                         keyboardOptions = tvKeyboardOptions(
                             KeyboardOptions(
+                                autoCorrectEnabled = false,
                                 keyboardType = KeyboardType.Uri,
                                 imeAction = ImeAction.Done
                             )
@@ -709,6 +711,7 @@ fun PlaylistFormDialog(
                         OutlinedTextField(
                             keyboardOptions = tvKeyboardOptions(
                                 KeyboardOptions(
+                                    autoCorrectEnabled = false,
                                     keyboardType = KeyboardType.Uri,
                                     imeAction = ImeAction.Next
                                 )
@@ -735,6 +738,7 @@ fun PlaylistFormDialog(
                     OutlinedTextField(
                         keyboardOptions = tvKeyboardOptions(
                             KeyboardOptions(
+                                autoCorrectEnabled = false,
                                 keyboardType = KeyboardType.Text,
                                 imeAction = ImeAction.Next
                             )

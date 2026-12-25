@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveFromQueue
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -139,6 +140,7 @@ internal fun TvPlayerOverlay(
     val isSwapped by playerManager.isScreensSwapped.collectAsState()
     val secondTitle by playerManager.secondaryChannelTitle.collectAsState()
     val isSecondBuffering by playerManager.secondaryIsBuffering.collectAsState()
+    val secondError by playerManager.secondaryErrorMessage.collectAsState()
 
     val preview by viewModel.activePreviewChannel.collectAsState()
     val active = preview ?: channel
@@ -378,7 +380,10 @@ internal fun TvPlayerOverlay(
 
     fun openDualOptions() = openOptions {
         val isMainSelected = isPrimaryAudio
-        TvMenu("Çoklu ekran", if (isMainSelected) active.name else secondTitle, listOf(
+        TvMenu("Çoklu ekran", if (isMainSelected) active.name else secondTitle, listOfNotNull(
+            if (secondError == null) null else option("dual_retry", "İkinci ekranı tekrar dene", Icons.Default.Refresh) {
+                playerManager.retrySecondary()
+            },
             option("dual_change", "Kanalı değiştir", Icons.Default.Tv) {
                 openChannels(if (isMainSelected) ChannelTarget.MAIN else ChannelTarget.SECOND_SCREEN)
             },
@@ -550,7 +555,10 @@ internal fun TvPlayerOverlay(
         }
         if (state.layer == TvPlayerLayer.NONE) {
             // G-046: Hata mesajı varken OK kanalı yeniden açar
-            if (key == TvKey.OK && !isLong && playerError != null) return viewModel.retryLiveChannel(active)
+            if (key == TvKey.OK && !isLong && playerError != null) {
+                // retryLiveChannel oynatıcıyı baştan kurar ve çoklu ekranı kapatır
+                return if (isDualView) playerManager.retryCurrent() else viewModel.retryLiveChannel(active)
+            }
             if (isDualView) {
                 when (key) {
                     TvKey.LEFT, TvKey.RIGHT -> return playerManager.switchDualViewAudioFocus((key == TvKey.LEFT) != isSwapped)
