@@ -152,7 +152,8 @@ object TmdbScraper {
                 genre = existingInfo?.genre,
                 durationSecs = existingInfo?.durationSecs,
                 duration = existingInfo?.duration,
-                rating = ratingStr
+                rating = ratingStr,
+                backdropPath = existingInfo?.backdropPath
             )
 
             synchronized(cacheLock) {
@@ -177,7 +178,8 @@ object TmdbScraper {
             country = existing.country ?: cached.country,
             genre = existing.genre ?: cached.genre,
             durationSecs = existing.durationSecs ?: cached.durationSecs,
-            duration = existing.duration ?: cached.duration
+            duration = existing.duration ?: cached.duration,
+            backdropPath = existing.backdropPath ?: cached.backdropPath
         )
     }
 

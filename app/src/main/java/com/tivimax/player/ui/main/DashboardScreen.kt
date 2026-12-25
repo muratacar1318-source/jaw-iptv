@@ -20,8 +20,6 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -40,9 +38,6 @@ import com.tivimax.player.data.model.VodStream
 import com.tivimax.player.data.preferences.EpisodeRef
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
-import com.tivimax.player.ui.catalog.TvContentEndPadding
-import com.tivimax.player.ui.catalog.TvHeroTopScroll
-import com.tivimax.player.ui.catalog.tvBleedEnd
 import com.tivimax.player.ui.components.AsyncShimmerImage
 import com.tivimax.player.ui.components.MediaPosterCard
 import com.tivimax.player.ui.components.PosterAmbience
@@ -59,11 +54,16 @@ import kotlinx.coroutines.delay
 
 private const val EPG_REFRESH_MS = 3 * 60_000L
 
-private sealed class ContinueWatchingItem {
+internal sealed class ContinueWatchingItem {
     abstract val progress: WatchProgress
     abstract val key: String
     abstract val title: String
     abstract val imageUrl: String?
+
+    fun toSpotlight(): SpotlightContent = when (this) {
+        is Movie -> SpotlightContent.Progress(progress, movie)
+        is Episode -> SpotlightContent.EpisodeProgress(progress, ref, series)
+    }
 
     data class Movie(
         override val progress: WatchProgress,
@@ -86,7 +86,7 @@ private sealed class ContinueWatchingItem {
     }
 }
 
-private sealed class SpotlightContent {
+internal sealed class SpotlightContent {
     data class Movie(val movie: VodStream) : SpotlightContent()
     data class Series(val series: SeriesStream) : SpotlightContent()
     data class Progress(val progress: WatchProgress, val movie: VodStream) : SpotlightContent()
@@ -112,6 +112,13 @@ private sealed class SpotlightContent {
             is EpisodeProgress -> "${splitMediaTitle(series.name).name} · S${ref.season} B${ref.episodeNum}"
         }
 
+    val movieId: Int?
+        get() = when (this) {
+            is Movie -> movie.streamId
+            is Progress -> movie.streamId
+            is Series, is EpisodeProgress -> null
+        }
+
     /** Dikey (2:3) kapak; vitrinde kesilmeden gösterilir. */
     val posterUrl: String?
         get() = when (this) {
@@ -121,7 +128,7 @@ private sealed class SpotlightContent {
             is EpisodeProgress -> series.cover
         }?.takeIf { it.isNotBlank() }
 
-    /** Yatay görsel; filmlerde sunucu vermez. */
+    /** Yatay görsel; film listesinde gelmez, film bilgisiyle sonradan gelir. */
     val backdropUrlOrNull: String?
         get() = when (this) {
             is Movie, is Progress -> null
@@ -156,8 +163,14 @@ private sealed class SpotlightContent {
         get() = when (this) {
             is Movie -> null
             is Series -> series.genre?.takeIf { it.isNotBlank() }?.substringBefore(",")?.trim()
+            is Progress, is EpisodeProgress -> remainingText
+        }
+
+    val remainingText: String?
+        get() = when (this) {
             is Progress -> formatRemainingDuration(progress)
             is EpisodeProgress -> formatRemainingDuration(progress)
+            is Movie, is Series -> null
         }
 
     val description: String?
@@ -195,14 +208,14 @@ private fun formatRemainingDuration(progress: WatchProgress): String {
     }
 }
 
-private fun progressFractionOf(progress: WatchProgress): Float? =
+internal fun progressFractionOf(progress: WatchProgress): Float? =
     if (progress.durationMs > 0L) {
         (progress.positionMs.toFloat() / progress.durationMs.toFloat()).coerceIn(0f, 1f)
     } else {
         null
     }
 
-private fun epgProgressAt(epg: EpgProgram?, nowSec: Long): Float? {
+internal fun epgProgressAt(epg: EpgProgram?, nowSec: Long): Float? {
     if (epg == null || epg.startTimestamp <= 0L || epg.stopTimestamp <= epg.startTimestamp) return null
     return when {
         nowSec in epg.startTimestamp..epg.stopTimestamp ->
@@ -223,6 +236,7 @@ private fun formatSpotlightRating(raw: String?, rating5Based: Double?): String? 
 
 /**
  * JAW ANA SAYFA (STREAMVAULT RAF VE CANLI VİTRİN DÜZENİ)
+ * Veriler burada toplanır; televizyonun düzeni [TvHomeScreen]'dedir, aşağıdaki düzen telefon ve tablet içindir.
  * Derin gece arka planı üzerinde kumanda odağına göre yumuşak Crossfade ile güncellenen vitrin kartı,
  * yatay rafları (Kaldığın Yerden, Favori Kanallar, Son İzlenen Kanallar, Son Eklenen Filmler,
  * Popüler Diziler, Favori Filmler, Favori Diziler).
@@ -301,12 +315,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
     val initialSpotlight = remember(continueWatchingItems, newlyAddedVodList, newlyAddedSeriesList) {
         val firstContinue = continueWatchingItems.firstOrNull()
         when (firstContinue) {
-            is ContinueWatchingItem.Movie -> SpotlightContent.Progress(firstContinue.progress, firstContinue.movie)
-            is ContinueWatchingItem.Episode -> SpotlightContent.EpisodeProgress(
-                firstContinue.progress,
-                firstContinue.ref,
-                firstContinue.series
-            )
+            is ContinueWatchingItem -> firstContinue.toSpotlight()
             null -> {
                 val seriesWithBackdrop = newlyAddedSeriesList.firstOrNull { ser ->
                     ser.backdropPath?.any { it.isNotBlank() } == true
@@ -319,6 +328,29 @@ fun DashboardScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    }
+
+    if (isTvDevice) {
+        val shelves = remember(
+            continueWatchingItems, favoriteChannels, recentChannelsLimited, newlyAddedVodList, newlyAddedSeriesList,
+            favoriteVodList, favoriteSeriesList, favoriteChannelsAll, recentChannels, totalVodCount, totalSeriesCount
+        ) {
+            TvHomeShelves(
+                continueItems = continueWatchingItems,
+                favoriteChannels = favoriteChannels.distinctBy { it.streamId },
+                recentChannels = recentChannelsLimited.distinctBy { it.streamId },
+                newMovies = newlyAddedVodList.distinctBy { it.streamId },
+                newSeries = newlyAddedSeriesList.distinctBy { it.seriesId },
+                favoriteMovies = favoriteVodList.distinctBy { it.streamId },
+                favoriteSeries = favoriteSeriesList.distinctBy { it.seriesId },
+                favoriteChannelCount = favoriteChannelsAll.size,
+                recentChannelCount = recentChannels.size,
+                movieCount = totalVodCount,
+                seriesCount = totalSeriesCount
+            )
+        }
+        TvHomeScreen(viewModel = viewModel, shelves = shelves, initialSpotlight = initialSpotlight, nowSec = clockNowSec)
+        return
     }
 
     var pendingSpotlight by remember { mutableStateOf<SpotlightContent?>(null) }
@@ -357,28 +389,21 @@ fun DashboardScreen(viewModel: MainViewModel) {
         if (listState.firstVisibleItemIndex <= 1 && !listState.isScrollInProgress) listState.scrollToItem(0)
     }
 
-    val posterWidth = if (isTvDevice) 160.dp else 132.dp
-    val shelfSpacing = if (isTvDevice) 24.dp else 12.dp
-    val rowItemSpacing = if (isTvDevice) 14.dp else 12.dp
+    val posterWidth = 132.dp
+    val shelfSpacing = 12.dp
+    val rowItemSpacing = 12.dp
     // Kenar payı listenin değil satırların: raflar ekran kenarına kadar kayar, kartlar kenarda kesik durmaz
-    val edge = if (isTvDevice) 12.dp else JawSizes.ScreenEdge
-    val headerGap = if (isTvDevice) 10.dp else 0.dp
-    val rowPadding = if (isTvDevice) {
-        PaddingValues(start = edge, end = edge + TvContentEndPadding, top = 8.dp, bottom = 8.dp)
-    } else {
-        PaddingValues(horizontal = edge)
-    }
-    val rowModifier = (if (isTvDevice) Modifier.tvBleedEnd() else Modifier).fillMaxWidth().focusRestorer()
+    val edge = JawSizes.ScreenEdge
+    val rowPadding = PaddingValues(horizontal = edge)
+    val rowModifier = Modifier.fillMaxWidth().focusRestorer()
     val headerModifier = Modifier.padding(start = edge, end = edge - 8.dp)
 
-    var heroFocused by remember { mutableStateOf(false) }
-    TvHeroTopScroll(enabled = isTvDevice, listState = listState, isHeroFocused = { heroFocused }) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = if (isTvDevice) 10.dp else 12.dp,
-            bottom = if (isTvDevice) 28.dp else 24.dp
+            top = 12.dp,
+            bottom = 24.dp
         ),
         verticalArrangement = Arrangement.spacedBy(shelfSpacing)
     ) {
@@ -387,7 +412,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             item(key = "hero", contentType = "hero") {
                 HeroPanel(
                     spotlight = activeSpotlight,
-                    modifier = Modifier.padding(horizontal = edge).onFocusChanged { heroFocused = it.hasFocus },
+                    modifier = Modifier.padding(horizontal = edge),
                     onPlayClick = {
                         when (activeSpotlight) {
                             is SpotlightContent.Movie -> viewModel.playVod(activeSpotlight.movie, resume = false)
@@ -410,10 +435,10 @@ fun DashboardScreen(viewModel: MainViewModel) {
 
         // 2. KALDIĞIN YERDEN DEVAM ET RAFI (Filmler + Diziler)
         // Telefonda ilk kayıt zaten vitrinde; aynı kart hemen altında tekrarlanmaz
-        val continueShelf = if (isTvDevice || displayedSpotlight != null) continueWatchingItems else continueWatchingItems.drop(1)
+        val continueShelf = if (displayedSpotlight != null) continueWatchingItems else continueWatchingItems.drop(1)
         if (continueShelf.isNotEmpty()) {
             item(key = "continue_watching", contentType = "progress_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+                Column {
                     ShelfSectionHeader(
                         modifier = headerModifier,
                         title = "Kaldığın yerden devam et",
@@ -431,14 +456,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                                 progress = item.progress,
                                 onFocusChange = { focused ->
                                     if (focused) {
-                                        pendingSpotlight = when (item) {
-                                            is ContinueWatchingItem.Movie -> SpotlightContent.Progress(item.progress, item.movie)
-                                            is ContinueWatchingItem.Episode -> SpotlightContent.EpisodeProgress(
-                                                item.progress,
-                                                item.ref,
-                                                item.series
-                                            )
-                                        }
+                                        pendingSpotlight = item.toSpotlight()
                                     }
                                 },
                                 onClick = {
@@ -457,7 +475,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 3. FAVORİ KANALLAR RAFI (DashboardChannelCard)
         if (favoriteChannels.isNotEmpty()) {
             item(key = "favorite_channels", contentType = "channel_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+                Column {
                     ShelfSectionHeader(
                         modifier = headerModifier,
                         title = "Favori kanallar",
@@ -491,7 +509,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 4. SON İZLENEN CANLI KANALLAR RAFI
         if (recentChannelsLimited.isNotEmpty()) {
             item(key = "recent_channels", contentType = "channel_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+                Column {
                     ShelfSectionHeader(
                         modifier = headerModifier,
                         title = "Son izlenen canlı kanallar",
@@ -521,7 +539,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 5. SON EKLENEN FİLMLER RAFI
         if (newlyAddedVodList.isNotEmpty()) {
             item(key = "recent_vod", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+                Column {
                     ShelfSectionHeader(
                         modifier = headerModifier,
                         title = "Son eklenen filmler",
@@ -564,7 +582,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 6. POPÜLER VE YENİ DİZİLER RAFI
         if (newlyAddedSeriesList.isNotEmpty()) {
             item(key = "recent_series", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+                Column {
                     ShelfSectionHeader(
                         modifier = headerModifier,
                         title = "Popüler ve yeni diziler",
@@ -602,7 +620,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 7. FAVORİ FİLMLER RAFI
         if (favoriteVodList.isNotEmpty()) {
             item(key = "favorite_vod", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+                Column {
                     ShelfSectionHeader(
                         modifier = headerModifier,
                         title = "Favori filmler",
@@ -648,7 +666,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
         // 8. FAVORİ DİZİLER RAFI
         if (favoriteSeriesList.isNotEmpty()) {
             item(key = "favorite_series", contentType = "poster_shelf") {
-                Column(verticalArrangement = Arrangement.spacedBy(headerGap)) {
+                Column {
                     ShelfSectionHeader(
                         modifier = headerModifier,
                         title = "Favori diziler",
@@ -685,7 +703,6 @@ fun DashboardScreen(viewModel: MainViewModel) {
                 }
             }
         }
-    }
     }
 }
 
@@ -831,9 +848,8 @@ private fun HeroButton(
 }
 
 /**
- * Vitrin paneli:
- * - Telefon ve tablet: kapak bütün hâliyle solda, ad ve bilgiler yanında, düğmeler altta.
- * - TV: yatay görsel varsa tam zemin; yoksa kapağın renkleri zemin, kapağın kendisi sağda.
+ * Vitrin paneli (telefon ve tablet): kapak bütün hâliyle solda, ad ve bilgiler yanında, düğmeler altta.
+ * TV'nin vitrini ayrıdır: [TvHomeScreen].
  */
 @Composable
 private fun HeroPanel(
@@ -842,214 +858,90 @@ private fun HeroPanel(
     onDetailClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isTvDevice = LocalIsTvDevice.current
     val poster = spotlight.posterUrl ?: spotlight.backdropUrlOrNull
-
-    if (!isTvDevice) {
-        val wide = LocalConfiguration.current.screenWidthDp >= 600
-        val posterWidth = if (wide) 152.dp else 116.dp
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(JawShapes.Hero)
-                .background(JawColors.SurfaceElevated)
-        ) {
-            PosterAmbience(model = poster, modifier = Modifier.matchParentSize())
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    UncroppedPoster(
-                        model = poster,
-                        contentDescription = null,
-                        modifier = Modifier.width(posterWidth)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = spotlight.title,
-                            color = JawColors.TextPrimary,
-                            fontSize = JawText.ScreenTitle,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.4).sp,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = 27.sp
-                        )
-                        SpotlightMetadataLine(year = spotlight.year, rating = spotlight.rating)
-                        if (wide) {
-                            spotlight.description?.let { desc ->
-                                Text(
-                                    text = desc,
-                                    color = JawColors.TextSecondary,
-                                    fontSize = JawText.Secondary,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    lineHeight = 19.sp
-                                )
-                            }
-                        }
-                        spotlight.categorySubtitle?.let { info ->
-                            Text(
-                                text = info,
-                                color = JawColors.TextSecondary,
-                                fontSize = JawText.Secondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        spotlight.progressFraction?.let { frac ->
-                            JawProgressBar(
-                                progress = { frac },
-                                color = JawColors.Accent,
-                                trackColor = JawColors.TextPrimary.copy(alpha = 0.2f),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(3.dp)
-                            )
-                        }
-                        if (wide) {
-                            Row(
-                                modifier = Modifier.padding(top = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick)
-                                HeroButton("Detay", Icons.Default.Info, false, onDetailClick)
-                            }
-                        }
-                    }
-                }
-                if (!wide) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick, Modifier.weight(1.3f))
-                        HeroButton("Detay", Icons.Default.Info, false, onDetailClick, Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-        return
-    }
-
-    // TV Yatay Vitrin (Crossfade yok -> hızlı D-pad kaydırmada 60fps akıcılık)
-    val backdrop = spotlight.backdropUrlOrNull
-    Card(
-        shape = JawShapes.Hero,
-        colors = CardDefaults.cardColors(containerColor = JawColors.SurfaceElevated),
-        border = BorderStroke(0.5.dp, JawColors.Border),
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val posterWidth = if (wide) 152.dp else 116.dp
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(288.dp)
+            .clip(JawShapes.Hero)
+            .background(JawColors.SurfaceElevated)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (backdrop != null) {
-                AsyncShimmerImage(
-                    model = backdrop,
-                    contentDescription = spotlight.title,
-                    contentScale = ContentScale.Crop,
-                    placeholderIcon = Icons.Default.Movie,
-                    modifier = Modifier.fillMaxSize()
-                )
-                // Yazının geldiği sol ve alt bölge için karartma
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colorStops = arrayOf(
-                                    0.0f to JawColors.Background.copy(alpha = 0.92f),
-                                    0.45f to JawColors.Background.copy(alpha = 0.72f),
-                                    0.8f to Color.Transparent
-                                )
-                            )
-                        )
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.4f to Color.Transparent,
-                                    1.0f to JawColors.Background.copy(alpha = 0.7f)
-                                )
-                            )
-                        )
-                )
-            } else {
-                PosterAmbience(model = poster, modifier = Modifier.fillMaxSize())
+        PosterAmbience(model = poster, modifier = Modifier.matchParentSize())
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 UncroppedPoster(
                     model = poster,
                     contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(vertical = 22.dp)
-                        .padding(end = 28.dp)
-                        .fillMaxHeight()
+                    modifier = Modifier.width(posterWidth)
                 )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 28.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SpotlightMetadataLine(
-                        eyebrow = spotlight.eyebrow,
-                        year = spotlight.year,
-                        rating = spotlight.rating,
-                        subtitle = spotlight.categorySubtitle
-                    )
-
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = spotlight.title,
                         color = JawColors.TextPrimary,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = JawText.ScreenTitle,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.4).sp,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
-                        lineHeight = 31.sp,
-                        modifier = Modifier.fillMaxWidth(0.68f)
+                        lineHeight = 27.sp
                     )
-
-                    spotlight.description?.let { desc ->
+                    SpotlightMetadataLine(year = spotlight.year, rating = spotlight.rating)
+                    if (wide) {
+                        spotlight.description?.let { desc ->
+                            Text(
+                                text = desc,
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Secondary,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 19.sp
+                            )
+                        }
+                    }
+                    spotlight.categorySubtitle?.let { info ->
                         Text(
-                            text = desc,
+                            text = info,
                             color = JawColors.TextSecondary,
                             fontSize = JawText.Secondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = 18.sp,
-                            modifier = Modifier.fillMaxWidth(0.62f)
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-
                     spotlight.progressFraction?.let { frac ->
                         JawProgressBar(
                             progress = { frac },
                             color = JawColors.Accent,
-                            trackColor = JawColors.SurfaceAccent,
+                            trackColor = JawColors.TextPrimary.copy(alpha = 0.2f),
                             modifier = Modifier
-                                .fillMaxWidth(0.35f)
+                                .fillMaxWidth()
                                 .height(3.dp)
-                                .clip(JawShapes.Pill)
                         )
                     }
+                    if (wide) {
+                        Row(
+                            modifier = Modifier.padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick)
+                            HeroButton("Detay", Icons.Default.Info, false, onDetailClick)
+                        }
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
+            }
+            if (!wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick)
-                    HeroButton("Detay", Icons.Default.Info, false, onDetailClick)
+                    HeroButton(spotlight.primaryActionLabel, Icons.Default.PlayArrow, true, onPlayClick, Modifier.weight(1.3f))
+                    HeroButton("Detay", Icons.Default.Info, false, onDetailClick, Modifier.weight(1f))
                 }
             }
         }
@@ -1057,7 +949,7 @@ private fun HeroPanel(
 }
 
 @Composable
-private fun SpotlightMetadataLine(
+internal fun SpotlightMetadataLine(
     eyebrow: String? = null,
     year: String? = null,
     rating: String? = null,
@@ -1146,11 +1038,12 @@ private fun MetadataDot() {
  * KANAL KARTI (Logo + Canlı göstergesi + Program + İlerleme çubuğu)
  */
 @Composable
-private fun DashboardChannelCard(
+internal fun DashboardChannelCard(
     channel: LiveStream,
     programTitle: String?,
     progress: Float?,
     isFavorite: Boolean,
+    onFocusChange: (Boolean) -> Unit = {},
     onClick: () -> Unit
 ) {
     val isTv = LocalIsTvDevice.current
@@ -1173,7 +1066,10 @@ private fun DashboardChannelCard(
                 focusedBorderColor = JawColors.FocusBorder,
                 shape = cardShape,
                 onClick = onClick,
-                onFocusStateChange = { isFocused = it },
+                onFocusStateChange = {
+                    isFocused = it
+                    onFocusChange(it)
+                },
                 drawFocusBorder = false
             )
     ) {
@@ -1241,7 +1137,7 @@ private fun DashboardChannelCard(
  * KALDIĞIN YERDEN DEVAM ET KARTI: 16:9 görsel, altında ad ve kalan süre. Görselin üstüne yazı binmez.
  */
 @Composable
-private fun DashboardProgressCard(
+internal fun DashboardProgressCard(
     title: String,
     imageUrl: String?,
     progress: WatchProgress,

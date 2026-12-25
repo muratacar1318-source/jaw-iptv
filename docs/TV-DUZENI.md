@@ -14,6 +14,7 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 | Rehber: üstte küçük yayın ve program bilgisi, altında kanal satırları ve zaman çizelgesi | Yapıldı |
 | Rehberde uzun OK / Menü ile sağdan açılan seçenekler | Yapıldı |
 | Tam ekranda OK: bilgi satırı, TV rehberi ve Geçmiş kartları, son kanallar, ▼ ile seçenekler | Yapıldı |
+| Ana sayfa (TiviMate'te yok): üstte yerinde duran büyük vitrin, altında kayan raflar | Yapıldı. Vitrin odak almaz, imlecin durduğu kartı anlatır; odaktaki raf vitrinin altına oturur, raf sonunda "Tümünü gör" kartı vardır |
 | Filmler ve Diziler: solda kategoriler, sağda afişler; sağ üstte Ara ve Sırala | Yapıldı. Tek düzen budur; isteyen Ayarlar > Görünüm'den Raflar düzenine geçer |
 | Tam ekranda uzun OK / Menü: altta hızlı menü | Yapıldı |
 | Tam ekranda ◀: kanal listesi, kanalın program akışı, küçülen yayın | Yapıldı |
