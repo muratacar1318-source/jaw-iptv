@@ -174,6 +174,8 @@ fun PlayerScreen(
         playerManager.streamDiagnostics.map { it.copy(bufferHealthSecs = "") }.distinctUntilChanged()
     }.collectAsState(initial = remember(playerManager) { playerManager.streamDiagnostics.value.copy(bufferHealthSecs = "") })
     val sleepTimerSeconds by playerManager.sleepTimerSeconds.collectAsState()
+    val videoQuality by viewModel.videoQuality.collectAsState()
+    val videoHeights by playerManager.videoHeights.collectAsState()
     val subtitleDelayMs by viewModel.subtitleDelayMs.collectAsState()
     val playbackSpeed by playerManager.playbackSpeed.collectAsState()
 
@@ -3032,6 +3034,9 @@ fun PlayerScreen(
             onAspectRatioChange = { newMode ->
                 playerManager.setAspectRatio(newMode)
             },
+            videoQuality = videoQuality,
+            onVideoQualityChange = { viewModel.setVideoQuality(it) },
+            videoHeights = videoHeights,
             playbackSpeed = playbackSpeed,
             onPlaybackSpeedChange = { newSpeed ->
                 playerManager.setPlaybackSpeed(newSpeed)

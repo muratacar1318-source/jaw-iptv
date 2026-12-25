@@ -53,6 +53,7 @@ import com.tivimax.player.data.preferences.ControlsTimeout
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.repository.clearOldTempFiles
 import com.tivimax.player.player.AspectRatioMode
+import com.tivimax.player.player.VideoQuality
 import com.tivimax.player.theme.AppThemes
 import com.tivimax.player.theme.JawPalette
 import com.tivimax.player.ui.MainViewModel
@@ -110,6 +111,7 @@ private enum class PlayerDialogType {
     LIVE_BUFFER,
     VOD_BUFFER,
     DECODER_MODE,
+    VIDEO_QUALITY,
     ASPECT_RATIO,
     CONTROLS_TIMEOUT
 }
@@ -760,6 +762,7 @@ private fun RenderSelectedSection(
             val defaultSubtitleLang by viewModel.defaultSubtitleLang.collectAsState()
             val controlsTimeout by viewModel.controlsTimeout.collectAsState()
             val autoNextEpisode by viewModel.autoNextEpisode.collectAsState()
+            val videoQuality by viewModel.videoQuality.collectAsState()
             var openDialog by remember { mutableStateOf<PlayerDialogType?>(null) }
 
             val audioOptions = remember {
@@ -872,6 +875,18 @@ private fun RenderSelectedSection(
                         onSelect = { secs ->
                             viewModel.setVodBufferSeconds(secs)
                         },
+                        onDismiss = { openDialog = null }
+                    )
+                }
+                PlayerDialogType.VIDEO_QUALITY -> {
+                    SettingsSelectionDialog(
+                        title = "Görüntü kalitesi",
+                        subtitle = "Birden çok kalitesi olan yayınlarda geçerlidir.",
+                        options = remember {
+                            VideoQuality.entries.map { SettingsChoiceItem(it, it.label, it.description) }
+                        },
+                        selectedValue = videoQuality,
+                        onSelect = { viewModel.setVideoQuality(it) },
                         onDismiss = { openDialog = null }
                     )
                 }
@@ -1027,6 +1042,14 @@ private fun RenderSelectedSection(
                         valueText = "$liveBufferSeconds sn",
                         icon = Icons.Default.Speed,
                         onClick = { openDialog = PlayerDialogType.LIVE_BUFFER }
+                    )
+                    SettingsGroupDivider()
+                    SettingsValueRow(
+                        title = "Görüntü kalitesi",
+                        subtitle = "Düşük kalite daha az takılır ve daha az internet harcar",
+                        valueText = videoQuality.shortLabel,
+                        icon = Icons.Default.Hd,
+                        onClick = { openDialog = PlayerDialogType.VIDEO_QUALITY }
                     )
                     SettingsGroupDivider()
                     SettingsValueRow(

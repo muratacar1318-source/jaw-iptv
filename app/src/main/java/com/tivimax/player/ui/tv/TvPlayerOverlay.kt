@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Hd
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -65,6 +66,7 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.player.AspectRatioMode
+import com.tivimax.player.player.VideoQuality
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.extractQualityBadges
@@ -129,6 +131,8 @@ internal fun TvPlayerOverlay(
     val showsPause by playerManager.showsPause.collectAsState()
     val isBuffering by playerManager.isBuffering.collectAsState()
     val aspectRatio by playerManager.aspectRatio.collectAsState()
+    val videoQuality by viewModel.videoQuality.collectAsState()
+    val videoHeights by playerManager.videoHeights.collectAsState()
     val diagnostics by playerManager.streamDiagnostics.collectAsState()
     val audioTracks by playerManager.audioTracks.collectAsState()
     val subtitleTracks by playerManager.subtitleTracks.collectAsState()
@@ -360,6 +364,16 @@ internal fun TvPlayerOverlay(
         }
     }
 
+    fun openQualityOptions() = openOptions(videoQuality.ordinal) {
+        val note = if (VideoQuality.hasSingleQuality(videoHeights)) "Bu yayında tek kalite var"
+        else "Düşük kalite daha az takılır"
+        TvMenu("Görüntü kalitesi", note, VideoQuality.entries.map { quality ->
+            option("quality_${quality.name}", quality.label, isSelected = quality == videoQuality, closes = false) {
+                viewModel.setVideoQuality(quality)
+            }
+        })
+    }
+
     fun openSleepOptions() = openOptions {
         val remaining = sleepSeconds
         TvMenu("Uyku zamanlayıcı", remaining?.let { "Yayın ${(it + 59) / 60} dk sonra durur" } ?: "Kapalı", buildList {
@@ -438,6 +452,7 @@ internal fun TvPlayerOverlay(
         quick("audio", "Ses", Icons.Default.Audiotrack) { openAudioOptions() }
         quick("subtitle", "Altyazı", Icons.Default.ClosedCaption) { openSubtitleOptions() }
         quick("aspect", "Görüntü boyutu", Icons.Default.AspectRatio) { openAspectOptions() }
+        quick("quality", "Görüntü kalitesi", Icons.Default.Hd) { openQualityOptions() }
         quick("sleep", "Uyku zamanlayıcı", Icons.Default.Bedtime, isSelected = sleepSeconds != null) { openSleepOptions() }
         quick("favorite", if (isActiveFavorite) "Favorilerden çıkar" else "Favorilere ekle",
             if (isActiveFavorite) Icons.Default.Star else Icons.Default.StarBorder, isSelected = isActiveFavorite) {

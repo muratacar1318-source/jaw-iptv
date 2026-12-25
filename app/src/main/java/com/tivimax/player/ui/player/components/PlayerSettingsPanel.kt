@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Hd
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.tivimax.player.player.AspectRatioMode
 import com.tivimax.player.player.StreamDiagnostics
 import com.tivimax.player.player.TrackInfo
+import com.tivimax.player.player.VideoQuality
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
@@ -90,6 +92,9 @@ fun PlayerSettingsPanel(
     onSubtitleColorChange: (String) -> Unit,
     aspectRatio: AspectRatioMode,
     onAspectRatioChange: (AspectRatioMode) -> Unit,
+    videoQuality: VideoQuality,
+    onVideoQualityChange: (VideoQuality) -> Unit,
+    videoHeights: List<Int>,
     playbackSpeed: Float,
     onPlaybackSpeedChange: (Float) -> Unit,
     diagnostics: StateFlow<StreamDiagnostics>? = null,
@@ -207,7 +212,10 @@ fun PlayerSettingsPanel(
                 )
                 SettingsTab.ASPECT_RATIO -> AspectRatioTabContent(
                     aspectRatio = aspectRatio,
-                    onAspectRatioChange = onAspectRatioChange
+                    onAspectRatioChange = onAspectRatioChange,
+                    videoQuality = videoQuality,
+                    onVideoQualityChange = onVideoQualityChange,
+                    videoHeights = videoHeights
                 )
                 SettingsTab.SPEED -> SpeedTabContent(
                     playbackSpeed = playbackSpeed,
@@ -653,7 +661,10 @@ private fun StepperIconButton(
 @Composable
 private fun AspectRatioTabContent(
     aspectRatio: AspectRatioMode,
-    onAspectRatioChange: (AspectRatioMode) -> Unit
+    onAspectRatioChange: (AspectRatioMode) -> Unit,
+    videoQuality: VideoQuality,
+    onVideoQualityChange: (VideoQuality) -> Unit,
+    videoHeights: List<Int>
 ) {
     val modes = listOf(
         AspectRatioMode.FIT to "Orijinal",
@@ -676,6 +687,33 @@ private fun AspectRatioTabContent(
                 onClick = { onAspectRatioChange(mode) }
             )
             if (index < modes.lastIndex) {
+                SettingsHairlineDivider()
+            }
+        }
+
+        Text(
+            text = "Kalite",
+            color = JawColors.TextSecondary,
+            fontSize = JawText.Secondary,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 13.dp, top = 18.dp, bottom = 6.dp)
+        )
+        if (VideoQuality.hasSingleQuality(videoHeights)) {
+            Text(
+                text = "Bu yayında tek kalite var; seçimin diğer yayınlarda geçerli olur",
+                color = JawColors.TextMuted,
+                fontSize = JawText.Caption,
+                modifier = Modifier.padding(start = 13.dp, end = 8.dp, bottom = 6.dp)
+            )
+        }
+        VideoQuality.entries.forEachIndexed { index, quality ->
+            SettingsSelectionRow(
+                title = quality.label,
+                icon = Icons.Default.Hd,
+                selected = videoQuality == quality,
+                onClick = { onVideoQualityChange(quality) }
+            )
+            if (index < VideoQuality.entries.lastIndex) {
                 SettingsHairlineDivider()
             }
         }

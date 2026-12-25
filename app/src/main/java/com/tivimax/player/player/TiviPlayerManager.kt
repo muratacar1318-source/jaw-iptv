@@ -411,6 +411,31 @@ class TiviPlayerManager(private val context: Context) {
     private var preferredAudioLang: String = "auto"
     private var preferredSubtitleLang: String = "auto"
 
+    private var videoQuality = VideoQuality.AUTO
+
+    /** Kalite sınırını oynayan yayına da hemen uygular; tek kaliteli yayın etkilenmez. */
+    fun setVideoQuality(quality: VideoQuality) {
+        if (videoQuality == quality) return
+        videoQuality = quality
+        trackSelector.setParameters(fillVideoQuality(trackSelector.buildUponParameters()))
+        (secondaryExoPlayer?.trackSelector as? DefaultTrackSelector)?.let {
+            it.setParameters(fillSecondaryVideoQuality(it.buildUponParameters()))
+        }
+    }
+
+    private fun fillVideoQuality(builder: DefaultTrackSelector.Parameters.Builder): DefaultTrackSelector.Parameters.Builder {
+        val limit = videoQuality.maxHeight
+        if (limit > 0) builder.setMaxVideoSize(Int.MAX_VALUE, limit) else builder.clearVideoSizeConstraints()
+        return builder
+    }
+
+    /** İkinci ekran küçük olduğu için 720p'yi hiç aşmaz. */
+    private fun fillSecondaryVideoQuality(builder: DefaultTrackSelector.Parameters.Builder): DefaultTrackSelector.Parameters.Builder {
+        val limit = videoQuality.maxHeight.takeIf { it > 0 } ?: 720
+        builder.setMaxVideoSize(1280, minOf(limit, 720))
+        return builder
+    }
+
     private fun fillTrackPreferences(builder: DefaultTrackSelector.Parameters.Builder): DefaultTrackSelector.Parameters.Builder {
         val text = TrackChoicePolicy.text(trackChoices.current, ruleTurnedSubtitleOff, preferredSubtitleLang)
         builder.setPreferredAudioLanguage(TrackChoicePolicy.audioLanguage(trackChoices.current, preferredAudioLang))
@@ -426,6 +451,7 @@ class TiviPlayerManager(private val context: Context) {
                 .setExceedAudioConstraintsIfNecessary(true)
                 .setTunnelingEnabled(false)
             fillTrackPreferences(builder)
+            fillVideoQuality(builder)
             parameters = builder.build()
         }
     }
@@ -468,6 +494,10 @@ class TiviPlayerManager(private val context: Context) {
 
     private val _audioTracks = MutableStateFlow<List<TrackInfo>>(emptyList())
     val audioTracks: StateFlow<List<TrackInfo>> = _audioTracks.asStateFlow()
+
+    /** Açık yayındaki görüntü yükseklikleri; yayın açılana kadar boştur. */
+    private val _videoHeights = MutableStateFlow<List<Int>>(emptyList())
+    val videoHeights: StateFlow<List<Int>> = _videoHeights.asStateFlow()
 
     private val _subtitleTracks = MutableStateFlow<List<TrackInfo>>(emptyList())
     val subtitleTracks: StateFlow<List<TrackInfo>> = _subtitleTracks.asStateFlow()
@@ -2178,6 +2208,8 @@ class TiviPlayerManager(private val context: Context) {
     private fun extractTracks(tracks: Tracks) {
         val audios = mutableListOf<TrackInfo>()
         val subtitles = mutableListOf<TrackInfo>()
+        _videoHeights.value = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+            .flatMap { group -> List(group.length) { group.getTrackFormat(it).height } }
 
         for (groupIndex in 0 until tracks.groups.size) {
             val group = tracks.groups[groupIndex]
@@ -2561,8 +2593,7 @@ class TiviPlayerManager(private val context: Context) {
         }
 
         val secondaryTrackSelector = DefaultTrackSelector(context).apply {
-            parameters = buildUponParameters()
-                .setMaxVideoSize(1280, 720)
+            parameters = fillSecondaryVideoQuality(buildUponParameters())
                 .setTunnelingEnabled(false)
                 .build()
         }

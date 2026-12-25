@@ -18,6 +18,7 @@ import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.repository.XtreamRepository
 import com.tivimax.player.player.AspectRatioMode
+import com.tivimax.player.player.VideoQuality
 import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.ui.live.LiveChannelSearch
 import com.tivimax.player.ui.vm.holdWhile
@@ -954,6 +955,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val autoPipEnabled = preferences.autoPipFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val vodBufferSeconds = preferences.vodBufferSecondsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, 180)
     val liveBufferSeconds = preferences.liveBufferSecondsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, 2)
+    val videoQuality = preferences.maxVideoHeightFlow.map { VideoQuality.fromHeight(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, VideoQuality.AUTO)
     val decoderMode = preferences.decoderModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, "HARDWARE")
     val watchProgressMap = preferences.watchProgressMapFlow.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -1102,6 +1105,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setVideoQuality(quality: VideoQuality) {
+        playerManager.setVideoQuality(quality)
+        viewModelScope.launch { preferences.setMaxVideoHeight(quality.maxHeight) }
+    }
+
     fun setDecoderMode(mode: String) {
         viewModelScope.launch {
             preferences.setDecoderMode(mode)
@@ -1164,6 +1172,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.liveBufferSecondsFlow.collect {
                 playerManager.setLiveBufferSeconds(it)
+            }
+        }
+
+        viewModelScope.launch {
+            preferences.maxVideoHeightFlow.collect {
+                playerManager.setVideoQuality(VideoQuality.fromHeight(it))
             }
         }
 

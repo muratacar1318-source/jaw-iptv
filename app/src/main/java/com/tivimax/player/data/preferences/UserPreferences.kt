@@ -223,6 +223,9 @@ class UserPreferences(private val context: Context) {
         // Canlı Yayın Arabellek Boyutu (Saniye - 2, 5, 10)
         val KEY_LIVE_BUFFER_SECONDS = intPreferencesKey("live_buffer_seconds")
 
+        // Görüntü kalitesi sınırı (satır sayısı: 1080, 720, 480; 0 = otomatik)
+        val KEY_MAX_VIDEO_HEIGHT = intPreferencesKey("max_video_height")
+
         // Video Çözücü / Donanım Hızlandırma Modu ("HARDWARE", "SOFTWARE")
         val KEY_DECODER_MODE = stringPreferencesKey("decoder_mode")
 
@@ -382,6 +385,7 @@ class UserPreferences(private val context: Context) {
     val autoPipFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_PIP] ?: true }
     val vodBufferSecondsFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_VOD_BUFFER_SECONDS] ?: 180 }
     val liveBufferSecondsFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_LIVE_BUFFER_SECONDS] ?: 2 }
+    val maxVideoHeightFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_MAX_VIDEO_HEIGHT] ?: 0 }
     val decoderModeFlow: Flow<String> = context.appDataStore.data.map { it[KEY_DECODER_MODE] ?: "HARDWARE" }
 
     suspend fun setLiveSort(sort: String) {
@@ -445,6 +449,10 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setLiveBufferSeconds(seconds: Int) {
         context.appDataStore.edit { it[KEY_LIVE_BUFFER_SECONDS] = seconds }
+    }
+
+    suspend fun setMaxVideoHeight(height: Int) {
+        context.appDataStore.edit { it[KEY_MAX_VIDEO_HEIGHT] = height }
     }
 
     suspend fun setDecoderMode(mode: String) {
