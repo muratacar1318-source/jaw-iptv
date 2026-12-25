@@ -125,7 +125,7 @@ internal fun TvPlayerOverlay(
     guideChannelItems: List<TvChannelUi> = emptyList()
 ) {
     val playerManager = viewModel.playerManager
-    val isPlaying by playerManager.isPlaying.collectAsState()
+    val showsPause by playerManager.showsPause.collectAsState()
     val isBuffering by playerManager.isBuffering.collectAsState()
     val aspectRatio by playerManager.aspectRatio.collectAsState()
     val diagnostics by playerManager.streamDiagnostics.collectAsState()
@@ -426,7 +426,7 @@ internal fun TvPlayerOverlay(
         if (!isLightMode) quick("dual", "Çoklu ekran", Icons.Default.GridView) {
             if (isDualView) openDualOptions() else openChannels(ChannelTarget.SECOND_SCREEN)
         }
-        quick("pause", if (isPlaying) "Duraklat" else "Oynat", if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow) {
+        quick("pause", if (showsPause) "Duraklat" else "Oynat", if (showsPause) Icons.Default.Pause else Icons.Default.PlayArrow) {
             playerManager.togglePlayPause()
         }
         quick("audio", "Ses", Icons.Default.Audiotrack) { openAudioOptions() }

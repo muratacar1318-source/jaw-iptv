@@ -158,6 +158,7 @@ fun PlayerScreen(
     val orientationManager = LocalOrientationManager.current
 
     val isPlaying by playerManager.isPlaying.collectAsState()
+    val showsPause by playerManager.showsPause.collectAsState()
     val isBuffering by playerManager.isBuffering.collectAsState()
     val duration by playerManager.duration.collectAsState()
     val errorMessage by playerManager.errorMessage.collectAsState()
@@ -716,7 +717,7 @@ fun PlayerScreen(
     }
 
     // Android 12+ (API 31+) için Otomatik PiP Kaydı (Sistem Seviyesi Akıcı Animasyon)
-    DisposableEffect(isPlaying, autoPipEnabled, isLive, playerViewRef) {
+    DisposableEffect(isPlaying, showsPause, autoPipEnabled, isLive, playerViewRef) {
         val isTv = activity?.let { act ->
             val uiModeManager = act.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager
             val isTvMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
@@ -744,7 +745,7 @@ fun PlayerScreen(
                         }
                     }
 
-                    val action = MainActivity.createPipPlayPauseAction(activity, isPlaying)
+                    val action = MainActivity.createPipPlayPauseAction(activity, showsPause)
                     if (action != null) {
                         builder.setActions(listOf(action))
                     }
@@ -1253,9 +1254,9 @@ fun PlayerScreen(
                                     // Arayüz kapalıyken duraklatılmış film/dizi arayüz açılmadan sürer
                                     playerManager.play()
                                 } else {
-                                    // Sarma sonrası yüklenirken de duraklatır; ilk açılışta yalnız arayüzü açar
+                                    // Sarma sonrası yüklenirken de duraklatır; ilk açılışta (süre henüz bilinmez) yalnız arayüzü açar
                                     if (isTvDevice && (isPlaying ||
-                                            (playerManager.isPlaybackRequested && playerManager.currentPosition.value > 0L))
+                                            (playerManager.isPlaybackRequested && playerManager.duration.value > 0L))
                                     ) {
                                         playerManager.pause()
                                     }
@@ -2006,7 +2007,7 @@ fun PlayerScreen(
                                                         }
                                                     }
                                                 }
-                                                val action = MainActivity.createPipPlayPauseAction(activity, isPlaying)
+                                                val action = MainActivity.createPipPlayPauseAction(activity, showsPause)
                                                 if (action != null) {
                                                     builder.setActions(listOf(action))
                                                 }
@@ -2108,8 +2109,8 @@ fun PlayerScreen(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = if (isPlaying) "Duraklat" else "Oynat",
+                                        imageVector = if (showsPause) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                        contentDescription = if (showsPause) "Duraklat" else "Oynat",
                                         tint = Color.White,
                                         modifier = Modifier.size(if (isPortrait) 32.dp else 38.dp)
                                     )
@@ -2485,8 +2486,8 @@ fun PlayerScreen(
                                                 )
 
                                                 TiviVodCircleAction(
-                                                    icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                                    label = if (isPlaying) "Duraklat" else "Oynat",
+                                                    icon = if (showsPause) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                                    label = if (showsPause) "Duraklat" else "Oynat",
                                                     isPrimary = true,
                                                     isCompact = isPortrait,
                                                     onClick = {

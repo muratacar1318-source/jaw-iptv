@@ -442,6 +442,10 @@ class TiviPlayerManager(private val context: Context) {
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
+    /** Oynat/duraklat düğmesine basılırsa duraklar mı? Yüklenirken de doğrudur; simge [togglePlayPause] ile aynı kurala uyar. */
+    private val _showsPause = MutableStateFlow(false)
+    val showsPause: StateFlow<Boolean> = _showsPause.asStateFlow()
+
     private val _isBuffering = MutableStateFlow(false)
     val isBuffering: StateFlow<Boolean> = _isBuffering.asStateFlow()
 
@@ -1108,6 +1112,10 @@ class TiviPlayerManager(private val context: Context) {
         player.addAnalyticsListener(timingAnalyticsListener)
 
         player.addListener(object : Player.Listener {
+            override fun onEvents(eventPlayer: Player, events: Player.Events) {
+                if (exoPlayer === player) _showsPause.value = pressPauses(player)
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (exoPlayer !== player) return
                 PlaybackEventLog.add("durum", when (playbackState) {
@@ -1632,6 +1640,7 @@ class TiviPlayerManager(private val context: Context) {
             Log.d(TAG_TIMING, "[+${timingOffsetMs()}ms] playInternal: Fallback[$fallbackAttempt/${fallbackUrls.size}], uzantı=$extStr, url=${maskUrl(url)}")
         }
 
+        val isOtherAddress = url != currentUrl
         this.currentUrl = url
         this.currentPlayingUrl = url
         this.isLiveStream = isLive
@@ -1644,6 +1653,8 @@ class TiviPlayerManager(private val context: Context) {
             val player = initializePlayer(isLive)
             player.stop()
             player.clearMediaItems()
+            // Başka adresin parçaları başkadır: akıllı kural ve elle seçim orada yeniden uygulanır
+            if (isOtherAddress) tracksAppliedGeneration = -1L
             // Önceki içerik durduktan sonra: erken yapılırsa hâlâ oynayan yayının sesi/altyazısı değişirdi
             val trackParameters = trackSelector.buildUponParameters()
             if (trackResetPending) {
@@ -1725,6 +1736,8 @@ class TiviPlayerManager(private val context: Context) {
             if (restartFromFirst) {
                 fallbackAttempt = 0
                 firstUrlAuthRetried = false
+                // Canlıda ilk adres yine susarsa sıradakine geçilebilsin; filmde aynı adrese yeniden bağlanma buna bağlıdır
+                if (isLiveStream) hasRenderedFirstFrameOrReady = false
             }
             val retryUrl = if (restartFromFirst) fallbackUrls[0] else currentUrl
             playbackGeneration++
@@ -1899,13 +1912,18 @@ class TiviPlayerManager(private val context: Context) {
         streamingHttpClient.evictAll()
     }
 
+    private fun pressPauses(player: Player): Boolean =
+        player.isPlaying || PlayToggle.isPauseRequest(player.playWhenReady, player.playbackState)
+
     fun togglePlayPause() {
         exoPlayer?.let {
-            if (it.isPlaying || PlayToggle.isPauseRequest(it.playWhenReady, it.playbackState)) {
+            if (pressPauses(it)) {
                 pause()
             } else {
                 play()
             }
+            // Küçük pencerenin düğmesi hemen ardından okunur; olay bildirimi bir tur geç gelir
+            _showsPause.value = pressPauses(it)
         }
     }
 
@@ -2194,7 +2212,7 @@ class TiviPlayerManager(private val context: Context) {
         _subtitleTracks.value = subtitles
 
         // Akıllı Altyazı Eşleme Mantığı:
-        // İçerik başına sadece BİR KEZ uygulanır (yedek adres ve "Tekrar dene" aynı içeriktir).
+        // Her adreste sadece BİR KEZ uygulanır ("Tekrar dene" aynı adrestir); elle yapılan seçim önce gelir.
         // Böylece kullanıcının sonradan yaptığı altyazı açma/kapama/değiştirme seçimleri asla ezilmez.
         if (currentPlayingUrl != null && tracksAppliedGeneration != contentGeneration && audios.isNotEmpty()) {
             tracksAppliedGeneration = contentGeneration
@@ -2664,6 +2682,7 @@ class TiviPlayerManager(private val context: Context) {
             it.release()
         }
         exoPlayer = null
+        _showsPause.value = false
         activePlayerView = null
         isCurrentOwnerPrimary = false
         pendingSecondaryView = null

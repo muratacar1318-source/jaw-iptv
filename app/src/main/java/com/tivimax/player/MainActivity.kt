@@ -73,8 +73,7 @@ class MainActivity : FragmentActivity() {
     fun updatePipActions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isInPictureInPictureMode && ::viewModel.isInitialized) {
             try {
-                val isPlaying = viewModel.playerManager.isPlaying.value
-                val action = createPipPlayPauseAction(this, isPlaying)
+                val action = createPipPlayPauseAction(this, viewModel.playerManager.showsPause.value)
                 val rational = calculatePipAspectRatio(viewModel.playerManager.player)
                 val builder = PictureInPictureParams.Builder()
                     .setAspectRatio(rational)
@@ -99,7 +98,7 @@ class MainActivity : FragmentActivity() {
                 .setAutoEnterEnabled(shouldAutoEnter)
             if (isOnPlayer) {
                 builder.setAspectRatio(calculatePipAspectRatio(viewModel.playerManager.player))
-                createPipPlayPauseAction(this, isPlaying)?.let { action ->
+                createPipPlayPauseAction(this, viewModel.playerManager.showsPause.value)?.let { action ->
                     builder.setActions(listOf(action))
                 }
             }
@@ -325,7 +324,7 @@ class MainActivity : FragmentActivity() {
                     val rational = calculatePipAspectRatio(viewModel.playerManager.player)
                     val builder = PictureInPictureParams.Builder()
                         .setAspectRatio(rational)
-                    val action = createPipPlayPauseAction(this, isPlaying)
+                    val action = createPipPlayPauseAction(this, viewModel.playerManager.showsPause.value)
                     if (action != null) {
                         builder.setActions(listOf(action))
                     }

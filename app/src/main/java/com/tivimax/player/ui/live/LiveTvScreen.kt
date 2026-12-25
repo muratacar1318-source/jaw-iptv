@@ -82,7 +82,12 @@ fun LiveTvScreen(viewModel: MainViewModel) {
 
     val channels by viewModel.liveStreams.collectAsState()
     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
-    val isLoading by viewModel.liveLoading.collectAsState()
+    val isDownloading by viewModel.liveLoading.collectAsState()
+    val listKey by viewModel.liveStreamsKey.collectAsState()
+    val loadFailed by viewModel.liveLoadFailed.collectAsState()
+    // Kayıtlı kanallar okunana dek "kanal yok" yazılmasın; favoriler ve son izlenenler kendi listelerinden gelir
+    val isListPending = listKey == null && channels.isEmpty() && !loadFailed
+    val isLoading = isDownloading || (isListPending && selectedCategory != "favorites" && selectedCategory != "recents")
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
     val favoriteStreams by viewModel.favoriteLiveStreams.collectAsState()
     val recentChannels by viewModel.recentChannels.collectAsState()
@@ -178,7 +183,7 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                 favoriteIds = favoriteIds,
                 epgSummaryMap = epgSummaryMap,
                 currentPlayingId = activePreviewChannel?.streamId,
-                isLoading = isLoading,
+                isLoading = isDownloading || isListPending,
                 onChannelClick = { channel ->
                     viewModel.playLiveChannel(channel)
                 },

@@ -434,8 +434,8 @@ class XtreamRepository(private val context: Context? = null) {
             // G-082: M3U listede Xtream API çağrısı yapılmaz; içerik M3uSync ile yazılır.
             if (isM3uPlaylist) return@withContext Result.success(CategorySyncResult(0, 0, 0, 0))
             val liveRes = fetchAndSaveLiveCategories(onRetry)
-            // Sunucuya ulaşılamıyorsa öteki iki istek de aynı süreyi bekletir
-            liveRes.exceptionOrNull()?.let { if (isConnectivityFailure(it)) return@withContext Result.failure(it) }
+            // Sunucuya ulaşılamıyorsa öteki iki istek de aynı süreyi bekletir; yalnız yanıtı geciken sunucuda sürdürülür
+            liveRes.exceptionOrNull()?.let { if (isServerUnreachable(it)) return@withContext Result.failure(it) }
             val vodRes = fetchAndSaveVodCategories(onRetry)
             val seriesRes = fetchAndSaveSeriesCategories(onRetry)
 
@@ -469,6 +469,33 @@ class XtreamRepository(private val context: Context? = null) {
     private suspend fun missingCategoriesError(localIds: List<String>, fetch: suspend () -> Result<*>): Throwable? {
         if (localIds.isNotEmpty()) return null
         return fetch().exceptionOrNull()
+    }
+
+    /** [db] için sunucunun son gönderdiği kategori kimlikleri. */
+    private class ServerCategories(val db: AppDatabase, val ids: Set<String>)
+
+    private val serverCategories = java.util.concurrent.ConcurrentHashMap<String, ServerCategories>()
+
+    /** Kategoriler bu oturumda bu veritabanı için alınmadıysa boştur. */
+    private fun serverCategoryIds(type: String, db: AppDatabase): Set<String> =
+        serverCategories[type]?.takeIf { it.db === db }?.ids.orEmpty()
+
+    private suspend fun deleteEmptyLiveCategories(db: AppDatabase) {
+        val seen = serverCategoryIds(CATEGORY_LIVE, db).ifEmpty { return }
+        emptyStaleCategories(db.liveDao().getCategoriesList().map { it.categoryId to it.itemCount }, seen)
+            .chunked(900).forEach { db.liveDao().deleteCategoriesByIds(it) }
+    }
+
+    private suspend fun deleteEmptyVodCategories(db: AppDatabase) {
+        val seen = serverCategoryIds(CATEGORY_VOD, db).ifEmpty { return }
+        emptyStaleCategories(db.vodDao().getCategoriesList().map { it.categoryId to it.itemCount }, seen)
+            .chunked(900).forEach { db.vodDao().deleteCategoriesByIds(it) }
+    }
+
+    private suspend fun deleteEmptySeriesCategories(db: AppDatabase) {
+        val seen = serverCategoryIds(CATEGORY_SERIES, db).ifEmpty { return }
+        emptyStaleCategories(db.seriesDao().getCategoriesList().map { it.categoryId to it.itemCount }, seen)
+            .chunked(900).forEach { db.seriesDao().deleteCategoriesByIds(it) }
     }
 
     /**
@@ -587,6 +614,8 @@ class XtreamRepository(private val context: Context? = null) {
             }
 
             db.liveDao().updateAllCategoryItemCounts()
+            // Eski içerik az önce silindi: sunucudan kalkmış kategori şimdi boşaldıysa listede kalmasın
+            deleteEmptyLiveCategories(db)
             if (BuildConfig.DEBUG) {
                 val duration = System.currentTimeMillis() - syncStartMs
                 android.util.Log.d(
@@ -820,8 +849,10 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 android.util.Log.i("XtreamRepository", "Switching to Category-by-Category fallback for VOD streams...")
                 seenIds.clear()
-                val categories = db.vodDao().getCategoriesList().filter { 
-                    it.categoryId.isNotBlank() && it.categoryId != "all" 
+                val onServer = serverCategoryIds(CATEGORY_VOD, db)
+                // Sunucudan kalkmış kategori istenmez: hata dönerse gerçek kategorilerin indirilmesini durdurur
+                val categories = db.vodDao().getCategoriesList().filter {
+                    it.categoryId.isNotBlank() && it.categoryId != "all" && (onServer.isEmpty() || it.categoryId in onServer)
                 }.ifEmpty {
                     fetchAndSaveVodCategories(onRetry).getOrNull()?.map { it.toEntity() }?.filter {
                         it.categoryId.isNotBlank() && it.categoryId != "all"
@@ -936,6 +967,8 @@ class XtreamRepository(private val context: Context? = null) {
             }
 
             db.vodDao().updateAllCategoryItemCounts()
+            // Eski içerik az önce silindi: sunucudan kalkmış kategori şimdi boşaldıysa listede kalmasın
+            deleteEmptyVodCategories(db)
             if (BuildConfig.DEBUG) {
                 val duration = System.currentTimeMillis() - syncStartMs
                 val method = if (bulkSucceeded) "toplu" else "kategori_yedek"
@@ -1042,8 +1075,10 @@ class XtreamRepository(private val context: Context? = null) {
                 }
                 android.util.Log.i("XtreamRepository", "Switching to Category-by-Category fallback for Series streams...")
                 seenIds.clear()
-                val categories = db.seriesDao().getCategoriesList().filter { 
-                    it.categoryId.isNotBlank() && it.categoryId != "all" 
+                val onServer = serverCategoryIds(CATEGORY_SERIES, db)
+                // Sunucudan kalkmış kategori istenmez: hata dönerse gerçek kategorilerin indirilmesini durdurur
+                val categories = db.seriesDao().getCategoriesList().filter {
+                    it.categoryId.isNotBlank() && it.categoryId != "all" && (onServer.isEmpty() || it.categoryId in onServer)
                 }.ifEmpty {
                     fetchAndSaveSeriesCategories(onRetry).getOrNull()?.map { it.toEntity() }?.filter {
                         it.categoryId.isNotBlank() && it.categoryId != "all"
@@ -1158,6 +1193,8 @@ class XtreamRepository(private val context: Context? = null) {
             }
 
             db.seriesDao().updateAllCategoryItemCounts()
+            // Eski içerik az önce silindi: sunucudan kalkmış kategori şimdi boşaldıysa listede kalmasın
+            deleteEmptySeriesCategories(db)
             if (BuildConfig.DEBUG) {
                 val duration = System.currentTimeMillis() - syncStartMs
                 val method = if (bulkSucceeded) "toplu" else "kategori_yedek"
@@ -1253,21 +1290,12 @@ class XtreamRepository(private val context: Context? = null) {
             db.withTransaction {
                 db.liveDao().insertCategories(categories.map { it.toEntity() })
 
-                // Sunucuda artık bulunmayan eski canlı kategorilerini temizle
-                val existingIds = db.liveDao().getAllCategoryIds()
-                val staleIds = safeStaleIds(existingIds, seenCategoryIds, "LiveCategories")
-                if (staleIds.isNotEmpty()) {
-                    staleIds.chunked(900).forEach { chunk ->
-                        db.liveDao().deleteCategoriesByIds(chunk)
-                    }
-                }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.liveDao().updateAllCategoryItemCounts()
-                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
-                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
-                    emptyStaleCategories(db.liveDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
-                        .chunked(900).forEach { chunk -> db.liveDao().deleteCategoriesByIds(chunk) }
-                }
+                // Sunucuda artık olmayan kategori ancak içi boşalınca silinir: +18 süzgeci kategori adından çalışır,
+                // içeriği duran kategori silinirse o içerik süzülmeden görünür
+                serverCategories[CATEGORY_LIVE] = ServerCategories(db, seenCategoryIds)
+                deleteEmptyLiveCategories(db)
             }
 
             Result.success(categories)
@@ -1471,21 +1499,12 @@ class XtreamRepository(private val context: Context? = null) {
             db.withTransaction {
                 db.vodDao().insertCategories(categories.map { it.toEntity() })
 
-                // Sunucuda artık bulunmayan eski VOD kategorilerini temizle
-                val existingIds = db.vodDao().getAllCategoryIds()
-                val staleIds = safeStaleIds(existingIds, seenCategoryIds, "VodCategories")
-                if (staleIds.isNotEmpty()) {
-                    staleIds.chunked(900).forEach { chunk ->
-                        db.vodDao().deleteCategoriesByIds(chunk)
-                    }
-                }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.vodDao().updateAllCategoryItemCounts()
-                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
-                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
-                    emptyStaleCategories(db.vodDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
-                        .chunked(900).forEach { chunk -> db.vodDao().deleteCategoriesByIds(chunk) }
-                }
+                // Sunucuda artık olmayan kategori ancak içi boşalınca silinir: +18 süzgeci kategori adından çalışır,
+                // içeriği duran kategori silinirse o içerik süzülmeden görünür
+                serverCategories[CATEGORY_VOD] = ServerCategories(db, seenCategoryIds)
+                deleteEmptyVodCategories(db)
             }
 
             Result.success(categories)
@@ -1697,21 +1716,12 @@ class XtreamRepository(private val context: Context? = null) {
             db.withTransaction {
                 db.seriesDao().insertCategories(categories.map { it.toEntity() })
 
-                // Sunucuda artık bulunmayan eski dizi kategorilerini temizle
-                val existingIds = db.seriesDao().getAllCategoryIds()
-                val staleIds = safeStaleIds(existingIds, seenCategoryIds, "SeriesCategories")
-                if (staleIds.isNotEmpty()) {
-                    staleIds.chunked(900).forEach { chunk ->
-                        db.seriesDao().deleteCategoriesByIds(chunk)
-                    }
-                }
                 // Yeni yazılan satırlarda sayı 0'dır; güncelleme yarıda kalsa da eski içerik sayısı görünsün
                 db.seriesDao().updateAllCategoryItemCounts()
-                // Paket küçüldüyse yukarıdaki silme atlanır; içeriği kalmamış eski kategoriler yine de temizlenir
-                if (isShrunk(existingIds.size, seenCategoryIds.size)) {
-                    emptyStaleCategories(db.seriesDao().getCategoriesList().map { it.categoryId to it.itemCount }, seenCategoryIds)
-                        .chunked(900).forEach { chunk -> db.seriesDao().deleteCategoriesByIds(chunk) }
-                }
+                // Sunucuda artık olmayan kategori ancak içi boşalınca silinir: +18 süzgeci kategori adından çalışır,
+                // içeriği duran kategori silinirse o içerik süzülmeden görünür
+                serverCategories[CATEGORY_SERIES] = ServerCategories(db, seenCategoryIds)
+                deleteEmptySeriesCategories(db)
             }
 
             Result.success(categories)
@@ -2055,6 +2065,11 @@ class XtreamRepository(private val context: Context? = null) {
     }
 
     companion object {
+        // [serverCategories] anahtarları
+        private const val CATEGORY_LIVE = "live"
+        private const val CATEGORY_VOD = "vod"
+        private const val CATEGORY_SERIES = "series"
+
         /** Kategori kategori indirmede bu kadar art arda hatadan sonra kalanlar denenmez. */
         private const val MAX_CONSECUTIVE_CATEGORY_FAILURES = 5
 

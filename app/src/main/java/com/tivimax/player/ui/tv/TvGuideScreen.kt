@@ -126,7 +126,12 @@ private fun TvGuideContent(
     val channels = rememberTvChannels(viewModel, refreshKey = videoHost.isFullScreen)
     val groupList = rememberTvGroups(viewModel)
     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
-    val isLoading by viewModel.liveLoading.collectAsState()
+    val isDownloading by viewModel.liveLoading.collectAsState()
+    val listKey by viewModel.liveStreamsKey.collectAsState()
+    val loadFailed by viewModel.liveLoadFailed.collectAsState()
+    // Kayıtlı kanallar okunana dek "kanal yok" yazılmasın; favoriler ve son izlenenler kendi listelerinden gelir
+    val isLoading = isDownloading || (listKey == null && channels.isEmpty() && !loadFailed &&
+        selectedCategory != "favorites" && selectedCategory != "recents")
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
     val playing by viewModel.activePreviewChannel.collectAsState()
     val currentScreen by viewModel.currentScreen.collectAsState()
@@ -397,8 +402,12 @@ private fun TvGuideContent(
             viewModel.recentChannels.value.firstOrNull { it.streamId != playing?.streamId }?.let { viewModel.previewChannel(it) }
             return
         }
-        // Gruplarda gezinirken yeni liste daha gelmemiş olabilir; imleç o gelince oynayan kanala oturur
-        if (state.layer == TvGuideLayer.GRID) isCursorPending = false
+        // Açılış yayını kanal listesinden önce başlar: satırlar gelmeden basılan OK onu tam ekran yapar
+        if (key == TvKey.OK && !isLong && state.layer == TvGuideLayer.GRID && channels.isEmpty() && isLoading) {
+            return handle(TvGuideIntent.ReturnToPlaying)
+        }
+        // Yeni liste daha gelmemiş olabilir; imleç o gelince oynayan kanala ve şimdiki zamana oturur
+        if (state.layer == TvGuideLayer.GRID && channels.isNotEmpty()) isCursorPending = false
         val now = nowSec
         val data = object : TvGuideData {
             override val nowSec = now
