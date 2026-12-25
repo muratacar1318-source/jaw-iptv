@@ -186,8 +186,11 @@ object M3uParser {
         return if (h == 0) 1 else h
     }
 
-    /** Kategori kimliği: grup adının kararlı pozitif özeti (metin olarak). */
+    /** Kanal kategorisinin kimliği: grup adının kararlı pozitif özeti (metin olarak). */
     fun categoryIdFor(groupTitle: String): String = stableId(groupTitle).toString()
+
+    /** Film kategorisinin kimliği. Aynı adlı kanal grubundan farklıdır: birini gizlemek ötekini etkilemez. */
+    fun movieCategoryIdFor(groupTitle: String): String = stableId("film:$groupTitle").toString()
 
     /** Çakışmada kimliği +1 kaydırarak benzersiz kimlik dağıtır. Aynı sırayla aynı kimlikleri üretir. */
     class IdAllocator {

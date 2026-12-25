@@ -2213,7 +2213,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // G-082: M3U LİSTE EKLEME / DÜZENLEME
     // ============================================================================
 
-    private val m3uSync = com.tivimax.player.data.m3u.M3uSync(application)
+    private val m3uSync = com.tivimax.player.data.m3u.M3uSync(application, preferences)
 
     /** G-082: Liste adresi açılamadı ya da M3U değil. Adres hiçbir metinde gösterilmez. */
     private val m3uOpenError = "Liste açılamadı. Adresi kontrol et."
@@ -2650,6 +2650,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 updateStep(1, SyncStepStatus.COMPLETED, "$total Kategori hazır", 1f)
                 // "Arayüze geç" ile erken girilince kategoriler ve +18 süzgeci hazır olsun
                 if (!background) withContext(Dispatchers.Main) { loadAllCategories() }
+            } else if (fromStep <= 4) {
+                // Kaldığı adımdan sürüyor: arada eklenen +18 kategori bilinmezse içeriği süzülmeden görünür
+                val categories = repository.syncAllCategories(onRetry = onRetryCallback)
+                categories.exceptionOrNull()?.let { Log.w("MainViewModel", "Kategoriler yenilenemedi (${it.javaClass.simpleName})") }
             }
 
             // 2. Adım: Canlı TV Kanalları
@@ -2859,7 +2863,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 2. Adım: Kanallar
                 updateStep(2, SyncStepStatus.IN_PROGRESS, "Kanallar kaydediliyor...", -1f)
                 val liveResult = try {
-                    m3uSync.importLive(db, file) { count ->
+                    // Yeni +18 kategoriler içerikten önce süzgece girer; içerikleri bir an bile görünmez
+                    val prepared = m3uSync.prepareCategories(db, file, targetPlaylistId) { AdultFilter.isAdult(it) }
+                    categoryAccess.awaitFilter(liveContentFilter, prepared.adultLive, emptySet())
+                    categoryAccess.awaitFilter(vodContentFilter, prepared.adultMovies, prepared.hiddenMovies)
+                    m3uSync.importLive(db, file, targetPlaylistId) { count ->
                         updateStep(2, SyncStepStatus.IN_PROGRESS, "$count kanal kaydedildi", -1f)
                     }
                 } catch (e: Exception) {
@@ -2886,7 +2894,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 3. Adım: Filmler
                 updateStep(3, SyncStepStatus.IN_PROGRESS, "Filmler kaydediliyor...", -1f)
                 val vodCount = try {
-                    m3uSync.importMovies(db, file) { count ->
+                    m3uSync.importMovies(db, file, targetPlaylistId) { count ->
                         updateStep(3, SyncStepStatus.IN_PROGRESS, "$count film kaydedildi", -1f)
                     }
                 } catch (e: Exception) {

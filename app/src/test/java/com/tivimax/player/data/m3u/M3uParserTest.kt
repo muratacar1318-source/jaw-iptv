@@ -200,6 +200,12 @@ class M3uParserTest {
     }
 
     @Test
+    fun `ayni adli kanal ve film grubunun kimligi farklidir`() {
+        assertEquals(M3uParser.movieCategoryIdFor("Spor"), M3uParser.movieCategoryIdFor("Spor"))
+        assertTrue(M3uParser.categoryIdFor("Spor") != M3uParser.movieCategoryIdFor("Spor"))
+    }
+
+    @Test
     fun `kapanmamis tirnak kanali kaybettirmez`() {
         val (_, list) = parse(
             "#EXTM3U\n#EXTINF:-1 tvg-id=\"trt.tr\" group-title=\"Haber,TRT 1\nhttp://s.example/1\n" +
