@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.tivimax.player.BuildConfig
+import com.tivimax.player.data.m3u.StreamAddress
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import com.tivimax.player.util.PlaybackEventLog
 import com.tivimax.player.util.UserMessages
@@ -26,6 +27,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -111,7 +113,7 @@ class TiviPlayerManager(private val context: Context) {
 
         fun maskUrl(url: String): String {
             if (url.isBlank()) return url
-            var masked = url
+            var masked = StreamAddress.parse(url).url // yayın başlıkları loga yazılmaz
             // Basic auth in authority: http://user:pass@host:port/
             masked = masked.replace(Regex("""(https?://)[^:/@]+:[^@]+@"""), "$1***:***@")
             // Xtream path format: http://host:port/(live|movie|series)/username/password/...
@@ -652,11 +654,17 @@ class TiviPlayerManager(private val context: Context) {
         override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
     }
 
-    fun createDataSourceFactory(transferListener: TransferListener? = null): DataSource.Factory {
-        val okHttpDataSourceFactory = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(streamingHttpClient.client)
-            .setUserAgent(USER_AGENT)
+    /** User-Agent, [applyHeaders] ile kanala göre değişebilsin diye setUserAgent yerine başlık olarak verilir. */
+    private fun createHttpFactory(transferListener: TransferListener? = null): OkHttpDataSource.Factory =
+        OkHttpDataSource.Factory(streamingHttpClient.client)
+            .setDefaultRequestProperties(mapOf("User-Agent" to USER_AGENT))
             .setTransferListener(transferListener)
-        return DefaultDataSource.Factory(context, okHttpDataSourceFactory)
+
+    private val mainHttpFactory by lazy { createHttpFactory(receivedBytesListener) }
+
+    /** Yayının istediği başlıkları bundan sonraki isteklere uygular; önceki yayının başlıkları kalmaz. */
+    private fun OkHttpDataSource.Factory.applyHeaders(address: StreamAddress) {
+        setDefaultRequestProperties(mapOf("User-Agent" to USER_AGENT) + address.headers)
     }
 
     private class VodLoadErrorHandlingPolicy(
@@ -1088,7 +1096,7 @@ class TiviPlayerManager(private val context: Context) {
                 androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS
             )
             .setTsExtractorTimestampSearchBytes(1800 * androidx.media3.extractor.ts.TsExtractor.TS_PACKET_SIZE)
-        val mediaSourceFactory = DefaultMediaSourceFactory(createDataSourceFactory(receivedBytesListener), extractorsFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, mainHttpFactory), extractorsFactory)
         mediaSourceFactory.setLoadErrorHandlingPolicy(if (isLive) LiveLoadErrorHandlingPolicy() else VodLoadErrorHandlingPolicy(4))
 
         val audioAttributes = androidx.media3.common.AudioAttributes.Builder()
@@ -1340,7 +1348,7 @@ class TiviPlayerManager(private val context: Context) {
                 val failedUrl = currentPlayingUrl
                 if (failedUrl != null && failedUrl.startsWith("http", ignoreCase = true) && OpeningPolicy.shouldRetryAsHls(
                         isUnrecognizedFormat = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
-                        isTypeKnown = resolveMimeType(failedUrl, isLiveStream) != null || OpeningPolicy.hasMediaExtension(failedUrl),
+                        isTypeKnown = resolveMimeType(failedUrl, isLiveStream) != null || OpeningPolicy.hasMediaExtension(StreamAddress.parse(failedUrl).url),
                         alreadyTried = hlsRetryUrl == failedUrl
                     )
                 ) {
@@ -1515,7 +1523,7 @@ class TiviPlayerManager(private val context: Context) {
     private fun hasNextAddress(): Boolean = fallbackAttempt + 1 < fallbackUrls.size
 
     private fun resolveMimeType(url: String, isLive: Boolean): String? {
-        val lower = url.lowercase(java.util.Locale.US)
+        val lower = StreamAddress.parse(url).url.lowercase(java.util.Locale.US)
         val pathOnly = lower.substringBefore('?')
         return when {
             lower.contains(".m3u8") || lower.contains("output=m3u8") || lower.contains("format=m3u8") ->
@@ -1671,7 +1679,9 @@ class TiviPlayerManager(private val context: Context) {
                 player.setSeekParameters(SeekParameters.PREVIOUS_SYNC)
             }
 
-            val mediaItemBuilder = MediaItem.Builder().setUri(url)
+            val address = StreamAddress.parse(url)
+            mainHttpFactory.applyHeaders(address)
+            val mediaItemBuilder = MediaItem.Builder().setUri(address.url)
             (resolveMimeType(url, isLive) ?: MimeTypes.APPLICATION_M3U8.takeIf { url == hlsRetryUrl })
                 ?.let { mediaItemBuilder.setMimeType(it) }
 
@@ -2544,9 +2554,10 @@ class TiviPlayerManager(private val context: Context) {
                 .build()
         }
 
+        val httpFactory = createHttpFactory()
         val player = ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(secondaryTrackSelector)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(createDataSourceFactory()))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, httpFactory)))
             .setLoadControl(createLoadControl(true))
             .setHandleAudioBecomingNoisy(!context.isTvDevice())
             .build()
@@ -2593,7 +2604,7 @@ class TiviPlayerManager(private val context: Context) {
                     if (nextIndex != urlIndex) {
                         urlIndex = nextIndex
                         secondaryUrl = urls[nextIndex]
-                        player.setMediaItem(liveMediaItem(urls[nextIndex]))
+                        player.setMediaItem(liveMediaItem(urls[nextIndex], httpFactory))
                     } else {
                         player.seekToDefaultPosition()
                     }
@@ -2602,7 +2613,7 @@ class TiviPlayerManager(private val context: Context) {
             }
         })
 
-        player.setMediaItem(liveMediaItem(url))
+        player.setMediaItem(liveMediaItem(url, httpFactory))
         player.prepare()
         player.playWhenReady = true
         secondaryExoPlayer = player
@@ -2610,8 +2621,10 @@ class TiviPlayerManager(private val context: Context) {
         switchDualViewAudioFocus(primaryActive = !keepSecondaryAudio)
     }
 
-    private fun liveMediaItem(url: String): MediaItem {
-        val builder = MediaItem.Builder().setUri(url)
+    private fun liveMediaItem(url: String, httpFactory: OkHttpDataSource.Factory): MediaItem {
+        val address = StreamAddress.parse(url)
+        httpFactory.applyHeaders(address)
+        val builder = MediaItem.Builder().setUri(address.url)
         resolveMimeType(url, isLive = true)?.let { builder.setMimeType(it) }
         return builder.build()
     }

@@ -1002,7 +1002,7 @@ private fun RenderSelectedSection(
                 SettingsGroupCard(title = "Yayın takılıyorsa") {
                     SettingsActionRow(
                         title = "Bağlantı testi",
-                        subtitle = if (isTestingSpeed) "Bağlantı hızın ölçülüyor…" else "Önce bağlantını kontrol et",
+                        subtitle = if (isTestingSpeed) "Bağlantı hızın ölçülüyor, yaklaşık 10 sn sürer" else "İnternet hızını ve yayın sunucusunu ölçer, en çok 60 MB indirir",
                         icon = Icons.Default.NetworkCheck,
                         isLoading = isTestingSpeed,
                         onClick = { viewModel.runSpeedTest() }

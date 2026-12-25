@@ -12,6 +12,7 @@ import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.images.WebImage
+import com.tivimax.player.data.m3u.StreamAddress
 import com.tivimax.player.util.UserMessages
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -130,11 +131,12 @@ object CastController {
     private fun load(
         title: String,
         imageUrl: String?,
-        url: String,
+        address: String,
         kind: CastMediaKind,
         isLive: Boolean,
         startMs: Long
     ): Boolean {
+        val url = StreamAddress.parse(address).url // TV'ye başlık gönderilemez, yalnız adres gider
         return try {
             val client = currentSession()?.remoteMediaClient ?: return false
             val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE).apply {

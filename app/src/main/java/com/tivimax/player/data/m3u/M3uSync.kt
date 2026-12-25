@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
+import okhttp3.Credentials
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -125,7 +126,7 @@ class M3uSync(private val context: Context) {
                                 streamIcon = entry.tvgLogo.ifBlank { null },
                                 epgChannelId = entry.tvgId.ifBlank { entry.tvgName }.ifBlank { null },
                                 categoryId = catId,
-                                directSource = entry.url
+                                directSource = entry.playbackAddress
                             )
                         )
                         if (chunk.size >= CHUNK_SIZE) {
@@ -174,7 +175,7 @@ class M3uSync(private val context: Context) {
                                 streamId = ids.allocate(entry.url),
                                 num = saved,
                                 name = entry.name,
-                                streamType = entry.url,
+                                streamType = entry.playbackAddress,
                                 streamIcon = entry.tvgLogo.ifBlank { null },
                                 categoryId = catId,
                                 containerExtension = entry.containerExtension
@@ -207,13 +208,7 @@ class M3uSync(private val context: Context) {
         }
     }
 
-    private fun buildRequest(url: String): Request =
-        Request.Builder()
-            .url(url.trim())
-            .header("User-Agent", "IPTV Smarters Pro")
-            .header("Accept", "*/*")
-            .get()
-            .build()
+    private fun buildRequest(url: String): Request = listRequest(url)
 
     private fun logWarn(message: String) {
         try {
@@ -225,5 +220,19 @@ class M3uSync(private val context: Context) {
 
     companion object {
         const val CHUNK_SIZE = 2000
+
+        /** `http://ad:şifre@sunucu/…` biçimindeki adreste giriş bilgisi başlıkla gönderilir; OkHttp bunu kendisi yapmaz. */
+        internal fun listRequest(url: String): Request {
+            val builder = Request.Builder()
+                .url(url.trim())
+                .header("User-Agent", "IPTV Smarters Pro")
+                .header("Accept", "*/*")
+                .get()
+            val address = builder.build().url
+            if (address.username.isNotEmpty()) {
+                builder.header("Authorization", Credentials.basic(address.username, address.password, Charsets.UTF_8))
+            }
+            return builder.build()
+        }
     }
 }

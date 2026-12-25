@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.tivimax.player.BuildConfig
 import com.tivimax.player.data.config.AppConfig
+import com.tivimax.player.data.m3u.StreamAddress
 import com.tivimax.player.data.preferences.UserPreferences
 import kotlinx.coroutines.*
 import okhttp3.Call
@@ -134,7 +135,8 @@ class VodPrewarmer(
 
     private fun executePrewarm(url: String, callerScope: CoroutineScope) {
         // M3U listede http olmayan ya da bozuk adres gelebilir; istek kurulurken çökmesin
-        val httpUrl = url.toHttpUrlOrNull() ?: return
+        val address = StreamAddress.parse(url)
+        val httpUrl = address.url.toHttpUrlOrNull() ?: return
         val maskedUrl = TiviPlayerManager.maskUrl(url)
         val startTime = SystemClock.elapsedRealtime()
 
@@ -147,6 +149,7 @@ class VodPrewarmer(
             .header("User-Agent", TiviPlayerManager.USER_AGENT)
             .header("Range", "bytes=0-65535")
             .header("Connection", "close")
+            .apply { address.headers.forEach { (name, value) -> header(name, value) } }
             .build()
 
         val call = prewarmClient.newCall(request)
