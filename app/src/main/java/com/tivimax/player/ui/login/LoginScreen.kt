@@ -470,7 +470,8 @@ fun LoginScreen(viewModel: MainViewModel) {
                     if (canSubmit || isLoading) {
                         Modifier.dpadFocusable(
                             shape = JawShapes.Medium,
-                            focusedBorderColor = Color.White,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            isAccentFilled = canSubmit,
                             onClick = submitLogin
                         )
                     } else {

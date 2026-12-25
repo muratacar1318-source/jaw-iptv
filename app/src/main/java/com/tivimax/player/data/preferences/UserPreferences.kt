@@ -246,6 +246,10 @@ class UserPreferences(private val context: Context) {
         val KEY_LIGHT_MODE = booleanPreferencesKey("light_mode") // Hafif kip
         val KEY_TV_REMOTE_MAP = stringPreferencesKey("tv_remote_map") // Kumanda tuşlarının işleri (bkz. TvRemoteMap)
 
+        val KEY_KEY_SOUND = stringPreferencesKey("key_sound") // Tuş sesi (bkz. KeySoundMode)
+        val KEY_AUTO_NEXT_EPISODE = booleanPreferencesKey("auto_next_episode")
+        val KEY_CONTROLS_TIMEOUT = stringPreferencesKey("controls_timeout") // bkz. ControlsTimeout
+
         // Açılışta Son İzlenen Kanalı Otomatik Başlatma
         val KEY_AUTO_START_LAST_CHANNEL = booleanPreferencesKey("auto_start_last_channel") // true/false
         val KEY_LAST_PLAYED_STREAM_ID = intPreferencesKey("last_played_stream_id")
@@ -932,6 +936,9 @@ class UserPreferences(private val context: Context) {
 
     val autoFrameRateFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_FRAME_RATE] ?: true }
     val lightModeFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_LIGHT_MODE] ?: false }
+    val keySoundFlow: Flow<KeySoundMode> = context.appDataStore.data.map { KeySoundMode.fromKey(it[KEY_KEY_SOUND]) }
+    val autoNextEpisodeFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_NEXT_EPISODE] ?: true }
+    val controlsTimeoutFlow: Flow<ControlsTimeout> = context.appDataStore.data.map { ControlsTimeout.fromKey(it[KEY_CONTROLS_TIMEOUT]) }
     val tvRemoteMapFlow: Flow<String> = context.appDataStore.data.map { it[KEY_TV_REMOTE_MAP].orEmpty() }
     val autoStartLastChannelFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_START_LAST_CHANNEL] ?: false }
 
@@ -970,6 +977,18 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setLightMode(enabled: Boolean) {
         context.appDataStore.edit { it[KEY_LIGHT_MODE] = enabled }
+    }
+
+    suspend fun setKeySound(mode: KeySoundMode) {
+        context.appDataStore.edit { it[KEY_KEY_SOUND] = mode.key }
+    }
+
+    suspend fun setAutoNextEpisode(enabled: Boolean) {
+        context.appDataStore.edit { it[KEY_AUTO_NEXT_EPISODE] = enabled }
+    }
+
+    suspend fun setControlsTimeout(timeout: ControlsTimeout) {
+        context.appDataStore.edit { it[KEY_CONTROLS_TIMEOUT] = timeout.key }
     }
 
     suspend fun setTvRemoteMap(encoded: String) {

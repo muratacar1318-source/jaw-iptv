@@ -209,9 +209,10 @@ internal fun TvPlayerOverlay(
         isZapInfoVisible = false
     }
     // Bilgi paneli ve hızlı menü, kumandaya dokunulmayınca kapanır
-    LaunchedEffect(state.layer, interactionTick) {
+    val controlsTimeout by viewModel.controlsTimeout.collectAsState()
+    LaunchedEffect(state.layer, interactionTick, controlsTimeout) {
         if (state.layer == TvPlayerLayer.INFO || state.layer == TvPlayerLayer.QUICK_MENU) {
-            delay(PANEL_TIMEOUT_MS)
+            delay(controlsTimeout.scale(PANEL_TIMEOUT_MS))
             state.close()
         }
     }

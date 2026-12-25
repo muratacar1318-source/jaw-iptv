@@ -18,6 +18,17 @@ class XtreamGsonTest {
     private fun afis(json: String): List<String>? =
         gson.fromJson("""{"series_id":1,"name":"A","backdrop_path":$json}""", SeriesStream::class.java).backdropPath
 
+    private fun filmGorseli(json: String): List<String>? =
+        gson.fromJson("""{"info":{"name":"A","backdrop_path":$json}}""", VodInfoResponse::class.java).info?.backdropPath
+
+    @Test
+    fun `film bilgisindeki yatay gorsel metin de liste de olabilir`() {
+        assertEquals(listOf("a"), filmGorseli("""["a"]"""))
+        assertEquals(listOf("a"), filmGorseli("\"a\""))
+        assertEquals(emptyList<String>(), filmGorseli("\"\""))
+        assertNull(filmGorseli("null"))
+    }
+
     private fun dizi(json: String): SeriesInfoResponse = gson.fromJson(json, SeriesInfoResponse::class.java)
 
     @Test

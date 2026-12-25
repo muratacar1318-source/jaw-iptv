@@ -294,8 +294,12 @@ fun HomeScreen(viewModel: MainViewModel) {
                         modifier = Modifier
                             .fillMaxSize()
                             .then(
-                                if (isTvGroupCatalog) Modifier.padding(end = TvContentEndPadding)
-                                else Modifier.padding(start = 12.dp, end = TvContentEndPadding, top = 12.dp)
+                                when {
+                                    // Vitrin görseli ekran kenarına dayanır; boşlukları ana sayfa kendisi bırakır
+                                    selectedTab == HomeTab.DASHBOARD -> Modifier
+                                    isTvGroupCatalog -> Modifier.padding(end = TvContentEndPadding)
+                                    else -> Modifier.padding(start = 12.dp, end = TvContentEndPadding, top = 12.dp)
+                                }
                             )
                             .focusRequester(tvContentFocusRequester)
                             .focusRestorer()
@@ -645,7 +649,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                             .focusRequester(updateFocusRequester)
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
-                                focusedBorderColor = Color.White,
+                                isAccentFilled = true,
                                 onClick = { viewModel.downloadAndInstallUpdate(info) }
                             )
                     ) {
@@ -755,7 +759,7 @@ fun HomeScreen(viewModel: MainViewModel) {
                         .focusRequester(syncConfirmFocusRequester)
                         .dpadFocusable(
                             shape = JawShapes.Medium,
-                            focusedBorderColor = Color.White,
+                            isAccentFilled = true,
                             onClick = {
                                 showSyncConfirmationDialog = false
                                 // Süren güncelleme baştan başlatılmaz

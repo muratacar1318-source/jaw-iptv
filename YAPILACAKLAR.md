@@ -46,7 +46,7 @@ Görev dosyası belirsizse veya tarif edilenle kod uyuşmuyorsa: tahmin yürütm
 | G-081 | Kanal sıralama ve "Gruplarım" (özel kanal grupları) | 🟡 | ✅ Tamamlandı (v2.1.0, 20 Aralık) |
 | G-064 | Program hatırlatıcı ("Başlayınca haber ver") — **G-060'tan sonra** | 🟢 | ✅ Tamamlandı (v2.1.0, 20 Aralık) |
 | G-082 | M3U oynatma listesi desteği — **G-060'tan sonra** | 🟢 | ✅ Tamamlandı (v2.1.0, 20 Aralık) |
-| G-035 | TV ana sayfa yeni düzen (büyük vitrin + yatay şeritler) | 🟡 | ⏸️ Kullanıcı onayı bekliyor — **agent başlamasın** |
+| G-035 | TV ana sayfa yeni düzen (büyük vitrin + yatay şeritler) | 🟡 | 🔍 İncelemede (branch: claude/jolly-ride-j34ved) |
 
 ---
 

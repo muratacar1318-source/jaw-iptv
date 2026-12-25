@@ -9,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -258,7 +257,7 @@ fun VodDetailScreen(
                                 .fillMaxWidth()
                                 .height(JawSizes.ButtonHeightTv)
                                 .dpadFocusable(
-                                    focusedBorderColor = Color.White,
+                                    isAccentFilled = true,
                                     shape = JawShapes.Medium,
                                     onClick = { viewModel.playVod(movie, resume = hasResume) }
                                 )
@@ -464,18 +463,6 @@ fun VodDetailScreen(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            if (hasResume && resumeFraction > 0.01f) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                JawProgressBar(
-                                    progress = { resumeFraction },
-                                    color = JawColors.Accent,
-                                    trackColor = JawColors.SurfaceVariant,
-                                    modifier = Modifier
-                                        .width(if (isCompactWide) 144.dp else 204.dp)
-                                        .height(3.5.dp)
-                                        .clip(JawShapes.Pill)
-                                )
-                            }
                         }
 
                         // SAĞ: Sol hizalı editoryal başlık, noktalı meta, tek tık aksiyon satırı ve özet
@@ -500,9 +487,16 @@ fun VodDetailScreen(
                                 qualityBadges = qualityBadges
                             )
 
+                            if (hasResume) {
+                                DetailResumeStrip(
+                                    positionMs = watchProgress?.positionMs ?: 0L,
+                                    durationMs = watchProgress?.durationMs ?: 0L,
+                                    fraction = resumeFraction
+                                )
+                            }
+
                             VodActionRow(
                                 hasResume = hasResume,
-                                resumeTimeStr = if (hasResume) formatDuration(watchProgress!!.positionMs) else null,
                                 isFavorite = isFavorite,
                                 trailerUrl = trailerUrl,
                                 playButtonFocusRequester = playButtonFocusRequester,
@@ -888,10 +882,44 @@ internal fun JawBackButton(
     }
 }
 
+/** Yarım kalan film: ince ilerleme çizgisi, kalınan dakika ve kalan süre (TV / geniş ekran). */
+@Composable
+private fun DetailResumeStrip(positionMs: Long, durationMs: Long, fraction: Float) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (durationMs > 0L) {
+            JawProgressBar(
+                progress = { fraction },
+                color = JawColors.Accent,
+                trackColor = JawColors.TextPrimary.copy(alpha = 0.2f),
+                modifier = Modifier
+                    .width(180.dp)
+                    .height(4.dp)
+            )
+        }
+        val remainingMin = ((durationMs - positionMs) / 60_000L).coerceAtLeast(1L)
+        Text(
+            text = if (durationMs > positionMs) {
+                val remaining = if (remainingMin >= 60) "${remainingMin / 60} sa ${remainingMin % 60} dk" else "$remainingMin dk"
+                "Kaldığın yer ${formatDuration(positionMs)} · $remaining kaldı"
+            } else {
+                "Kaldığın yer ${formatDuration(positionMs)}"
+            },
+            color = JawColors.TextSecondary,
+            fontSize = JawText.Secondary,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VodActionRow(
     hasResume: Boolean,
-    resumeTimeStr: String?,
     isFavorite: Boolean,
     trailerUrl: String?,
     playButtonFocusRequester: FocusRequester,
@@ -904,150 +932,136 @@ private fun VodActionRow(
     onOtherActionFocused: () -> Unit = {}
 ) {
     val actionShape = JawShapes.Medium
-    LazyRow(
+    // Sığmayan düğme ekranın dışına taşmaz, alt satıra iner. Birinci düğme hep aynı yerde kurulur;
+    // izleme kaydı sonradan gelince odak kaybolmaz
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        contentPadding = PaddingValues(vertical = 4.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Sabit key ("act_primary") sayesinde watchProgress gelince odak düğümü silinmez / kaybolmaz
-        item(key = "act_primary") {
-            val primaryLabel = if (hasResume) {
-                if (!resumeTimeStr.isNullOrBlank()) "Devam et ($resumeTimeStr)" else "Devam et"
-            } else {
-                "İzle"
-            }
-            val primaryAction = if (hasResume) onPlayResume else onPlayStart
-            Surface(
-                shape = actionShape,
-                color = JawColors.Accent,
-                modifier = Modifier
-                    .height(JawSizes.ButtonHeightTv)
-                    .focusRequester(playButtonFocusRequester)
-                    .dpadFocusable(
-                        focusedBorderColor = Color.White,
-                        shape = actionShape,
-                        onClick = primaryAction
-                    )
+        val primaryLabel = if (hasResume) "Devam et" else "İzle"
+        val primaryAction = if (hasResume) onPlayResume else onPlayStart
+        Surface(
+            shape = actionShape,
+            color = JawColors.Accent,
+            modifier = Modifier
+                .height(JawSizes.ButtonHeightTv)
+                .focusRequester(playButtonFocusRequester)
+                .dpadFocusable(
+                    isAccentFilled = true,
+                    shape = actionShape,
+                    onClick = primaryAction
+                )
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = JawColors.OnAccent, modifier = Modifier.size(21.dp))
-                    Text(
-                        text = primaryLabel,
-                        color = JawColors.OnAccent,
-                        fontSize = JawText.Body,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = JawColors.OnAccent, modifier = Modifier.size(21.dp))
+                Text(
+                    text = primaryLabel,
+                    color = JawColors.OnAccent,
+                    fontSize = JawText.Body,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
         if (hasResume) {
-            item(key = "act_restart") {
-                var isFocused by remember { mutableStateOf(false) }
-                Surface(
-                    shape = actionShape,
-                    color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
-                    modifier = Modifier
-                        .height(JawSizes.ButtonHeightTv)
-                        .dpadFocusable(
-                            focusedBorderColor = JawColors.FocusBorder,
-                            shape = actionShape,
-                            onClick = onPlayStart,
-                            onFocusStateChange = {
-                                isFocused = it
-                                if (it) onOtherActionFocused()
-                            }
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Default.Replay, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
-                        Text("Baştan izle", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
-
-        if (!trailerUrl.isNullOrBlank()) {
-            item(key = "act_trailer") {
-                var isFocused by remember { mutableStateOf(false) }
-                Surface(
-                    shape = actionShape,
-                    color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
-                    modifier = Modifier
-                        .height(JawSizes.ButtonHeightTv)
-                        .dpadFocusable(
-                            focusedBorderColor = JawColors.FocusBorder,
-                            shape = actionShape,
-                            onClick = onOpenTrailer,
-                            onFocusStateChange = {
-                                isFocused = it
-                                if (it) onOtherActionFocused()
-                            }
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
-                        Text("Fragman", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
-
-        item(key = "act_fav") {
             var isFocused by remember { mutableStateOf(false) }
             Surface(
-                shape = CircleShape,
-                color = when {
-                    isFavorite -> JawColors.Gold.copy(alpha = 0.18f)
-                    isFocused -> JawColors.SurfaceVariant
-                    else -> JawColors.SurfaceElevated.copy(alpha = 0.78f)
-                },
+                shape = actionShape,
+                color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
                 modifier = Modifier
-                    .size(JawSizes.ButtonHeightTv)
+                    .height(JawSizes.ButtonHeightTv)
                     .dpadFocusable(
                         focusedBorderColor = JawColors.FocusBorder,
-                        shape = CircleShape,
-                        onClick = onToggleFavorite,
+                        shape = actionShape,
+                        onClick = onPlayStart,
                         onFocusStateChange = {
                             isFocused = it
                             if (it) onOtherActionFocused()
                         }
                     )
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                        contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                        tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.Replay, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
+                    Text("Baştan izle", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
                 }
+            }
+        }
+
+        if (!trailerUrl.isNullOrBlank()) {
+            var isFocused by remember { mutableStateOf(false) }
+            Surface(
+                shape = actionShape,
+                color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
+                modifier = Modifier
+                    .height(JawSizes.ButtonHeightTv)
+                    .dpadFocusable(
+                        focusedBorderColor = JawColors.FocusBorder,
+                        shape = actionShape,
+                        onClick = onOpenTrailer,
+                        onFocusStateChange = {
+                            isFocused = it
+                            if (it) onOtherActionFocused()
+                        }
+                    )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
+                    Text("Fragman", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        var isFocused by remember { mutableStateOf(false) }
+        Surface(
+            shape = CircleShape,
+            color = when {
+                isFavorite -> JawColors.Gold.copy(alpha = 0.18f)
+                isFocused -> JawColors.SurfaceVariant
+                else -> JawColors.SurfaceElevated.copy(alpha = 0.78f)
+            },
+            modifier = Modifier
+                .size(JawSizes.ButtonHeightTv)
+                .dpadFocusable(
+                    focusedBorderColor = JawColors.FocusBorder,
+                    shape = CircleShape,
+                    onClick = onToggleFavorite,
+                    onFocusStateChange = {
+                        isFocused = it
+                        if (it) onOtherActionFocused()
+                    }
+                )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                    contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
+                    tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
         // G-080: Elle izlendi işareti (TV / geniş ekran)
         if (onToggleWatched != null) {
-            item(key = "act_watched") {
-                JawButton(
-                    text = if (isWatched) "İzlenmedi yap" else "İzlendi olarak işaretle",
-                    icon = if (isWatched) Icons.Default.RemoveCircleOutline else Icons.Default.CheckCircleOutline,
-                    variant = JawButtonVariant.SECONDARY,
-                    onClick = onToggleWatched,
-                    modifier = Modifier.onFocusChanged { if (it.isFocused) onOtherActionFocused() }
-                )
-            }
+            JawButton(
+                text = if (isWatched) "İzlenmedi yap" else "İzlendi yap",
+                icon = if (isWatched) Icons.Default.RemoveCircleOutline else Icons.Default.CheckCircleOutline,
+                variant = JawButtonVariant.SECONDARY,
+                onClick = onToggleWatched,
+                modifier = Modifier.onFocusChanged { if (it.isFocused) onOtherActionFocused() }
+            )
         }
     }
 }

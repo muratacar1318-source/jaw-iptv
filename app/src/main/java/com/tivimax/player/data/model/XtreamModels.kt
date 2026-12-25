@@ -108,7 +108,8 @@ data class VodDetailInfo(
     @SerializedName("genre") val genre: String? = null,
     @SerializedName("duration_secs") val durationSecs: Long? = null,
     @SerializedName("duration") val duration: String? = null,
-    @SerializedName("rating") val rating: String? = null
+    @SerializedName("rating") val rating: String? = null,
+    @SerializedName("backdrop_path") val backdropPath: List<String>? = null
 )
 
 // --- Series Models ---

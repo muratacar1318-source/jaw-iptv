@@ -249,7 +249,8 @@ private fun MediaChipItem(
         color = bgColor,
         modifier = Modifier.dpadFocusable(
             shape = JawShapes.Pill,
-            focusedBorderColor = if (isSelected) JawColors.TextPrimary else JawColors.FocusBorder,
+            focusedBorderColor = JawColors.FocusBorder,
+            isAccentFilled = isSelected,
             onClick = onClick
         )
     ) {

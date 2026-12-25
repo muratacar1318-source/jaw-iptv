@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.data.model.XtreamUserInfo
+import com.tivimax.player.data.preferences.ControlsTimeout
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.repository.clearOldTempFiles
 import com.tivimax.player.player.AspectRatioMode
@@ -83,7 +84,7 @@ enum class SettingsSection(val title: String, val icon: ImageVector, val subtitl
     PROFILES("Profiller", Icons.Default.Group, "Kişiye özel favori ve izleme geçmişi"),
     PLAYER("Oynatıcı", Icons.Default.Tune, "Dil, altyazı ve görüntü"),
     APPEARANCE("Görünüm", Icons.Default.Palette, "Tema, ekran düzeni ve cihaz türü"),
-    REMOTE("Kumanda", Icons.Default.SettingsRemote, "Tuşların TV rehberinde ve tam ekranda yaptığı işler"),
+    REMOTE("Kumanda ve ses", Icons.Default.SettingsRemote, "Tuş sesi ve tuşların yaptığı işler"),
     PARENTAL("Ebeveyn kilidi", Icons.Default.Security, "Yetişkin içerik koruması"),
     BACKUP_APP("Uygulama ve destek", Icons.Default.SystemUpdate, "Yeni sürüm, önbellek ve sorun bildirme")
 }
@@ -91,6 +92,13 @@ enum class SettingsSection(val title: String, val icon: ImageVector, val subtitl
 private val ListSections = listOf(SettingsSection.PLAYLISTS, SettingsSection.ACCOUNT, SettingsSection.PROFILES)
 private val WatchSections = listOf(SettingsSection.PLAYER, SettingsSection.APPEARANCE, SettingsSection.PARENTAL)
 private val AppSections = listOf(SettingsSection.BACKUP_APP)
+
+/** Sol menüdeki başlıklar; telefondaki gruplarla aynıdır, [SettingsSection.REMOTE] yalnız TV'de eklenir. */
+private fun railGroups(isTv: Boolean): List<Pair<String, List<SettingsSection>>> = listOf(
+    "Liste ve hesap" to ListSections,
+    "İzleme" to if (isTv) WatchSections + SettingsSection.REMOTE else WatchSections,
+    "Uygulama" to AppSections
+).map { (title, sections) -> title to sections.sortedBy { it.ordinal } }
 
 /** Bölüm adlarında hızlı gezerken aradan geçilen bölümler boşuna çizilmesin. */
 private const val SECTION_PREVIEW_DELAY_MS = 180L
@@ -102,7 +110,8 @@ private enum class PlayerDialogType {
     LIVE_BUFFER,
     VOD_BUFFER,
     DECODER_MODE,
-    ASPECT_RATIO
+    ASPECT_RATIO,
+    CONTROLS_TIMEOUT
 }
 
 private data class ThemeOption(
@@ -250,10 +259,10 @@ fun SettingsScreen(viewModel: MainViewModel) {
             }
 
             Row(modifier = Modifier.fillMaxSize()) {
-                // SOL RAY (260dp, sakin yüzey + ince sağ ayırıcı)
+                // SOL RAY (TV'de 288dp, tablette 260dp; sakin yüzey + ince sağ ayırıcı)
                 Column(
                     modifier = Modifier
-                        .width(260.dp)
+                        .width(if (isTv) 288.dp else 260.dp)
                         .fillMaxHeight()
                         .then(
                             if (isTv) {
@@ -290,28 +299,42 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        val sections = SettingsSection.entries.filter { isTv || it != SettingsSection.REMOTE }
-                        sections.forEach { section ->
-                            SettingsRailItem(
-                                title = section.title,
-                                subtitle = "",
-                                icon = section.icon,
-                                selected = selectedSection == section,
-                                onClick = { if (isTv) enterContent(section) else selectedSection = section },
-                                modifier = if (isTv) {
-                                    Modifier
-                                        .focusRequester(sectionRequesters.getValue(section))
-                                        .onFocusChanged { if (it.isFocused) focusedSection = section }
-                                } else Modifier
+                        val railSummaryOf: (SettingsSection) -> String = { section ->
+                            when (section) {
+                                SettingsSection.PROFILES -> activeProfileForSummary.name
+                                SettingsSection.PARENTAL -> if (storedParentalPin.isNotEmpty()) "Açık" else "Kapalı"
+                                SettingsSection.BACKUP_APP -> com.tivimax.player.BuildConfig.VERSION_NAME
+                                else -> ""
+                            }
+                        }
+                        railGroups(isTv).forEach { (groupTitle, sections) ->
+                            Text(
+                                text = groupTitle,
+                                color = JawColors.TextMuted,
+                                fontSize = JawText.Caption,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp)
                             )
+                            sections.forEach { section ->
+                                SettingsRailItem(
+                                    title = section.title,
+                                    icon = section.icon,
+                                    selected = selectedSection == section,
+                                    valueSummary = railSummaryOf(section),
+                                    onClick = { if (isTv) enterContent(section) else selectedSection = section },
+                                    modifier = if (isTv) {
+                                        Modifier
+                                            .focusRequester(sectionRequesters.getValue(section))
+                                            .onFocusChanged { if (it.isFocused) focusedSection = section }
+                                    } else Modifier
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                     }
@@ -693,7 +716,13 @@ private fun RenderSelectedSection(
         // Yalnız TV'de görünür
         SettingsSection.REMOTE -> {
             val remoteMap by viewModel.tvRemoteMap.collectAsState()
-            SettingsRemoteSection(remoteMap = remoteMap, onChange = { viewModel.setTvRemoteMap(it) })
+            val keySound by viewModel.keySound.collectAsState()
+            SettingsRemoteSection(
+                remoteMap = remoteMap,
+                onChange = { viewModel.setTvRemoteMap(it) },
+                keySound = keySound,
+                onKeySoundChange = { mode -> scope.launch { viewModel.preferences.setKeySound(mode) } }
+            )
         }
 
         // ==========================================
@@ -729,6 +758,8 @@ private fun RenderSelectedSection(
         SettingsSection.PLAYER -> {
             val defaultAudioLang by viewModel.defaultAudioLang.collectAsState()
             val defaultSubtitleLang by viewModel.defaultSubtitleLang.collectAsState()
+            val controlsTimeout by viewModel.controlsTimeout.collectAsState()
+            val autoNextEpisode by viewModel.autoNextEpisode.collectAsState()
             var openDialog by remember { mutableStateOf<PlayerDialogType?>(null) }
 
             val audioOptions = remember {
@@ -875,6 +906,20 @@ private fun RenderSelectedSection(
                         onDismiss = { openDialog = null }
                     )
                 }
+                PlayerDialogType.CONTROLS_TIMEOUT -> {
+                    SettingsSelectionDialog(
+                        title = "Düğmelerin ekranda kalması",
+                        subtitle = "Dokunmayınca oynatıcı düğmeleri ne kadar sonra gizlensin?",
+                        options = remember {
+                            ControlsTimeout.entries.map { SettingsChoiceItem(it, it.label, it.description) }
+                        },
+                        selectedValue = controlsTimeout,
+                        onSelect = { timeout ->
+                            scope.launch { viewModel.preferences.setControlsTimeout(timeout) }
+                        },
+                        onDismiss = { openDialog = null }
+                    )
+                }
                 null -> Unit
             }
 
@@ -931,6 +976,26 @@ private fun RenderSelectedSection(
                         onCheckedChange = { enabled ->
                             scope.launch { viewModel.preferences.setAutoStartLastChannel(enabled) }
                         }
+                    )
+                }
+
+                SettingsGroupCard(title = "İzlerken") {
+                    SettingsToggleRow(
+                        title = "Sonraki bölüme geç",
+                        subtitle = "Dizide bölüm bitince sıradaki kendiliğinden açılır",
+                        checked = autoNextEpisode,
+                        icon = Icons.Default.SkipNext,
+                        onCheckedChange = { enabled ->
+                            scope.launch { viewModel.preferences.setAutoNextEpisode(enabled) }
+                        }
+                    )
+                    SettingsGroupDivider()
+                    SettingsValueRow(
+                        title = "Düğmelerin ekranda kalması",
+                        subtitle = "Oynatıcı düğmelerinin gizlenme süresi",
+                        valueText = controlsTimeout.label.substringBefore(" ("),
+                        icon = Icons.Default.Timer,
+                        onClick = { openDialog = PlayerDialogType.CONTROLS_TIMEOUT }
                     )
                 }
 

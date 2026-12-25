@@ -553,7 +553,8 @@ private fun SearchFilterChip(
         },
         modifier = Modifier.dpadFocusable(
             shape = JawShapes.Pill,
-            focusedBorderColor = if (isSelected) Color.White else JawColors.FocusBorder,
+            focusedBorderColor = JawColors.FocusBorder,
+            isAccentFilled = isSelected,
             onClick = onClick,
             onFocusStateChange = { isFocused = it }
         )

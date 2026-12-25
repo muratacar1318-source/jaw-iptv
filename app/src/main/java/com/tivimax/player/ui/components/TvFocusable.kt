@@ -1,7 +1,6 @@
 package com.tivimax.player.ui.components
 
 import android.view.KeyEvent as AndroidKeyEvent
-import android.view.SoundEffectConstants
 import android.view.ViewConfiguration
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
@@ -32,6 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.ui.design.LocalKeySoundMode
+import com.tivimax.player.ui.design.jawInvertedFocusRing
+import com.tivimax.player.ui.design.playKeyClick
+import com.tivimax.player.ui.design.playKeyMove
 import com.tivimax.player.util.LocalIsTvDevice
 
 private class PendingClickHolder(
@@ -57,7 +60,9 @@ fun Modifier.dpadFocusable(
     onClick: (() -> Unit)? = null,
     onFocusStateChange: ((Boolean) -> Unit)? = null,
     drawFocusBorder: Boolean = true,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    // Zemini vurgu rengi (kırık beyaz) olan öğe: beyaz çerçeve görünmeyeceği için koyu halka çizilir
+    isAccentFilled: Boolean = false
 ): Modifier = composed {
     val isTv = LocalIsTvDevice.current
 
@@ -81,6 +86,7 @@ fun Modifier.dpadFocusable(
     }
 
     val view = LocalView.current
+    val keySound by rememberUpdatedState(LocalKeySoundMode.current)
     var isFocused by remember { mutableStateOf(false) }
     val clickHolder = remember { PendingClickHolder() }
     val currentOnClick by rememberUpdatedState(onClick)
@@ -88,12 +94,12 @@ fun Modifier.dpadFocusable(
     val currentOnFocusStateChange by rememberUpdatedState(onFocusStateChange)
 
     val performClick: () -> Unit = {
-        runCatching { view.playSoundEffect(SoundEffectConstants.CLICK) }
+        view.playKeyClick(keySound)
         currentOnClick?.invoke()
     }
 
     val performLongClick: () -> Unit = {
-        runCatching { view.playSoundEffect(SoundEffectConstants.CLICK) }
+        view.playKeyClick(keySound)
         currentOnLongClick?.invoke()
     }
 
@@ -103,7 +109,7 @@ fun Modifier.dpadFocusable(
         .onFocusChanged { state ->
             val nowFocused = state.isFocused
             if (nowFocused && !isFocused) {
-                runCatching { view.playSoundEffect(SoundEffectConstants.NAVIGATION_RIGHT) }
+                view.playKeyMove(keySound)
             }
             if (!nowFocused) {
                 clickHolder.pending = false
@@ -174,7 +180,11 @@ fun Modifier.dpadFocusable(
             }
         )
         .then(
-            if (isFocused && drawFocusBorder) Modifier.border(2.dp, focusedBorderColor, shape) else Modifier
+            when {
+                !isFocused || !drawFocusBorder -> Modifier
+                isAccentFilled -> Modifier.jawInvertedFocusRing(shape)
+                else -> Modifier.border(2.dp, focusedBorderColor, shape)
+            }
         )
 }
 

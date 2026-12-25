@@ -1668,7 +1668,7 @@ private fun VodMediaContentGrid(
                                         modifier = Modifier
                                             .height(40.dp)
                                             .dpadFocusable(
-                                                focusedBorderColor = Color.White,
+                                                isAccentFilled = true,
                                                 shape = JawShapes.Medium,
                                                 onClick = { viewModel.loadVodDetail(heroMovie) }
                                             )

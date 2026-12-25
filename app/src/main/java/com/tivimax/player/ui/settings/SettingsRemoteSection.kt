@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tivimax.player.data.preferences.KeySoundMode
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.tv.guide.TvRemoteAction
@@ -49,7 +51,22 @@ private val GuideKeys = listOf(
  * Açıklama satırları yalnız sayfa kaydırılabilsin diye odak alır.
  */
 @Composable
-internal fun SettingsRemoteSection(remoteMap: TvRemoteMap, onChange: (TvRemoteMap) -> Unit) {
+internal fun SettingsRemoteSection(
+    remoteMap: TvRemoteMap,
+    onChange: (TvRemoteMap) -> Unit,
+    keySound: KeySoundMode,
+    onKeySoundChange: (KeySoundMode) -> Unit
+) {
+    var showSoundDialog by remember { mutableStateOf(false) }
+    if (showSoundDialog) {
+        SettingsSelectionDialog(
+            title = "Tuş sesi",
+            options = remember { KeySoundMode.entries.map { SettingsChoiceItem(it, it.label, it.description) } },
+            selectedValue = keySound,
+            onSelect = onKeySoundChange,
+            onDismiss = { showSoundDialog = false }
+        )
+    }
     var editedSlot by remember { mutableStateOf<TvRemoteSlot?>(null) }
     val options = remember { TvRemoteAction.entries.map { SettingsChoiceItem(it, it.label, it.description) } }
 
@@ -65,6 +82,15 @@ internal fun SettingsRemoteSection(remoteMap: TvRemoteMap, onChange: (TvRemoteMa
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        SettingsGroupCard(title = "Ses") {
+            SettingsValueRow(
+                title = "Tuş sesi",
+                subtitle = "Kumandayla gezerken ve seçerken çıkan ses",
+                valueText = keySound.label,
+                icon = Icons.Default.VolumeUp,
+                onClick = { showSoundDialog = true }
+            )
+        }
         SettingsGroupCard(title = "Tam ekran yayında yön tuşları") {
             RemoteSlotRows(TvRemoteSlot.entries.filter { !it.isLong && !it.isColor }, remoteMap) { editedSlot = it }
         }

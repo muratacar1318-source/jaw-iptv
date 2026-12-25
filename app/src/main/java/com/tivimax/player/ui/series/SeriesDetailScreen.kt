@@ -71,6 +71,7 @@ import com.tivimax.player.util.episodeNameOnly
 import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeriesDetailScreen(
     series: SeriesStream,
@@ -428,7 +429,7 @@ fun SeriesDetailScreen(
                                     .fillMaxWidth()
                                     .height(JawSizes.ButtonHeightTv)
                                     .dpadFocusable(
-                                        focusedBorderColor = Color.White,
+                                        isAccentFilled = true,
                                         shape = JawShapes.Medium,
                                         onClick = { viewModel.playSeriesEpisode(primaryEp, series.name, resume = hasPrimaryProg) }
                                     )
@@ -798,105 +799,99 @@ fun SeriesDetailScreen(
 
                             // Aksiyon Butonları (tek odak + tek tıklama)
                             val actionShape = JawShapes.Medium
-                            LazyRow(
+                            // Sığmayan düğme ekranın dışına taşmaz, alt satıra iner
+                            FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                contentPadding = PaddingValues(vertical = 4.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 if (primaryEp != null) {
-                                    item(key = "ser_primary") {
-                                        Surface(
-                                            shape = actionShape,
-                                            color = JawColors.Accent,
-                                            modifier = Modifier
-                                                .height(JawSizes.ButtonHeightTv)
-                                                .focusRequester(playButtonFocusRequester)
-                                                .dpadFocusable(
-                                                    focusedBorderColor = Color.White,
-                                                    shape = actionShape,
-                                                    onClick = { viewModel.playSeriesEpisode(primaryEp, series.name, resume = hasPrimaryProg) }
-                                                )
+                                    Surface(
+                                        shape = actionShape,
+                                        color = JawColors.Accent,
+                                        modifier = Modifier
+                                            .height(JawSizes.ButtonHeightTv)
+                                            .focusRequester(playButtonFocusRequester)
+                                            .dpadFocusable(
+                                                isAccentFilled = true,
+                                                shape = actionShape,
+                                                onClick = { viewModel.playSeriesEpisode(primaryEp, series.name, resume = hasPrimaryProg) }
+                                            )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 22.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 22.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = JawColors.OnAccent, modifier = Modifier.size(21.dp))
-                                                Text(
-                                                    text = if (hasPrimaryProg) {
-                                                        "Devam et (S${primaryEp.season}:B${primaryEp.episodeNum})"
-                                                    } else {
-                                                        "İzle (S${primaryEp.season}:B${primaryEp.episodeNum})"
-                                                    },
-                                                    color = JawColors.OnAccent,
-                                                    fontSize = JawText.Body,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
+                                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = JawColors.OnAccent, modifier = Modifier.size(21.dp))
+                                            Text(
+                                                text = if (hasPrimaryProg) {
+                                                    "Devam et (S${primaryEp.season}:B${primaryEp.episodeNum})"
+                                                } else {
+                                                    "İzle (S${primaryEp.season}:B${primaryEp.episodeNum})"
+                                                },
+                                                color = JawColors.OnAccent,
+                                                fontSize = JawText.Body,
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         }
                                     }
                                 }
 
                                 if (!trailerUrl.isNullOrBlank()) {
-                                    item(key = "ser_trailer") {
-                                        var isFocused by remember { mutableStateOf(false) }
-                                        Surface(
-                                            shape = actionShape,
-                                            color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
-                                            modifier = Modifier
-                                                .height(JawSizes.ButtonHeightTv)
-                                                .dpadFocusable(
-                                                    focusedBorderColor = JawColors.FocusBorder,
-                                                    shape = actionShape,
-                                                    onClick = { openTrailer(context, trailerUrl) },
-                                                    onFocusStateChange = {
-                                                        isFocused = it
-                                                        if (it) userMovedFocus = true
-                                                    }
-                                                )
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 18.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
-                                                Text("Fragman", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                item(key = "ser_fav") {
                                     var isFocused by remember { mutableStateOf(false) }
                                     Surface(
-                                        shape = CircleShape,
-                                        color = when {
-                                            isFavorite -> JawColors.Gold.copy(alpha = 0.18f)
-                                            isFocused -> JawColors.SurfaceVariant
-                                            else -> JawColors.SurfaceElevated.copy(alpha = 0.78f)
-                                        },
+                                        shape = actionShape,
+                                        color = if (isFocused) JawColors.SurfaceVariant else JawColors.SurfaceElevated.copy(alpha = 0.78f),
                                         modifier = Modifier
-                                            .size(JawSizes.ButtonHeightTv)
+                                            .height(JawSizes.ButtonHeightTv)
                                             .dpadFocusable(
                                                 focusedBorderColor = JawColors.FocusBorder,
-                                                shape = CircleShape,
-                                                onClick = { viewModel.toggleFavoriteSeries(series.seriesId.toString()) },
+                                                shape = actionShape,
+                                                onClick = { openTrailer(context, trailerUrl) },
                                                 onFocusStateChange = {
                                                     isFocused = it
                                                     if (it) userMovedFocus = true
                                                 }
                                             )
                                     ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                                                contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                                                tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
-                                                modifier = Modifier.size(20.dp)
-                                            )
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 18.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(Icons.Default.PlayCircleOutline, contentDescription = null, tint = JawColors.TextPrimary, modifier = Modifier.size(18.dp))
+                                            Text("Fragman", color = JawColors.TextPrimary, fontSize = JawText.Secondary, fontWeight = FontWeight.SemiBold)
                                         }
+                                    }
+                                }
+
+                                var isFocused by remember { mutableStateOf(false) }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = when {
+                                        isFavorite -> JawColors.Gold.copy(alpha = 0.18f)
+                                        isFocused -> JawColors.SurfaceVariant
+                                        else -> JawColors.SurfaceElevated.copy(alpha = 0.78f)
+                                    },
+                                    modifier = Modifier
+                                        .size(JawSizes.ButtonHeightTv)
+                                        .dpadFocusable(
+                                            focusedBorderColor = JawColors.FocusBorder,
+                                            shape = CircleShape,
+                                            onClick = { viewModel.toggleFavoriteSeries(series.seriesId.toString()) },
+                                            onFocusStateChange = {
+                                                isFocused = it
+                                                if (it) userMovedFocus = true
+                                            }
+                                        )
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                            contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
+                                            tint = if (isFavorite) JawColors.Gold else JawColors.TextPrimary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                             }

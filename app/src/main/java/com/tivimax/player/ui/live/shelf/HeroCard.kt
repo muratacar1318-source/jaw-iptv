@@ -255,7 +255,7 @@ fun HeroCard(
                                     .then(
                                         if (isTv) {
                                             Modifier.dpadFocusable(
-                                                focusedBorderColor = Color.White,
+                                                isAccentFilled = true,
                                                 shape = JawShapes.Medium,
                                                 onClick = { onPlay(channel) }
                                             )

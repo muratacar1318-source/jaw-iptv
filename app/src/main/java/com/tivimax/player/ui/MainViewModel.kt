@@ -42,7 +42,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.tivimax.player.data.preferences.ControlsTimeout
 import com.tivimax.player.data.preferences.EpisodeRef
+import com.tivimax.player.data.preferences.KeySoundMode
 import com.tivimax.player.data.preferences.WatchProgress
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -556,6 +558,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val vodInfoCache = object : LinkedHashMap<Int, CachedVodInfo>(48, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, CachedVodInfo>?) = size > DETAIL_CACHE_SIZE
     }
+    /** TV ana sayfası: imlecin durduğu filmin konusu, türü ve görseli (film kimliğiyle). */
+    val focusedVodInfo = MutableStateFlow<Pair<Int, VodDetailInfo>?>(null)
     private val seriesInfoCache = object : LinkedHashMap<Int, SeriesInfoResponse>(48, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, SeriesInfoResponse>?) = size > DETAIL_CACHE_SIZE
     }
@@ -1014,6 +1018,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val autoFrameRate = preferences.autoFrameRateFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     /** Hafif kip: zayıf cihazlarda kare hızı eşleme, donmuş görüntü denetimi, çoklu ekran, animasyonlar ve detay ön yüklemesi kapanır. */
     val lightMode = preferences.lightModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val keySound = preferences.keySoundFlow.stateIn(viewModelScope, SharingStarted.Eagerly, KeySoundMode.OFF)
+    /** Bölüm bitince sonrakine kendiliğinden geçilsin mi? */
+    val autoNextEpisode = preferences.autoNextEpisodeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val controlsTimeout = preferences.controlsTimeoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, ControlsTimeout.NORMAL)
     /** Yayın tam ekranken kumanda tuşlarının yaptığı işler. */
     val tvRemoteMap = preferences.tvRemoteMapFlow.map { TvRemoteMap.decode(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, TvRemoteMap())
@@ -1812,6 +1820,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         seriesDetailJob?.cancel()
         detailPrefetchJob?.cancel()
         vodInfoCache.clear()
+        focusedVodInfo.value = null
         seriesInfoCache.clear()
         channelEpgJob?.cancel()
         playJob?.cancel()
@@ -2128,6 +2137,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         authResp.userInfo?.let { userInfo.value = it }
                         account.resetRefreshThrottle()
                         vodInfoCache.clear()
+                        focusedVodInfo.value = null
                         seriesInfoCache.clear()
                         repository.updateCredentials(cleanServer, newUsername, newPassword)
                         navigateTo(Screen.PlaylistSync, addToBackStack = false)
@@ -2304,6 +2314,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val isActive = id == playlistRepository.getActivePlaylistId()
             if (isActive && urlChanged) {
                 vodInfoCache.clear()
+                focusedVodInfo.value = null
                 seriesInfoCache.clear()
                 navigateTo(Screen.PlaylistSync, addToBackStack = false)
                 startPlaylistSync(fromStep = 1)
@@ -3228,7 +3239,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** TV: afişe odaklanıldığında film bilgisini sessizce önceden çeker; OK'a basınca detay hazır açılır. */
     fun prefetchVodDetail(vod: VodStream) {
-        if (isDemoMode || lightMode.value || vodInfoCache.containsKey(vod.streamId)) return
+        if (isDemoMode || lightMode.value) return
+        vodInfoCache[vod.streamId]?.let { cached ->
+            detailPrefetchJob?.cancel()
+            cached.response.info?.let { focusedVodInfo.value = vod.streamId to it }
+            return
+        }
         detailPrefetchJob?.cancel()
         detailPrefetchJob = viewModelScope.launch {
             delay(DETAIL_PREFETCH_DWELL_MS)
@@ -3236,6 +3252,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (!vodInfoCache.containsKey(vod.streamId)) {
                     vodInfoCache[vod.streamId] = CachedVodInfo(res, enriched = false)
                 }
+                res.info?.let { focusedVodInfo.value = vod.streamId to it }
             }
         }
     }
