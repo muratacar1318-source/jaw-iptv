@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.SwapVert
 import com.tivimax.player.ui.design.JawButton
 import com.tivimax.player.ui.design.JawButtonVariant
+import com.tivimax.player.ui.live.UniqueChannels
 import com.tivimax.player.ui.live.groups.AddToGroupDialog
 import com.tivimax.player.ui.live.groups.ChannelReorderPane
 import com.tivimax.player.ui.live.groups.LiveGroupManagerDialog
@@ -161,6 +162,16 @@ fun LiveTvModernPortraitLayout(
         }
     }
 
+    // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
+    val selectCategory: (String) -> Unit = { id ->
+        onSearchQueryChange("")
+        if (id == "favorites") {
+            viewModel.selectedLiveCategory.value = "favorites"
+        } else {
+            viewModel.loadLiveStreams(id)
+        }
+    }
+
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
 
@@ -184,10 +195,20 @@ fun LiveTvModernPortraitLayout(
         launch { gridState.scrollToItem(0) }
     }
 
+    // Arama ya da sıralama değişince baştan başlanır; dönüşte ve döndürmede ikisi de aynı kaldığı için konum korunur
+    val orderKey = "${currentSort.name}|$searchQuery"
+    var shownOrder by rememberSaveable { mutableStateOf(orderKey) }
+    LaunchedEffect(orderKey) {
+        if (shownOrder == orderKey) return@LaunchedEffect
+        shownOrder = orderKey
+        listState.requestScrollToItem(0)
+        gridState.requestScrollToItem(0)
+    }
+
     // Kategorilerde aramayı ViewModel arka planda yapar; burada yalnız kısa listeler süzülür
     val uniqueChannels = remember(displayedChannels) {
         // Kart anahtarı yalnız kanal kimliğidir; yinelenen kimlik listeyi çökertir
-        displayedChannels.distinctBy { it.streamId }
+        UniqueChannels.of(displayedChannels)
     }
     val filteredChannels = remember(uniqueChannels, searchQuery, selectedCategory) {
         if (searchQuery.isBlank() || (selectedCategory != "favorites" && selectedCategory != "recents")) {
@@ -390,13 +411,7 @@ fun LiveTvModernPortraitLayout(
             favoriteChannelsCount = favoriteIds.size,
             groupCategories = liveGroupCategories,
             onOpenGroups = { showGroupManager = true },
-            onCategorySelected = { catId ->
-                if (catId == "favorites") {
-                    viewModel.selectedLiveCategory.value = "favorites"
-                } else {
-                    viewModel.loadLiveStreams(catId)
-                }
-            },
+            onCategorySelected = selectCategory,
             onOpenAllCategories = { showCategorySheet = true }
         )
 
@@ -716,13 +731,7 @@ fun LiveTvModernPortraitLayout(
         CategorySelectorBottomSheet(
             categories = liveGroupCategories + categories,
             selectedCategory = selectedCategory,
-            onCategorySelected = { categoryId ->
-                if (categoryId == "favorites") {
-                    viewModel.selectedLiveCategory.value = "favorites"
-                } else {
-                    viewModel.loadLiveStreams(categoryId)
-                }
-            },
+            onCategorySelected = selectCategory,
             onDismiss = { showCategorySheet = false }
         )
     }

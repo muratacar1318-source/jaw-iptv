@@ -73,6 +73,8 @@ import com.tivimax.player.ui.catalog.TvPinnedShelfScroll
 import com.tivimax.player.ui.catalog.TvPosterShelf
 import com.tivimax.player.ui.catalog.TV_CATALOG_COLUMNS
 import com.tivimax.player.ui.catalog.TvCatalogLayout
+import com.tivimax.player.ui.catalog.UnfinishedSetupState
+import com.tivimax.player.ui.catalog.isSetupUnfinished
 import com.tivimax.player.data.preferences.UserPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -87,6 +89,10 @@ private data class VodShelfData(
 
 /** Son hesaplanan raflar. Ekrana dönünce liste aynıysa bekleme simgesi olmadan hemen çizilir. */
 private var lastShelfData: Triple<List<VodStream>, List<CategoryUiItem>, VodShelfData>? = null
+
+internal fun releaseVodShelfData() {
+    lastShelfData = null
+}
 
 /** Kategori raflarını arka planda hazırlar. */
 @Composable
@@ -217,13 +223,19 @@ fun VodScreen(viewModel: MainViewModel) {
         }
     }
 
+    // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
+    val selectCategory: (String) -> Unit = { id ->
+        viewModel.setVodSearchQuery("")
+        viewModel.loadVodStreams(id)
+    }
+
     if (showCategorySheet) {
         MediaCategoryBottomSheet(
             title = "Film türleri",
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             totalCount = totalVodCount,
-            onCategorySelected = { viewModel.loadVodStreams(it) },
+            onCategorySelected = selectCategory,
             onDismissRequest = { showCategorySheet = false }
         )
     }
@@ -237,7 +249,7 @@ fun VodScreen(viewModel: MainViewModel) {
             selectedCategoryId = selectedCategory,
             onSelect = { catId ->
                 showShelfCategoryPicker = false
-                viewModel.loadVodStreams(catId)
+                selectCategory(catId)
             },
             onDismiss = { showShelfCategoryPicker = false }
         )
@@ -276,7 +288,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                 .dpadFocusable(
                                     shape = CircleShape,
                                     focusedBorderColor = JawColors.FocusBorder,
-                                    onClick = { viewModel.loadVodStreams("all") }
+                                    onClick = { selectCategory("all") }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -388,7 +400,7 @@ fun VodScreen(viewModel: MainViewModel) {
                                         viewModel.setVodUseShelfMode(false)
                                     } else {
                                         viewModel.setVodUseShelfMode(true)
-                                        if (hasActiveCategory) viewModel.loadVodStreams("all")
+                                        if (hasActiveCategory || hasSearch) selectCategory("all")
                                     }
                                 }
                             ),
@@ -523,7 +535,8 @@ fun VodScreen(viewModel: MainViewModel) {
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             isContentReady = isGridListReady && !isLoading,
-            onCategorySelected = { viewModel.loadVodStreams(it) },
+            isSearching = hasSearch,
+            onCategorySelected = selectCategory,
             onManageCategories = { showCategoryDialog = true },
             categoryFooter = { ParentalLockRow(viewModel, hasAdultVod) },
             actions = {
@@ -838,7 +851,7 @@ fun VodScreen(viewModel: MainViewModel) {
                 CategorySidebar(
                     categories = uiCategories,
                     selectedCategoryId = selectedCategory,
-                    onCategorySelected = { viewModel.loadVodStreams(it) },
+                    onCategorySelected = selectCategory,
                     title = "Türler",
                     totalCount = totalVodCount,
                     allLabel = "Tüm filmler",
@@ -1527,7 +1540,8 @@ private fun VodMediaContentGrid(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            if (isLoading) {
+            // Liste daha okunmadıysa "film yok" yerine yükleniyor görünür
+            if (isLoading || (filteredMovies.isEmpty() && viewModel.vodStreamsKey.collectAsState().value == null)) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = JawColors.Accent)
                 }
@@ -1559,6 +1573,8 @@ private fun VodMediaContentGrid(
                                 actionLabel = "Tekrar dene",
                                 onAction = { viewModel.loadVodStreams(selectedCategory) }
                             )
+                        } else if (selectedCategory == "all" && isSetupUnfinished(viewModel.activePlaylist.collectAsState().value)) {
+                            UnfinishedSetupState(viewModel, "Filmler")
                         } else {
                             JawEmptyState(
                                 icon = Icons.Default.FolderOpen,

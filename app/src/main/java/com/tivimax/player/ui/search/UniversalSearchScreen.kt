@@ -226,6 +226,9 @@ fun UniversalSearchScreen(
         searchFocusRequester.requestFocusSafely()
     }
 
+    // TV'de basılan düğme ekrandan kalkacaksa odak önce arama kutusuna geçer, boşta kalmaz
+    val focusSearchOnTv = { if (isTv) searchFocusRequester.requestFocusSafely() }
+
     val totalCount = liveResults.size + vodResults.size + seriesResults.size
 
     Scaffold(
@@ -326,7 +329,10 @@ fun UniversalSearchScreen(
                                         .dpadFocusable(
                                             shape = JawShapes.Pill,
                                             focusedBorderColor = JawColors.FocusBorder,
-                                            onClick = { viewModel.setUniversalSearchQuery("") }
+                                            onClick = {
+                                                focusSearchOnTv()
+                                                viewModel.setUniversalSearchQuery("")
+                                            }
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -437,11 +443,18 @@ fun UniversalSearchScreen(
                     EmptyAndRecentState(
                         recentSearches = recentSearches,
                         onSearchClick = {
+                            focusSearchOnTv()
                             viewModel.setUniversalSearchQuery(it)
                             viewModel.saveRecentSearch(it)
                         },
-                        onRemoveClick = { viewModel.removeRecentSearch(it) },
-                        onClearAll = { viewModel.clearRecentSearches() }
+                        onRemoveClick = {
+                            focusSearchOnTv()
+                            viewModel.removeRecentSearch(it)
+                        },
+                        onClearAll = {
+                            focusSearchOnTv()
+                            viewModel.clearRecentSearches()
+                        }
                     )
                 }
 

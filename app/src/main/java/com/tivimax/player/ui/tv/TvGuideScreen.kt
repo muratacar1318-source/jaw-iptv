@@ -79,6 +79,8 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 private const val HOUR_SEC = 3600L
 
@@ -124,7 +126,12 @@ private fun TvGuideContent(
     val channels = rememberTvChannels(viewModel, refreshKey = videoHost.isFullScreen)
     val groupList = rememberTvGroups(viewModel)
     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
-    val isLoading by viewModel.liveLoading.collectAsState()
+    val isDownloading by viewModel.liveLoading.collectAsState()
+    val listKey by viewModel.liveStreamsKey.collectAsState()
+    val loadFailed by viewModel.liveLoadFailed.collectAsState()
+    // Kayıtlı kanallar okunana dek "kanal yok" yazılmasın; favoriler ve son izlenenler kendi listelerinden gelir
+    val isLoading = isDownloading || (listKey == null && channels.isEmpty() && !loadFailed &&
+        selectedCategory != "favorites" && selectedCategory != "recents")
     val favoriteIds by viewModel.favoriteLiveIds.collectAsState()
     val playing by viewModel.activePreviewChannel.collectAsState()
     val currentScreen by viewModel.currentScreen.collectAsState()
@@ -180,6 +187,22 @@ private fun TvGuideContent(
     LaunchedEffect(Unit) {
         val previous = viewModel.activePreviewChannel.value
         if (previous != null && !viewModel.playerManager.isPlaying.value) viewModel.previewChannel(previous, recordRecent = false)
+    }
+    // Açılışta yayın, binlerce kanalın okunmasını beklemeden son izlenen kanalla başlar. Bu liste kategoriler
+    // okunup +18 ve gizli kategoriler süzülmeden dolmaz. Geçmiş yoksa aşağıdaki yol ilk kanalı açar.
+    LaunchedEffect(Unit) {
+        // "Son kanalla açıl" kanalı kendisi açar; aynı yayına iki kez bağlanılmasın
+        if (viewModel.preferences.autoStartLastChannelFlow.first()) return@LaunchedEffect
+        viewModel.recentChannels.map { it.isNotEmpty() }.distinctUntilChanged().collect { hasRecents ->
+            if (!hasRecents) return@collect
+            val hidden = viewModel.preferences.lockedCategoriesFlow.first()
+            viewModel.showProfileSelect.first { !it }
+            if (viewModel.activePreviewChannel.value != null || viewModel.selectedLiveCategory.value != "all") return@collect
+            val last = viewModel.recentChannels.value.firstOrNull {
+                it.categoryId !in hidden && it.categoryId !in viewModel.blockedLiveCategoryIds.value
+            } ?: return@collect
+            viewModel.previewChannel(last, recordRecent = false)
+        }
     }
     LaunchedEffect(channels.isNotEmpty()) {
         if (viewModel.activePreviewChannel.value == null && channels.isNotEmpty()) {
@@ -252,6 +275,8 @@ private fun TvGuideContent(
         menu = null
         state.showGrid()
         if (playing?.streamId != channel.streamId) viewModel.playLiveChannel(channel)
+        // Durdur tuşu ya da uyku zamanlayıcısı kapattıysa aynı kanal yeniden başlar; oynayan yayına dokunmaz
+        else viewModel.playerManager.play()
         isFullScreen = true
     }
 
@@ -377,8 +402,12 @@ private fun TvGuideContent(
             viewModel.recentChannels.value.firstOrNull { it.streamId != playing?.streamId }?.let { viewModel.previewChannel(it) }
             return
         }
-        // Gruplarda gezinirken yeni liste daha gelmemiş olabilir; imleç o gelince oynayan kanala oturur
-        if (state.layer == TvGuideLayer.GRID) isCursorPending = false
+        // Açılış yayını kanal listesinden önce başlar: satırlar gelmeden basılan OK onu tam ekran yapar
+        if (key == TvKey.OK && !isLong && state.layer == TvGuideLayer.GRID && channels.isEmpty() && isLoading) {
+            return handle(TvGuideIntent.ReturnToPlaying)
+        }
+        // Yeni liste daha gelmemiş olabilir; imleç o gelince oynayan kanala ve şimdiki zamana oturur
+        if (state.layer == TvGuideLayer.GRID && channels.isNotEmpty()) isCursorPending = false
         val now = nowSec
         val data = object : TvGuideData {
             override val nowSec = now
@@ -415,6 +444,8 @@ private fun TvGuideContent(
             viewModel = viewModel,
             channel = activeChannel,
             videoHost = videoHost,
+            guideChannels = channels,
+            guideChannelItems = channelItems,
             onCloseFullScreen = {
                 isFullScreen = false
                 isCursorPending = true

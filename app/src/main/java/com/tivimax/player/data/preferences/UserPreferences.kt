@@ -131,6 +131,11 @@ class UserPreferences(private val context: Context) {
             }
         }
 
+        private const val SHRUNK_SYNC_PREFIX = "shrunk_sync__"
+
+        /** Küçülen listenin ilk görülen sayısı (veritabanı ve içerik türü başına). */
+        fun shrunkSyncKey(dbName: String, label: String): String = "$SHRUNK_SYNC_PREFIX${dbName}__$label"
+
         /** G-075: Aktif profil kimliği (küresel anahtar; ProfileRepository ile aynı). */
         val KEY_ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
         private const val MAIN_PROFILE = "main"
@@ -283,7 +288,7 @@ class UserPreferences(private val context: Context) {
 
     val activePlaylistIdFlow: Flow<String> = context.appDataStore.data.map { prefs ->
         prefs[KEY_ACTIVE_PLAYLIST_ID] ?: "default"
-    }
+    }.distinctUntilChanged() // Her ayar kaydında bu akışa bağlı akışlar baştan kurulmasın
 
     suspend fun getActivePlaylistId(): String = activePlaylistIdFlow.first()
 
@@ -404,6 +409,14 @@ class UserPreferences(private val context: Context) {
     suspend fun setEpgLastSyncMs(ms: Long, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
         context.appDataStore.edit { it[longPreferencesKey(keyFor("epg_last_sync", plId))] = ms }
+    }
+
+    /** Toplu rehberin son başarısız indirme anı (ms); yoksa 0. */
+    suspend fun getEpgLastFailureMs(playlistId: String): Long =
+        context.appDataStore.data.first()[longPreferencesKey(keyFor("epg_last_failure", playlistId))] ?: 0L
+
+    suspend fun setEpgLastFailureMs(ms: Long, playlistId: String) {
+        context.appDataStore.edit { it[longPreferencesKey(keyFor("epg_last_failure", playlistId))] = ms }
     }
 
     suspend fun setPlaylistAutoUpdateHours(hours: Int) {
@@ -771,9 +784,15 @@ class UserPreferences(private val context: Context) {
         }
     }
 
-    /** Kanalı son izlenenlerin başına ekler; kayıttaki öteki kanallar (kilitli olanlar dahil) korunur. */
-    suspend fun addRecentLiveChannel(streamId: Int) {
-        val key = stringPreferencesKey(personalKey("recent_live_channels_json", getActivePlaylistId(), getActiveProfileId()))
+    /**
+     * Açılan kanalı tek kayıtta hem "son kanal" yapar hem son izlenenlerin başına ekler; kayıttaki öteki
+     * kanallar (kilitli olanlar dahil) korunur.
+     */
+    suspend fun recordPlayedLiveChannel(streamId: Int) {
+        val plId = getActivePlaylistId()
+        val profileId = getActiveProfileId()
+        val key = stringPreferencesKey(personalKey("recent_live_channels_json", plId, profileId))
+        val lastKey = intPreferencesKey(personalKey("last_played_stream_id", plId, profileId))
         context.appDataStore.edit { prefs ->
             val saved: List<Int> = try {
                 gson.fromJson<List<Int>>(prefs[key] ?: "[]", object : TypeToken<List<Int>>() {}.type) ?: emptyList()
@@ -781,6 +800,7 @@ class UserPreferences(private val context: Context) {
                 emptyList()
             }
             prefs[key] = gson.toJson((listOf(streamId) + saved).distinct().take(20))
+            prefs[lastKey] = streamId
         }
     }
 
@@ -962,12 +982,6 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setAutoStartLastChannel(enabled: Boolean) {
         context.appDataStore.edit { it[KEY_AUTO_START_LAST_CHANNEL] = enabled }
-    }
-
-    suspend fun setLastPlayedStreamId(streamId: Int, playlistId: String? = null) {
-        val plId = playlistId ?: getActivePlaylistId()
-        val key = intPreferencesKey(personalKey("last_played_stream_id", plId, getActiveProfileId()))
-        context.appDataStore.edit { it[key] = streamId }
     }
 
     val deviceModeFlow: Flow<DeviceMode?> = context.appDataStore.data.map { prefs ->
@@ -1154,7 +1168,7 @@ class UserPreferences(private val context: Context) {
             REMINDERS_BASE,
             "live_channel_groups_json", "favorite_live_order_json", // G-081
             "last_played_stream_id",
-            "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "playlist_full_sync",
+            "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "epg_last_failure", "playlist_full_sync",
             "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at"
         )
         context.appDataStore.edit { prefs ->
@@ -1166,6 +1180,8 @@ class UserPreferences(private val context: Context) {
                     prefs.remove(k)
                 }
             }
+            val shrunkPrefix = shrunkSyncKey(com.tivimax.player.data.playlist.PlaylistRepository.dbNameFor(playlistId), "")
+            prefs.asMap().keys.filter { it.name.startsWith(shrunkPrefix) }.forEach { prefs.remove(it) }
         }
     }
 }

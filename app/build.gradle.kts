@@ -35,8 +35,8 @@ android {
         applicationId = "com.tivimax.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 83
-        versionName = "2.5.4"
+        versionCode = 84
+        versionName = "2.6.0"
 
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
 
@@ -70,6 +70,10 @@ android {
             }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+    androidResources {
+        // Kitaplıkların getirdiği 80 kadar dilin metinleri pakete girmesin
+        localeFilters += listOf("tr")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

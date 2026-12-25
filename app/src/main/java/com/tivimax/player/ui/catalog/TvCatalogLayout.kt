@@ -70,6 +70,7 @@ internal fun TvCatalogLayout(
     categories: List<CategoryUiItem>,
     selectedCategoryId: String,
     isContentReady: Boolean,
+    isSearching: Boolean,
     onCategorySelected: (String) -> Unit,
     onManageCategories: () -> Unit,
     categoryFooter: @Composable () -> Unit,
@@ -121,6 +122,12 @@ internal fun TvCatalogLayout(
         isBrowsing = false
         if (id != selectedId) onCategorySelected(id)
         isContentRequested = true
+    }
+
+    fun clickCategory(id: String) {
+        // Arama sonucundayken seçili kategoriye basmak da o kategorinin kendi listesini açar
+        if (isSearching && id == selectedId) onCategorySelected(id)
+        openCategory(id)
     }
 
     fun focusCategories() {
@@ -191,7 +198,7 @@ internal fun TvCatalogLayout(
                         .dpadFocusable(
                             shape = JawShapes.Pill,
                             drawFocusBorder = false,
-                            onClick = { openCategory(row.id) },
+                            onClick = { clickCategory(row.id) },
                             onLongClick = onManageCategories,
                             onFocusStateChange = { focused ->
                                 isFocused = focused
@@ -204,7 +211,7 @@ internal fun TvCatalogLayout(
                         isFocused = isFocused,
                         isSelected = isSelected,
                         trailing = if (row.count > 0) row.count.toString() else "",
-                        onTap = { openCategory(row.id) }
+                        onTap = { clickCategory(row.id) }
                     )
                 }
             }

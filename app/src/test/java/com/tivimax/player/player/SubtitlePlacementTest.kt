@@ -3,10 +3,49 @@ package com.tivimax.player.player
 import androidx.media3.common.text.Cue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SubtitlePlacementTest {
+    private fun numbered(text: String, line: Float, position: Float) = Cue.Builder()
+        .setText(text)
+        .setLine(line, Cue.LINE_TYPE_NUMBER)
+        .setPosition(position)
+        .setPositionAnchor(Cue.ANCHOR_TYPE_START)
+        .build()
+
+    private fun groupTexts(cues: List<Cue>) = SubtitlePlacement.bottomGroups(cues).map { group -> group.map { it.text.toString() } }
+
+    @Test
+    fun `girintisi farkli alt satirlar satir sirasiyla tek grupta toplanir`() {
+        val cues = listOf(numbered("dort", -1f, 0.4f), numbered("bir", -4f, 0.1f), numbered("uc", -2f, 0.3f), numbered("iki", -3f, 0.2f))
+        assertEquals(listOf(listOf("bir", "iki", "uc", "dort")), groupTexts(cues))
+    }
+
+    @Test
+    fun `ustteki satir ve tek basina yukaridaki satir gruba girmez`() {
+        val cues = listOf(numbered("ust", 0f, 0.1f), numbered("alt", -2f, 0.3f), numbered("uzak", -9f, 0.2f))
+        assertEquals(listOf(listOf("alt")), groupTexts(cues))
+        assertEquals(emptyList<List<String>>(), groupTexts(listOf(numbered("yalniz", -5f, 0.1f))))
+    }
+
+    @Test
+    fun `satir numarasi olmayan yazilar yatay yerine gore ayri kalir`() {
+        val left = Cue.Builder().setText("sol").setPosition(0.2f).build()
+        val right = Cue.Builder().setText("sag").setPosition(0.8f).build()
+        assertEquals(listOf(listOf("sol"), listOf("sag")), groupTexts(listOf(left, right)))
+    }
+
+    @Test
+    fun `alttan kesintisiz blok`() {
+        assertEquals(-5f, SubtitlePlacement.bottomBlockTop(listOf(-2f to 1, -3f to 1, -4f to 1, -5f to 1))!!, 0f)
+        // İki satırlık yazı bir üstteki satırı da kaplar
+        assertEquals(-5f, SubtitlePlacement.bottomBlockTop(listOf(-3f to 2, -5f to 1))!!, 0f)
+        assertEquals(-3f, SubtitlePlacement.bottomBlockTop(listOf(-3f to 1, -5f to 1))!!, 0f)
+        assertNull(SubtitlePlacement.bottomBlockTop(listOf(-4f to 1, 2f to 1)))
+    }
+
     @Test
     fun `butun boylar yuzde yirmi buyuk`() {
         assertEquals(16.8f, SubtitlePlacement.textSp("14"), 0.01f)

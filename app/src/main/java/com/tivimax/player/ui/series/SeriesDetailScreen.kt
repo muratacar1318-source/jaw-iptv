@@ -61,6 +61,7 @@ import com.tivimax.player.ui.vod.DetailScrolledBar
 import com.tivimax.player.ui.vod.MobileSecondaryActionButton
 import com.tivimax.player.ui.vod.JawBackButton
 import com.tivimax.player.ui.vod.DetailHeading
+import com.tivimax.player.ui.vod.DetailFullPlot
 import com.tivimax.player.ui.vod.DetailInfoPanel
 import com.tivimax.player.ui.vod.DetailFactRow
 import com.tivimax.player.ui.vod.formatVodDuration
@@ -737,10 +738,8 @@ fun SeriesDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(22.dp)
             ) {
                 item(key = "series_back") {
-                    JawBackButton(
-                        onClick = onBack,
-                        onFocusStateChange = { if (it) userMovedFocus = true }
-                    )
+                    // Açılışta sistem odağı kendiliğinden buraya verebilir; kullanıcı taşımış sayılmaz
+                    JawBackButton(onClick = onBack)
                 }
 
                 // HERO BÖLÜMÜ
@@ -917,13 +916,15 @@ fun SeriesDetailScreen(
                 }
 
                 // Yumuşak tonal bilgi paneli
-                if (factRows.isNotEmpty()) {
+                if (factRows.isNotEmpty() || (isTv && plot != null)) {
                     item(key = "series_facts_panel") {
                         DetailInfoPanel(
                             modifier = Modifier.fillMaxWidth(),
                             spacing = 10.dp
                         ) {
                             DetailHeading(title = "Dizi bilgileri")
+                            // Üstteki özet kısaltılır ve kumandayla açılamaz; tamamı burada okunur
+                            if (isTv && plot != null) DetailFullPlot(plot)
                             factRows.forEach { (label, value) ->
                                 DetailFactRow(label = label, value = value)
                             }

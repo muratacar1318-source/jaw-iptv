@@ -1,5 +1,7 @@
 package com.tivimax.player.ui.components
 
+import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,9 +80,19 @@ private fun ProgramReminderBanner(
         onDismiss()
     }
 
+    // Kart odaktayken Geri yalnız kartı kapatır, arkadaki ekrana geçmez
+    BackHandler(enabled = isTv, onBack = onDismiss)
+
     Box(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
+                // Eski Android TV'lerde sistem ilk Geri'yi odağı almak için harcar; tuş burada karşılanır
+                .onPreviewKeyEvent { event ->
+                    val key = event.nativeKeyEvent
+                    if (!isTv || key.keyCode != KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
+                    if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) onDismiss()
+                    true
+                }
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = if (isTv) 24.dp else 12.dp)

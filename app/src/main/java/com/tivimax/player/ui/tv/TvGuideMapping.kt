@@ -189,6 +189,8 @@ internal fun rememberTvGroups(viewModel: MainViewModel): TvGroupList {
             add(TvGroupUi("favorites", "Favoriler", favorites.size, Icons.Default.Star))
             add(TvGroupUi("recents", "Son izlenenler", recents.size, Icons.Default.History))
             ownGroups.forEach { add(TvGroupUi(it.categoryId, it.categoryName, it.itemCount, Icons.Default.Folder)) }
+            // Kategoriler okunana dek seçili grup listede bulunsun; yoksa imleç Favoriler'e düşer
+            if (categories.none { it.categoryId == "all" }) add(TvGroupUi("all", "Tüm kanallar", 0))
             categories.forEach { category ->
                 val name = if (category.categoryId == "all") "Tüm kanallar" else category.categoryName
                 add(TvGroupUi(category.categoryId, name, category.itemCount))

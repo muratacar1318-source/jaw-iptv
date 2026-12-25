@@ -11,6 +11,7 @@ import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.preferences.appDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -236,10 +237,11 @@ class PlaylistRepository(private val context: Context) {
         }
     }
 
-    val playlistsFlow: Flow<List<Playlist>> = context.appDataStore.data.map { prefs ->
-        val json = prefs[KEY_PLAYLISTS]
-        parsePlaylists(json)
-    }
+    // Her ayar kaydında yeniden yayınlanır; liste değişmediyse ayrıştırma yinelenmez
+    val playlistsFlow: Flow<List<Playlist>> = context.appDataStore.data
+        .map { prefs -> prefs[KEY_PLAYLISTS] }
+        .distinctUntilChanged()
+        .map { json -> parsePlaylists(json) }
 
     val activePlaylistIdFlow: Flow<String> = context.appDataStore.data.map { prefs ->
         prefs[KEY_ACTIVE_PLAYLIST_ID] ?: DEFAULT_PLAYLIST_ID

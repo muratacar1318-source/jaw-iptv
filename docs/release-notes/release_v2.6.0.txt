@@ -1,0 +1,6 @@
+- Uygulama daha hızlı açılıyor, paket küçüldü ve günlük güncelleme kısaldı.
+- Açılmayan kanalda yedek adrese kendiliğinden geçiliyor; donan görüntüler için yeni düzeltmeler var.
+- Oynat/duraklat düğmesi yayın yüklenirken de doğru çalışıyor; dizide ses ve altyazı seçimin sonraki bölümde korunuyor.
+- TV'de açılış, Geri tuşu, sarma ve rehber düzeltildi; 5 haneli kanal numarası girilebiliyor.
+- Kanallar yüklenirken artık "kanal yok" yazmıyor; yarım kalan kurulum kaldığı yerden sürdürülebiliyor.
+- Süresi dolan abonelik açıkça bildiriliyor, +18 kilidi güncelleme sırasında da korunuyor.

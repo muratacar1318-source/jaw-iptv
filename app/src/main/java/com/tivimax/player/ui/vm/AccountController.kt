@@ -1,10 +1,12 @@
 package com.tivimax.player.ui.vm
 
+import android.util.Log
 import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.data.model.XtreamUserInfo
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.playlist.PlaylistRepository
 import com.tivimax.player.data.preferences.UserPreferences
+import com.tivimax.player.data.repository.SubscriptionInactiveException
 import com.tivimax.player.data.repository.XtreamRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -62,10 +64,16 @@ class AccountController(
 
     fun loadAccountContentCounts() {
         scope.launch(Dispatchers.IO) {
-            val liveCount = repository.database?.liveDao()?.getTotalStreamCount() ?: 0
-            val vodCount = repository.database?.vodDao()?.getTotalStreamCount() ?: 0
-            val seriesCount = repository.database?.seriesDao()?.getTotalStreamCount() ?: 0
-            _accountContentCounts.value = Triple(liveCount, vodCount, seriesCount)
+            try {
+                val liveCount = repository.database?.liveDao()?.getTotalStreamCount() ?: 0
+                val vodCount = repository.database?.vodDao()?.getTotalStreamCount() ?: 0
+                val seriesCount = repository.database?.seriesDao()?.getTotalStreamCount() ?: 0
+                _accountContentCounts.value = Triple(liveCount, vodCount, seriesCount)
+            } catch (e: Exception) {
+                // Liste değişirken veritabanı kapanabilir; sayılar yeni liste açılınca yeniden okunur
+                if (e is CancellationException) throw e
+                Log.w("AccountController", "İçerik sayıları okunamadı (${e.javaClass.simpleName})")
+            }
         }
     }
 
@@ -116,7 +124,10 @@ class AccountController(
                     return@launch
                 }
 
-                val result = repository.authenticate(effectiveServer, user, pass)
+                val authResult = repository.authenticate(effectiveServer, user, pass)
+                // Süresi dolan ya da kapatılan hesapta da durum tazelenir; liste ve içerik yerinde kalır
+                val inactive = (authResult.exceptionOrNull() as? SubscriptionInactiveException)?.response
+                val result = if (inactive != null) Result.success(inactive) else authResult
                 result.fold(
                     onSuccess = { authResp ->
                         // Sorgu sürerken liste ya da hesabı değiştiyse geç gelen yanıt yeni bilgilerin üstüne yazılmaz
@@ -127,7 +138,8 @@ class AccountController(
                         lastAccountRefreshTimeMs = System.currentTimeMillis()
                         val uInfo = authResp.userInfo
                         if (uInfo != null) {
-                            userInfo.value = uInfo
+                            userInfo.value = if (inactive == null) uInfo
+                                else uInfo.copy(expDate = uInfo.expDate ?: userInfo.value?.expDate)
                             val currentExp = preferences.expDateFlow.first()
                             val currentMax = preferences.maxConnectionsFlow.first()
                             val currentActive = preferences.activeConnectionsFlow.first()

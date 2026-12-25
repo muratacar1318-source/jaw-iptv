@@ -37,6 +37,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +62,7 @@ import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import java.util.Locale
+import kotlinx.coroutines.flow.StateFlow
 
 enum class SettingsTab(val title: String) {
     AUDIO("Ses"),
@@ -90,7 +92,7 @@ fun PlayerSettingsPanel(
     onAspectRatioChange: (AspectRatioMode) -> Unit,
     playbackSpeed: Float,
     onPlaybackSpeedChange: (Float) -> Unit,
-    diagnostics: StreamDiagnostics? = null,
+    diagnostics: StateFlow<StreamDiagnostics>? = null,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -216,7 +218,7 @@ fun PlayerSettingsPanel(
 
         // YAYIN BİLGİSİ ALT ALANI
         if (diagnostics != null) {
-            DiagnosticsFooter(diagnostics = diagnostics)
+            DiagnosticsFooter(diagnosticsFlow = diagnostics)
         }
     }
 }
@@ -714,7 +716,8 @@ private fun SpeedTabContent(
 // YAYIN BİLGİSİ ALT ALANI (Düz ince ayırıcılı, tek odaklı genişletilebilir satır)
 // ----------------------------------------------------------------------------
 @Composable
-internal fun DiagnosticsFooter(diagnostics: StreamDiagnostics) {
+internal fun DiagnosticsFooter(diagnosticsFlow: StateFlow<StreamDiagnostics>) {
+    val diagnostics by diagnosticsFlow.collectAsState()
     var isExpanded by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
 
