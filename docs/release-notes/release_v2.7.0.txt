@@ -1,0 +1,6 @@
+- Televizyonda ana sayfa yenilendi: büyük tanıtım alanı hep üstte duruyor, seçtiğin film, dizi ya da kanalı anlatıyor.
+- "Devam et" gibi beyaz düğmelerin üzerinde olduğun artık açıkça görünüyor.
+- Film ve dizi sayfasında düğmeler ekranın dışına taşmıyor.
+- Tuş sesi artık kapalı geliyor; istersen Ayarlar'daki "Kumanda ve ses" bölümünden açabilirsin.
+- Sonraki bölüme kendiliğinden geçme ve oynatıcı düğmelerinin ekranda kalma süresi ayarlanabiliyor.
+- Televizyonda Ayarlar ekranı daha okunaklı oldu, seçim çerçevesinin köşeleri artık kesilmiyor.
