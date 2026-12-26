@@ -9,11 +9,14 @@ import com.tivimax.player.data.local.entity.VodCategoryEntity
 import com.tivimax.player.data.local.entity.VodStreamEntity
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.await
+import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.repository.downloadBodyToFile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
+import okhttp3.Credentials
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -29,7 +32,7 @@ import java.util.concurrent.TimeUnit
  *   değişmesin diye). XtreamRepository M3U listede bu adresi okur.
  * - Liste adresi hiçbir log'a ya da hata metnine yazılmaz.
  */
-class M3uSync(private val context: Context) {
+class M3uSync(private val context: Context, private val preferences: UserPreferences) {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -96,12 +99,90 @@ class M3uSync(private val context: Context) {
         file
     }
 
+    /** Yazma başlamadan önce süzgecin tanıması gereken kategori kimlikleri. */
+    data class PreparedCategories(
+        val adultLive: Set<String> = emptySet(),
+        val adultMovies: Set<String> = emptySet(),
+        val hiddenMovies: Set<String> = emptySet()
+    )
+
+    /**
+     * Kanallar ve filmler yazılmadan önce çağrılır: listedeki yeni +18 kategorileri şimdiden kaydeder, böylece
+     * içerikleri geldiğinde süzgeç onları tanır. Film kategorilerinin eski kimliği (kanal gruplarıyla ortaktı)
+     * değiştiği için gizleme ve sabitleme seçimleri de yeni kimliklere taşınır.
+     */
+    suspend fun prepareCategories(
+        db: AppDatabase,
+        file: File,
+        playlistId: String,
+        isAdult: (String) -> Boolean
+    ): PreparedCategories = withContext(Dispatchers.IO) {
+        val liveIds = db.liveDao().getAllCategoryIds().toSet()
+        val movieCategories = db.vodDao().getCategoriesList()
+        val movieIds = movieCategories.mapTo(HashSet()) { it.categoryId }
+        val renamed = movieCategories
+            .filter { it.categoryId == M3uParser.categoryIdFor(it.categoryName) }
+            .associate { it.categoryId to M3uParser.movieCategoryIdFor(it.categoryName) }
+        val hiddenMovies = if (renamed.isEmpty()) emptySet() else preferences.copyCategoryChoices(renamed, playlistId)
+
+        // İlk kurulumda süzgeç zaten kategorileri bekler; boş tabloya yalnız +18'leri yazmak onu erken açardı
+        if (liveIds.isEmpty() && movieIds.isEmpty()) return@withContext PreparedCategories(hiddenMovies = hiddenMovies)
+        val adultLive = LinkedHashMap<String, String>() // kimlik -> ad
+        val adultMovies = LinkedHashMap<String, String>()
+        file.bufferedReader(Charsets.UTF_8).use { reader ->
+            val stream = M3uParser.Stream(reader.lineSequence().iterator())
+            while (true) {
+                coroutineContext.ensureActive()
+                val entry = stream.next() ?: break
+                if (!isAdult(entry.groupTitle)) continue
+                if (entry.isMovie) adultMovies[M3uParser.movieCategoryIdFor(entry.groupTitle)] = entry.groupTitle
+                else adultLive[M3uParser.categoryIdFor(entry.groupTitle)] = entry.groupTitle
+            }
+        }
+        if (liveIds.isEmpty()) adultLive.clear() else adultLive.keys.removeAll(liveIds)
+        if (movieIds.isEmpty()) adultMovies.clear() else adultMovies.keys.removeAll(movieIds)
+        db.liveDao().insertCategories(adultLive.map { (id, name) -> LiveCategoryEntity(categoryId = id, categoryName = name) })
+        db.vodDao().insertCategories(adultMovies.map { (id, name) -> VodCategoryEntity(categoryId = id, categoryName = name) })
+        PreparedCategories(adultLive.keys.toSet(), adultMovies.keys.toSet(), hiddenMovies)
+    }
+
+    /**
+     * [write] listeyi yazar ve bitince kimliği değişen kayıtların eşlemesini verir; favoriler ve öteki kişisel
+     * kayıtlar yeni kimliklere [move] ile taşınır. Güncelleme yazmanın sonunda durdurulursa Room yazmayı yine
+     * tamamlar; eski kanallar silindiği için sonradan eşlenemez, bu yüzden sonuç ve taşıma iptalden etkilenmez.
+     * Durdurma isteğini [write], satırları okurken çağıranın işinden kendisi denetler.
+     */
+    private suspend fun writeAndMoveIds(
+        db: AppDatabase,
+        write: suspend () -> Map<Int, Int>,
+        move: suspend (Map<Int, Int>) -> Unit
+    ) = withContext(NonCancellable) {
+        val moved = db.withTransaction { write() }
+        if (moved.isEmpty()) return@withContext
+        try {
+            move(moved)
+        } catch (e: Exception) {
+            logWarn("Kişisel kayıtlar taşınamadı (${e.javaClass.simpleName})")
+        }
+    }
+
     /** Kanalları yazar. Listede hiç geçerli kayıt yoksa IOException fırlatır (eski içerik korunur). */
-    suspend fun importLive(db: AppDatabase, file: File, onProgress: ((Int) -> Unit)? = null): ImportResult =
+    suspend fun importLive(
+        db: AppDatabase,
+        file: File,
+        playlistId: String,
+        onProgress: ((Int) -> Unit)? = null
+    ): ImportResult =
         withContext(Dispatchers.IO) {
             var saved = 0
             var epgUrl: String? = null
-            db.withTransaction {
+            val personalIds = preferences.personalLiveIds(playlistId)
+            val importContext = coroutineContext
+            writeAndMoveIds(db, write = {
+                val matcher = M3uIdMatcher(
+                    personalIds.chunked(QUERY_CHUNK).flatMap { db.liveDao().getStreamRows(it) }
+                        .map { M3uIdMatcher.Item(it.streamId, it.name, it.categoryId, it.directSource.orEmpty()) }
+                )
                 db.liveDao().clearAllStreams()
                 db.liveDao().clearCategories()
                 val ids = M3uParser.IdAllocator()
@@ -110,22 +191,24 @@ class M3uSync(private val context: Context) {
                 val result = file.bufferedReader(Charsets.UTF_8).use { reader ->
                     val stream = M3uParser.Stream(reader.lineSequence().iterator())
                     while (true) {
-                        coroutineContext.ensureActive()
+                        importContext.ensureActive()
                         val entry = stream.next() ?: break
                         if (entry.isMovie) continue
                         val catId = M3uParser.categoryIdFor(entry.groupTitle)
                         if (catId !in categories) categories[catId] = entry.groupTitle
                         saved++
+                        val streamId = ids.allocate(entry.url)
+                        matcher.offer(M3uIdMatcher.Item(streamId, entry.name, catId, entry.playbackAddress))
                         chunk.add(
                             LiveStreamEntity(
-                                streamId = ids.allocate(entry.url),
+                                streamId = streamId,
                                 num = saved,
                                 name = entry.name,
                                 streamType = "live",
                                 streamIcon = entry.tvgLogo.ifBlank { null },
                                 epgChannelId = entry.tvgId.ifBlank { entry.tvgName }.ifBlank { null },
                                 categoryId = catId,
-                                directSource = entry.url
+                                directSource = entry.playbackAddress
                             )
                         )
                         if (chunk.size >= CHUNK_SIZE) {
@@ -146,15 +229,29 @@ class M3uSync(private val context: Context) {
                 }
                 db.liveDao().insertCategories(categories.map { (id, name) -> LiveCategoryEntity(categoryId = id, categoryName = name) })
                 db.liveDao().updateAllCategoryItemCounts()
-            }
+                matcher.result()
+            }, move = { preferences.moveLiveIds(it, playlistId) })
             ImportResult(saved, epgUrl)
         }
 
     /** Filmleri yazar (oynatma adresi streamType sütununda). Dizi sınıflandırması yapılmaz. */
-    suspend fun importMovies(db: AppDatabase, file: File, onProgress: ((Int) -> Unit)? = null): Int =
+    suspend fun importMovies(
+        db: AppDatabase,
+        file: File,
+        playlistId: String,
+        onProgress: ((Int) -> Unit)? = null
+    ): Int =
         withContext(Dispatchers.IO) {
             var saved = 0
-            db.withTransaction {
+            val personalIds = preferences.personalMovieIds(playlistId)
+            val importContext = coroutineContext
+            writeAndMoveIds(db, write = {
+                // Kategori kimliğinin biçimi değiştiği için gruplar adlarıyla karşılaştırılır
+                val oldGroups = db.vodDao().getCategoriesList().associate { it.categoryId to it.categoryName }
+                val matcher = M3uIdMatcher(
+                    personalIds.chunked(QUERY_CHUNK).flatMap { db.vodDao().getStreamRows(it) }
+                        .map { M3uIdMatcher.Item(it.streamId, it.name, oldGroups[it.categoryId].orEmpty(), it.streamType) }
+                )
                 db.vodDao().clearAllStreams()
                 db.vodDao().clearCategories()
                 val ids = M3uParser.IdAllocator()
@@ -163,18 +260,20 @@ class M3uSync(private val context: Context) {
                 file.bufferedReader(Charsets.UTF_8).use { reader ->
                     val stream = M3uParser.Stream(reader.lineSequence().iterator())
                     while (true) {
-                        coroutineContext.ensureActive()
+                        importContext.ensureActive()
                         val entry = stream.next() ?: break
                         if (!entry.isMovie) continue
-                        val catId = M3uParser.categoryIdFor(entry.groupTitle)
+                        val catId = M3uParser.movieCategoryIdFor(entry.groupTitle)
                         if (catId !in categories) categories[catId] = entry.groupTitle
                         saved++
+                        val streamId = ids.allocate(entry.url)
+                        matcher.offer(M3uIdMatcher.Item(streamId, entry.name, entry.groupTitle, entry.playbackAddress))
                         chunk.add(
                             VodStreamEntity(
-                                streamId = ids.allocate(entry.url),
+                                streamId = streamId,
                                 num = saved,
                                 name = entry.name,
-                                streamType = entry.url,
+                                streamType = entry.playbackAddress,
                                 streamIcon = entry.tvgLogo.ifBlank { null },
                                 categoryId = catId,
                                 containerExtension = entry.containerExtension
@@ -194,7 +293,8 @@ class M3uSync(private val context: Context) {
                 }
                 db.vodDao().insertCategories(categories.map { (id, name) -> VodCategoryEntity(categoryId = id, categoryName = name) })
                 db.vodDao().updateAllCategoryItemCounts()
-            }
+                matcher.result()
+            }, move = { preferences.moveMovieIds(it, playlistId) })
             saved
         }
 
@@ -207,13 +307,7 @@ class M3uSync(private val context: Context) {
         }
     }
 
-    private fun buildRequest(url: String): Request =
-        Request.Builder()
-            .url(url.trim())
-            .header("User-Agent", "IPTV Smarters Pro")
-            .header("Accept", "*/*")
-            .get()
-            .build()
+    private fun buildRequest(url: String): Request = listRequest(url)
 
     private fun logWarn(message: String) {
         try {
@@ -225,5 +319,22 @@ class M3uSync(private val context: Context) {
 
     companion object {
         const val CHUNK_SIZE = 2000
+
+        /** Tek sorguda en çok bu kadar kimlik (SQLite değişken sınırı). */
+        private const val QUERY_CHUNK = 900
+
+        /** `http://ad:şifre@sunucu/…` biçimindeki adreste giriş bilgisi başlıkla gönderilir; OkHttp bunu kendisi yapmaz. */
+        internal fun listRequest(url: String): Request {
+            val builder = Request.Builder()
+                .url(url.trim())
+                .header("User-Agent", "IPTV Smarters Pro")
+                .header("Accept", "*/*")
+                .get()
+            val address = builder.build().url
+            if (address.username.isNotEmpty()) {
+                builder.header("Authorization", Credentials.basic(address.username, address.password, Charsets.UTF_8))
+            }
+            return builder.build()
+        }
     }
 }

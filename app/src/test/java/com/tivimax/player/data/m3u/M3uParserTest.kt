@@ -169,4 +169,49 @@ class M3uParserTest {
         assertNull(stream.next())
         assertEquals(2, stream.result().entryCount)
     }
+
+    @Test
+    fun `kanalin istedigi basliklar oynatma adresine eklenir`() {
+        val (_, list) = parse(
+            """
+            #EXTM3U
+            #EXTINF:-1,A
+            #EXTVLCOPT:http-user-agent=Mozilla/5.0 (X)
+            #EXTVLCOPT:http-referrer=https://r.example/
+            #EXTVLCOPT:network-caching=1000
+            http://s.example/a.m3u8
+            #EXTINF:-1,B
+            http://s.example/b.m3u8
+            #EXTINF:-1,Film
+            http://s.example/f.mkv|User-Agent=Kodi
+            """.trimIndent()
+        )
+        assertEquals(
+            StreamAddress("http://s.example/a.m3u8", mapOf("User-Agent" to "Mozilla/5.0 (X)", "Referer" to "https://r.example/")),
+            StreamAddress.parse(list[0].playbackAddress)
+        )
+        // Kimlik adresten üretilir: listedeki adres aynen kalmazsa favoriler kaybolur
+        assertEquals("http://s.example/a.m3u8", list[0].url)
+        // Önceki kanalın başlıkları sonrakine geçmez
+        assertEquals("http://s.example/b.m3u8", list[1].playbackAddress)
+        assertTrue(list[2].isMovie)
+        assertEquals("mkv", list[2].containerExtension)
+        assertEquals(mapOf("User-Agent" to "Kodi"), StreamAddress.parse(list[2].playbackAddress).headers)
+    }
+
+    @Test
+    fun `ayni adli kanal ve film grubunun kimligi farklidir`() {
+        assertEquals(M3uParser.movieCategoryIdFor("Spor"), M3uParser.movieCategoryIdFor("Spor"))
+        assertTrue(M3uParser.categoryIdFor("Spor") != M3uParser.movieCategoryIdFor("Spor"))
+    }
+
+    @Test
+    fun `kapanmamis tirnak kanali kaybettirmez`() {
+        val (_, list) = parse(
+            "#EXTM3U\n#EXTINF:-1 tvg-id=\"trt.tr\" group-title=\"Haber,TRT 1\nhttp://s.example/1\n" +
+                "#EXTINF:-1 group-title=\"Spor,Kanal \"2\"\nhttp://s.example/2\n"
+        )
+        assertEquals(listOf("TRT 1", "Kanal \"2\""), list.map { it.name })
+        assertEquals("trt.tr", list[0].tvgId)
+    }
 }

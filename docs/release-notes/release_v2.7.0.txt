@@ -1,6 +1,6 @@
-- Televizyonda ana sayfa yenilendi: büyük tanıtım alanı hep üstte duruyor, seçtiğin film, dizi ya da kanalı anlatıyor.
-- "Devam et" gibi beyaz düğmelerin üzerinde olduğun artık açıkça görünüyor.
-- Film ve dizi sayfasında düğmeler ekranın dışına taşmıyor.
-- Tuş sesi artık kapalı geliyor; istersen Ayarlar'daki "Kumanda ve ses" bölümünden açabilirsin.
-- Sonraki bölüme kendiliğinden geçme ve oynatıcı düğmelerinin ekranda kalma süresi ayarlanabiliyor.
-- Televizyonda Ayarlar ekranı daha okunaklı oldu, seçim çerçevesinin köşeleri artık kesilmiyor.
+- Televizyonda ana sayfa yenilendi: büyük tanıtım alanı hep üstte duruyor, düğmeler taşmıyor ve nerede olduğun açıkça görünüyor.
+- Görüntü kalitesini seçebiliyorsun; internetin yavaşsa daha düşük kalite takılmayı azaltır.
+- İki kanal birlikte açıkken açılmayan kanal siyah kalmıyor, nedeni yazıyor ve yeniden denenebiliyor.
+- M3U listende kanal adresleri değişse de favorilerin, grupların ve filmde kaldığın yer korunuyor.
+- Aynı adlı kanal ve film kategorileri ayrı ayrı gizleniyor; yeni gelen +18 içerik güncelleme sırasında da görünmüyor.
+- Tuş sesi kapalı geliyor; sonraki bölüme geçme ve düğmelerin ekranda kalma süresi Ayarlar'dan değişiyor.

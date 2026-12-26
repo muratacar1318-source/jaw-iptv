@@ -62,6 +62,16 @@ class ContentFilterFlowTest {
     }
 
     @Test
+    fun `listeden kalkan yetiskin kategori eski icerik ekrandayken engelli kalir`() {
+        val seen = valuesSeen(
+            Inputs(firstList),
+            { categories.value = listOf("all" to "Tümü", "1" to "Belgesel", "5" to "XXX") }, // "2" kalktı, "5" geldi
+            { categories.value = listOf("all" to "Tümü", "1" to "Belgesel", "2" to "Spor") } // "2" artık sıradan bir ad
+        )
+        assertEquals(listOf(setOf("2"), setOf("2", "5"), setOf("5")), seen)
+    }
+
+    @Test
     fun `kategorisiz dogrulamasi yalniz yapildigi oturumda gecerlidir`() {
         val seen = valuesSeen(
             Inputs(emptyList(), hidden = setOf("9")),

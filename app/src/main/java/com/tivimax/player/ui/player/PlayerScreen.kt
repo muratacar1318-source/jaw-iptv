@@ -174,6 +174,8 @@ fun PlayerScreen(
         playerManager.streamDiagnostics.map { it.copy(bufferHealthSecs = "") }.distinctUntilChanged()
     }.collectAsState(initial = remember(playerManager) { playerManager.streamDiagnostics.value.copy(bufferHealthSecs = "") })
     val sleepTimerSeconds by playerManager.sleepTimerSeconds.collectAsState()
+    val videoQuality by viewModel.videoQuality.collectAsState()
+    val videoHeights by playerManager.videoHeights.collectAsState()
     val subtitleDelayMs by viewModel.subtitleDelayMs.collectAsState()
     val playbackSpeed by playerManager.playbackSpeed.collectAsState()
 
@@ -222,8 +224,9 @@ fun PlayerScreen(
         firstButtonFocusRequester.requestFocusSafely() || (isTvDevice && sliderFocusRequester.requestFocusSafely())
     }
 
-    // Bütün denemeler tükenince çıkan hata penceresi: denetimler kapanır, tuşlar pencereye gider
-    val hasPlaybackError = errorMessage != null && reconnectStatus == null
+    // Bütün denemeler tükenince çıkan hata penceresi: denetimler kapanır, tuşlar pencereye gider.
+    // Çift ekranda hata yalnız kendi penceresinde yazar; çalışan ikinci kanalın üstü örtülmez.
+    val hasPlaybackError = errorMessage != null && reconnectStatus == null && !isDualViewActive
     LaunchedEffect(hasPlaybackError) {
         if (hasPlaybackError) {
             showControls = false
@@ -1566,7 +1569,7 @@ fun PlayerScreen(
         }
 
         // Hata Bildirimi Overlay (Yalnızca tüm otomatik denemeler tükendiğinde ve PiP dışında)
-        if (errorMessage != null && reconnectStatus == null && !isInPipMode) {
+        if (hasPlaybackError && !isInPipMode) {
             errorMessage?.let { error ->
                 PlayerErrorOverlay(
                     error = error,
@@ -2892,6 +2895,7 @@ fun PlayerScreen(
                                     AsyncShimmerImage(
                                         model = channel.streamIcon,
                                         contentDescription = null,
+                                        placeholderName = channel.name,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(34.dp)
@@ -3030,6 +3034,9 @@ fun PlayerScreen(
             onAspectRatioChange = { newMode ->
                 playerManager.setAspectRatio(newMode)
             },
+            videoQuality = videoQuality,
+            onVideoQualityChange = { viewModel.setVideoQuality(it) },
+            videoHeights = videoHeights,
             playbackSpeed = playbackSpeed,
             onPlaybackSpeedChange = { newSpeed ->
                 playerManager.setPlaybackSpeed(newSpeed)

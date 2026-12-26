@@ -239,6 +239,7 @@ fun LoginScreen(viewModel: MainViewModel) {
                     .fillMaxWidth(),
                 keyboardOptions = tvKeyboardOptions(
                     KeyboardOptions(
+                        autoCorrectEnabled = false,
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Next
                     )
@@ -270,6 +271,7 @@ fun LoginScreen(viewModel: MainViewModel) {
                     .fillMaxWidth(),
                 keyboardOptions = tvKeyboardOptions(
                     KeyboardOptions(
+                        autoCorrectEnabled = false,
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Done
                     )
@@ -331,6 +333,7 @@ fun LoginScreen(viewModel: MainViewModel) {
                             .fillMaxWidth(),
                         keyboardOptions = tvKeyboardOptions(
                             KeyboardOptions(
+                                autoCorrectEnabled = false,
                                 keyboardType = KeyboardType.Uri,
                                 imeAction = ImeAction.Next
                             )
@@ -363,6 +366,7 @@ fun LoginScreen(viewModel: MainViewModel) {
                     .fillMaxWidth(),
                 keyboardOptions = tvKeyboardOptions(
                     KeyboardOptions(
+                        autoCorrectEnabled = false,
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Next
                     )

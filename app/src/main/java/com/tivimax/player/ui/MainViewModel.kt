@@ -18,6 +18,7 @@ import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.repository.XtreamRepository
 import com.tivimax.player.player.AspectRatioMode
+import com.tivimax.player.player.VideoQuality
 import com.tivimax.player.player.TiviPlayerManager
 import com.tivimax.player.ui.live.LiveChannelSearch
 import com.tivimax.player.ui.vm.holdWhile
@@ -954,6 +955,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val autoPipEnabled = preferences.autoPipFlow.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val vodBufferSeconds = preferences.vodBufferSecondsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, 180)
     val liveBufferSeconds = preferences.liveBufferSecondsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, 2)
+    val videoQuality = preferences.maxVideoHeightFlow.map { VideoQuality.fromHeight(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, VideoQuality.AUTO)
     val decoderMode = preferences.decoderModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, "HARDWARE")
     val watchProgressMap = preferences.watchProgressMapFlow.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -1102,6 +1105,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setVideoQuality(quality: VideoQuality) {
+        playerManager.setVideoQuality(quality)
+        viewModelScope.launch { preferences.setMaxVideoHeight(quality.maxHeight) }
+    }
+
     fun setDecoderMode(mode: String) {
         viewModelScope.launch {
             preferences.setDecoderMode(mode)
@@ -1164,6 +1172,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.liveBufferSecondsFlow.collect {
                 playerManager.setLiveBufferSeconds(it)
+            }
+        }
+
+        viewModelScope.launch {
+            preferences.maxVideoHeightFlow.collect {
+                playerManager.setVideoQuality(VideoQuality.fromHeight(it))
             }
         }
 
@@ -1984,7 +1998,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val cleanServer = if (serverUrl.isBlank() || serverUrl.contains("my-iptv-server")) {
                 AppConfig.DEFAULT_SERVER_URL
             } else {
-                UrlParts.withScheme(serverUrl).trimEnd('/')
+                com.tivimax.player.data.m3u.XtreamAccountUrl.serverUrlFrom(serverUrl)
             }
 
             val authResult = repository.authenticate(cleanServer, username, password)
@@ -2064,7 +2078,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val cleanServer = if (serverUrl.isBlank() || serverUrl.contains("my-iptv-server")) {
                 AppConfig.DEFAULT_SERVER_URL
             } else {
-                UrlParts.withScheme(serverUrl).trimEnd('/')
+                com.tivimax.player.data.m3u.XtreamAccountUrl.serverUrlFrom(serverUrl)
             }
             val newName = name.trim().ifBlank { target.name }
             val newUsername = username.trim()
@@ -2199,7 +2213,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // G-082: M3U LİSTE EKLEME / DÜZENLEME
     // ============================================================================
 
-    private val m3uSync = com.tivimax.player.data.m3u.M3uSync(application)
+    private val m3uSync = com.tivimax.player.data.m3u.M3uSync(application, preferences)
 
     /** G-082: Liste adresi açılamadı ya da M3U değil. Adres hiçbir metinde gösterilmez. */
     private val m3uOpenError = "Liste açılamadı. Adresi kontrol et."
@@ -2636,6 +2650,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 updateStep(1, SyncStepStatus.COMPLETED, "$total Kategori hazır", 1f)
                 // "Arayüze geç" ile erken girilince kategoriler ve +18 süzgeci hazır olsun
                 if (!background) withContext(Dispatchers.Main) { loadAllCategories() }
+            } else if (fromStep <= 4) {
+                // Kaldığı adımdan sürüyor: arada eklenen +18 kategori bilinmezse içeriği süzülmeden görünür
+                val categories = repository.syncAllCategories(onRetry = onRetryCallback)
+                categories.exceptionOrNull()?.let {
+                    Log.w("MainViewModel", "Kategoriler yenilenemedi (${it.javaClass.simpleName})")
+                    failStep(fromStep, mapSyncErrorToUserMessage(it))
+                    return@launch
+                }
             }
 
             // 2. Adım: Canlı TV Kanalları
@@ -2845,7 +2867,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 2. Adım: Kanallar
                 updateStep(2, SyncStepStatus.IN_PROGRESS, "Kanallar kaydediliyor...", -1f)
                 val liveResult = try {
-                    m3uSync.importLive(db, file) { count ->
+                    // Yeni +18 kategoriler içerikten önce süzgece girer; içerikleri bir an bile görünmez
+                    val prepared = m3uSync.prepareCategories(db, file, targetPlaylistId) { AdultFilter.isAdult(it) }
+                    categoryAccess.awaitFilter(liveContentFilter, prepared.adultLive, emptySet())
+                    categoryAccess.awaitFilter(vodContentFilter, prepared.adultMovies, prepared.hiddenMovies)
+                    m3uSync.importLive(db, file, targetPlaylistId) { count ->
                         updateStep(2, SyncStepStatus.IN_PROGRESS, "$count kanal kaydedildi", -1f)
                     }
                 } catch (e: Exception) {
@@ -2872,7 +2898,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 3. Adım: Filmler
                 updateStep(3, SyncStepStatus.IN_PROGRESS, "Filmler kaydediliyor...", -1f)
                 val vodCount = try {
-                    m3uSync.importMovies(db, file) { count ->
+                    m3uSync.importMovies(db, file, targetPlaylistId) { count ->
                         updateStep(3, SyncStepStatus.IN_PROGRESS, "$count film kaydedildi", -1f)
                     }
                 } catch (e: Exception) {

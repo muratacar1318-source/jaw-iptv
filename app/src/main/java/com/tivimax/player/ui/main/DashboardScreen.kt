@@ -1081,6 +1081,7 @@ internal fun DashboardChannelCard(
                 AsyncShimmerImage(
                     model = channel.streamIcon,
                     contentDescription = null,
+                    placeholderName = channel.name,
                     contentScale = ContentScale.Fit,
                     placeholderIcon = Icons.Default.Tv,
                     modifier = Modifier

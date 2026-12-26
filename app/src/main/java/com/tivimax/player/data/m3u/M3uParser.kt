@@ -13,7 +13,9 @@ data class M3uEntry(
     val groupTitle: String,
     val isMovie: Boolean,
     /** Yalnız film için anlamlı: adresin uzantısı (yoksa "mp4"). */
-    val containerExtension: String
+    val containerExtension: String,
+    /** Oynatıcıya verilecek adres: kanalın istediği başlıklar sonuna eklenmiştir ([StreamAddress]). */
+    val playbackAddress: String = url
 )
 
 /** G-082: Ayrıştırma özeti. */
@@ -33,6 +35,7 @@ data class M3uParseResult(
  *
  * Desteklenen biçim: `#EXTINF:-1 tvg-id="" tvg-name="" tvg-logo="" group-title="",Ad` ve sonraki dolu satırda adres.
  * Öznitelik değerleri çift/tek tırnaklı ya da tırnaksız olabilir. BOM ve CRLF satır sonları desteklenir.
+ * `#EXTVLCOPT:` satırındaki tarayıcı kimliği ve yönlendiren adres kanalla birlikte saklanır.
  * `#EXTGRP:` satırı group-title yoksa grup olarak kullanılır. Bozuk kayıtlar (adresi olmayan EXTINF, EXTINF'siz
  * adres, adı boş kayıt) sessizce atlanır.
  */
@@ -68,6 +71,7 @@ object M3uParser {
         private var epgUrl: String? = null
         private var pending: PendingInfo? = null
         private var extGroup: String? = null
+        private val extHeaders = LinkedHashMap<String, String>()
         private var count = 0
         private var skipped = 0
         private var finished = false
@@ -101,19 +105,31 @@ object M3uParser {
                         if (pending != null) skipped++ // önceki EXTINF'in adresi yoktu
                         pending = parseExtInf(line)
                         extGroup = null
+                        extHeaders.clear()
                         if (pending == null) skipped++
                     }
                     line.startsWith("#EXTGRP:", ignoreCase = true) -> {
                         extGroup = line.substring("#EXTGRP:".length).trim().ifEmpty { null }
                     }
+                    line.startsWith("#EXTVLCOPT:", ignoreCase = true) -> {
+                        val option = line.substring("#EXTVLCOPT:".length)
+                        val key = option.substringBefore('=', "").trim()
+                        if (key.startsWith("http-", ignoreCase = true)) {
+                            val name = StreamAddress.headerName(key.substring("http-".length))
+                            val value = StreamAddress.headerValue(option.substringAfter('='))
+                            if (name != null && value != null) extHeaders[name] = value
+                        }
+                    }
                     line.startsWith("#") -> {
-                        // #EXTVLCOPT, #KODIPROP vb.: desteklenmez, atlanır
+                        // #KODIPROP vb.: desteklenmez, atlanır
                     }
                     else -> {
                         val info = pending
                         val group = extGroup
+                        val optionHeaders = extHeaders.toMap()
                         pending = null
                         extGroup = null
+                        extHeaders.clear()
                         if (info == null || !looksLikeUrl(line)) {
                             skipped++
                             continue
@@ -124,7 +140,8 @@ object M3uParser {
                             continue
                         }
                         val groupTitle = info.groupTitle.ifBlank { group.orEmpty() }.trim().ifEmpty { DEFAULT_GROUP }
-                        val movieExt = movieExtension(line)
+                        val address = StreamAddress.parse(line)
+                        val movieExt = movieExtension(address.url)
                         count++
                         return M3uEntry(
                             name = name,
@@ -134,7 +151,8 @@ object M3uParser {
                             tvgLogo = info.tvgLogo.trim(),
                             groupTitle = groupTitle,
                             isMovie = movieExt != null,
-                            containerExtension = movieExt ?: "mp4"
+                            containerExtension = movieExt ?: "mp4",
+                            playbackAddress = address.copy(headers = optionHeaders + address.headers).encode()
                         )
                     }
                 }
@@ -168,8 +186,11 @@ object M3uParser {
         return if (h == 0) 1 else h
     }
 
-    /** Kategori kimliği: grup adının kararlı pozitif özeti (metin olarak). */
+    /** Kanal kategorisinin kimliği: grup adının kararlı pozitif özeti (metin olarak). */
     fun categoryIdFor(groupTitle: String): String = stableId(groupTitle).toString()
+
+    /** Film kategorisinin kimliği. Aynı adlı kanal grubundan farklıdır: birini gizlemek ötekini etkilemez. */
+    fun movieCategoryIdFor(groupTitle: String): String = stableId("film:$groupTitle").toString()
 
     /** Çakışmada kimliği +1 kaydırarak benzersiz kimlik dağıtır. Aynı sırayla aynı kimlikleri üretir. */
     class IdAllocator {
@@ -216,6 +237,9 @@ object M3uParser {
                 break
             }
         }
+        // Kapanmamış tırnak bütün satırı yutar: ad, son tırnaktan sonraki ilk virgülden (o da yoksa son virgülden) sonradır
+        if (commaAt < 0) commaAt = body.indexOf(',', body.lastIndexOfAny(charArrayOf('"', '\'')) + 1)
+        if (commaAt < 0) commaAt = body.lastIndexOf(',')
         val attrPart = if (commaAt >= 0) body.substring(0, commaAt) else body
         val name = if (commaAt >= 0) body.substring(commaAt + 1).trim() else ""
         val attrs = parseAttributes(attrPart)

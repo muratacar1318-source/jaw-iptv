@@ -4,6 +4,8 @@ import android.util.Log
 import com.tivimax.player.data.config.AppConfig
 import com.tivimax.player.data.model.XtreamUserInfo
 import com.tivimax.player.data.network.BoundedDns
+import com.tivimax.player.data.network.DownloadSpeedMeter
+import com.tivimax.player.data.network.await
 import com.tivimax.player.data.playlist.PlaylistRepository
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.repository.SubscriptionInactiveException
@@ -181,36 +183,39 @@ class AccountController(
         }
     }
 
+    /** Yayın sunucusunun yanıt süresi ve internetin indirme hızı; hangisi sorunluysa kullanıcı onu görür. */
     fun runSpeedTest() {
+        if (isTestingSpeed.value) return
+        isTestingSpeed.value = true
+        speedTestResult.value = "Ölçülüyor…"
         scope.launch {
-            isTestingSpeed.value = true
-            speedTestResult.value = "Ölçülüyor…"
-
-            withContext(Dispatchers.IO) {
-                try {
-                    // M3U listede sunucu adresi boştur; varsayılan sunucu değil listenin kendi sunucusu ölçülür
-                    val active = playlistRepository.getActivePlaylist()
-                    val target = if (active?.isM3u == true) testAddress(active.m3uUrl) else repository.serverUrl
-                    val startTime = System.currentTimeMillis()
-                    val req = Request.Builder().url(target).head().build()
-                    val ping = speedTestClient.newCall(req).execute().use {
-                        System.currentTimeMillis() - startTime
-                    }
-
-                    val quality = when {
-                        ping < 150 -> "Bağlantı iyi (gecikme $ping ms)"
-                        ping < 400 -> "Bağlantı orta (gecikme $ping ms)"
-                        else -> "Bağlantı yavaş (gecikme $ping ms)"
-                    }
-                    speedTestResult.value = quality
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    android.util.Log.w("MainViewModel", "Speed test failed (${e.javaClass.simpleName})")
-                    speedTestResult.value = "Bağlantı kurulamadı. İnternetini kontrol et."
-                } finally {
-                    isTestingSpeed.value = false
-                }
+            try {
+                val ping = measureServerPing()
+                val mbps = DownloadSpeedMeter(speedTestClient).measureMbps()
+                speedTestResult.value = ConnectionTestText.result(mbps, ping)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w("AccountController", "Bağlantı testi yapılamadı (${e.javaClass.simpleName})")
+                speedTestResult.value = ConnectionTestText.result(null, null)
+            } finally {
+                isTestingSpeed.value = false
             }
+        }
+    }
+
+    /** Yayın sunucusunun yanıt süresi (ms); ulaşılamazsa null. */
+    private suspend fun measureServerPing(): Long? = withContext(Dispatchers.IO) {
+        try {
+            // M3U listede sunucu adresi boştur; varsayılan sunucu değil listenin kendi sunucusu ölçülür
+            val active = playlistRepository.getActivePlaylist()
+            val target = if (active?.isM3u == true) testAddress(active.m3uUrl) else repository.serverUrl
+            val req = Request.Builder().url(target).head().build()
+            val startTime = System.currentTimeMillis()
+            speedTestClient.newCall(req).await().use { System.currentTimeMillis() - startTime }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("AccountController", "Yayın sunucusu yanıt vermedi (${e.javaClass.simpleName})")
+            null
         }
     }
 }

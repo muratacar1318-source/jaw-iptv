@@ -45,4 +45,21 @@ class XtreamAccountUrlTest {
         assertFalse(XtreamAccountUrl.isOwnGuide("http://rehber.com/tr.xml.gz", account))
         assertFalse(XtreamAccountUrl.isOwnGuide("http://ornek.com:8080/ozel.xml", account))
     }
+
+    @Test
+    fun `sunucu kutusuna yapistirilan tam baglantidan sunucu alinir`() {
+        assertEquals(
+            "http://ornek.com:8080",
+            XtreamAccountUrl.serverUrlFrom("http://ornek.com:8080/get.php?username=ali&password=1234&type=m3u_plus")
+        )
+        assertEquals("https://ornek.com/panel", XtreamAccountUrl.serverUrlFrom("https://ornek.com/panel/player_api.php?username=ali"))
+        assertEquals("http://ornek.com", XtreamAccountUrl.serverUrlFrom(" ornek.com/xmltv.php "))
+    }
+
+    @Test
+    fun `duz sunucu adresi degismez`() {
+        assertEquals("http://ornek.com:8080", XtreamAccountUrl.serverUrlFrom("ornek.com:8080/"))
+        assertEquals("http://ornek.com:80/panel", XtreamAccountUrl.serverUrlFrom("http://ornek.com:80/panel/"))
+        assertEquals("http://Ornek.com", XtreamAccountUrl.serverUrlFrom("http://Ornek.com"))
+    }
 }

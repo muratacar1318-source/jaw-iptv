@@ -2,6 +2,7 @@ package com.tivimax.player.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -223,6 +224,9 @@ class UserPreferences(private val context: Context) {
         // Canlı Yayın Arabellek Boyutu (Saniye - 2, 5, 10)
         val KEY_LIVE_BUFFER_SECONDS = intPreferencesKey("live_buffer_seconds")
 
+        // Görüntü kalitesi sınırı (satır sayısı: 1080, 720, 480; 0 = otomatik)
+        val KEY_MAX_VIDEO_HEIGHT = intPreferencesKey("max_video_height")
+
         // Video Çözücü / Donanım Hızlandırma Modu ("HARDWARE", "SOFTWARE")
         val KEY_DECODER_MODE = stringPreferencesKey("decoder_mode")
 
@@ -382,6 +386,7 @@ class UserPreferences(private val context: Context) {
     val autoPipFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_AUTO_PIP] ?: true }
     val vodBufferSecondsFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_VOD_BUFFER_SECONDS] ?: 180 }
     val liveBufferSecondsFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_LIVE_BUFFER_SECONDS] ?: 2 }
+    val maxVideoHeightFlow: Flow<Int> = context.appDataStore.data.map { it[KEY_MAX_VIDEO_HEIGHT] ?: 0 }
     val decoderModeFlow: Flow<String> = context.appDataStore.data.map { it[KEY_DECODER_MODE] ?: "HARDWARE" }
 
     suspend fun setLiveSort(sort: String) {
@@ -445,6 +450,10 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setLiveBufferSeconds(seconds: Int) {
         context.appDataStore.edit { it[KEY_LIVE_BUFFER_SECONDS] = seconds }
+    }
+
+    suspend fun setMaxVideoHeight(height: Int) {
+        context.appDataStore.edit { it[KEY_MAX_VIDEO_HEIGHT] = height }
     }
 
     suspend fun setDecoderMode(mode: String) {
@@ -895,6 +904,115 @@ class UserPreferences(private val context: Context) {
     }
 
     // ===== G-081 sonu =====
+
+    // ===== M3U listesinde kimliği değişen kayıtlar =====
+
+    /** Bir kişisel kaydın, listenin bütün profillerindeki anahtar adları. */
+    private fun Preferences.profileKeys(base: String, playlistId: String): List<String> {
+        val target = keyFor(base, playlistId)
+        return asMap().keys.map { it.name }.filter { it == target || it.startsWith("${target}__p_") }
+    }
+
+    private fun Preferences.textsIn(base: String, playlistId: String): List<String> =
+        profileKeys(base, playlistId).mapNotNull { this[stringPreferencesKey(it)] }
+
+    private fun parseNumberList(json: String): List<Int> = parseIdList(json).mapNotNull { it.toDoubleOrNull()?.toInt() }
+
+    private fun parseProgress(json: String): Map<String, WatchProgress> = try {
+        gson.fromJson<Map<String, WatchProgress>>(json, object : TypeToken<Map<String, WatchProgress>>() {}.type) ?: emptyMap()
+    } catch (e: Exception) {
+        logSilentFailure("İzleme ilerlemesi verisi okunamadı", e)
+        emptyMap()
+    }
+
+    /** Bütün profillerin favori, grup, son izlenen ve hatırlatıcı kayıtlarındaki kanal kimlikleri. */
+    suspend fun personalLiveIds(playlistId: String): List<Int> {
+        val prefs = context.appDataStore.data.first()
+        val ids = LinkedHashSet<Int>()
+        prefs.profileKeys("fav_live", playlistId)
+            .forEach { key -> prefs[stringSetPreferencesKey(key)]?.mapNotNullTo(ids) { it.toIntOrNull() } }
+        prefs.textsIn("live_channel_groups_json", playlistId)
+            .forEach { json -> parseLiveChannelGroups(json).forEach { g -> g.channelIds.mapNotNullTo(ids) { it.toIntOrNull() } } }
+        prefs.textsIn("recent_live_channels_json", playlistId).forEach { ids.addAll(parseNumberList(it)) }
+        prefs.profileKeys("last_played_stream_id", playlistId).forEach { key -> prefs[intPreferencesKey(key)]?.let { ids.add(it) } }
+        storedProgramReminders(playlistId).mapTo(ids) { it.streamId }
+        return ids.toList()
+    }
+
+    /** Bütün profillerin favori ve kaldığı yer kayıtlarındaki film kimlikleri. */
+    suspend fun personalMovieIds(playlistId: String): List<Int> {
+        val prefs = context.appDataStore.data.first()
+        val ids = LinkedHashSet<Int>()
+        prefs.profileKeys("fav_vod", playlistId)
+            .forEach { key -> prefs[stringSetPreferencesKey(key)]?.mapNotNullTo(ids) { it.toIntOrNull() } }
+        prefs.textsIn("watch_progress_json", playlistId)
+            .forEach { json -> parseProgress(json).keys.mapNotNullTo(ids) { it.toIntOrNull() } }
+        return ids.toList()
+    }
+
+    /** Kanal kimlikleri değişti ([moved]: eski -> yeni): bütün profillerin kayıtları ve hatırlatıcı alarmları taşınır. */
+    suspend fun moveLiveIds(moved: Map<Int, Int>, playlistId: String) {
+        val oldReminders = storedProgramReminders(playlistId)
+        context.appDataStore.edit { prefs ->
+            prefs.profileKeys("fav_live", playlistId).map { stringSetPreferencesKey(it) }.forEach { key ->
+                prefs[key]?.let { prefs[key] = MovedIds.inTexts(it, moved).toSet() }
+            }
+            editTexts(prefs, "favorite_live_order_json", playlistId) { gson.toJson(MovedIds.inTexts(parseIdList(it), moved)) }
+            editTexts(prefs, "live_channel_groups_json", playlistId) { gson.toJson(MovedIds.inGroups(parseLiveChannelGroups(it), moved)) }
+            editTexts(prefs, "recent_live_channels_json", playlistId) { gson.toJson(MovedIds.inNumbers(parseNumberList(it), moved)) }
+            prefs.profileKeys("last_played_stream_id", playlistId).map { intPreferencesKey(it) }.forEach { key ->
+                prefs[key]?.let { moved[it] }?.let { prefs[key] = it }
+            }
+            editTexts(prefs, REMINDERS_BASE, playlistId) { json ->
+                val reminders = com.tivimax.player.data.reminder.ReminderRules.fromJson(json)
+                com.tivimax.player.data.reminder.ReminderRules.toJson(
+                    reminders.map { it.copy(streamId = moved[it.streamId] ?: it.streamId) }.distinctBy { it.key }
+                )
+            }
+        }
+        if (oldReminders.none { it.streamId in moved }) return
+        // Alarm eski kimliği taşır: kaldırılıp yeni kimlikle kurulur
+        com.tivimax.player.data.reminder.ReminderScheduler.cancelRemoved(context, oldReminders, storedProgramReminders())
+        com.tivimax.player.data.reminder.ReminderScheduler.scheduleAll(context, storedProgramReminders(playlistId))
+    }
+
+    /** Film kimlikleri değişti ([moved]: eski -> yeni): bütün profillerin favorileri ve kaldığı yerler taşınır. */
+    suspend fun moveMovieIds(moved: Map<Int, Int>, playlistId: String) {
+        context.appDataStore.edit { prefs ->
+            prefs.profileKeys("fav_vod", playlistId).map { stringSetPreferencesKey(it) }.forEach { key ->
+                prefs[key]?.let { prefs[key] = MovedIds.inTexts(it, moved).toSet() }
+            }
+            editTexts(prefs, "watch_progress_json", playlistId) { gson.toJson(MovedIds.inProgress(parseProgress(it), moved)) }
+        }
+    }
+
+    private fun editTexts(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        base: String,
+        playlistId: String,
+        change: (String) -> String
+    ) {
+        prefs.profileKeys(base, playlistId).map { stringPreferencesKey(it) }.forEach { key ->
+            prefs[key]?.let { prefs[key] = change(it) }
+        }
+    }
+
+    /**
+     * Kategori kimliği değişince ([renamed]: eski -> yeni) gizleme ve sabitleme seçimlerini yeni kimliğe de uygular.
+     * Eski kimlik silinmez: aynı adlı kanal kategorisi onu kullanmayı sürdürür. Gizlenen yeni kimlikleri döner.
+     */
+    suspend fun copyCategoryChoices(renamed: Map<String, String>, playlistId: String): Set<String> {
+        var hidden = emptySet<String>()
+        context.appDataStore.edit { prefs ->
+            val keys = prefs.profileKeys("pinned_categories", playlistId) + keyFor("locked_categories", playlistId)
+            keys.map { stringSetPreferencesKey(it) }.forEach { key ->
+                prefs[key]?.let { chosen -> prefs[key] = chosen + chosen.mapNotNull { renamed[it] } }
+            }
+            val locked = prefs[stringSetPreferencesKey(keyFor("locked_categories", playlistId))].orEmpty()
+            hidden = renamed.values.filterTo(HashSet()) { it in locked }
+        }
+        return hidden
+    }
 
     suspend fun setCategoryHidden(categoryId: String, isHidden: Boolean, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()

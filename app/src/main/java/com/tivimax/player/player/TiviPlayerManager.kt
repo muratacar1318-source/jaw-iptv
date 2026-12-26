@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.tivimax.player.BuildConfig
+import com.tivimax.player.data.m3u.StreamAddress
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import com.tivimax.player.util.PlaybackEventLog
 import com.tivimax.player.util.UserMessages
@@ -26,6 +27,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -111,7 +113,7 @@ class TiviPlayerManager(private val context: Context) {
 
         fun maskUrl(url: String): String {
             if (url.isBlank()) return url
-            var masked = url
+            var masked = StreamAddress.parse(url).url // yayın başlıkları loga yazılmaz
             // Basic auth in authority: http://user:pass@host:port/
             masked = masked.replace(Regex("""(https?://)[^:/@]+:[^@]+@"""), "$1***:***@")
             // Xtream path format: http://host:port/(live|movie|series)/username/password/...
@@ -409,6 +411,31 @@ class TiviPlayerManager(private val context: Context) {
     private var preferredAudioLang: String = "auto"
     private var preferredSubtitleLang: String = "auto"
 
+    private var videoQuality = VideoQuality.AUTO
+
+    /** Kalite sınırını oynayan yayına da hemen uygular; tek kaliteli yayın etkilenmez. */
+    fun setVideoQuality(quality: VideoQuality) {
+        if (videoQuality == quality) return
+        videoQuality = quality
+        trackSelector.setParameters(fillVideoQuality(trackSelector.buildUponParameters()))
+        (secondaryExoPlayer?.trackSelector as? DefaultTrackSelector)?.let {
+            it.setParameters(fillSecondaryVideoQuality(it.buildUponParameters()))
+        }
+    }
+
+    private fun fillVideoQuality(builder: DefaultTrackSelector.Parameters.Builder): DefaultTrackSelector.Parameters.Builder {
+        val limit = videoQuality.maxHeight
+        if (limit > 0) builder.setMaxVideoSize(Int.MAX_VALUE, limit) else builder.clearVideoSizeConstraints()
+        return builder
+    }
+
+    /** İkinci ekran küçük olduğu için 720p'yi hiç aşmaz. */
+    private fun fillSecondaryVideoQuality(builder: DefaultTrackSelector.Parameters.Builder): DefaultTrackSelector.Parameters.Builder {
+        val limit = videoQuality.maxHeight.takeIf { it > 0 } ?: 720
+        builder.setMaxVideoSize(1280, minOf(limit, 720))
+        return builder
+    }
+
     private fun fillTrackPreferences(builder: DefaultTrackSelector.Parameters.Builder): DefaultTrackSelector.Parameters.Builder {
         val text = TrackChoicePolicy.text(trackChoices.current, ruleTurnedSubtitleOff, preferredSubtitleLang)
         builder.setPreferredAudioLanguage(TrackChoicePolicy.audioLanguage(trackChoices.current, preferredAudioLang))
@@ -424,6 +451,7 @@ class TiviPlayerManager(private val context: Context) {
                 .setExceedAudioConstraintsIfNecessary(true)
                 .setTunnelingEnabled(false)
             fillTrackPreferences(builder)
+            fillVideoQuality(builder)
             parameters = builder.build()
         }
     }
@@ -467,6 +495,10 @@ class TiviPlayerManager(private val context: Context) {
     private val _audioTracks = MutableStateFlow<List<TrackInfo>>(emptyList())
     val audioTracks: StateFlow<List<TrackInfo>> = _audioTracks.asStateFlow()
 
+    /** Açık yayındaki görüntü yükseklikleri; yayın açılana kadar boştur. */
+    private val _videoHeights = MutableStateFlow<List<Int>>(emptyList())
+    val videoHeights: StateFlow<List<Int>> = _videoHeights.asStateFlow()
+
     private val _subtitleTracks = MutableStateFlow<List<TrackInfo>>(emptyList())
     val subtitleTracks: StateFlow<List<TrackInfo>> = _subtitleTracks.asStateFlow()
 
@@ -507,6 +539,10 @@ class TiviPlayerManager(private val context: Context) {
 
     private val _secondaryIsBuffering = MutableStateFlow(false)
     val secondaryIsBuffering: StateFlow<Boolean> = _secondaryIsBuffering.asStateFlow()
+
+    /** Bütün denemeler tükenince ikinci pencerede kalan mesaj; [retrySecondary] ile yeniden denenir. */
+    private val _secondaryErrorMessage = MutableStateFlow<String?>(null)
+    val secondaryErrorMessage: StateFlow<String?> = _secondaryErrorMessage.asStateFlow()
 
     private val _isScreensSwapped = MutableStateFlow(false)
     val isScreensSwapped: StateFlow<Boolean> = _isScreensSwapped.asStateFlow()
@@ -652,11 +688,17 @@ class TiviPlayerManager(private val context: Context) {
         override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
     }
 
-    fun createDataSourceFactory(transferListener: TransferListener? = null): DataSource.Factory {
-        val okHttpDataSourceFactory = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(streamingHttpClient.client)
-            .setUserAgent(USER_AGENT)
+    /** User-Agent, [applyHeaders] ile kanala göre değişebilsin diye setUserAgent yerine başlık olarak verilir. */
+    private fun createHttpFactory(transferListener: TransferListener? = null): OkHttpDataSource.Factory =
+        OkHttpDataSource.Factory(streamingHttpClient.client)
+            .setDefaultRequestProperties(mapOf("User-Agent" to USER_AGENT))
             .setTransferListener(transferListener)
-        return DefaultDataSource.Factory(context, okHttpDataSourceFactory)
+
+    private val mainHttpFactory by lazy { createHttpFactory(receivedBytesListener) }
+
+    /** Yayının istediği başlıkları bundan sonraki isteklere uygular; önceki yayının başlıkları kalmaz. */
+    private fun OkHttpDataSource.Factory.applyHeaders(address: StreamAddress) {
+        setDefaultRequestProperties(mapOf("User-Agent" to USER_AGENT) + address.headers)
     }
 
     private class VodLoadErrorHandlingPolicy(
@@ -1088,7 +1130,7 @@ class TiviPlayerManager(private val context: Context) {
                 androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS
             )
             .setTsExtractorTimestampSearchBytes(1800 * androidx.media3.extractor.ts.TsExtractor.TS_PACKET_SIZE)
-        val mediaSourceFactory = DefaultMediaSourceFactory(createDataSourceFactory(receivedBytesListener), extractorsFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, mainHttpFactory), extractorsFactory)
         mediaSourceFactory.setLoadErrorHandlingPolicy(if (isLive) LiveLoadErrorHandlingPolicy() else VodLoadErrorHandlingPolicy(4))
 
         val audioAttributes = androidx.media3.common.AudioAttributes.Builder()
@@ -1340,7 +1382,7 @@ class TiviPlayerManager(private val context: Context) {
                 val failedUrl = currentPlayingUrl
                 if (failedUrl != null && failedUrl.startsWith("http", ignoreCase = true) && OpeningPolicy.shouldRetryAsHls(
                         isUnrecognizedFormat = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
-                        isTypeKnown = resolveMimeType(failedUrl, isLiveStream) != null || OpeningPolicy.hasMediaExtension(failedUrl),
+                        isTypeKnown = resolveMimeType(failedUrl, isLiveStream) != null || OpeningPolicy.hasMediaExtension(StreamAddress.parse(failedUrl).url),
                         alreadyTried = hlsRetryUrl == failedUrl
                     )
                 ) {
@@ -1515,7 +1557,7 @@ class TiviPlayerManager(private val context: Context) {
     private fun hasNextAddress(): Boolean = fallbackAttempt + 1 < fallbackUrls.size
 
     private fun resolveMimeType(url: String, isLive: Boolean): String? {
-        val lower = url.lowercase(java.util.Locale.US)
+        val lower = StreamAddress.parse(url).url.lowercase(java.util.Locale.US)
         val pathOnly = lower.substringBefore('?')
         return when {
             lower.contains(".m3u8") || lower.contains("output=m3u8") || lower.contains("format=m3u8") ->
@@ -1671,7 +1713,9 @@ class TiviPlayerManager(private val context: Context) {
                 player.setSeekParameters(SeekParameters.PREVIOUS_SYNC)
             }
 
-            val mediaItemBuilder = MediaItem.Builder().setUri(url)
+            val address = StreamAddress.parse(url)
+            mainHttpFactory.applyHeaders(address)
+            val mediaItemBuilder = MediaItem.Builder().setUri(address.url)
             (resolveMimeType(url, isLive) ?: MimeTypes.APPLICATION_M3U8.takeIf { url == hlsRetryUrl })
                 ?.let { mediaItemBuilder.setMimeType(it) }
 
@@ -1821,6 +1865,7 @@ class TiviPlayerManager(private val context: Context) {
             p.mediaItemCount > 0 && secondaryRetryJob?.isActive != true
         ) {
             secondaryRetryAttempt = 0
+            _secondaryErrorMessage.value = null
             // Sona ermiş yayında prepare() tek başına bir şey yapmaz; önce durdurulur
             p.stop()
             p.seekToDefaultPosition()
@@ -1828,6 +1873,9 @@ class TiviPlayerManager(private val context: Context) {
         }
         p.play()
     }
+
+    /** Açılamayan ikinci kanalı yeniden dener; birinci kanala dokunmaz. */
+    fun retrySecondary() = playSecondary()
 
     /** Arka planda canlı yayın bağlantısı kapatıldı mı (dönüşte yeniden bağlanılır). */
     private var liveSuspendedInBackground = false
@@ -2160,6 +2208,8 @@ class TiviPlayerManager(private val context: Context) {
     private fun extractTracks(tracks: Tracks) {
         val audios = mutableListOf<TrackInfo>()
         val subtitles = mutableListOf<TrackInfo>()
+        _videoHeights.value = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+            .flatMap { group -> List(group.length) { group.getTrackFormat(it).height } }
 
         for (groupIndex in 0 until tracks.groups.size) {
             val group = tracks.groups[groupIndex]
@@ -2493,8 +2543,12 @@ class TiviPlayerManager(private val context: Context) {
                 if (remaining % 60 == 0) _sleepTimerSeconds.value = remaining
             }
             _sleepTimerSeconds.value = null
+            val wasPlaying = isPlaybackRequested
+            // Çift ekranda canlı bağlantı kapatılmaz; ikinci yayın bırakılmazsa iki bağlantı da sabaha kadar açık kalır
             pause()
+            if (_isDualViewActive.value) closeDualView()
             suspendLiveForBackground()
+            if (wasPlaying) UserMessages.show("Uyku zamanlayıcı oynatmayı durdurdu")
         }
     }
 
@@ -2524,6 +2578,7 @@ class TiviPlayerManager(private val context: Context) {
         _isDualViewActive.value = true
         if (!wasDualViewActive) _isScreensSwapped.value = false
         _secondaryIsBuffering.value = true
+        _secondaryErrorMessage.value = null
         secondaryRetryJob?.cancel()
         secondaryRetryJob = null
         secondaryRetryAttempt = 0
@@ -2538,15 +2593,15 @@ class TiviPlayerManager(private val context: Context) {
         }
 
         val secondaryTrackSelector = DefaultTrackSelector(context).apply {
-            parameters = buildUponParameters()
-                .setMaxVideoSize(1280, 720)
+            parameters = fillSecondaryVideoQuality(buildUponParameters())
                 .setTunnelingEnabled(false)
                 .build()
         }
 
+        val httpFactory = createHttpFactory()
         val player = ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(secondaryTrackSelector)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(createDataSourceFactory()))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, httpFactory)))
             .setLoadControl(createLoadControl(true))
             .setHandleAudioBecomingNoisy(!context.isTvDevice())
             .build()
@@ -2576,7 +2631,10 @@ class TiviPlayerManager(private val context: Context) {
                 if (SystemClock.elapsedRealtime() - lastSecondaryRetryMs > 60_000L) secondaryRetryAttempt = 0
                 if (secondaryRetryAttempt >= 3) {
                     _secondaryIsBuffering.value = false
-                    UserMessages.show("İkinci kanal açılamadı.")
+                    val isPrimaryPlaying = exoPlayer?.isPlaying == true
+                    _secondaryErrorMessage.value = DualViewPolicy.secondaryError(isPrimaryPlaying)
+                    // Açılamayan pencere sesi tutup çalışan kanalı susturmasın
+                    if (isPrimaryPlaying && !_isPrimaryAudioActive.value) switchDualViewAudioFocus(primaryActive = true)
                     return
                 }
                 val delayMs = 1_000L shl secondaryRetryAttempt // 1, 2, 4 sn
@@ -2593,7 +2651,7 @@ class TiviPlayerManager(private val context: Context) {
                     if (nextIndex != urlIndex) {
                         urlIndex = nextIndex
                         secondaryUrl = urls[nextIndex]
-                        player.setMediaItem(liveMediaItem(urls[nextIndex]))
+                        player.setMediaItem(liveMediaItem(urls[nextIndex], httpFactory))
                     } else {
                         player.seekToDefaultPosition()
                     }
@@ -2602,7 +2660,7 @@ class TiviPlayerManager(private val context: Context) {
             }
         })
 
-        player.setMediaItem(liveMediaItem(url))
+        player.setMediaItem(liveMediaItem(url, httpFactory))
         player.prepare()
         player.playWhenReady = true
         secondaryExoPlayer = player
@@ -2610,8 +2668,10 @@ class TiviPlayerManager(private val context: Context) {
         switchDualViewAudioFocus(primaryActive = !keepSecondaryAudio)
     }
 
-    private fun liveMediaItem(url: String): MediaItem {
-        val builder = MediaItem.Builder().setUri(url)
+    private fun liveMediaItem(url: String, httpFactory: OkHttpDataSource.Factory): MediaItem {
+        val address = StreamAddress.parse(url)
+        httpFactory.applyHeaders(address)
+        val builder = MediaItem.Builder().setUri(address.url)
         resolveMimeType(url, isLive = true)?.let { builder.setMimeType(it) }
         return builder.build()
     }
@@ -2641,6 +2701,7 @@ class TiviPlayerManager(private val context: Context) {
         _isDualViewActive.value = false
         _secondaryChannelTitle.value = ""
         _secondaryIsBuffering.value = false
+        _secondaryErrorMessage.value = null
         _isScreensSwapped.value = false
         secondaryUrl = ""
         exoPlayer?.volume = 1f

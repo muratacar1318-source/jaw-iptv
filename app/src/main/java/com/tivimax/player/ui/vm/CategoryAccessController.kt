@@ -12,11 +12,34 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val NOT_CONFIRMED = -1
+private const val FILTER_WAIT_MS = 3_000L
+
+/**
+ * Listeden kalkan +18 kategorileri de ekler. Güncellemede kategoriler içerikten önce okunabilir; o arada ekranda
+ * duran eski içeriğin kategorisi artık listede olmadığı için süzgeçten geçerdi. Kategoriler boşalınca unutulur.
+ */
+internal fun withRemovedAdult(categories: Flow<List<Pair<String, String>>>): Flow<List<Pair<String, String>>> = flow {
+    var adult = emptyMap<String, String>()
+    categories.collect { current ->
+        if (current.isEmpty()) {
+            adult = emptyMap()
+            emit(current)
+        } else {
+            val ids = current.mapTo(HashSet()) { it.first }
+            val removed = adult.filterKeys { it !in ids }
+            adult = removed + current.filter { it.first != "all" && AdultFilter.isAdult(it.second) }
+            emit(current + removed.toList())
+        }
+    }
+}
 
 /**
  * İçerik süzgeci akışı: engelli kategori kimlikleri; kategoriler henüz bilinmiyorsa null.
@@ -34,7 +57,7 @@ internal fun contentFilterFlow(
     categoryLessAt: Flow<Int>,
     sessionEpoch: Flow<Int>
 ): Flow<Set<String>?> =
-    combine(categories, hidden, unlocked, categoryLessAt, sessionEpoch) { cats, hiddenIds, isUnlocked, lessAt, epoch ->
+    combine(withRemovedAdult(categories), hidden, unlocked, categoryLessAt, sessionEpoch) { cats, hiddenIds, isUnlocked, lessAt, epoch ->
         AdultFilter.blockedIdsOrNull(cats, hiddenIds, isUnlocked, categoryLess = lessAt == epoch)
     }
 
@@ -101,6 +124,19 @@ class CategoryAccessController(
     private fun contentFilter(categories: Flow<List<Pair<String, String>>>, categoryLessAt: StateFlow<Int>): StateFlow<Set<String>?> =
         contentFilterFlow(categories, hiddenCategories, isParentalUnlocked, categoryLessAt, sessionEpoch)
             .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /**
+     * İçerik yazılmadan önce: süzgeç yeni +18 ([adult]) ve gizli ([hidden]) kategorileri tanıyana dek bekler.
+     * Süzgeç kapalıysa (null) zaten hiçbir içerik gösterilmez.
+     */
+    suspend fun awaitFilter(filter: StateFlow<Set<String>?>, adult: Set<String>, hidden: Set<String>) {
+        if (adult.isEmpty() && hidden.isEmpty()) return
+        withTimeoutOrNull(FILTER_WAIT_MS) {
+            combine(filter, isParentalUnlocked) { blocked, unlocked ->
+                blocked == null || blocked.containsAll(if (unlocked) hidden else hidden + adult)
+            }.first { it }
+        }
+    }
 
     /** [epoch] oturumunda bu türün hiç kategorisi olmadığı ama içeriği olduğu doğrulandı: süzgeç kategori beklemez. */
     fun markLiveCategoryLess(epoch: Int) {
