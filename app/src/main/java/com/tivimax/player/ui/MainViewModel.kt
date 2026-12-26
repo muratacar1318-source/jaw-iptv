@@ -2653,7 +2653,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } else if (fromStep <= 4) {
                 // Kaldığı adımdan sürüyor: arada eklenen +18 kategori bilinmezse içeriği süzülmeden görünür
                 val categories = repository.syncAllCategories(onRetry = onRetryCallback)
-                categories.exceptionOrNull()?.let { Log.w("MainViewModel", "Kategoriler yenilenemedi (${it.javaClass.simpleName})") }
+                categories.exceptionOrNull()?.let {
+                    Log.w("MainViewModel", "Kategoriler yenilenemedi (${it.javaClass.simpleName})")
+                    failStep(fromStep, mapSyncErrorToUserMessage(it))
+                    return@launch
+                }
             }
 
             // 2. Adım: Canlı TV Kanalları

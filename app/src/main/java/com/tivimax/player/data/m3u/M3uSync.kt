@@ -148,25 +148,21 @@ class M3uSync(private val context: Context, private val preferences: UserPrefere
 
     /**
      * [write] listeyi yazar ve bitince kimliği değişen kayıtların eşlemesini verir; favoriler ve öteki kişisel
-     * kayıtlar yeni kimliklere [move] ile taşınır. Yazma bittiği anda güncelleme durdurulsa da taşıma yapılır,
-     * çünkü eski kanallar artık veritabanında yoktur ve sonradan eşlenemez.
+     * kayıtlar yeni kimliklere [move] ile taşınır. Güncelleme yazmanın sonunda durdurulursa Room yazmayı yine
+     * tamamlar; eski kanallar silindiği için sonradan eşlenemez, bu yüzden sonuç ve taşıma iptalden etkilenmez.
+     * Durdurma isteğini [write], satırları okurken çağıranın işinden kendisi denetler.
      */
     private suspend fun writeAndMoveIds(
         db: AppDatabase,
         write: suspend () -> Map<Int, Int>,
         move: suspend (Map<Int, Int>) -> Unit
-    ) {
-        var moved: Map<Int, Int> = emptyMap()
+    ) = withContext(NonCancellable) {
+        val moved = db.withTransaction { write() }
+        if (moved.isEmpty()) return@withContext
         try {
-            db.withTransaction { moved = write() }
-        } finally {
-            if (moved.isNotEmpty()) withContext(NonCancellable) {
-                try {
-                    move(moved)
-                } catch (e: Exception) {
-                    logWarn("Kişisel kayıtlar taşınamadı (${e.javaClass.simpleName})")
-                }
-            }
+            move(moved)
+        } catch (e: Exception) {
+            logWarn("Kişisel kayıtlar taşınamadı (${e.javaClass.simpleName})")
         }
     }
 
@@ -181,6 +177,7 @@ class M3uSync(private val context: Context, private val preferences: UserPrefere
             var saved = 0
             var epgUrl: String? = null
             val personalIds = preferences.personalLiveIds(playlistId)
+            val importContext = coroutineContext
             writeAndMoveIds(db, write = {
                 val matcher = M3uIdMatcher(
                     personalIds.chunked(QUERY_CHUNK).flatMap { db.liveDao().getStreamRows(it) }
@@ -194,7 +191,7 @@ class M3uSync(private val context: Context, private val preferences: UserPrefere
                 val result = file.bufferedReader(Charsets.UTF_8).use { reader ->
                     val stream = M3uParser.Stream(reader.lineSequence().iterator())
                     while (true) {
-                        coroutineContext.ensureActive()
+                        importContext.ensureActive()
                         val entry = stream.next() ?: break
                         if (entry.isMovie) continue
                         val catId = M3uParser.categoryIdFor(entry.groupTitle)
@@ -247,6 +244,7 @@ class M3uSync(private val context: Context, private val preferences: UserPrefere
         withContext(Dispatchers.IO) {
             var saved = 0
             val personalIds = preferences.personalMovieIds(playlistId)
+            val importContext = coroutineContext
             writeAndMoveIds(db, write = {
                 // Kategori kimliğinin biçimi değiştiği için gruplar adlarıyla karşılaştırılır
                 val oldGroups = db.vodDao().getCategoriesList().associate { it.categoryId to it.categoryName }
@@ -262,7 +260,7 @@ class M3uSync(private val context: Context, private val preferences: UserPrefere
                 file.bufferedReader(Charsets.UTF_8).use { reader ->
                     val stream = M3uParser.Stream(reader.lineSequence().iterator())
                     while (true) {
-                        coroutineContext.ensureActive()
+                        importContext.ensureActive()
                         val entry = stream.next() ?: break
                         if (!entry.isMovie) continue
                         val catId = M3uParser.movieCategoryIdFor(entry.groupTitle)
