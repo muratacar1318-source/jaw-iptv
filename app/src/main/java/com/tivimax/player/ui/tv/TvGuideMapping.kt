@@ -156,7 +156,7 @@ internal class TvProgramSource(private val viewModel: MainViewModel) {
     }
 }
 
-/** Grup sütununda görünen satırlar: favoriler, son izlenenler, kullanıcının grupları ve oynatma listesi. */
+/** Grup sütununda görünen satırlar: son izlenenler, favoriler, kullanıcının grupları ve oynatma listesi. */
 @Immutable
 internal data class TvGroupList(
     val groups: List<TvGroupUi>,
@@ -186,8 +186,8 @@ internal fun rememberTvGroups(viewModel: MainViewModel): TvGroupList {
 
     val groups = remember(categories, ownGroups, favorites.size, recents.size, playlists, activePlaylist, hasAdult, isUnlocked) {
         buildList {
-            add(TvGroupUi("favorites", "Favoriler", favorites.size, Icons.Default.Star))
             add(TvGroupUi("recents", "Son izlenenler", recents.size, Icons.Default.History))
+            add(TvGroupUi("favorites", "Favoriler", favorites.size, Icons.Default.Star))
             ownGroups.forEach { add(TvGroupUi(it.categoryId, it.categoryName, it.itemCount, Icons.Default.Folder)) }
             // Kategoriler okunana dek seçili grup listede bulunsun; yoksa imleç Favoriler'e düşer
             if (categories.none { it.categoryId == "all" }) add(TvGroupUi("all", "Tüm kanallar", 0))
@@ -230,9 +230,12 @@ internal fun rememberTvChannels(viewModel: MainViewModel, refreshKey: Any? = nul
     val recentsSnapshot = remember(selected, recents.isEmpty(), blockedIds, refreshKey) {
         AdultFilter.filterBlocked(recents, blockedIds) { it.categoryId }
     }
+    // Sıra sabit kalırken geçmişten çıkarılan kanal listeden hemen düşer
+    val recentIds = remember(recents) { recents.mapTo(HashSet()) { it.streamId } }
+    val shownRecents = remember(recentsSnapshot, recentIds) { recentsSnapshot.filter { it.streamId in recentIds } }
     return when (selected) {
         "favorites" -> favorites
-        "recents" -> recentsSnapshot
+        "recents" -> shownRecents
         else -> channels
     }
 }

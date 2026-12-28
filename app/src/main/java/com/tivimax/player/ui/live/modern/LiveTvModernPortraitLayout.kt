@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -165,8 +166,8 @@ fun LiveTvModernPortraitLayout(
     // Kategori seçmek aramayı bitirir; arama dolu kalırsa liste arama sonucunda takılırdı
     val selectCategory: (String) -> Unit = { id ->
         onSearchQueryChange("")
-        if (id == "favorites") {
-            viewModel.selectedLiveCategory.value = "favorites"
+        if (id == "favorites" || id == "recents") {
+            viewModel.selectedLiveCategory.value = id
         } else {
             viewModel.loadLiveStreams(id)
         }
@@ -408,6 +409,7 @@ fun LiveTvModernPortraitLayout(
             categories = categories,
             selectedCategory = selectedCategory,
             totalChannelsCount = totalChannelsCount,
+            recentChannelsCount = recentChannels.size,
             favoriteChannelsCount = favoriteIds.size,
             groupCategories = liveGroupCategories,
             onOpenGroups = { showGroupManager = true },
@@ -540,7 +542,13 @@ fun LiveTvModernPortraitLayout(
                                 title = "Bu grupta kanal yok",
                                 message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
-                        } else if (selectedCategory != "recents" && viewModel.liveLoadFailed.collectAsState().value) {
+                        } else if (selectedCategory == "recents") {
+                            JawEmptyState(
+                                icon = Icons.Default.History,
+                                title = "Henüz kanal izlemedin",
+                                message = "İzlediğin kanallar burada, en son izlediğin başta durur."
+                            )
+                        } else if (viewModel.liveLoadFailed.collectAsState().value) {
                             JawEmptyState(
                                 icon = Icons.Default.WifiOff,
                                 title = "İçerik yüklenemedi",
@@ -729,7 +737,10 @@ fun LiveTvModernPortraitLayout(
     // --- TAM KATEGORİ SEÇİCİ BOTTOM SHEET ("Tümü ▾") ---
     if (showCategorySheet) {
         CategorySelectorBottomSheet(
-            categories = liveGroupCategories + categories,
+            categories = listOf(
+                LiveCategory("recents", "Son izlenenler", itemCount = recentChannels.size),
+                LiveCategory("favorites", "Favoriler", itemCount = favoriteIds.size)
+            ) + liveGroupCategories + categories,
             selectedCategory = selectedCategory,
             onCategorySelected = selectCategory,
             onDismiss = { showCategorySheet = false }

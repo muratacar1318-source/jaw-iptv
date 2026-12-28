@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -152,6 +153,8 @@ private fun TvGuideContent(
     var cursorChannelId by remember { mutableStateOf<Int?>(null) }
     var menu by remember { mutableStateOf<TvMenu?>(null) }
     var reorderTitle by remember { mutableStateOf<String?>(null) }
+    // Açık olmayan grup sıralanacaksa önce o grubun kanalları beklenir
+    var pendingReorder by remember { mutableStateOf<TvGroupUi?>(null) }
     var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
     var showOwnGroups by remember { mutableStateOf(false) }
     var showGroupManagement by remember { mutableStateOf(false) }
@@ -258,11 +261,15 @@ private fun TvGuideContent(
             }
     }
 
-    // Gruplarda gezinirken rehber, durulan grubu gösterir
-    LaunchedEffect(state.groupIndex, state.layer) {
-        if (state.layer != TvGuideLayer.GROUPS) return@LaunchedEffect
-        delay(350L)
-        groupList.groups.getOrNull(state.groupIndex)?.takeIf { it.isChannelGroup() }?.let { selectTvGroup(viewModel, it.id) }
+    LaunchedEffect(pendingReorder, selectedCategory, listKey, channels) {
+        val group = pendingReorder ?: return@LaunchedEffect
+        if (selectedCategory != group.id || (group.id != LiveGroups.FAVORITES && listKey?.first != group.id)) return@LaunchedEffect
+        pendingReorder = null
+        if (channels.size > 1) reorderTitle = group.name
+    }
+    DisposableEffect(reorderTitle != null) {
+        viewModel.isArrangingChannels.value = reorderTitle != null
+        onDispose { viewModel.isArrangingChannels.value = false }
     }
 
     fun blocksOf(channel: LiveStream): List<GuideBlock> = GuideTimeline.blocks(
@@ -299,8 +306,11 @@ private fun TvGuideContent(
     fun groupActions(group: TvGroupUi): List<TvMenuAction> = buildList {
         val isServerCategory = group.isChannelGroup() && group.id !in setOf("all", "favorites", "recents") &&
             !LiveGroups.isGroupCategory(group.id)
-        if (LiveGroups.isReorderable(group.id) && group.id == selectedCategory && channels.size > 1) {
-            add(action("reorder", "Kanalları sırala", Icons.Default.SwapVert) { reorderTitle = group.name })
+        if (LiveGroups.isReorderable(group.id) && group.count > 1) {
+            add(action("reorder", "Kanalları sırala", Icons.Default.SwapVert) {
+                selectTvGroup(viewModel, group.id)
+                pendingReorder = group
+            })
         }
         if (group.id == "recents") {
             add(action("clear", "Geçmişi temizle", Icons.Default.DeleteSweep) { viewModel.clearRecentChannels() })
@@ -340,6 +350,11 @@ private fun TvGuideContent(
                 viewModel.toggleFavoriteLive(channel.streamId.toString())
             })
             add(action("group", "Gruba ekle", Icons.Default.CreateNewFolder) { groupDialogChannel = channel })
+            if (selectedCategory == "recents") {
+                add(action("forget", "Son izlenenlerden çıkar", Icons.Default.PlaylistRemove) {
+                    viewModel.removeRecentChannel(channel.streamId)
+                })
+            }
             if (group != null) addAll(groupActions(group))
         })
     }
@@ -357,6 +372,7 @@ private fun TvGuideContent(
 
     fun selectGroup(index: Int) {
         val group = groupList.groups.getOrNull(index) ?: return
+        pendingReorder = null
         when {
             group.isParentalLock() -> if (viewModel.isParentalUnlocked.value) viewModel.lockParental() else showParentalUnlock = true
             group.isPlaylist() -> {
@@ -379,7 +395,7 @@ private fun TvGuideContent(
                 state.showGrid()
                 isFullScreen = true
             }
-            is TvGuideIntent.GroupFocused -> Unit // Yükleme, imleç durunca yapılır
+            is TvGuideIntent.GroupFocused -> Unit // Gezinmek grubu açmaz; kanallar OK ya da Sağ ile gelir
             is TvGuideIntent.GroupSelected -> selectGroup(intent.index)
             // Sağ tuşu liste değiştirmez, +18 kilidine dokunmaz; bu satırlarda yalnız rehbere döner
             is TvGuideIntent.GroupEntered ->
@@ -437,6 +453,9 @@ private fun TvGuideContent(
     // Tam ekran erken çıkışından önce durur: dönüşte binlerce kanal yeniden dönüştürülmez
     val channelItems = remember(channels, favoriteIds) { channels.map { it.toChannelUi(favoriteIds) } }
     val reminder by viewModel.inAppReminder.collectAsState()
+    val isNewContentVisible by viewModel.isNewContentVisible.collectAsState()
+    // Üstte odağı alan bir kart var mı (hatırlatma ya da yeni içerikler)
+    val isCardOpen = reminder != null || isNewContentVisible
 
     val activeChannel = playing
     if (isFullScreen && activeChannel != null) {
@@ -464,6 +483,7 @@ private fun TvGuideContent(
             channels = channels,
             onSave = { cat, ids -> viewModel.saveLiveChannelOrder(cat, ids) },
             onDone = { reorderTitle = null },
+            isCovered = isCardOpen,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = TvRailCollapsedWidth)
@@ -473,12 +493,12 @@ private fun TvGuideContent(
     }
 
     // Ekran görününce ve üstteki pencere kapanınca kumanda rehbere döner
-    // Hatırlatma kartı odağı alır; kart kapanınca da geri istenir (ana menüde gezilmiyorsa)
+    // Üstteki kart odağı alır; kapanınca da geri istenir (ana menüde gezilmiyorsa)
     var isFirstFocus by remember { mutableStateOf(true) }
-    LaunchedEffect(reminder == null) {
+    LaunchedEffect(isCardOpen) {
         val isReturn = !isFirstFocus
         isFirstFocus = false
-        if (isReturn && (reminder != null || isRailFocused)) return@LaunchedEffect
+        if (isReturn && (isCardOpen || isRailFocused)) return@LaunchedEffect
         repeat(5) {
             delay(50L)
             if (focusRequester.requestFocusSafely()) return@LaunchedEffect
@@ -634,6 +654,11 @@ private fun TvGuideEmpty(isLoading: Boolean, selectedCategory: String) {
                 icon = Icons.Default.StarBorder,
                 title = "Henüz favori kanalın yok",
                 message = "Bir kanalda OK tuşunu basılı tut, sonra Favorilere ekle'yi seç."
+            )
+            selectedCategory == "recents" -> JawEmptyState(
+                icon = Icons.Default.History,
+                title = "Henüz kanal izlemedin",
+                message = "İzlediğin kanallar burada, en son izlediğin başta durur."
             )
             else -> JawEmptyState(icon = Icons.Default.FolderOpen, title = "Bu grupta kanal yok")
         }

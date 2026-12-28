@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -302,6 +303,8 @@ private fun MediaChipItem(
 @Composable
 fun MediaCategoryBottomSheet(
     title: String = "Kategoriler",
+    /** En üstte duran hazır gruplar (son izlenenler gibi). */
+    groups: List<CategoryUiItem> = emptyList(),
     categories: List<CategoryUiItem>,
     selectedCategoryId: String,
     totalCount: Int,
@@ -427,6 +430,18 @@ fun MediaCategoryBottomSheet(
             ) {
                 // "Tüm İçerikler" Seçeneği
                 if (searchQuery.isBlank()) {
+                    items(groups, key = { "bottom_sheet_group_${it.id}" }) { group ->
+                        CategorySheetItem(
+                            name = group.name,
+                            count = group.count,
+                            icon = group.icon,
+                            isSelected = group.id == selectedCategoryId,
+                            onClick = {
+                                onCategorySelected(group.id)
+                                onDismissRequest()
+                            }
+                        )
+                    }
                     item(key = "bottom_sheet_cat_all") {
                         val isSelected = selectedCategoryId == "all" || selectedCategoryId.isEmpty()
                         CategorySheetItem(

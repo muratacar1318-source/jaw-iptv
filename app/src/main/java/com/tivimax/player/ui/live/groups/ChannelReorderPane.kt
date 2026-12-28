@@ -73,6 +73,7 @@ fun ChannelReorderPane(
     channels: List<LiveStream>,
     onSave: (String, List<Int>) -> Unit,
     onDone: () -> Unit,
+    isCovered: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isTv = LocalIsTvDevice.current
@@ -121,8 +122,9 @@ fun ChannelReorderPane(
         if (movingId != null) movingId = null else finish()
     }
 
-    LaunchedEffect(Unit) {
-        if (isTv) {
+    // Üstte açılan kart (hatırlatma) odağı alır; kapanınca kumanda listeye döner
+    LaunchedEffect(isCovered) {
+        if (isTv && !isCovered) {
             for (attempt in 0 until 3) {
                 delay(60L)
                 if (firstRowFocus.requestFocusSafely()) break

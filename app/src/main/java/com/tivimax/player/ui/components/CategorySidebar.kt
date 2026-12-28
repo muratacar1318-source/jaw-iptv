@@ -4,6 +4,7 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,7 +68,9 @@ fun CategorySidebar(
     // G-045: TV'de kategori seçilince odak içeriğe geçer; sola dönünce seçili kategoriye gelir
     tvFocusBehavior: Boolean = false,
     // G-052: Listenin en sonuna eklenen isteğe bağlı satır (ör. TV'de "+18 kilitli")
-    footer: (@Composable () -> Unit)? = null
+    footer: (@Composable () -> Unit)? = null,
+    /** En üstte duran hazır gruplar (son izlenenler gibi). */
+    groups: List<CategoryUiItem> = emptyList()
 ) {
     val safeCategories = remember(categories) {
         categories
@@ -215,6 +218,23 @@ fun CategorySidebar(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             if (categorySearchQuery.isBlank()) {
+                items(groups, key = { "sidebar_group_${it.id}" }) { group ->
+                    val isSelected = group.id == selectedCategoryId
+                    SelectedCategoryAnchor(
+                        isSelected = isSelected,
+                        requester = selectedRequester,
+                        onAttachedChange = { selectedItemAttached = it }
+                    ) {
+                        SidebarCategoryRow(
+                            name = group.name,
+                            count = group.count,
+                            icon = group.icon,
+                            iconTint = group.iconTint,
+                            isSelected = isSelected,
+                            onClick = { selectCategory(group.id) }
+                        )
+                    }
+                }
                 item(key = "sidebar_cat_all") {
                     val isSelected = selectedCategoryId == "all" || selectedCategoryId.isEmpty()
                     SelectedCategoryAnchor(

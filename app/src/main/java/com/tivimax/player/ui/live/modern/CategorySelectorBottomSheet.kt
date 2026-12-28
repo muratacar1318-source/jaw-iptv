@@ -160,7 +160,11 @@ fun CategorySelectorBottomSheet(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(
-                                    imageVector = if (category.categoryId == "favorites") Icons.Default.Star else Icons.Default.Folder,
+                                    imageVector = when (category.categoryId) {
+                                        "recents" -> Icons.Default.History
+                                        "favorites" -> Icons.Default.Star
+                                        else -> Icons.Default.Folder
+                                    },
                                     contentDescription = null,
                                     tint = if (isSelected) JawColors.Accent else if (category.categoryId == "favorites") JawColors.Gold else JawColors.TextSecondary,
                                     modifier = Modifier.size(18.dp)

@@ -61,6 +61,13 @@ internal fun contentFilterFlow(
         AdultFilter.blockedIdsOrNull(cats, hiddenIds, isUnlocked, categoryLess = lessAt == epoch)
     }
 
+/** Açıksa Türkçe alfabeye göre (Ç, Ş, İ yerinde) sıralar; kapalıysa eldeki sıra korunur. */
+internal fun <T> Comparator<T>.thenByName(enabled: Boolean, nameOf: (T) -> String): Comparator<T> {
+    if (!enabled) return this
+    val collator = java.text.Collator.getInstance(java.util.Locale("tr", "TR"))
+    return then { a, b -> collator.compare(nameOf(a).trim(), nameOf(b).trim()) }
+}
+
 /**
  * G-054: Ebeveyn kilidi ve kategori yönetimi (MainViewModel'den taşındı; mantık değişmedi).
  * Kategori listeleri MainViewModel'de yaşar ve kurucudan verilir (başlatma sırası için).
@@ -161,7 +168,9 @@ class CategoryAccessController(
 
     fun isAdultCategory(name: String): Boolean = AdultFilter.isAdult(name)
 
-    val visibleLiveCategories: StateFlow<List<LiveCategory>> = combine(liveCategories, hiddenCategories, pinnedCategories, isParentalUnlocked) { cats, hidden, pinned, unlocked ->
+    val sortByName: StateFlow<Boolean> = preferences.sortCategoriesByNameFlow.stateIn(scope, SharingStarted.Eagerly, false)
+
+    val visibleLiveCategories: StateFlow<List<LiveCategory>> = combine(liveCategories, hiddenCategories, pinnedCategories, isParentalUnlocked, sortByName) { cats, hidden, pinned, unlocked, byName ->
         cats.filter { cat ->
             if (cat.categoryId == "all") return@filter true
             if (hidden.contains(cat.categoryId)) return@filter false
@@ -170,10 +179,11 @@ class CategoryAccessController(
         }.sortedWith(
             compareByDescending<LiveCategory> { it.categoryId == "all" }
                 .thenByDescending { pinned.contains(it.categoryId) }
+                .thenByName(byName) { it.categoryName }
         )
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    val visibleVodCategories: StateFlow<List<VodCategory>> = combine(vodCategories, hiddenCategories, pinnedCategories, isParentalUnlocked) { cats, hidden, pinned, unlocked ->
+    val visibleVodCategories: StateFlow<List<VodCategory>> = combine(vodCategories, hiddenCategories, pinnedCategories, isParentalUnlocked, sortByName) { cats, hidden, pinned, unlocked, byName ->
         cats.filter { cat ->
             if (cat.categoryId == "all") return@filter true
             if (hidden.contains(cat.categoryId)) return@filter false
@@ -182,10 +192,11 @@ class CategoryAccessController(
         }.sortedWith(
             compareByDescending<VodCategory> { it.categoryId == "all" }
                 .thenByDescending { pinned.contains(it.categoryId) }
+                .thenByName(byName) { it.categoryName }
         )
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    val visibleSeriesCategories: StateFlow<List<SeriesCategory>> = combine(seriesCategories, hiddenCategories, pinnedCategories, isParentalUnlocked) { cats, hidden, pinned, unlocked ->
+    val visibleSeriesCategories: StateFlow<List<SeriesCategory>> = combine(seriesCategories, hiddenCategories, pinnedCategories, isParentalUnlocked, sortByName) { cats, hidden, pinned, unlocked, byName ->
         cats.filter { cat ->
             if (cat.categoryId == "all") return@filter true
             if (hidden.contains(cat.categoryId)) return@filter false
@@ -194,6 +205,7 @@ class CategoryAccessController(
         }.sortedWith(
             compareByDescending<SeriesCategory> { it.categoryId == "all" }
                 .thenByDescending { pinned.contains(it.categoryId) }
+                .thenByName(byName) { it.categoryName }
         )
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
