@@ -1,0 +1,6 @@
+- Kategoriler arasında gezinirken içerik kendiliğinden açılmıyor; kategoriye yalnız seçince giriliyor, gezinmek hızlandı.
+- Son izlenenler artık Canlı TV, Filmler ve Dizilerde en üstte duruyor; televizyonda istemediğin kanalı oradan çıkarabiliyorsun.
+- Filmler ve Dizilere Favoriler ve Son eklenenler grupları geldi.
+- Listene yeni film ya da dizi gelince küçük bir kart gösteriliyor; tek tuşla kapanıyor, istersen Ayarlar'dan kapatabiliyorsun.
+- Kategorileri ada göre sıralama seçeneği eklendi (Ayarlar, Görünüm).
+- Ana sayfadaki "Tümünü gör" düğmeleri doğru listeyi açıyor; kanal sıralamada kumandanın kaybolması düzeltildi.

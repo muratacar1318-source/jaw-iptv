@@ -342,8 +342,8 @@ private fun TvHomeShelfList(
     val shelfIds = remember(shelves) {
         listOfNotNull(
             SHELF_CONTINUE.takeIf { shelves.continueItems.isNotEmpty() },
-            SHELF_FAV_CHANNELS.takeIf { shelves.favoriteChannels.isNotEmpty() },
             SHELF_RECENT_CHANNELS.takeIf { shelves.recentChannels.isNotEmpty() },
+            SHELF_FAV_CHANNELS.takeIf { shelves.favoriteChannels.isNotEmpty() },
             SHELF_NEW_MOVIES.takeIf { shelves.newMovies.isNotEmpty() },
             SHELF_NEW_SERIES.takeIf { shelves.newSeries.isNotEmpty() },
             SHELF_FAV_MOVIES.takeIf { shelves.favoriteMovies.isNotEmpty() },
@@ -424,26 +424,6 @@ private fun TvHomeShelfList(
                     }
                 }
             }
-            if (shelves.favoriteChannels.isNotEmpty()) {
-                item(key = SHELF_FAV_CHANNELS, contentType = "channel_shelf") {
-                    TvHomeChannelShelf(
-                        viewModel = viewModel,
-                        title = "Favori kanallar",
-                        count = shelves.favoriteChannelCount,
-                        channels = shelves.favoriteChannels,
-                        nowSec = nowSec,
-                        restoreIndex = restoreIndexOf(SHELF_FAV_CHANNELS, shelves.favoriteChannels.map { it.streamId }),
-                        onFocusRestored = onRestored,
-                        onFocus = onFocus,
-                        onOpen = { restore.remember(SHELF_FAV_CHANNELS, it.streamId) },
-                        onSeeAll = {
-                            viewModel.setLiveSearchQuery("")
-                            viewModel.selectedLiveCategory.value = "favorites"
-                            viewModel.setSelectedHomeTab(HomeTab.LIVE_TV)
-                        }
-                    )
-                }
-            }
             if (shelves.recentChannels.isNotEmpty()) {
                 item(key = SHELF_RECENT_CHANNELS, contentType = "channel_shelf") {
                     TvHomeChannelShelf(
@@ -456,7 +436,23 @@ private fun TvHomeShelfList(
                         onFocusRestored = onRestored,
                         onFocus = onFocus,
                         onOpen = { restore.remember(SHELF_RECENT_CHANNELS, it.streamId) },
-                        onSeeAll = { viewModel.setSelectedHomeTab(HomeTab.LIVE_TV) }
+                        onSeeAll = { viewModel.openLiveGroup("recents") }
+                    )
+                }
+            }
+            if (shelves.favoriteChannels.isNotEmpty()) {
+                item(key = SHELF_FAV_CHANNELS, contentType = "channel_shelf") {
+                    TvHomeChannelShelf(
+                        viewModel = viewModel,
+                        title = "Favori kanallar",
+                        count = shelves.favoriteChannelCount,
+                        channels = shelves.favoriteChannels,
+                        nowSec = nowSec,
+                        restoreIndex = restoreIndexOf(SHELF_FAV_CHANNELS, shelves.favoriteChannels.map { it.streamId }),
+                        onFocusRestored = onRestored,
+                        onFocus = onFocus,
+                        onOpen = { restore.remember(SHELF_FAV_CHANNELS, it.streamId) },
+                        onSeeAll = { viewModel.openLiveGroup("favorites") }
                     )
                 }
             }
@@ -471,7 +467,7 @@ private fun TvHomeShelfList(
                         onFocusRestored = onRestored,
                         onFocus = onFocus,
                         onOpen = { restore.remember(SHELF_NEW_MOVIES, it.streamId) },
-                        onSeeAll = { viewModel.setSelectedHomeTab(HomeTab.MOVIES) }
+                        onSeeAll = { viewModel.openNewestMovies() }
                     )
                 }
             }
@@ -486,7 +482,7 @@ private fun TvHomeShelfList(
                         onFocusRestored = onRestored,
                         onFocus = onFocus,
                         onOpen = { restore.remember(SHELF_NEW_SERIES, it.seriesId) },
-                        onSeeAll = { viewModel.setSelectedHomeTab(HomeTab.SERIES) }
+                        onSeeAll = { viewModel.openNewestSeries() }
                     )
                 }
             }

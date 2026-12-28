@@ -54,12 +54,10 @@ import kotlinx.coroutines.launch
 /** Kategori sütunu dururken afiş ızgarasının sütun sayısı. */
 const val TV_CATALOG_COLUMNS = 5
 
-private const val CATEGORY_DWELL_MS = 350L
-
 /**
  * TV'de filmler ve diziler: solda kategoriler, sağda seçili kategorinin afişleri (TV rehberiyle aynı düzen).
- * Kategoride durunca afişleri gelir; OK ya da Sağ afişlere, Geri kategorilere döner. Menü ya da uzun OK
- * kategorileri düzenlemeyi açar.
+ * Kategoriler arasında gezinmek içeriği değiştirmez; kategori OK ya da Sağ ile açılır, Geri kategorilere döner.
+ * Menü ya da uzun OK kategorileri düzenlemeyi açar. [groups] en üstte duran hazır gruplardır (son izlenenler gibi).
  */
 @Composable
 internal fun TvCatalogLayout(
@@ -67,6 +65,7 @@ internal fun TvCatalogLayout(
     countText: String,
     allLabel: String,
     totalCount: Int,
+    groups: List<CategoryUiItem>,
     categories: List<CategoryUiItem>,
     selectedCategoryId: String,
     isContentReady: Boolean,
@@ -77,8 +76,8 @@ internal fun TvCatalogLayout(
     actions: @Composable RowScope.() -> Unit,
     content: @Composable () -> Unit
 ) {
-    val rows = remember(categories, allLabel, totalCount) {
-        listOf(CategoryUiItem(id = "all", name = allLabel, count = totalCount)) + categories
+    val rows = remember(groups, categories, allLabel, totalCount) {
+        groups + CategoryUiItem(id = "all", name = allLabel, count = totalCount) + categories
     }
     val selectedId = selectedCategoryId.ifEmpty { "all" }
     val selectedIndex = rows.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
@@ -91,18 +90,8 @@ internal fun TvCatalogLayout(
     var isPaneFocused by remember { mutableStateOf(false) }
     var isContentFocused by remember { mutableStateOf(false) }
     var focusedId by remember { mutableStateOf<String?>(null) }
-    // Odak ekran açılırken bir kategoriye kendiliğinden düşebilir; yalnız kullanıcı gezerken kategori değişir
-    var isBrowsing by remember { mutableStateOf(false) }
     var isContentRequested by remember { mutableStateOf(false) }
-    val currentSelect by rememberUpdatedState(onCategorySelected)
     val currentReady by rememberUpdatedState(isContentReady)
-
-    LaunchedEffect(focusedId, isBrowsing) {
-        val id = focusedId ?: return@LaunchedEffect
-        if (!isBrowsing || id == selectedId) return@LaunchedEffect
-        delay(CATEGORY_DWELL_MS)
-        currentSelect(id)
-    }
 
     // Afişler yeni kategoriyle gelene kadar beklenir; eski listeye verilen odak liste değişince kaybolurdu
     LaunchedEffect(isContentRequested) {
@@ -119,7 +108,6 @@ internal fun TvCatalogLayout(
     fun isSelectedVisible() = listState.layoutInfo.visibleItemsInfo.any { it.index == selectedIndex }
 
     fun openCategory(id: String) {
-        isBrowsing = false
         if (id != selectedId) onCategorySelected(id)
         isContentRequested = true
     }
@@ -163,7 +151,6 @@ internal fun TvCatalogLayout(
                     if (native.action != AndroidKeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
                     when (native.keyCode) {
                         AndroidKeyEvent.KEYCODE_DPAD_UP, AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
-                            isBrowsing = true
                             isContentRequested = false
                             false
                         }
@@ -189,7 +176,7 @@ internal fun TvCatalogLayout(
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            itemsIndexed(rows, key = { index, row -> "${row.id}_$index" }) { _, row ->
+            itemsIndexed(rows, key = { index, row -> "${row.id}_$index" }) { index, row ->
                 val isSelected = row.id == selectedId
                 var isFocused by remember { mutableStateOf(false) }
                 Box(
@@ -208,6 +195,7 @@ internal fun TvCatalogLayout(
                 ) {
                     TvListRow(
                         label = row.name,
+                        icon = if (index < groups.size) row.icon else null,
                         isFocused = isFocused,
                         isSelected = isSelected,
                         trailing = if (row.count > 0) row.count.toString() else "",

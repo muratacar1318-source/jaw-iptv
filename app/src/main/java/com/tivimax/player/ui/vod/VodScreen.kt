@@ -73,6 +73,8 @@ import com.tivimax.player.ui.catalog.TvPinnedShelfScroll
 import com.tivimax.player.ui.catalog.TvPosterShelf
 import com.tivimax.player.ui.catalog.TV_CATALOG_COLUMNS
 import com.tivimax.player.ui.catalog.TvCatalogLayout
+import com.tivimax.player.ui.catalog.CatalogGroupEmptyState
+import com.tivimax.player.ui.catalog.CatalogGroups
 import com.tivimax.player.ui.catalog.UnfinishedSetupState
 import com.tivimax.player.ui.catalog.isSetupUnfinished
 import com.tivimax.player.data.preferences.UserPreferences
@@ -170,7 +172,7 @@ fun VodScreen(viewModel: MainViewModel) {
     val selectedCategoryName = if (selectedCategory == "all" || selectedCategory.isEmpty()) {
         "Tüm filmler"
     } else {
-        selectedCategoryItem?.categoryName ?: "Tüm filmler"
+        CatalogGroups.nameOf(selectedCategory) ?: selectedCategoryItem?.categoryName ?: "Tüm filmler"
     }
 
     val uiCategories = remember(categories) {
@@ -190,8 +192,9 @@ fun VodScreen(viewModel: MainViewModel) {
 
     val hasActiveCategory = selectedCategory != "all" && selectedCategory.isNotEmpty()
     val hasSearch = searchQuery.isNotBlank()
+    val isCatalogGroup = CatalogGroups.isGroup(selectedCategory)
     // Kilit kapanınca ya da kategori gizlenince seçim boş ekranda kalmasın
-    val isSelectionGone = hasActiveCategory && categories.isNotEmpty() && selectedCategoryItem == null
+    val isSelectionGone = hasActiveCategory && !isCatalogGroup && categories.isNotEmpty() && selectedCategoryItem == null
     LaunchedEffect(isSelectionGone) {
         if (isSelectionGone) viewModel.loadVodStreams("all")
     }
@@ -207,6 +210,9 @@ fun VodScreen(viewModel: MainViewModel) {
     // TV'de tek düzen vardır ve yalnız Ayarlar'dan değişir; ekrandaki düzen düğmeleri telefon ve tablete aittir
     val useShelfMode = if (isTvDevice) tvCatalogLayout == UserPreferences.TV_CATALOG_SHELVES else prefersShelfMode
     val favoriteVodIds by viewModel.favoriteVodIds.collectAsState()
+    // Kategorilerin üstünde duran hazır gruplar: son izlenenler, favoriler, son eklenenler
+    val groupRows = remember(favoriteVodIds.size) { CatalogGroups.rows(favoriteVodIds.size) }
+    val recentMovies by viewModel.recentMovies.collectAsState()
     val hasAdultVod by viewModel.hasAdultVodCategory.collectAsState()
     var shelfSortMenuOpen by remember { mutableStateOf(false) }
     var showShelfCategoryPicker by remember { mutableStateOf(false) }
@@ -232,6 +238,7 @@ fun VodScreen(viewModel: MainViewModel) {
     if (showCategorySheet) {
         MediaCategoryBottomSheet(
             title = "Film türleri",
+            groups = groupRows,
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             totalCount = totalVodCount,
@@ -245,6 +252,7 @@ fun VodScreen(viewModel: MainViewModel) {
             title = "Film kategorileri",
             allLabel = "Tüm filmler",
             totalCount = totalVodCount,
+            groups = groupRows,
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             onSelect = { catId ->
@@ -357,7 +365,7 @@ fun VodScreen(viewModel: MainViewModel) {
                     }
 
                     // Sıralama ikonu (44.dp)
-                    Box {
+                    if (!isCatalogGroup || hasSearch) Box {
                         Box(
                             modifier = Modifier
                                 .size(JawSizes.IconButton)
@@ -431,6 +439,43 @@ fun VodScreen(viewModel: MainViewModel) {
                         contentPadding = PaddingValues(top = 6.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(22.dp)
                     ) {
+                        fun categoryShelves(shelves: List<Pair<CategoryUiItem, List<VodStream>>>) {
+                            itemsIndexed(shelves, key = { idx, pair -> "mob_vod_shelf_${pair.first.id}_$idx" }) { _, (cat, catMovies) ->
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    MobileVodShelfHeader(
+                                        title = cat.name,
+                                        onSeeAllClick = { viewModel.loadVodStreams(cat.id) }
+                                    )
+                                    LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        itemsIndexed(catMovies, key = { idx, it -> "mob_shelf_${cat.id}_${it.streamId}_$idx" }) { _, movie ->
+                                            val prog = watchProgressMap[movie.streamId.toString()]
+                                            val progFraction = if (prog != null && !prog.isWatched && prog.durationMs > 0L) {
+                                                (prog.positionMs.toFloat() / prog.durationMs.toFloat()).coerceIn(0f, 1f)
+                                            } else 0f
+                                            Box(modifier = Modifier.width(116.dp)) {
+                                                MediaPosterCard(
+                                                    imageUrl = movie.streamIcon,
+                                                    title = movie.name,
+                                                    subtitle = "",
+                                                    rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+                                                    watchProgress = progFraction,
+                                                    isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
+                                                    onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
+                                                    onClick = { viewModel.loadVodDetail(movie) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (recentMovies.isNotEmpty()) categoryShelves(listOf(groupRows.first() to recentMovies))
+
                         if (shelfData.topRated.isNotEmpty()) {
                             item(key = "mob_vod_shelf_top") {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -469,38 +514,7 @@ fun VodScreen(viewModel: MainViewModel) {
                             }
                         }
 
-                        itemsIndexed(shelfData.categories, key = { idx, pair -> "mob_vod_shelf_${pair.first.id}_$idx" }) { _, (cat, catMovies) ->
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                MobileVodShelfHeader(
-                                    title = cat.name,
-                                    onSeeAllClick = { viewModel.loadVodStreams(cat.id) }
-                                )
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    itemsIndexed(catMovies, key = { idx, it -> "mob_shelf_${cat.id}_${it.streamId}_$idx" }) { _, movie ->
-                                        val prog = watchProgressMap[movie.streamId.toString()]
-                                        val progFraction = if (prog != null && !prog.isWatched && prog.durationMs > 0L) {
-                                            (prog.positionMs.toFloat() / prog.durationMs.toFloat()).coerceIn(0f, 1f)
-                                        } else 0f
-                                        Box(modifier = Modifier.width(116.dp)) {
-                                            MediaPosterCard(
-                                                imageUrl = movie.streamIcon,
-                                                title = movie.name,
-                                                subtitle = "",
-                                                rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
-                                                watchProgress = progFraction,
-                                                isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
-                                                onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
-                                                onClick = { viewModel.loadVodDetail(movie) }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        categoryShelves(shelfData.categories)
 
                     }
                 }
@@ -532,6 +546,7 @@ fun VodScreen(viewModel: MainViewModel) {
             countText = if (isGridListReady && !isLoading) "${filteredMovies.size} film" else "",
             allLabel = "Tüm filmler",
             totalCount = totalVodCount,
+            groups = groupRows,
             categories = uiCategories,
             selectedCategoryId = selectedCategory,
             isContentReady = isGridListReady && !isLoading,
@@ -541,7 +556,8 @@ fun VodScreen(viewModel: MainViewModel) {
             categoryFooter = { ParentalLockRow(viewModel, hasAdultVod) },
             actions = {
                 VodTonalPill(label = "Ara", icon = Icons.Default.Search, onClick = { viewModel.navigateTo(Screen.Search) })
-                VodTonalPill(
+                // Hazır grupların kendi sırası vardır; sıralama onları değiştirmez
+                if (!isCatalogGroup || hasSearch) VodTonalPill(
                     label = when (currentSort) {
                         SortOption.ADDED_DESC -> "Eklenme"
                         SortOption.RATING_DESC -> "Puan"
@@ -705,8 +721,11 @@ fun VodScreen(viewModel: MainViewModel) {
             }
         } else {
         val shelfListState = rememberShelfListState(viewModel.catalogPositions, "vod:raf")
-        val shelfIds = remember(shelfData) {
-            listOfNotNull(ShelfTarget.TOP_SHELF.takeIf { topRatedMovies.isNotEmpty() }) + shelfData.categories.map { it.first.id }
+        val shelfIds = remember(shelfData, recentMovies.isNotEmpty()) {
+            listOfNotNull(
+                CatalogGroups.RECENTS.takeIf { recentMovies.isNotEmpty() },
+                ShelfTarget.TOP_SHELF.takeIf { topRatedMovies.isNotEmpty() }
+            ) + shelfData.categories.map { it.first.id }
         }
         val shelfFocus = rememberShelfFocusRestore("vod", viewModel.catalogPositions, isTvDevice, shelfListState, shelfIds)
         TvPinnedShelfScroll(enabled = isTvDevice) {
@@ -723,6 +742,64 @@ fun VodScreen(viewModel: MainViewModel) {
                     Box(modifier = Modifier.padding(horizontal = JawSizes.ScreenEdge)) { shelfControls() }
                 }
             }
+
+            fun categoryShelves(shelves: List<Pair<CategoryUiItem, List<VodStream>>>) {
+                itemsIndexed(shelves, key = { idx, pair -> "vod_shelf_${pair.first.id}_$idx" }) { _, (cat, catMovies) ->
+                    val catTotalCount = cat.count.takeIf { it > 0 } ?: shelfData.countsByCat[cat.id]
+                    if (isTvDevice) {
+                        TvPosterShelf(
+                            title = cat.name,
+                            count = catTotalCount,
+                            items = catMovies.take(TV_SHELF_MAX_ITEMS),
+                            itemKey = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" },
+                            posterWidth = shelfPosterWidth,
+                            onSeeAllClick = {
+                                shelfFocus.remember(cat.id, null)
+                                viewModel.loadVodStreams(cat.id)
+                            },
+                            restoreIndex = shelfFocus.target?.indexIn(cat.id, catMovies.map { it.streamId }),
+                            onFocusRestored = shelfFocus::done
+                        ) { movie ->
+                            VodShelfPoster(movie, watchProgressMap, favoriteVodIds, viewModel) {
+                                shelfFocus.remember(cat.id, movie.streamId)
+                            }
+                        }
+                    } else
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ShelfSectionHeader(
+                            title = cat.name,
+                            count = catTotalCount,
+                            onSeeAllClick = { viewModel.loadVodStreams(cat.id) }
+                        )
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge, vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth().focusRestorer()
+                        ) {
+                            itemsIndexed(catMovies, key = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" }) { _, movie ->
+                                val prog = watchProgressMap[movie.streamId.toString()]
+                                val progFraction = if (prog != null && !prog.isWatched && prog.durationMs > 0L) {
+                                    (prog.positionMs.toFloat() / prog.durationMs.toFloat()).coerceIn(0f, 1f)
+                                } else 0f
+                                Box(modifier = Modifier.width(shelfPosterWidth)) {
+                                    MediaPosterCard(
+                                        imageUrl = movie.streamIcon,
+                                        title = movie.name,
+                                        subtitle = "",
+                                        rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+                                        watchProgress = progFraction,
+                                        isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
+                                        onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
+                                        onClick = { viewModel.loadVodDetail(movie) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (recentMovies.isNotEmpty()) categoryShelves(listOf(groupRows.first() to recentMovies))
 
             if (topRatedMovies.isNotEmpty() && isTvDevice) {
                 item(key = "vod_shelf_top") {
@@ -770,59 +847,7 @@ fun VodScreen(viewModel: MainViewModel) {
                 }
             }
 
-            itemsIndexed(shelfData.categories, key = { idx, pair -> "vod_shelf_${pair.first.id}_$idx" }) { _, (cat, catMovies) ->
-                val catTotalCount = cat.count.takeIf { it > 0 } ?: shelfData.countsByCat[cat.id]
-                if (isTvDevice) {
-                    TvPosterShelf(
-                        title = cat.name,
-                        count = catTotalCount,
-                        items = catMovies.take(TV_SHELF_MAX_ITEMS),
-                        itemKey = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" },
-                        posterWidth = shelfPosterWidth,
-                        onSeeAllClick = {
-                            shelfFocus.remember(cat.id, null)
-                            viewModel.loadVodStreams(cat.id)
-                        },
-                        restoreIndex = shelfFocus.target?.indexIn(cat.id, catMovies.map { it.streamId }),
-                        onFocusRestored = shelfFocus::done
-                    ) { movie ->
-                        VodShelfPoster(movie, watchProgressMap, favoriteVodIds, viewModel) {
-                            shelfFocus.remember(cat.id, movie.streamId)
-                        }
-                    }
-                } else
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    ShelfSectionHeader(
-                        title = cat.name,
-                        count = catTotalCount,
-                        onSeeAllClick = { viewModel.loadVodStreams(cat.id) }
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(horizontal = JawSizes.ScreenEdge, vertical = 4.dp),
-                        modifier = Modifier.fillMaxWidth().focusRestorer()
-                    ) {
-                        itemsIndexed(catMovies, key = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" }) { _, movie ->
-                            val prog = watchProgressMap[movie.streamId.toString()]
-                            val progFraction = if (prog != null && !prog.isWatched && prog.durationMs > 0L) {
-                                (prog.positionMs.toFloat() / prog.durationMs.toFloat()).coerceIn(0f, 1f)
-                            } else 0f
-                            Box(modifier = Modifier.width(shelfPosterWidth)) {
-                                MediaPosterCard(
-                                    imageUrl = movie.streamIcon,
-                                    title = movie.name,
-                                    subtitle = "",
-                                    rating = movie.rating ?: movie.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
-                                    watchProgress = progFraction,
-                                    isFavorite = favoriteVodIds.contains(movie.streamId.toString()),
-                                    onFocusChange = { if (it) viewModel.prefetchVodDetail(movie) },
-                                    onClick = { viewModel.loadVodDetail(movie) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            categoryShelves(shelfData.categories)
 
         }
         }
@@ -849,6 +874,7 @@ fun VodScreen(viewModel: MainViewModel) {
         ) {
             if (!useShelfMode) {
                 CategorySidebar(
+                    groups = groupRows,
                     categories = uiCategories,
                     selectedCategoryId = selectedCategory,
                     onCategorySelected = selectCategory,
@@ -1216,14 +1242,16 @@ private fun VodCategoryPickerDialog(
     title: String,
     allLabel: String,
     totalCount: Int,
+    groups: List<CategoryUiItem>,
     categories: List<CategoryUiItem>,
     selectedCategoryId: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val initialFocusRequester = remember { FocusRequester() }
-    val allItems = remember(categories, allLabel, totalCount) {
+    val allItems = remember(groups, categories, allLabel, totalCount) {
         buildList {
+            addAll(groups)
             add(CategoryUiItem(id = "all", name = allLabel, count = totalCount, icon = Icons.Default.GridView, iconTint = JawColors.Accent))
             addAll(categories.distinctBy { it.id })
         }
@@ -1507,7 +1535,7 @@ private fun VodMediaContentGrid(
                             ParentalLockChip(viewModel, hasAdultVod)
                         }
 
-                        Box {
+                        if (!CatalogGroups.isGroup(selectedCategory) || searchQuery.isNotBlank()) Box {
                             ActionChipButton(
                                 text = when (currentSort) {
                                     SortOption.ADDED_DESC -> "Eklenme"
@@ -1559,12 +1587,8 @@ private fun VodMediaContentGrid(
                                 title = "\"$searchQuery\" için sonuç yok",
                                 message = "Başka bir kelime dene."
                             )
-                        } else if (selectedCategory == "favorites") {
-                            JawEmptyState(
-                                icon = Icons.Default.StarBorder,
-                                title = "Henüz favorin yok",
-                                message = if (LocalIsTvDevice.current) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
-                            )
+                        } else if (CatalogGroups.isGroup(selectedCategory)) {
+                            CatalogGroupEmptyState(selectedCategory, isSeries = false)
                         } else if (viewModel.vodLoadFailed.collectAsState().value) {
                             JawEmptyState(
                                 icon = Icons.Default.WifiOff,

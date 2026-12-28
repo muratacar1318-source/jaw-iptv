@@ -63,7 +63,7 @@ internal val GuideRowHeight = 50.dp
 private val ChannelColumnWidth = 320.dp
 private val GuideHeaderHeight = 30.dp
 
-/** Grup listesi: üstte Favoriler ve Son izlenenler, altında oynatma listesinin adı ve grupları. */
+/** Grup listesi: üstte Son izlenenler ve Favoriler, altında oynatma listesinin adı ve grupları. */
 @Composable
 fun TvGroupsPanel(
     groups: List<TvGroupUi>,

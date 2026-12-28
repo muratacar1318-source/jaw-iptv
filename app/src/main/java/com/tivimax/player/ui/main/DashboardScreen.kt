@@ -472,41 +472,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             }
         }
 
-        // 3. FAVORİ KANALLAR RAFI (DashboardChannelCard)
-        if (favoriteChannels.isNotEmpty()) {
-            item(key = "favorite_channels", contentType = "channel_shelf") {
-                Column {
-                    ShelfSectionHeader(
-                        modifier = headerModifier,
-                        title = "Favori kanallar",
-                        count = favoriteChannelsAll.size,
-                        onSeeAllClick = {
-                            viewModel.setLiveSearchQuery("")
-                            viewModel.selectedLiveCategory.value = "favorites"
-                            viewModel.setSelectedHomeTab(HomeTab.LIVE_TV)
-                        }
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
-                        contentPadding = rowPadding,
-                        modifier = rowModifier
-                    ) {
-                        items(favoriteChannels.distinctBy { it.streamId }, key = { "fav_ch_${it.streamId}" }) { channel ->
-                            val epg = epgSummaryMap[channel.streamId]
-                            DashboardChannelCard(
-                                channel = channel,
-                                programTitle = epg?.getDecodedTitle() ?: channel.currentProgram,
-                                progress = epgProgressAt(epg, clockNowSec),
-                                isFavorite = true,
-                                onClick = { viewModel.playLiveChannel(channel) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. SON İZLENEN CANLI KANALLAR RAFI
+        // 3. SON İZLENEN CANLI KANALLAR RAFI
         if (recentChannelsLimited.isNotEmpty()) {
             item(key = "recent_channels", contentType = "channel_shelf") {
                 Column {
@@ -514,7 +480,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         modifier = headerModifier,
                         title = "Son izlenen canlı kanallar",
                         count = recentChannels.size,
-                        onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.LIVE_TV) }
+                        onSeeAllClick = { viewModel.openLiveGroup("recents") }
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
@@ -536,6 +502,36 @@ fun DashboardScreen(viewModel: MainViewModel) {
             }
         }
 
+        // 4. FAVORİ KANALLAR RAFI (DashboardChannelCard)
+        if (favoriteChannels.isNotEmpty()) {
+            item(key = "favorite_channels", contentType = "channel_shelf") {
+                Column {
+                    ShelfSectionHeader(
+                        modifier = headerModifier,
+                        title = "Favori kanallar",
+                        count = favoriteChannelsAll.size,
+                        onSeeAllClick = { viewModel.openLiveGroup("favorites") }
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
+                        contentPadding = rowPadding,
+                        modifier = rowModifier
+                    ) {
+                        items(favoriteChannels.distinctBy { it.streamId }, key = { "fav_ch_${it.streamId}" }) { channel ->
+                            val epg = epgSummaryMap[channel.streamId]
+                            DashboardChannelCard(
+                                channel = channel,
+                                programTitle = epg?.getDecodedTitle() ?: channel.currentProgram,
+                                progress = epgProgressAt(epg, clockNowSec),
+                                isFavorite = true,
+                                onClick = { viewModel.playLiveChannel(channel) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // 5. SON EKLENEN FİLMLER RAFI
         if (newlyAddedVodList.isNotEmpty()) {
             item(key = "recent_vod", contentType = "poster_shelf") {
@@ -544,7 +540,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         modifier = headerModifier,
                         title = "Son eklenen filmler",
                         count = totalVodCount,
-                        onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.MOVIES) }
+                        onSeeAllClick = { viewModel.openNewestMovies() }
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),
@@ -587,7 +583,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         modifier = headerModifier,
                         title = "Popüler ve yeni diziler",
                         count = totalSeriesCount,
-                        onSeeAllClick = { viewModel.setSelectedHomeTab(HomeTab.SERIES) }
+                        onSeeAllClick = { viewModel.openNewestSeries() }
                     )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(rowItemSpacing),

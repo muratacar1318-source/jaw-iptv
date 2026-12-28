@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderSpecial
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,17 +41,19 @@ fun CategoryChipsRow(
     modifier: Modifier = Modifier,
     // G-081: Gruplarım (Favoriler'in hemen ardından gösterilir)
     groupCategories: List<LiveCategory> = emptyList(),
-    onOpenGroups: (() -> Unit)? = null
+    onOpenGroups: (() -> Unit)? = null,
+    recentChannelsCount: Int = 0
 ) {
     val listState = rememberLazyListState()
     val contentCategories = remember(categories) {
         categories
-            .filter { it.categoryId != "all" && it.categoryId != "favorites" }
+            .filter { it.categoryId != "all" && it.categoryId != "favorites" && it.categoryId != "recents" }
             .distinctBy { it.categoryId }
     }
 
     LaunchedEffect(selectedCategory, contentCategories) {
-        if (selectedCategory == "all") {
+        // Önce Son izlenenler, Tümü ve Favoriler durur
+        if (selectedCategory == "all" || selectedCategory == "recents") {
             listState.animateScrollToItem(0)
         } else if (selectedCategory == "favorites") {
             listState.animateScrollToItem(1)
@@ -59,9 +62,9 @@ fun CategoryChipsRow(
             val index = contentCategories.indexOfFirst { it.categoryId == selectedCategory }
             val groupOffset = groupCategories.size + (if (onOpenGroups != null) 1 else 0)
             if (groupIndex >= 0) {
-                listState.animateScrollToItem(groupIndex + 2)
+                listState.animateScrollToItem(groupIndex + 3)
             } else if (index >= 0) {
-                listState.animateScrollToItem((index + 2 + groupOffset).coerceAtLeast(0))
+                listState.animateScrollToItem((index + 3 + groupOffset).coerceAtLeast(0))
             }
         }
     }
@@ -78,6 +81,24 @@ fun CategoryChipsRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
+            item(key = "cat_recents") {
+                val isSelected = selectedCategory == "recents"
+                CategoryChipItem(
+                    title = "Son izlenenler",
+                    count = recentChannelsCount,
+                    isSelected = isSelected,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = null,
+                            tint = if (isSelected) JawColors.Accent else JawColors.TextSecondary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    },
+                    onClick = { onCategorySelected("recents") }
+                )
+            }
+
             item(key = "cat_all") {
                 CategoryChipItem(
                     title = "Tümü",

@@ -10,16 +10,18 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 |---|---|
 | Uygulama doğrudan TV rehberiyle açılır | Yapıldı |
 | Solda simge şeridi; odak gelince adlarıyla açılan ana menü (Ara, TV, Filmler, Diziler, Listem, altta Ayarlar) | Yapıldı. Bizde fazladan Ana sayfa, Profil ve Listeyi güncelle var |
-| Grup sütunu: Favoriler, son izlenenler, oynatma listesi ve grupları; diğer listeler altta | Yapıldı |
+| Grup sütunu: son izlenenler, Favoriler, oynatma listesi ve grupları; diğer listeler altta | Yapıldı. Gruplar arasında gezinmek kanalları değiştirmez; grup OK ya da ▶ ile açılır. Son izlenenlerde uzun OK ile tek kanal çıkarılabilir |
 | Rehber: üstte küçük yayın ve program bilgisi, altında kanal satırları ve zaman çizelgesi | Yapıldı |
 | Rehberde uzun OK / Menü ile sağdan açılan seçenekler | Yapıldı |
 | Tam ekranda OK: bilgi satırı, TV rehberi ve Geçmiş kartları, son kanallar, ▼ ile seçenekler | Yapıldı |
 | Ana sayfa (TiviMate'te yok): üstte yerinde duran büyük vitrin, altında kayan raflar | Yapıldı. Vitrin odak almaz, imlecin durduğu kartı anlatır; odaktaki raf vitrinin altına oturur, raf sonunda "Tümünü gör" kartı vardır |
-| Filmler ve Diziler: solda kategoriler, sağda afişler; sağ üstte Ara ve Sırala | Yapıldı. Tek düzen budur; isteyen Ayarlar > Görünüm'den Raflar düzenine geçer |
+| Filmler ve Diziler: solda kategoriler, sağda afişler; sağ üstte Ara ve Sırala | Yapıldı. En üstte hazır gruplar durur: Son izlenenler, Favoriler, Son eklenenler (`CatalogGroups`). Tek düzen budur; isteyen Ayarlar > Görünüm'den Raflar düzenine geçer |
 | Tam ekranda uzun OK / Menü: altta hızlı menü | Yapıldı |
 | Tam ekranda ◀: kanal listesi, kanalın program akışı, küçülen yayın | Yapıldı |
 | Çoklu ekran | 2 ekran (TiviMate'te daha fazla) |
 | Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı. Sıra telefon ve tablette de aynı: Listelerim, Hesabım, Profiller, Oynatıcı, Görünüm, Kumanda (yalnız TV), Ebeveyn Kilidi, Uygulama ve Destek (bölümde durunca içeriği açılır; yön tuşlarının, basılı tutmanın ve renkli tuşların tam ekrandaki işi seçilebilir) |
+| Kategorileri ada göre sıralama | Yapıldı (Ayarlar > Görünüm; varsayılan listenin kendi sırası, sabitlenenler hep üstte) |
+| Yeni eklenenler kartı (TiviMate'te yok) | Yapıldı. Güncellemede ilk kez görülen film ve diziler, kullanıcı 4 sn boştayken alttan açılan kartla bir kez gösterilir; en sık 12 saatte bir çıkar, 15 sn dokunulmazsa kapanır, Ayarlar > Görünüm'den kapatılır |
 | Listeyi belirli aralıkla kendiliğinden güncelleme | Yapıldı (Ayarlar > Listelerim, elle güncelleme de orada; varsayılan her gün, kapatılabilir, uygulama açıkken çalışır) |
 
 ## Kumanda
@@ -42,7 +44,7 @@ Tam ekran sütunundaki ▲▼◀▶ ve uzun basışlar ilk düzendir; Ayarlar > 
 | Rakamlar | Numarayla geçiş | Numarayla geçiş |
 
 Ana menü yalnız Sol ya da Geri ile açılır; ekran değişirken kendiliğinden odak almaz (`isTvRailUnlocked`).
-Filmler ve Dizilerde: kategoride durunca afişleri gelir, OK ya da ▶ afişlere geçer, Geri kategorilere döner,
+Filmler ve Dizilerde: kategoriler arasında gezinmek afişleri değiştirmez; OK ya da ▶ kategoriyi açar, Geri kategorilere döner,
 Menü ya da uzun OK kategorileri düzenlemeyi açar.
 
 Bilgi panelinde çözünürlük, kare hızı (FPS), ses biçimi ve önbellek yazar; önbellek ve FPS her saniye yenilenir.
@@ -52,6 +54,12 @@ Bilgi panelinde çözünürlük, kare hızı (FPS), ses biçimi ve önbellek yaz
 - Yayın kaydetme ve Kayıtlar bölümü
 - İkiden fazla ekran
 - TV rehberindeki tuşlara başka iş atama (tam ekranda atanabilir)
-- Ses gecikmesi ayarı ve video kalitesi seçimi
+- Ses gecikmesi ayarı
 - Aynı anda birden çok oynatma listesinin gruplarını göstermek (listeye geçince grupları gelir)
+- Yeni gelen kategorileri kendiliğinden gizleme, kategori adını değiştirme
+- Kanala elle program rehberi bağlama, rehber saatini kaydırma
+- Cihaz açılınca uygulamayı başlatma
+- Canlı yayını durdurup geri sarma (yalnız arşivi olan kanalda geri izleme var)
+- Ayarları dosyaya yedekleme ve geri yükleme
+- Yazı boyutu ve panel saydamlığı ayarı
 - Kanal listesinin içindeki eski arama kutusu kalktı; kanal araması ana menüdeki Ara'dadır

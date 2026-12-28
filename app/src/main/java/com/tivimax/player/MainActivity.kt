@@ -215,6 +215,7 @@ class MainActivity : FragmentActivity() {
                     ) {
                         AppNavigation(viewModel = viewModel)
                         if (!inPip) UserMessageHost()
+                        if (!inPip) com.tivimax.player.ui.main.NewContentHost(viewModel)
                         // G-064: Program hatırlatıcı kartı (uygulama ön plandayken)
                         if (!inPip) com.tivimax.player.ui.components.ProgramReminderHost(viewModel)
                     }
@@ -229,6 +230,11 @@ class MainActivity : FragmentActivity() {
         handleReminderIntent(intent) // G-064
         // G-080: Uygulama açıkken "Sıradaki" satırından gelen derin bağlantı
         if (::viewModel.isInitialized) viewModel.openWatchDeepLink(intent.data)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (::viewModel.isInitialized) viewModel.lastUserActionMs = android.os.SystemClock.elapsedRealtime()
     }
 
     override fun onStart() {

@@ -262,25 +262,13 @@ fun LiveTvWideScreenLayout(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Sabit Hızlı Kategoriler: Favoriler, Son İzlenenler, Tüm Kanallar
+                // Sabit Hızlı Kategoriler: Son İzlenenler, Favoriler, Tüm Kanallar
                 val isFavSelected = selectedCategory == "favorites"
                 val isRecentSelected = selectedCategory == "recents"
                 val isAllSelected = selectedCategory == "all"
                 val totalChannelsCount = remember(allCategories, displayedChannels) {
                     allCategories.firstOrNull { it.categoryId == "all" }?.itemCount ?: displayedChannels.size
                 }
-
-                WideQuickCategoryRow(
-                    title = "Favoriler",
-                    icon = Icons.Default.Star,
-                    count = favoriteIds.size,
-                    isSelected = isFavSelected,
-                    accentTint = JawColors.Gold,
-                    focusRequester = if (isFavSelected) categoryFocusRequester else null,
-                    onClick = { selectCategory("favorites") }
-                )
-
-                Spacer(modifier = Modifier.height(3.dp))
 
                 WideQuickCategoryRow(
                     title = "Son izlenenler",
@@ -290,6 +278,18 @@ fun LiveTvWideScreenLayout(
                     accentTint = JawColors.Accent,
                     focusRequester = if (isRecentSelected) categoryFocusRequester else null,
                     onClick = { selectCategory("recents") }
+                )
+
+                Spacer(modifier = Modifier.height(3.dp))
+
+                WideQuickCategoryRow(
+                    title = "Favoriler",
+                    icon = Icons.Default.Star,
+                    count = favoriteIds.size,
+                    isSelected = isFavSelected,
+                    accentTint = JawColors.Gold,
+                    focusRequester = if (isFavSelected) categoryFocusRequester else null,
+                    onClick = { selectCategory("favorites") }
                 )
 
                 Spacer(modifier = Modifier.height(3.dp))
@@ -571,7 +571,13 @@ fun LiveTvWideScreenLayout(
                                 title = "Bu grupta kanal yok",
                                 message = "Bir kanala basılı tut ve \"Gruba ekle\"yi seç."
                             )
-                        } else if (selectedCategory != "recents" && viewModel.liveLoadFailed.collectAsState().value) {
+                        } else if (selectedCategory == "recents") {
+                            JawEmptyState(
+                                icon = Icons.Default.History,
+                                title = "Henüz kanal izlemedin",
+                                message = "İzlediğin kanallar burada, en son izlediğin başta durur."
+                            )
+                        } else if (viewModel.liveLoadFailed.collectAsState().value) {
                             JawEmptyState(
                                 icon = Icons.Default.WifiOff,
                                 title = "İçerik yüklenemedi",

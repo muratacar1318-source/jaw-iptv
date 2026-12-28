@@ -1238,6 +1238,28 @@ private fun RenderSelectedSection(
                     }
                 }
 
+                val sortCategoriesByName by viewModel.sortCategoriesByName.collectAsState()
+                val showNewContent by viewModel.preferences.showNewContentFlow.collectAsState(initial = true)
+                SettingsGroupCard(title = "İçerik") {
+                    SettingsToggleRow(
+                        title = "Kategorileri ada göre sırala",
+                        subtitle = "Kapalıyken listenin kendi sırası kullanılır",
+                        checked = sortCategoriesByName,
+                        icon = Icons.Default.SortByAlpha,
+                        onCheckedChange = { enabled ->
+                            scope.launch { viewModel.preferences.setSortCategoriesByName(enabled) }
+                        }
+                    )
+                    SettingsGroupDivider()
+                    SettingsToggleRow(
+                        title = "Yeni eklenenleri göster",
+                        subtitle = "Listeye film ya da dizi gelince küçük bir kart açılır",
+                        checked = showNewContent,
+                        icon = Icons.Default.AutoAwesome,
+                        onCheckedChange = { enabled -> viewModel.newContent.setEnabled(enabled) }
+                    )
+                }
+
                 val activeDeviceMode by viewModel.deviceMode.collectAsState()
                 var showDeviceDialog by remember { mutableStateOf(false) }
                 if (showDeviceDialog) {

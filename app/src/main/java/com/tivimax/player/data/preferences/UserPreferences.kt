@@ -150,6 +150,10 @@ class UserPreferences(private val context: Context) {
             return if (profileId.isBlank() || profileId == MAIN_PROFILE) key else "${key}__p_${profileId}"
         }
 
+        private const val NEW_CONTENT_BASE = "new_content_json"
+        val KEY_SHOW_NEW_CONTENT = booleanPreferencesKey("show_new_content")
+        val KEY_SORT_CATEGORIES_BY_NAME = booleanPreferencesKey("sort_categories_by_name")
+
         private const val REMINDERS_BASE = "program_reminders_json"
 
         /**
@@ -817,6 +821,48 @@ class UserPreferences(private val context: Context) {
         }
     }
 
+    /** Kanalı son izlenenlerden çıkarır; kayıttaki öteki kanallar (kilitli olanlar dahil) korunur. */
+    suspend fun removeRecentLiveChannel(streamId: Int) {
+        val key = stringPreferencesKey(personalKey("recent_live_channels_json", getActivePlaylistId(), getActiveProfileId()))
+        context.appDataStore.edit { prefs ->
+            val saved = prefs[key] ?: return@edit
+            prefs[key] = gson.toJson(parseNumberList(saved).filter { it != streamId })
+        }
+    }
+
+    // ===== Yeni içerikler: güncellemede ilk kez görülen filmler ve diziler (liste başına) =====
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val newContentFlow: Flow<NewContentRecord> = activePlaylistIdFlow.flatMapLatest { id ->
+        val key = stringPreferencesKey(keyFor(NEW_CONTENT_BASE, id))
+        context.appDataStore.data.map { it[key].orEmpty() }.distinctUntilChanged().map { parseNewContent(it) }
+    }.flowOn(Dispatchers.Default)
+
+    suspend fun updateNewContent(playlistId: String, change: (NewContentRecord) -> NewContentRecord) {
+        val key = stringPreferencesKey(keyFor(NEW_CONTENT_BASE, playlistId))
+        context.appDataStore.edit { prefs -> prefs[key] = gson.toJson(change(parseNewContent(prefs[key].orEmpty()))) }
+    }
+
+    private fun parseNewContent(json: String): NewContentRecord = try {
+        if (json.isBlank()) NewContentRecord() else gson.fromJson(json, NewContentRecord::class.java) ?: NewContentRecord()
+    } catch (e: Exception) {
+        logSilentFailure("Yeni içerik verisi okunamadı", e)
+        NewContentRecord()
+    }
+
+    val showNewContentFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_SHOW_NEW_CONTENT] ?: true }
+
+    suspend fun setShowNewContent(enabled: Boolean) {
+        context.appDataStore.edit { it[KEY_SHOW_NEW_CONTENT] = enabled }
+    }
+
+    /** Kategoriler ada göre mi sıralansın? Kapalıyken listenin kendi sırası kullanılır. */
+    val sortCategoriesByNameFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_SORT_CATEGORIES_BY_NAME] ?: false }
+
+    suspend fun setSortCategoriesByName(enabled: Boolean) {
+        context.appDataStore.edit { it[KEY_SORT_CATEGORIES_BY_NAME] = enabled }
+    }
+
     suspend fun toggleCategoryPinned(categoryId: String, playlistId: String? = null) {
         val plId = playlistId ?: getActivePlaylistId()
         val key = stringSetPreferencesKey(personalKey("pinned_categories", plId, getActiveProfileId()))
@@ -1304,7 +1350,7 @@ class UserPreferences(private val context: Context) {
             "recent_searches_json",
             REMINDERS_BASE,
             "live_channel_groups_json", "favorite_live_order_json", // G-081
-            "last_played_stream_id",
+            "last_played_stream_id", NEW_CONTENT_BASE,
             "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "epg_last_failure", "playlist_full_sync",
             "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at"
         )

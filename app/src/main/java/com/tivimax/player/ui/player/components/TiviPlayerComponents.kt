@@ -202,6 +202,16 @@ fun TiviOverlayGuide(
                         ) {
                             item {
                                 GuideCategoryItem(
+                                    title = "Son izlenenler",
+                                    icon = Icons.Default.History,
+                                    count = recentChannels.size,
+                                    isSelected = selectedCategoryKey == "recents",
+                                    iconTint = JawColors.Accent,
+                                    onClick = { selectedCategoryKey = "recents" }
+                                )
+                            }
+                            item {
+                                GuideCategoryItem(
                                     title = "Favoriler",
                                     icon = Icons.Default.Star,
                                     count = favoriteIds.size,
@@ -219,16 +229,6 @@ fun TiviOverlayGuide(
                                     isSelected = selectedCategoryKey == grp.categoryId,
                                     iconTint = JawColors.Accent,
                                     onClick = { selectedCategoryKey = grp.categoryId }
-                                )
-                            }
-                            item {
-                                GuideCategoryItem(
-                                    title = "Son izlenenler",
-                                    icon = Icons.Default.History,
-                                    count = recentChannels.size,
-                                    isSelected = selectedCategoryKey == "recents",
-                                    iconTint = JawColors.Accent,
-                                    onClick = { selectedCategoryKey = "recents" }
                                 )
                             }
                             item {

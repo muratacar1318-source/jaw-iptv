@@ -73,8 +73,11 @@ private fun ProgramReminderBanner(
 
     LaunchedEffect(reminder.key) {
         if (isTv) {
-            delay(60L)
-            watchFocus.requestFocusSafely()
+            // Açık bir kart odağı bırakana dek ilk istek geri çevrilebilir
+            for (attempt in 0 until 6) {
+                delay(60L)
+                if (watchFocus.requestFocusSafely()) break
+            }
         }
         delay(REMINDER_BANNER_MS)
         onDismiss()
