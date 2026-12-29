@@ -1,0 +1,4 @@
+- Yeni gelen kategorileri gizleme seçeneği eklendi (Ayarlar, Görünüm); gizlenenler kategori yönetiminde en üstte duruyor.
+- Kategorilerin adını değiştirebiliyorsun; istediğin an listedeki ada dönebiliyorsun.
+- Televizyonda canlı kanal grubunun adı, grubun üstünde OK tuşunu basılı tutunca da değişiyor.
+- Oynatıcıdaki kategori listesi gizli ve +18 kategorilerin adını artık göstermiyor.
