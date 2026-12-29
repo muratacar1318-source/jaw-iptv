@@ -9,6 +9,7 @@ import com.tivimax.player.data.local.entity.VodCategoryEntity
 import com.tivimax.player.data.local.entity.VodStreamEntity
 import com.tivimax.player.data.network.BoundedDns
 import com.tivimax.player.data.network.await
+import com.tivimax.player.data.preferences.CategoryKind
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.repository.downloadBodyToFile
 import kotlinx.coroutines.Dispatchers
@@ -103,13 +104,15 @@ class M3uSync(private val context: Context, private val preferences: UserPrefere
     data class PreparedCategories(
         val adultLive: Set<String> = emptySet(),
         val adultMovies: Set<String> = emptySet(),
-        val hiddenMovies: Set<String> = emptySet()
+        val hiddenMovies: Set<String> = emptySet(),
+        val hiddenLive: Set<String> = emptySet()
     )
 
     /**
      * Kanallar ve filmler yazılmadan önce çağrılır: listedeki yeni +18 kategorileri şimdiden kaydeder, böylece
      * içerikleri geldiğinde süzgeç onları tanır. Film kategorilerinin eski kimliği (kanal gruplarıyla ortaktı)
-     * değiştiği için gizleme ve sabitleme seçimleri de yeni kimliklere taşınır.
+     * değiştiği için gizleme ve sabitleme seçimleri de yeni kimliklere taşınır. "Yeni gelen kategorileri gizle" ayarı
+     * açıksa ilk kez gelen kategoriler de burada gizlenir.
      */
     suspend fun prepareCategories(
         db: AppDatabase,
@@ -129,21 +132,33 @@ class M3uSync(private val context: Context, private val preferences: UserPrefere
         if (liveIds.isEmpty() && movieIds.isEmpty()) return@withContext PreparedCategories(hiddenMovies = hiddenMovies)
         val adultLive = LinkedHashMap<String, String>() // kimlik -> ad
         val adultMovies = LinkedHashMap<String, String>()
+        val liveGroups = HashSet<String>()
+        val movieGroups = HashSet<String>()
         file.bufferedReader(Charsets.UTF_8).use { reader ->
             val stream = M3uParser.Stream(reader.lineSequence().iterator())
             while (true) {
                 coroutineContext.ensureActive()
                 val entry = stream.next() ?: break
+                (if (entry.isMovie) movieGroups else liveGroups).add(entry.groupTitle)
                 if (!isAdult(entry.groupTitle)) continue
                 if (entry.isMovie) adultMovies[M3uParser.movieCategoryIdFor(entry.groupTitle)] = entry.groupTitle
                 else adultLive[M3uParser.categoryIdFor(entry.groupTitle)] = entry.groupTitle
             }
         }
+        // Tabloya yazmadan önce: güncelleme arada kesilirse yeni kategori "bilinen" sayılmasın.
+        // Eski kimliğiyle duran film kategorisi (yukarıda taşınanlar) yeni değildir.
+        val movieGroupIds = movieGroups.map { M3uParser.movieCategoryIdFor(it) }
+        val hidden = preferences.registerCategories(
+            seen = mapOf(CategoryKind.LIVE to liveGroups.map { M3uParser.categoryIdFor(it) }, CategoryKind.MOVIE to movieGroupIds),
+            existing = mapOf(CategoryKind.LIVE to liveIds, CategoryKind.MOVIE to movieIds - renamed.keys + renamed.values),
+            playlistId = playlistId
+        )
         if (liveIds.isEmpty()) adultLive.clear() else adultLive.keys.removeAll(liveIds)
         if (movieIds.isEmpty()) adultMovies.clear() else adultMovies.keys.removeAll(movieIds)
         db.liveDao().insertCategories(adultLive.map { (id, name) -> LiveCategoryEntity(categoryId = id, categoryName = name) })
         db.vodDao().insertCategories(adultMovies.map { (id, name) -> VodCategoryEntity(categoryId = id, categoryName = name) })
-        PreparedCategories(adultLive.keys.toSet(), adultMovies.keys.toSet(), hiddenMovies)
+        val movieHidden = movieGroupIds.filterTo(HashSet()) { it in hidden }
+        PreparedCategories(adultLive.keys.toSet(), adultMovies.keys.toSet(), hiddenMovies + movieHidden, hidden - movieHidden)
     }
 
     /**

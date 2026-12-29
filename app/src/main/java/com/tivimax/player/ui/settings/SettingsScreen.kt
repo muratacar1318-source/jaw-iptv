@@ -1239,6 +1239,8 @@ private fun RenderSelectedSection(
                 }
 
                 val sortCategoriesByName by viewModel.sortCategoriesByName.collectAsState()
+                val hideNewCategories by viewModel.preferences.hideNewCategoriesFlow.collectAsState(initial = false)
+                val newCategoryCount = viewModel.newCategories.collectAsState().value.size
                 val showNewContent by viewModel.preferences.showNewContentFlow.collectAsState(initial = true)
                 SettingsGroupCard(title = "İçerik") {
                     SettingsToggleRow(
@@ -1249,6 +1251,24 @@ private fun RenderSelectedSection(
                         onCheckedChange = { enabled ->
                             scope.launch { viewModel.preferences.setSortCategoriesByName(enabled) }
                         }
+                    )
+                    SettingsGroupDivider()
+                    SettingsToggleRow(
+                        title = "Yeni gelen kategorileri gizle",
+                        subtitle = "Gizlenenler kategori yönetiminde en üstte durur",
+                        checked = hideNewCategories,
+                        icon = Icons.Default.VisibilityOff,
+                        onCheckedChange = { enabled ->
+                            scope.launch { viewModel.preferences.setHideNewCategories(enabled) }
+                        }
+                    )
+                    SettingsGroupDivider()
+                    SettingsValueRow(
+                        title = "Kategori yönetimi",
+                        subtitle = "Gizle, sabitle ya da adını değiştir",
+                        valueText = if (newCategoryCount > 0) "$newCategoryCount yeni" else "",
+                        icon = Icons.Default.Folder,
+                        onClick = onOpenCategoryDialog
                     )
                     SettingsGroupDivider()
                     SettingsToggleRow(

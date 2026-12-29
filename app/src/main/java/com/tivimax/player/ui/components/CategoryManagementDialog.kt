@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,9 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tivimax.player.data.preferences.CategoryKind
 import com.tivimax.player.ui.AdultFilter
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.design.*
+import com.tivimax.player.ui.live.groups.GroupNameDialog
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
 import kotlinx.coroutines.delay
 
@@ -64,22 +67,47 @@ fun CategoryManagementDialog(
             .distinctBy { it.categoryId }
     }
 
-    val currentRawCategories = remember(selectedTab, safeLiveCats, safeVodCats, safeSeriesCats) {
-        when (selectedTab) {
-            0 -> safeLiveCats.map { Triple(it.categoryId, it.categoryName, it.itemCount) }
-            1 -> safeVodCats.map { Triple(it.categoryId, it.categoryName, it.itemCount) }
-            else -> safeSeriesCats.map { Triple(it.categoryId, it.categoryName, it.itemCount) }
+    val customNames by viewModel.categoryNames.collectAsState()
+    // İşaret pencere kapanınca kalkar; açıkken satırlar yer değiştirmesin diye baştaki hâli kullanılır
+    val newCats = remember { viewModel.newCategories.value }
+    val shownNewCats = remember { HashSet<String>() }
+    DisposableEffect(Unit) {
+        onDispose { viewModel.acknowledgeNewCategories(shownNewCats) }
+    }
+    var renaming by remember { mutableStateOf<ManagedCategory?>(null) }
+    val kind = when (selectedTab) {
+        0 -> CategoryKind.LIVE
+        1 -> CategoryKind.MOVIE
+        else -> CategoryKind.SERIES
+    }
+
+    val currentRawCategories = remember(kind, safeLiveCats, safeVodCats, safeSeriesCats, customNames) {
+        fun managed(id: String, name: String, count: Int) =
+            ManagedCategory(id, customNames[kind.nameKey(id)] ?: name, name, count)
+        when (kind) {
+            CategoryKind.LIVE -> safeLiveCats.map { managed(it.categoryId, it.categoryName, it.itemCount) }
+            CategoryKind.MOVIE -> safeVodCats.map { managed(it.categoryId, it.categoryName, it.itemCount) }
+            CategoryKind.SERIES -> safeSeriesCats.map { managed(it.categoryId, it.categoryName, it.itemCount) }
         }
     }
 
-    val filteredCategories = remember(currentRawCategories, searchQuery, pinnedCats) {
+    // Kendiliğinden gizlenen yeni kategoriler aranmadan bulunsun diye en üstte durur
+    val filteredCategories = remember(currentRawCategories, searchQuery, pinnedCats, newCats) {
         currentRawCategories
-            .filter { searchQuery.isBlank() || TurkishStringNormalizer.matches(it.second, searchQuery) }
-            .distinctBy { it.first }
+            .filter {
+                searchQuery.isBlank() || TurkishStringNormalizer.matches(it.name, searchQuery) ||
+                    TurkishStringNormalizer.matches(it.listName, searchQuery)
+            }
             .sortedWith(
-                compareByDescending<Triple<String, String, Int>> { pinnedCats.contains(it.first) }
+                compareByDescending<ManagedCategory> { it.id in newCats }.thenByDescending { it.id in pinnedCats }
             )
     }
+
+    LaunchedEffect(currentRawCategories) {
+        currentRawCategories.forEach { if (it.id in newCats) shownNewCats.add(it.id) }
+    }
+
+    renaming?.let { target -> CategoryRenameDialog(viewModel, kind, target.id, target.name, target.listName) { renaming = null } }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -133,7 +161,7 @@ fun CategoryManagementDialog(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Kategorileri gizle veya en üste sabitle",
+                            text = "Kategorileri gizle, sabitle ya da adını değiştir",
                             color = JawColors.TextSecondary,
                             fontSize = JawText.Caption,
                             maxLines = 1,
@@ -235,7 +263,7 @@ fun CategoryManagementDialog(
                         variant = JawButtonVariant.SECONDARY,
                         icon = Icons.Default.Visibility,
                         onClick = {
-                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.first }, isHidden = false)
+                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.id }, isHidden = false)
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -244,7 +272,7 @@ fun CategoryManagementDialog(
                         variant = JawButtonVariant.SECONDARY,
                         icon = Icons.Default.VisibilityOff,
                         onClick = {
-                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.first }, isHidden = true)
+                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.id }, isHidden = true)
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -264,18 +292,24 @@ fun CategoryManagementDialog(
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         itemsIndexed(
                             filteredCategories,
-                            key = { _, item -> "cat_mgmt_${selectedTab}_${item.first}" }
-                        ) { idx, (catId, catName, count) ->
+                            key = { _, item -> "cat_mgmt_${selectedTab}_${item.id}" }
+                        ) { idx, category ->
+                            val catId = category.id
                             val isHidden = hiddenCats.contains(catId)
                             val isPinned = pinnedCats.contains(catId)
 
                             CategoryManagementRow(
-                                name = catName,
-                                count = count,
+                                name = category.name,
+                                details = listOfNotNull(
+                                    "Yeni geldi".takeIf { catId in newCats },
+                                    "Listedeki adı: ${category.listName}".takeIf { category.name != category.listName },
+                                    "${category.count} içerik".takeIf { category.count > 0 }
+                                ).joinToString(" · "),
                                 isHidden = isHidden,
                                 isPinned = isPinned,
                                 showDivider = idx < filteredCategories.lastIndex,
                                 onTogglePin = { viewModel.toggleCategoryPinned(catId) },
+                                onRename = { renaming = category },
                                 onToggleVisibility = { viewModel.toggleCategoryHidden(catId, !isHidden) }
                             )
                         }
@@ -298,14 +332,14 @@ fun CategoryManagementDialog(
 @Composable
 private fun CategoryManagementRow(
     name: String,
-    count: Int,
+    details: String,
     isHidden: Boolean,
     isPinned: Boolean,
     showDivider: Boolean,
     onTogglePin: () -> Unit,
+    onRename: () -> Unit,
     onToggleVisibility: () -> Unit
 ) {
-    var pinFocused by remember { mutableStateOf(false) }
     var toggleFocused by remember { mutableStateOf(false) }
 
     Column(
@@ -325,31 +359,8 @@ private fun CategoryManagementRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Surface(
-                    shape = JawShapes.Small,
-                    color = when {
-                        pinFocused -> JawColors.Accent.copy(alpha = 0.22f)
-                        isPinned -> JawColors.Accent.copy(alpha = 0.14f)
-                        else -> JawColors.SurfaceVariant
-                    },
-                    modifier = Modifier
-                        .size(34.dp)
-                        .dpadFocusable(
-                            shape = JawShapes.Small,
-                            focusedBorderColor = JawColors.FocusBorder,
-                            onClick = onTogglePin,
-                            onFocusStateChange = { pinFocused = it }
-                        )
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.PushPin,
-                            contentDescription = "Sabitle",
-                            tint = if (isPinned || pinFocused) JawColors.Accent else JawColors.TextMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+                CategoryRowButton(Icons.Default.PushPin, if (isPinned) "Sabitlemeyi kaldır" else "Sabitle", isActive = isPinned, onClick = onTogglePin)
+                CategoryRowButton(Icons.Default.Edit, "Adını değiştir", onClick = onRename)
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -360,11 +371,13 @@ private fun CategoryManagementRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (count > 0) {
+                    if (details.isNotEmpty()) {
                         Text(
-                            text = "$count içerik",
+                            text = details,
                             color = JawColors.TextMuted,
-                            fontSize = JawText.Caption
+                            fontSize = JawText.Caption,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -416,4 +429,70 @@ private fun CategoryManagementRow(
             )
         }
     }
+}
+
+@Composable
+private fun CategoryRowButton(icon: ImageVector, description: String, isActive: Boolean = false, onClick: () -> Unit) {
+    var isFocused by remember { mutableStateOf(false) }
+    Surface(
+        shape = JawShapes.Small,
+        color = when {
+            isFocused -> JawColors.Accent.copy(alpha = 0.22f)
+            isActive -> JawColors.Accent.copy(alpha = 0.14f)
+            else -> JawColors.SurfaceVariant
+        },
+        modifier = Modifier
+            .size(34.dp)
+            .dpadFocusable(
+                shape = JawShapes.Small,
+                focusedBorderColor = JawColors.FocusBorder,
+                onClick = onClick,
+                onFocusStateChange = { isFocused = it }
+            )
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = description,
+                tint = if (isActive || isFocused) JawColors.Accent else JawColors.TextMuted,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+/** Yönetim listesindeki satır; [name] ekranda görünen, [listName] sunucudan gelen addır. */
+private data class ManagedCategory(val id: String, val name: String, val listName: String, val count: Int)
+
+private const val MAX_CATEGORY_NAME = 60
+
+/** Kategori adını değiştirir; listenin kendisi değişmez, ad yalnız bu cihazda görünür. */
+@Composable
+internal fun CategoryRenameDialog(
+    viewModel: MainViewModel,
+    kind: CategoryKind,
+    categoryId: String,
+    currentName: String,
+    listName: String,
+    onDismiss: () -> Unit
+) {
+    GroupNameDialog(
+        title = "Kategorinin adını değiştir",
+        subtitle = if (currentName != listName) "Listedeki adı: $listName" else null,
+        placeholder = "Kategori adı",
+        initialName = currentName,
+        maxLength = MAX_CATEGORY_NAME,
+        confirmLabel = "Kaydet",
+        onConfirm = { typed ->
+            val name = typed.trim().replace(Regex("\\s+"), " ")
+            viewModel.renameCategory(kind, categoryId, name.takeIf { it != listName.trim() })
+            onDismiss()
+        },
+        resetLabel = if (currentName != listName) "Listedeki adı kullan" else null,
+        onReset = {
+            viewModel.renameCategory(kind, categoryId, null)
+            onDismiss()
+        },
+        onDismiss = onDismiss
+    )
 }

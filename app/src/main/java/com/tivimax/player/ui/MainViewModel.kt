@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.tivimax.player.data.preferences.ControlsTimeout
+import com.tivimax.player.data.preferences.CategoryKind
 import com.tivimax.player.data.preferences.EpisodeRef
 import com.tivimax.player.ui.catalog.CatalogGroups
 import com.tivimax.player.data.preferences.KeySoundMode
@@ -410,6 +411,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val visibleLiveCategories: StateFlow<List<LiveCategory>> get() = categoryAccess.visibleLiveCategories
     val visibleVodCategories: StateFlow<List<VodCategory>> get() = categoryAccess.visibleVodCategories
     val sortCategoriesByName: StateFlow<Boolean> get() = categoryAccess.sortByName
+    /** Kullanıcının verdiği kategori adları (bkz. CategoryKind.nameKey); +18 süzgeci hep listedeki ada bakar. */
+    val categoryNames: StateFlow<Map<String, String>> get() = categoryAccess.categoryNames
+    val newCategories: StateFlow<Set<String>> get() = categoryAccess.newCategories
+
+    fun acknowledgeNewCategories(ids: Set<String>) = categoryAccess.acknowledgeNewCategories(ids)
+    fun renameCategory(kind: CategoryKind, categoryId: String, name: String?) = categoryAccess.renameCategory(kind, categoryId, name)
+
+    init {
+        repository.onCategoriesSeen = { seen, existing -> preferences.registerCategories(seen, existing) }
+    }
+
     val visibleSeriesCategories: StateFlow<List<SeriesCategory>> get() = categoryAccess.visibleSeriesCategories
 
     fun isAdultCategory(name: String): Boolean = categoryAccess.isAdultCategory(name)
@@ -2226,6 +2238,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         playlistId = id
                     )
                     if (differentProvider) clearOldProviderContent(target)
+                    if (target.serverUrl != cleanServer || target.username != newUsername) {
+                        preferences.restartSeenCategories(id, isOtherProvider = differentProvider)
+                    }
 
                     val activeId = playlistRepository.getActivePlaylistId()
                     if (id == activeId) {
@@ -2414,6 +2429,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 lastSyncAt = if (urlChanged) "" else target.lastSyncAt
             )
             playlistRepository.update(updated)
+            if (urlChanged) preferences.restartSeenCategories(id, isOtherProvider = false)
             val isActive = id == playlistRepository.getActivePlaylistId()
             if (isActive && urlChanged) {
                 vodInfoCache.clear()
@@ -2962,7 +2978,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val liveResult = try {
                     // Yeni +18 kategoriler içerikten önce süzgece girer; içerikleri bir an bile görünmez
                     val prepared = m3uSync.prepareCategories(db, file, targetPlaylistId) { AdultFilter.isAdult(it) }
-                    categoryAccess.awaitFilter(liveContentFilter, prepared.adultLive, emptySet())
+                    categoryAccess.awaitFilter(liveContentFilter, prepared.adultLive, prepared.hiddenLive)
                     categoryAccess.awaitFilter(vodContentFilter, prepared.adultMovies, prepared.hiddenMovies)
                     m3uSync.importLive(db, file, targetPlaylistId) { count ->
                         updateStep(2, SyncStepStatus.IN_PROGRESS, "$count kanal kaydedildi", -1f)

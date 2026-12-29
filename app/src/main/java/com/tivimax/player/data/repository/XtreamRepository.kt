@@ -19,6 +19,7 @@ import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.network.await
 import com.tivimax.player.data.network.isConnectivityFailure
 import com.tivimax.player.data.network.isServerUnreachable
+import com.tivimax.player.data.preferences.CategoryKind
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.data.preferences.appDataStore
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
@@ -70,6 +71,20 @@ class XtreamRepository(private val context: Context? = null) {
     @Volatile
     var database: AppDatabase? = null
         private set
+
+    /** Gelen kategoriler, tabloya yazılmadan hemen önce buraya verilir: (gelenler, tabloda duranlar). */
+    var onCategoriesSeen: (suspend (Map<CategoryKind, Set<String>>, Map<CategoryKind, List<String>>) -> Unit)? = null
+
+    private suspend fun reportCategories(db: AppDatabase, kind: CategoryKind, seen: Set<String>) {
+        onCategoriesSeen?.invoke(
+            mapOf(kind to seen),
+            mapOf(
+                CategoryKind.LIVE to db.liveDao().getAllCategoryIds(),
+                CategoryKind.MOVIE to db.vodDao().getAllCategoryIds(),
+                CategoryKind.SERIES to db.seriesDao().getAllCategoryIds()
+            )
+        )
+    }
 
     private val _activeDb = MutableStateFlow<AppDatabase?>(null)
     val activeDbFlow: StateFlow<AppDatabase?> = _activeDb.asStateFlow()
@@ -904,7 +919,7 @@ class XtreamRepository(private val context: Context? = null) {
                                                                 val curCatIdx = processedCategories.get()
                                                                 onProgress?.invoke(
                                                                     currentTotal,
-                                                                    "$currentTotal film kaydedildi - Kategori $curCatIdx/$totalCategories (${cat.categoryName})"
+                                                                    "$currentTotal film kaydedildi - Kategori $curCatIdx/$totalCategories"
                                                                 )
                                                             }
                                                         }
@@ -934,7 +949,7 @@ class XtreamRepository(private val context: Context? = null) {
                                         val currentTotal = totalSavedAtomic.get()
                                         onProgress?.invoke(
                                             currentTotal,
-                                            "$currentTotal film kaydedildi - Kategori $curCatIdx/$totalCategories (${cat.categoryName})"
+                                            "$currentTotal film kaydedildi - Kategori $curCatIdx/$totalCategories"
                                         )
                                     }
                                 }
@@ -1130,7 +1145,7 @@ class XtreamRepository(private val context: Context? = null) {
                                                                 val curCatIdx = processedCategories.get()
                                                                 onProgress?.invoke(
                                                                     currentTotal,
-                                                                    "$currentTotal dizi kaydedildi - Kategori $curCatIdx/$totalCategories (${cat.categoryName})"
+                                                                    "$currentTotal dizi kaydedildi - Kategori $curCatIdx/$totalCategories"
                                                                 )
                                                             }
                                                         }
@@ -1160,7 +1175,7 @@ class XtreamRepository(private val context: Context? = null) {
                                         val currentTotal = totalSavedAtomic.get()
                                         onProgress?.invoke(
                                             currentTotal,
-                                            "$currentTotal dizi kaydedildi - Kategori $curCatIdx/$totalCategories (${cat.categoryName})"
+                                            "$currentTotal dizi kaydedildi - Kategori $curCatIdx/$totalCategories"
                                         )
                                     }
                                 }
@@ -1287,6 +1302,7 @@ class XtreamRepository(private val context: Context? = null) {
                 }
             }
 
+            reportCategories(db, CategoryKind.LIVE, seenCategoryIds)
             db.withTransaction {
                 db.liveDao().insertCategories(categories.map { it.toEntity() })
 
@@ -1496,6 +1512,7 @@ class XtreamRepository(private val context: Context? = null) {
                 }
             }
 
+            reportCategories(db, CategoryKind.MOVIE, seenCategoryIds)
             db.withTransaction {
                 db.vodDao().insertCategories(categories.map { it.toEntity() })
 
@@ -1713,6 +1730,7 @@ class XtreamRepository(private val context: Context? = null) {
                 }
             }
 
+            reportCategories(db, CategoryKind.SERIES, seenCategoryIds)
             db.withTransaction {
                 db.seriesDao().insertCategories(categories.map { it.toEntity() })
 

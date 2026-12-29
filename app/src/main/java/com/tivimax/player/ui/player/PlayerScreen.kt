@@ -2784,7 +2784,7 @@ fun PlayerScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    val categories by viewModel.liveCategories.collectAsState()
+                    val categories by viewModel.visibleLiveCategories.collectAsState()
                     val selectedCategory by viewModel.selectedLiveCategory.collectAsState()
 
                     LazyRow(
