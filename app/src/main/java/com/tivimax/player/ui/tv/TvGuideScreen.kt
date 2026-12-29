@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.FolderSpecial
@@ -49,7 +50,9 @@ import androidx.compose.ui.unit.dp
 import com.tivimax.player.data.model.LiveStream
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.Screen
+import com.tivimax.player.data.preferences.CategoryKind
 import com.tivimax.player.ui.components.CategoryManagementDialog
+import com.tivimax.player.ui.components.CategoryRenameDialog
 import com.tivimax.player.ui.components.ParentalUnlockDialog
 import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.design.JawColors
@@ -156,6 +159,7 @@ private fun TvGuideContent(
     // Açık olmayan grup sıralanacaksa önce o grubun kanalları beklenir
     var pendingReorder by remember { mutableStateOf<TvGroupUi?>(null) }
     var groupDialogChannel by remember { mutableStateOf<LiveStream?>(null) }
+    var renamingGroup by remember { mutableStateOf<TvGroupUi?>(null) }
     var showOwnGroups by remember { mutableStateOf(false) }
     var showGroupManagement by remember { mutableStateOf(false) }
     var showParentalUnlock by remember { mutableStateOf(false) }
@@ -317,6 +321,7 @@ private fun TvGuideContent(
         }
         if (isServerCategory) {
             add(action("pin", if (group.id in pinnedCategories) "Sabitlemeyi kaldır" else "Grubu üste sabitle", Icons.Default.PushPin) { viewModel.toggleCategoryPinned(group.id) })
+            add(action("rename", "Grubun adını değiştir", Icons.Default.Edit) { renamingGroup = group })
             add(action("hide", "Grubu gizle", Icons.Default.VisibilityOff) {
                 viewModel.toggleCategoryHidden(group.id, true)
                 if (selectedCategory == group.id) selectTvGroup(viewModel, "all")
@@ -640,6 +645,13 @@ private fun TvGuideContent(
             onMove = { id, delta -> viewModel.moveLiveGroup(id, delta) },
             onDismiss = { showOwnGroups = false }
         )
+    }
+    renamingGroup?.let { group ->
+        // Menüdeki ad değiştirilmiş olabilir; listedeki ad süzülmemiş kategorilerde durur
+        val listName = remember(group.id) {
+            viewModel.liveCategories.value.firstOrNull { it.categoryId == group.id }?.categoryName ?: group.name
+        }
+        CategoryRenameDialog(viewModel, CategoryKind.LIVE, group.id, group.name, listName) { renamingGroup = null }
     }
     if (showGroupManagement) CategoryManagementDialog(viewModel = viewModel, onDismiss = { showGroupManagement = false })
     if (showParentalUnlock) ParentalUnlockDialog(viewModel = viewModel, onDismiss = { showParentalUnlock = false })

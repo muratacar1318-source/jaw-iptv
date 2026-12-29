@@ -247,19 +247,25 @@ fun GroupNameDialog(
     initialName: String,
     confirmLabel: String,
     onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    placeholder: String = "Grup adı (ör. Spor)",
+    maxLength: Int = LiveGroups.MAX_NAME_LENGTH,
+    /** Verilirse altta bir düğme daha görünür (ör. listedeki ada dönmek için). */
+    resetLabel: String? = null,
+    onReset: () -> Unit = {}
 ) {
     var name by remember { mutableStateOf(initialName) }
     val fieldFocus = remember { FocusRequester() }
     val isValid = LiveGroups.cleanName(name).isNotEmpty()
 
-    GroupDialogFrame(title = title, subtitle = null, onDismiss = onDismiss) {
+    GroupDialogFrame(title = title, subtitle = subtitle, onDismiss = onDismiss) {
         FocusOnOpen(fieldFocus)
         OutlinedTextField(
             value = name,
-            onValueChange = { if (it.length <= LiveGroups.MAX_NAME_LENGTH) name = it },
+            onValueChange = { if (it.length <= maxLength || it.length < name.length) name = it },
             singleLine = true,
-            placeholder = { Text("Grup adı (ör. Spor)", color = JawColors.TextMuted) },
+            placeholder = { Text(placeholder, color = JawColors.TextMuted) },
             shape = JawShapes.Medium,
             keyboardOptions = tvKeyboardOptions(KeyboardOptions(imeAction = ImeAction.Done)),
             keyboardActions = KeyboardActions(onDone = { if (isValid) onConfirm(name) }),
@@ -292,6 +298,14 @@ fun GroupNameDialog(
                 onClick = { if (isValid) onConfirm(name) },
                 enabled = isValid,
                 modifier = Modifier.weight(1f)
+            )
+        }
+        if (resetLabel != null) {
+            JawButton(
+                text = resetLabel,
+                onClick = onReset,
+                variant = JawButtonVariant.TEXT,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

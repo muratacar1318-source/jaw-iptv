@@ -21,6 +21,7 @@ tasarımıdır, simgeler Material simgeleridir. TiviMate telefon için tasarlanm
 | Çoklu ekran | 2 ekran (TiviMate'te daha fazla) |
 | Ayarlar: solda bölümler, Kumanda bölümü | Yapıldı. Sıra telefon ve tablette de aynı: Listelerim, Hesabım, Profiller, Oynatıcı, Görünüm, Kumanda (yalnız TV), Ebeveyn Kilidi, Uygulama ve Destek (bölümde durunca içeriği açılır; yön tuşlarının, basılı tutmanın ve renkli tuşların tam ekrandaki işi seçilebilir) |
 | Kategorileri ada göre sıralama | Yapıldı (Ayarlar > Görünüm; varsayılan listenin kendi sırası, sabitlenenler hep üstte) |
+| Yeni gelen kategorileri gizleme, kategori adını değiştirme | Yapıldı. Gizleme Ayarlar > Görünüm'de, varsayılan kapalı; gizlenenler kategori yönetiminde "Yeni geldi" diye en üstte durur. Ad, kategori yönetiminden ya da grubun menüsünden değişir; +18 süzgeci listedeki ada bakar |
 | Yeni eklenenler kartı (TiviMate'te yok) | Yapıldı. Güncellemede ilk kez görülen film ve diziler, kullanıcı 4 sn boştayken alttan açılan kartla bir kez gösterilir; en sık 12 saatte bir çıkar, 15 sn dokunulmazsa kapanır, Ayarlar > Görünüm'den kapatılır |
 | Listeyi belirli aralıkla kendiliğinden güncelleme | Yapıldı (Ayarlar > Listelerim, elle güncelleme de orada; varsayılan her gün, kapatılabilir, uygulama açıkken çalışır) |
 
@@ -56,7 +57,6 @@ Bilgi panelinde çözünürlük, kare hızı (FPS), ses biçimi ve önbellek yaz
 - TV rehberindeki tuşlara başka iş atama (tam ekranda atanabilir)
 - Ses gecikmesi ayarı
 - Aynı anda birden çok oynatma listesinin gruplarını göstermek (listeye geçince grupları gelir)
-- Yeni gelen kategorileri kendiliğinden gizleme, kategori adını değiştirme
 - Kanala elle program rehberi bağlama, rehber saatini kaydırma
 - Cihaz açılınca uygulamayı başlatma
 - Canlı yayını durdurup geri sarma (yalnız arşivi olan kanalda geri izleme var)

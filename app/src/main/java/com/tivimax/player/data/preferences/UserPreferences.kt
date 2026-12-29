@@ -2,6 +2,7 @@ package com.tivimax.player.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -149,6 +150,11 @@ class UserPreferences(private val context: Context) {
             val key = keyFor(base, playlistId)
             return if (profileId.isBlank() || profileId == MAIN_PROFILE) key else "${key}__p_${profileId}"
         }
+
+        private const val SEEN_CATEGORIES_BASE = "seen_categories"
+        private const val NEW_CATEGORIES_BASE = "new_categories"
+        private const val CATEGORY_NAMES_BASE = "category_names_json"
+        val KEY_HIDE_NEW_CATEGORIES = booleanPreferencesKey("hide_new_categories")
 
         private const val NEW_CONTENT_BASE = "new_content_json"
         val KEY_SHOW_NEW_CONTENT = booleanPreferencesKey("show_new_content")
@@ -749,7 +755,95 @@ class UserPreferences(private val context: Context) {
             val current = (prefs[key] ?: emptySet()).toMutableSet()
             if (current.contains(categoryId)) current.remove(categoryId) else current.add(categoryId)
             prefs[key] = current
+            prefs.unmarkNew(listOf(categoryId), plId)
         }
+    }
+
+    /** Yeni gelen kategoriler kendiliğinden gizlensin mi? */
+    val hideNewCategoriesFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_HIDE_NEW_CATEGORIES] ?: false }
+
+    suspend fun setHideNewCategories(enabled: Boolean) {
+        context.appDataStore.edit { it[KEY_HIDE_NEW_CATEGORIES] = enabled }
+    }
+
+    /**
+     * Güncellemede gelen kategorileri görülmüş olarak kaydeder (ayar kapalıyken de). Ayar açıksa ilk kez gelenleri
+     * gizler, "yeni geldi" diye işaretler ve gizlenenleri döner. Hepsi tek yazmadır; güncelleme yarıda kalsa da tutarlıdır.
+     */
+    suspend fun registerCategories(
+        seen: Map<CategoryKind, Collection<String>>,
+        existing: Map<CategoryKind, Collection<String>>,
+        playlistId: String? = null
+    ): Set<String> {
+        val plId = playlistId ?: getActivePlaylistId()
+        val record = stringSetPreferencesKey(keyFor(SEEN_CATEGORIES_BASE, plId))
+        val locked = stringSetPreferencesKey(keyFor("locked_categories", plId))
+        val fresh = stringSetPreferencesKey(keyFor(NEW_CATEGORIES_BASE, plId))
+        var hidden = emptySet<String>()
+        context.appDataStore.edit { prefs ->
+            val update = SeenCategories.register(prefs[record].orEmpty(), seen, existing)
+            prefs[record] = update.record
+            hidden = if (prefs[KEY_HIDE_NEW_CATEGORIES] == true) update.added else emptySet()
+            if (hidden.isNotEmpty()) {
+                prefs[locked] = prefs[locked].orEmpty() + hidden
+                prefs[fresh] = prefs[fresh].orEmpty() + hidden
+            }
+        }
+        return hidden
+    }
+
+    /**
+     * Listenin adresi ya da hesabı değişti: ilk gelecek kategoriler yeni sayılmaz. [isOtherProvider] ise eski
+     * sağlayıcının kategorilerine verilen adlar da silinir; numaralar yeni sağlayıcıda başka kategorilere aittir.
+     */
+    suspend fun restartSeenCategories(playlistId: String, isOtherProvider: Boolean) {
+        context.appDataStore.edit { prefs ->
+            prefs[stringSetPreferencesKey(keyFor(SEEN_CATEGORIES_BASE, playlistId))] = SeenCategories.restarted
+            prefs.remove(stringSetPreferencesKey(keyFor(NEW_CATEGORIES_BASE, playlistId)))
+            if (isOtherProvider) prefs.remove(stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, playlistId)))
+        }
+    }
+
+    /** Kendiliğinden gizlenmiş, kullanıcının daha görünür yapmadığı kategoriler. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val newCategoriesFlow: Flow<Set<String>> = activePlaylistIdFlow.flatMapLatest { id ->
+        context.appDataStore.data.map { it[stringSetPreferencesKey(keyFor(NEW_CATEGORIES_BASE, id))] ?: emptySet() }
+    }
+
+    suspend fun unmarkNewCategories(categoryIds: Set<String>) {
+        val plId = getActivePlaylistId()
+        context.appDataStore.edit { it.unmarkNew(categoryIds, plId) }
+    }
+
+    private fun MutablePreferences.unmarkNew(categoryIds: Collection<String>, playlistId: String) {
+        val key = stringSetPreferencesKey(keyFor(NEW_CATEGORIES_BASE, playlistId))
+        this[key]?.let { this[key] = it - categoryIds.toSet() }
+    }
+
+    /** Kullanıcının verdiği kategori adları; anahtar [CategoryKind.nameKey]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val categoryNamesFlow: Flow<Map<String, String>> = activePlaylistIdFlow.flatMapLatest { id ->
+        val key = stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, id))
+        context.appDataStore.data.map { it[key].orEmpty() }.distinctUntilChanged().map { parseCategoryNames(it) }
+    }
+
+    /** [name] boşsa listedeki ada dönülür. */
+    suspend fun setCategoryName(kind: CategoryKind, categoryId: String, name: String?) {
+        val key = stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, getActivePlaylistId()))
+        context.appDataStore.edit { prefs ->
+            val names = parseCategoryNames(prefs[key].orEmpty())
+            prefs[key] = gson.toJson(
+                if (name.isNullOrBlank()) names - kind.nameKey(categoryId) else names + (kind.nameKey(categoryId) to name)
+            )
+        }
+    }
+
+    private fun parseCategoryNames(json: String): Map<String, String> = try {
+        if (json.isBlank()) emptyMap()
+        else gson.fromJson<Map<String, String>>(json, object : TypeToken<Map<String, String>>() {}.type) ?: emptyMap()
+    } catch (e: Exception) {
+        logSilentFailure("Kategori adları okunamadı", e)
+        emptyMap()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -1071,6 +1165,7 @@ class UserPreferences(private val context: Context) {
                 current.remove(categoryId)
             }
             prefs[key] = current
+            prefs.unmarkNew(listOf(categoryId), plId)
         }
     }
 
@@ -1085,6 +1180,7 @@ class UserPreferences(private val context: Context) {
                 current.removeAll(categoryIds.toSet())
             }
             prefs[key] = current
+            prefs.unmarkNew(categoryIds, plId)
         }
     }
 
@@ -1350,7 +1446,7 @@ class UserPreferences(private val context: Context) {
             "recent_searches_json",
             REMINDERS_BASE,
             "live_channel_groups_json", "favorite_live_order_json", // G-081
-            "last_played_stream_id", NEW_CONTENT_BASE,
+            "last_played_stream_id", NEW_CONTENT_BASE, SEEN_CATEGORIES_BASE, NEW_CATEGORIES_BASE, CATEGORY_NAMES_BASE,
             "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "epg_last_failure", "playlist_full_sync",
             "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at"
         )

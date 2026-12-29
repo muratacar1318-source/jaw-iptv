@@ -3,6 +3,7 @@ package com.tivimax.player.ui.vm
 import com.tivimax.player.data.model.LiveCategory
 import com.tivimax.player.data.model.SeriesCategory
 import com.tivimax.player.data.model.VodCategory
+import com.tivimax.player.data.preferences.CategoryKind
 import com.tivimax.player.data.preferences.UserPreferences
 import com.tivimax.player.ui.AdultFilter
 import com.tivimax.player.ui.ParentalPin
@@ -66,6 +67,31 @@ internal fun <T> Comparator<T>.thenByName(enabled: Boolean, nameOf: (T) -> Strin
     if (!enabled) return this
     val collator = java.text.Collator.getInstance(java.util.Locale("tr", "TR"))
     return then { a, b -> collator.compare(nameOf(a).trim(), nameOf(b).trim()) }
+}
+
+/** Kategorilerin ekranda nasıl görüneceği: gizli, sabit, kilit, sıra ve kullanıcının verdiği adlar. */
+internal class CategoryDisplay(
+    private val hidden: Set<String>,
+    private val pinned: Set<String>,
+    private val isUnlocked: Boolean,
+    private val isSortedByName: Boolean,
+    private val names: Map<String, String>
+) {
+    /** +18 kararı listedeki ada göre verilir; adı değiştirilen kategori kilitten çıkmaz. Sıralama yeni ada göredir. */
+    fun <T> arrange(
+        categories: List<T>,
+        kind: CategoryKind,
+        idOf: (T) -> String,
+        nameOf: (T) -> String,
+        withName: (T, String) -> T
+    ): List<T> = categories
+        .filter { idOf(it) == "all" || (idOf(it) !in hidden && (isUnlocked || !AdultFilter.isAdult(nameOf(it)))) }
+        .map { category -> names[kind.nameKey(idOf(category))]?.let { withName(category, it) } ?: category }
+        .sortedWith(
+            compareByDescending<T> { idOf(it) == "all" }
+                .thenByDescending { idOf(it) in pinned }
+                .thenByName(isSortedByName, nameOf)
+        )
 }
 
 /**
@@ -170,43 +196,42 @@ class CategoryAccessController(
 
     val sortByName: StateFlow<Boolean> = preferences.sortCategoriesByNameFlow.stateIn(scope, SharingStarted.Eagerly, false)
 
-    val visibleLiveCategories: StateFlow<List<LiveCategory>> = combine(liveCategories, hiddenCategories, pinnedCategories, isParentalUnlocked, sortByName) { cats, hidden, pinned, unlocked, byName ->
-        cats.filter { cat ->
-            if (cat.categoryId == "all") return@filter true
-            if (hidden.contains(cat.categoryId)) return@filter false
-            if (!unlocked && isAdultCategory(cat.categoryName)) return@filter false
-            true
-        }.sortedWith(
-            compareByDescending<LiveCategory> { it.categoryId == "all" }
-                .thenByDescending { pinned.contains(it.categoryId) }
-                .thenByName(byName) { it.categoryName }
-        )
+    val categoryNames: StateFlow<Map<String, String>> =
+        preferences.categoryNamesFlow.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /** Kendiliğinden gizlenmiş yeni kategoriler; yönetim ekranında işaretli durur. */
+    val newCategories: StateFlow<Set<String>> = combine(
+        preferences.newCategoriesFlow, liveCategories, vodCategories, seriesCategories, isParentalUnlocked
+    ) { marked, live, movies, series, isUnlocked ->
+        if (marked.isEmpty()) return@combine emptySet()
+        // Kullanıcının göremeyeceği (+18 kilitli ya da listeden kalkmış) kategori sayılmaz
+        val listed = live.map { it.categoryId to it.categoryName } + movies.map { it.categoryId to it.categoryName } +
+            series.map { it.categoryId to it.categoryName }
+        listed.filter { (id, name) -> id in marked && (isUnlocked || !AdultFilter.isAdult(name)) }.mapTo(HashSet()) { it.first }
+    }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+
+    /** Kullanıcı yeni kategorileri gördü: gizli kalırlar, "yeni geldi" işareti kalkar. */
+    fun acknowledgeNewCategories(ids: Set<String>) {
+        if (ids.isNotEmpty()) scope.launch { preferences.unmarkNewCategories(ids.toSet()) }
+    }
+
+    fun renameCategory(kind: CategoryKind, categoryId: String, name: String?) {
+        scope.launch { preferences.setCategoryName(kind, categoryId, name) }
+    }
+
+    private val display: Flow<CategoryDisplay> =
+        combine(hiddenCategories, pinnedCategories, isParentalUnlocked, sortByName, categoryNames, ::CategoryDisplay)
+
+    val visibleLiveCategories: StateFlow<List<LiveCategory>> = combine(liveCategories, display) { cats, display ->
+        display.arrange(cats, CategoryKind.LIVE, { it.categoryId }, { it.categoryName }) { cat, name -> cat.copy(categoryName = name) }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    val visibleVodCategories: StateFlow<List<VodCategory>> = combine(vodCategories, hiddenCategories, pinnedCategories, isParentalUnlocked, sortByName) { cats, hidden, pinned, unlocked, byName ->
-        cats.filter { cat ->
-            if (cat.categoryId == "all") return@filter true
-            if (hidden.contains(cat.categoryId)) return@filter false
-            if (!unlocked && isAdultCategory(cat.categoryName)) return@filter false
-            true
-        }.sortedWith(
-            compareByDescending<VodCategory> { it.categoryId == "all" }
-                .thenByDescending { pinned.contains(it.categoryId) }
-                .thenByName(byName) { it.categoryName }
-        )
+    val visibleVodCategories: StateFlow<List<VodCategory>> = combine(vodCategories, display) { cats, display ->
+        display.arrange(cats, CategoryKind.MOVIE, { it.categoryId }, { it.categoryName }) { cat, name -> cat.copy(categoryName = name) }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    val visibleSeriesCategories: StateFlow<List<SeriesCategory>> = combine(seriesCategories, hiddenCategories, pinnedCategories, isParentalUnlocked, sortByName) { cats, hidden, pinned, unlocked, byName ->
-        cats.filter { cat ->
-            if (cat.categoryId == "all") return@filter true
-            if (hidden.contains(cat.categoryId)) return@filter false
-            if (!unlocked && isAdultCategory(cat.categoryName)) return@filter false
-            true
-        }.sortedWith(
-            compareByDescending<SeriesCategory> { it.categoryId == "all" }
-                .thenByDescending { pinned.contains(it.categoryId) }
-                .thenByName(byName) { it.categoryName }
-        )
+    val visibleSeriesCategories: StateFlow<List<SeriesCategory>> = combine(seriesCategories, display) { cats, display ->
+        display.arrange(cats, CategoryKind.SERIES, { it.categoryId }, { it.categoryName }) { cat, name -> cat.copy(categoryName = name) }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     fun toggleCategoryHidden(categoryId: String, isHidden: Boolean) {
