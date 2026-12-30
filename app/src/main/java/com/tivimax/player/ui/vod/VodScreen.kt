@@ -5,6 +5,7 @@ package com.tivimax.player.ui.vod
 import com.tivimax.player.ui.catalog.rememberShelfFocusRestore
 import com.tivimax.player.ui.vm.ShelfTarget
 import com.tivimax.player.ui.catalog.rememberShelfListState
+import com.tivimax.player.ui.catalog.KeepScrollPosition
 import com.tivimax.player.ui.design.JawEmptyState
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -211,7 +213,8 @@ fun VodScreen(viewModel: MainViewModel) {
     val useShelfMode = if (isTvDevice) tvCatalogLayout == UserPreferences.TV_CATALOG_SHELVES else prefersShelfMode
     val favoriteVodIds by viewModel.favoriteVodIds.collectAsState()
     // Kategorilerin üstünde duran hazır gruplar: son izlenenler, favoriler, son eklenenler
-    val groupRows = remember(favoriteVodIds.size) { CatalogGroups.rows(favoriteVodIds.size) }
+    val hasAddedDates = viewModel.activePlaylist.collectAsState().value?.isM3u != true
+    val groupRows = remember(favoriteVodIds.size, hasAddedDates) { CatalogGroups.rows(favoriteVodIds.size, hasAddedDates) }
     val recentMovies by viewModel.recentMovies.collectAsState()
     val hasAdultVod by viewModel.hasAdultVodCategory.collectAsState()
     var shelfSortMenuOpen by remember { mutableStateOf(false) }
@@ -751,7 +754,7 @@ fun VodScreen(viewModel: MainViewModel) {
                             title = cat.name,
                             count = catTotalCount,
                             items = catMovies.take(TV_SHELF_MAX_ITEMS),
-                            itemKey = { idx, it -> "shelf_${cat.id}_${it.streamId}_$idx" },
+                            itemKey = { _, it -> "shelf_${cat.id}_${it.streamId}" },
                             posterWidth = shelfPosterWidth,
                             onSeeAllClick = {
                                 shelfFocus.remember(cat.id, null)
@@ -807,7 +810,7 @@ fun VodScreen(viewModel: MainViewModel) {
                         title = "Öne çıkanlar",
                         count = null,
                         items = topRatedMovies.take(TV_SHELF_MAX_ITEMS),
-                        itemKey = { idx, it -> "top_vod_${it.streamId}_$idx" },
+                        itemKey = { _, it -> "top_vod_${it.streamId}" },
                         posterWidth = topPosterWidth,
                         onSeeAllClick = null,
                         restoreIndex = shelfFocus.target?.indexIn(ShelfTarget.TOP_SHELF, topRatedMovies.map { it.streamId }),
@@ -1717,17 +1720,19 @@ private fun VodMediaContentGrid(
                     }
                     val gridSpacing = if (isMobileCompact) 10.dp else 12.dp
                     val gridHorizontalPadding = if (isMobileCompact) JawSizes.ScreenEdge else 8.dp
+                    var isGridFocused by remember { mutableStateOf(false) }
+                    KeepScrollPosition(gridState, filteredMovies, isGridFocused)
                     LazyVerticalGrid(
                         columns = gridCells,
                         state = gridState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().onFocusChanged { isGridFocused = it.hasFocus },
                         contentPadding = PaddingValues(start = gridHorizontalPadding, end = gridHorizontalPadding, top = 6.dp, bottom = 96.dp),
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         itemsIndexed(
                             items = filteredMovies,
-                            key = { idx, it -> "vod_grid_${it.streamId}_${it.num}_$idx" },
+                            key = { _, it -> "vod_grid_${it.streamId}" },
                             contentType = { _, _ -> "vod_movie" }
                         ) { idx, movie ->
                             val progress = watchProgressMap[movie.streamId.toString()]

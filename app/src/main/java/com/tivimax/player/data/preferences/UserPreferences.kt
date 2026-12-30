@@ -794,13 +794,18 @@ class UserPreferences(private val context: Context) {
 
     /**
      * Listenin adresi ya da hesabı değişti: ilk gelecek kategoriler yeni sayılmaz. [isOtherProvider] ise eski
-     * sağlayıcının kategorilerine verilen adlar da silinir; numaralar yeni sağlayıcıda başka kategorilere aittir.
+     * sağlayıcının kategorilerine verilen adlar, gizleme ve sabitleme de silinir; numaralar yeni sağlayıcıda başka
+     * kategorilere aittir. (+18 kategoriler ada göre bulunur, bundan etkilenmez.)
      */
     suspend fun restartSeenCategories(playlistId: String, isOtherProvider: Boolean) {
         context.appDataStore.edit { prefs ->
             prefs[stringSetPreferencesKey(keyFor(SEEN_CATEGORIES_BASE, playlistId))] = SeenCategories.restarted
             prefs.remove(stringSetPreferencesKey(keyFor(NEW_CATEGORIES_BASE, playlistId)))
-            if (isOtherProvider) prefs.remove(stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, playlistId)))
+            if (isOtherProvider) {
+                prefs.remove(stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, playlistId)))
+                prefs.remove(stringSetPreferencesKey(keyFor("locked_categories", playlistId)))
+                prefs.profileKeys("pinned_categories", playlistId).forEach { prefs.remove(stringSetPreferencesKey(it)) }
+            }
         }
     }
 
@@ -1138,7 +1143,7 @@ class UserPreferences(private val context: Context) {
     }
 
     /**
-     * Kategori kimliği değişince ([renamed]: eski -> yeni) gizleme ve sabitleme seçimlerini yeni kimliğe de uygular.
+     * Film kategorisinin kimliği değişince ([renamed]: eski -> yeni) gizleme, sabitleme ve verilen adı yeni kimliğe de uygular.
      * Eski kimlik silinmez: aynı adlı kanal kategorisi onu kullanmayı sürdürür. Gizlenen yeni kimlikleri döner.
      */
     suspend fun copyCategoryChoices(renamed: Map<String, String>, playlistId: String): Set<String> {
@@ -1148,6 +1153,12 @@ class UserPreferences(private val context: Context) {
             keys.map { stringSetPreferencesKey(it) }.forEach { key ->
                 prefs[key]?.let { chosen -> prefs[key] = chosen + chosen.mapNotNull { renamed[it] } }
             }
+            val namesKey = stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, playlistId))
+            val names = parseCategoryNames(prefs[namesKey].orEmpty())
+            val moved = renamed.mapNotNull { (old, new) ->
+                names[CategoryKind.MOVIE.nameKey(old)]?.let { CategoryKind.MOVIE.nameKey(new) to it }
+            }
+            if (moved.isNotEmpty()) prefs[namesKey] = gson.toJson(names + moved)
             val locked = prefs[stringSetPreferencesKey(keyFor("locked_categories", playlistId))].orEmpty()
             hidden = renamed.values.filterTo(HashSet()) { it in locked }
         }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -549,6 +550,7 @@ fun DualViewChannelPicker(
 
     LaunchedEffect(visible) {
         if (visible) {
+            searchQuery = ""
             repeat(4) {
                 delay(60)
                 val ok = closeFocusRequester.requestFocusSafely()
@@ -598,6 +600,8 @@ fun DualViewChannelPicker(
                         .weight(1f)
                         .fillMaxHeight()
                         .displayCutoutPadding()
+                        // Klavye kanal listesinin altını örtmesin
+                        .then(if (LocalIsTvDevice.current) Modifier else Modifier.imePadding())
                 ) {
                     // Başlık satırı
                     Row(

@@ -77,7 +77,7 @@ internal fun TvCatalogLayout(
     content: @Composable () -> Unit
 ) {
     val rows = remember(groups, categories, allLabel, totalCount) {
-        groups + CategoryUiItem(id = "all", name = allLabel, count = totalCount) + categories
+        (groups + CategoryUiItem(id = "all", name = allLabel, count = totalCount) + categories).distinctBy { it.id }
     }
     val selectedId = selectedCategoryId.ifEmpty { "all" }
     val selectedIndex = rows.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
@@ -176,7 +176,7 @@ internal fun TvCatalogLayout(
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            itemsIndexed(rows, key = { index, row -> "${row.id}_$index" }) { index, row ->
+            itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
                 val isSelected = row.id == selectedId
                 var isFocused by remember { mutableStateOf(false) }
                 Box(

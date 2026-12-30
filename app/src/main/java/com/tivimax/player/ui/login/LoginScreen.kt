@@ -378,53 +378,71 @@ fun LoginScreen(viewModel: MainViewModel) {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Şifre") },
-                singleLine = true,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = JawColors.TextSecondary
-                    )
-                },
-                trailingIcon = {
-                    Box(
-                        modifier = Modifier
-                            .size(JawSizes.MinTouch)
-                            .dpadFocusable(
-                                shape = JawShapes.Pill,
-                                focusedBorderColor = JawColors.FocusBorder,
-                                onClick = { passwordVisible = !passwordVisible }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Şifre") },
+                    singleLine = true,
+                    leadingIcon = {
                         Icon(
-                            imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
-                            tint = JawColors.TextSecondary,
-                            modifier = Modifier.size(20.dp)
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = JawColors.TextSecondary
                         )
-                    }
-                },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                colors = fieldColors,
-                shape = JawShapes.Medium,
-                modifier = Modifier
-                    .tvOpenKeyboardOnOk()
-                    .fillMaxWidth(),
-                keyboardOptions = tvKeyboardOptions(
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
+                    },
+                    // Kumanda alanın içindeki düğmeye giremez; TV'de düğme alanın yanındadır
+                    trailingIcon = if (isTv) null else {
+                        {
+                            Box(
+                                modifier = Modifier
+                                    .size(JawSizes.MinTouch)
+                                    .dpadFocusable(
+                                        shape = JawShapes.Pill,
+                                        focusedBorderColor = JawColors.FocusBorder,
+                                        onClick = { passwordVisible = !passwordVisible }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
+                                    tint = JawColors.TextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    },
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    colors = fieldColors,
+                    shape = JawShapes.Medium,
+                    modifier = Modifier
+                        .tvOpenKeyboardOnOk(exitRight = true)
+                        .weight(1f),
+                    keyboardOptions = tvKeyboardOptions(
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        )
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { submitLogin() }
                     )
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { submitLogin() }
                 )
-            )
+                if (isTv) {
+                    JawIconButton(
+                        icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                        contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
+                        onClick = { passwordVisible = !passwordVisible },
+                        // Alanın üstündeki etiket payı kadar aşağıda: kutuyla ortalanır
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(22.dp))

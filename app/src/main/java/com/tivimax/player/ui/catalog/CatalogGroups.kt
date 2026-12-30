@@ -36,11 +36,14 @@ object CatalogGroups {
         else -> null
     }
 
-    /** Kategori listesinin başına konan satırlar; en üstte her zaman son izlenenler durur. */
-    fun rows(favoriteCount: Int): List<CategoryUiItem> = listOf(
+    /**
+     * Kategori listesinin başına konan satırlar; en üstte her zaman son izlenenler durur.
+     * [hasAddedDates]: M3U listede eklenme tarihi yoktur, "Son eklenenler" rastgele içerik gösterirdi.
+     */
+    fun rows(favoriteCount: Int, hasAddedDates: Boolean = true): List<CategoryUiItem> = listOfNotNull(
         CategoryUiItem(RECENTS, "Son izlenenler", 0, Icons.Default.History, JawColors.Accent),
         CategoryUiItem(FAVORITES, "Favoriler", favoriteCount, Icons.Default.Bookmark, JawColors.Accent),
-        CategoryUiItem(NEWEST, "Son eklenenler", 0, Icons.Default.FiberNew, JawColors.Accent)
+        CategoryUiItem(NEWEST, "Son eklenenler", 0, Icons.Default.FiberNew, JawColors.Accent).takeIf { hasAddedDates }
     )
 
     /** İzlenen içeriklerin kimlikleri, en son izlenen başta. Bölüm kayıtları da gelir; film tablosunda karşılıkları yoktur. */

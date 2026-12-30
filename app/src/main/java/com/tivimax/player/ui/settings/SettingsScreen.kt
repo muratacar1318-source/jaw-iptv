@@ -25,6 +25,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -529,6 +531,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
     if (showPinDialog) {
         val pinSet = storedParentalPin.isNotEmpty()
         val firstPinFocusRequester = remember { FocusRequester() }
+        val newPinFocusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) {
             for (attempt in 0 until 2) {
                 withFrameNanos { }
@@ -542,6 +545,33 @@ fun SettingsScreen(viewModel: MainViewModel) {
             currentPinInput = ""
             repeatPinInput = ""
             pinDialogError = null
+        }
+        val submitPin: () -> Unit = {
+            val currentWrong = pinSet && !ParentalPin.canUnlock(storedParentalPin, currentPinInput)
+            val hata = if (currentWrong) {
+                "Mevcut şifre yanlış"
+            } else {
+                ParentalPin.validateNewPin(newPinInput, repeatPinInput)
+            }
+            if (hata != null) {
+                pinDialogError = hata
+                if (currentWrong) {
+                    currentPinInput = ""
+                } else if (newPinInput.length == 4 && repeatPinInput.length == 4) {
+                    // Eksik yazılan silinmez; tutmayan şifreler gizli göründüğü için baştan yazılır
+                    newPinInput = ""
+                    repeatPinInput = ""
+                }
+                val target = if (pinSet && !currentWrong) newPinFocusRequester else firstPinFocusRequester
+                target.requestFocusSafely()
+            } else {
+                val yeniPin = newPinInput
+                scope.launch {
+                    viewModel.preferences.setParentalPin(yeniPin)
+                    pinSuccessMessage = if (pinSet) "Şifre güncellendi." else "Şifre belirlendi."
+                    closeDialog()
+                }
+            }
         }
         AlertDialog(
             onDismissRequest = closeDialog,
@@ -581,7 +611,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         value = newPinInput,
                         label = if (pinSet) "Yeni şifre" else "Şifre",
                         isError = pinDialogError != null,
-                        modifier = if (!pinSet) Modifier.focusRequester(firstPinFocusRequester) else Modifier
+                        modifier = Modifier.focusRequester(if (pinSet) newPinFocusRequester else firstPinFocusRequester)
                     ) {
                         newPinInput = it
                         pinDialogError = null
@@ -589,7 +619,9 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     PinDialogField(
                         value = repeatPinInput,
                         label = "Şifre tekrar",
-                        isError = pinDialogError != null
+                        isError = pinDialogError != null,
+                        imeAction = ImeAction.Done,
+                        onDone = submitPin
                     ) {
                         repeatPinInput = it
                         pinDialogError = null
@@ -608,23 +640,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                 SettingsActionButton(
                     text = "Kaydet",
                     variant = JawButtonVariant.PRIMARY,
-                    onClick = {
-                        val hata = if (pinSet && !ParentalPin.canUnlock(storedParentalPin, currentPinInput)) {
-                            "Mevcut şifre yanlış"
-                        } else {
-                            ParentalPin.validateNewPin(newPinInput, repeatPinInput)
-                        }
-                        if (hata != null) {
-                            pinDialogError = hata
-                        } else {
-                            val yeniPin = newPinInput
-                            scope.launch {
-                                viewModel.preferences.setParentalPin(yeniPin)
-                                pinSuccessMessage = if (pinSet) "Şifre güncellendi." else "Şifre belirlendi."
-                                closeDialog()
-                            }
-                        }
-                    }
+                    onClick = submitPin
                 )
             },
             dismissButton = {
@@ -644,6 +660,8 @@ private fun PinDialogField(
     label: String,
     isError: Boolean,
     modifier: Modifier = Modifier,
+    imeAction: ImeAction = ImeAction.Next,
+    onDone: () -> Unit = {},
     onChange: (String) -> Unit
 ) {
     OutlinedTextField(
@@ -654,7 +672,8 @@ private fun PinDialogField(
         isError = isError,
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = KeyboardType.NumberPassword)),
+        keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = imeAction)),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
         shape = JawShapes.Medium,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = JawColors.Accent,

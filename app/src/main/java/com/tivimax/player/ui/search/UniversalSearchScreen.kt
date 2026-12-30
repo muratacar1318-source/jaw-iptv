@@ -357,7 +357,7 @@ fun UniversalSearchScreen(
                 }
 
                 // Minimal Yatay Filtre Hapları (Tümü, Canlı, Filmler, Diziler)
-                if (searchQuery.length >= 2) {
+                if (searchQuery.trim().length >= 2) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -458,8 +458,8 @@ fun UniversalSearchScreen(
                     )
                 }
 
-                // Durum 2: 1 karakter
-                searchQuery.length == 1 -> {
+                // Durum 2: Boşluklar sayılmadan 2 harften kısa (arama da böyle sayar)
+                searchQuery.trim().length < 2 -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -480,8 +480,8 @@ fun UniversalSearchScreen(
                     ) {
                         JawEmptyState(
                             icon = Icons.Default.SearchOff,
-                            title = "\"$searchQuery\" için sonuç yok",
-                            message = "Başka bir kelime dene."
+                            title = if (activeFilter == SearchFilter.ALL) "\"${searchQuery.trim()}\" için sonuç yok" else "Bu türde sonuç yok",
+                            message = if (activeFilter == SearchFilter.ALL) "Başka bir kelime dene." else "Diğer türler için Tümü'ne bak."
                         )
                     }
                 }

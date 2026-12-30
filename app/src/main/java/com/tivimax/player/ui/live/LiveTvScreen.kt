@@ -105,6 +105,9 @@ fun LiveTvScreen(viewModel: MainViewModel) {
     var showParentalPinDialog by remember { mutableStateOf(false) }
     var selectedProgramDetail by remember { mutableStateOf<Pair<LiveStream, EpgProgram>?>(null) }
 
+    // Ana sayfadan ya da aramadan gelen "tümünü gör" yalnız ekran raf düzeninde açıldıysa uygulanır
+    val openedInShelf = remember { liveLayoutMode == UserPreferences.LIVE_LAYOUT_SHELF }
+
     // Raf düzenine geçildiğinde canlı önizleme sesini ve bağlantısını anında durdur
     LaunchedEffect(liveLayoutMode) {
         if (liveLayoutMode == UserPreferences.LIVE_LAYOUT_SHELF) {
@@ -176,6 +179,14 @@ fun LiveTvScreen(viewModel: MainViewModel) {
     ) {
         if (liveLayoutMode == UserPreferences.LIVE_LAYOUT_SHELF) {
             ShelfLiveLayout(
+                initialGroup = selectedCategory.takeIf { openedInShelf && (it == "favorites" || it == "recents") },
+                initialQuery = if (openedInShelf) searchQuery else "",
+                // Uygulanan istek silinir; yoksa ekrana her dönüşte aynı liste yeniden açılırdı
+                onInitialApplied = {
+                    if (viewModel.liveSearchQuery.value.isNotEmpty()) viewModel.setLiveSearchQuery("")
+                    val group = viewModel.selectedLiveCategory.value
+                    if (group == "favorites" || group == "recents") viewModel.selectedLiveCategory.value = "all"
+                },
                 allLiveStreams = allLiveStreams,
                 visibleCategories = categories,
                 recentChannels = recentChannels,
@@ -272,6 +283,7 @@ fun LiveTvScreen(viewModel: MainViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp)
                         .padding(bottom = 32.dp)
                 ) {

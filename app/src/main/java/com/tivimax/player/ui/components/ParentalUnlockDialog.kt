@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -41,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -77,6 +79,29 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     var setupError by remember { mutableStateOf<String?>(null) }
     var canInteract by remember { mutableStateOf(false) }
     val firstFieldFocusRequester = remember { FocusRequester() }
+
+    val submitPin: () -> Unit = {
+        if (pinNotSet) {
+            val error = ParentalPin.validateNewPin(pinInput, pinRepeat)
+            if (error == null && viewModel.createParentalPin(pinInput, pinRepeat)) {
+                onDismiss()
+            } else {
+                setupError = error ?: "4 rakam gir"
+                // Eksik yazılan silinmez; tutmayan şifreler gizli göründüğü için baştan yazılır
+                if (pinInput.length == 4 && pinRepeat.length == 4) {
+                    pinInput = ""
+                    pinRepeat = ""
+                }
+                firstFieldFocusRequester.requestFocusSafely()
+            }
+        } else if (viewModel.unlockParental(pinInput)) {
+            onDismiss()
+        } else {
+            wrongPin = true
+            pinInput = ""
+            firstFieldFocusRequester.requestFocusSafely()
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -182,6 +207,8 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     label = if (pinNotSet) "Şifre" else null,
                     isError = wrongPin || setupError != null,
                     onChange = { pinInput = it; wrongPin = false; setupError = null },
+                    imeAction = if (pinNotSet) ImeAction.Next else ImeAction.Done,
+                    onDone = submitPin,
                     modifier = Modifier.focusRequester(firstFieldFocusRequester)
                 )
                 if (pinNotSet) {
@@ -190,7 +217,9 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                         value = pinRepeat,
                         label = "Şifre tekrar",
                         isError = setupError != null,
-                        onChange = { pinRepeat = it; setupError = null }
+                        onChange = { pinRepeat = it; setupError = null },
+                        imeAction = ImeAction.Done,
+                        onDone = submitPin
                     )
                 }
                 if (wrongPin) {
@@ -217,20 +246,7 @@ fun ParentalUnlockDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                     JawButton(
                         text = if (pinNotSet) "Kaydet" else "Kilidi aç",
                         variant = JawButtonVariant.PRIMARY,
-                        onClick = {
-                            if (pinNotSet) {
-                                val error = ParentalPin.validateNewPin(pinInput, pinRepeat)
-                                if (error == null && viewModel.createParentalPin(pinInput, pinRepeat)) {
-                                    onDismiss()
-                                } else {
-                                    setupError = error ?: "4 rakam gir"
-                                }
-                            } else if (viewModel.unlockParental(pinInput)) {
-                                onDismiss()
-                            } else {
-                                wrongPin = true
-                            }
-                        },
+                        onClick = submitPin,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -245,6 +261,8 @@ private fun PinField(
     label: String?,
     isError: Boolean,
     onChange: (String) -> Unit,
+    imeAction: ImeAction,
+    onDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
@@ -255,7 +273,8 @@ private fun PinField(
         label = label?.let { { Text(it) } },
         placeholder = { Text("••••", color = JawColors.TextMuted) },
         shape = JawShapes.Medium,
-        keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = KeyboardType.NumberPassword)),
+        keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = imeAction)),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
         visualTransformation = PasswordVisualTransformation(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = JawColors.FocusBorder,

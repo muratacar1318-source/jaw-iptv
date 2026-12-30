@@ -45,6 +45,7 @@ import com.tivimax.player.ui.components.UncroppedPoster
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
+import com.tivimax.player.ui.design.JawEmptyState
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
@@ -53,6 +54,9 @@ import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
 
 private const val EPG_REFRESH_MS = 3 * 60_000L
+
+/** Kayıtlı raflar okunurken boş ana sayfa yazısı yanıp sönmesin. */
+private const val EMPTY_HOME_DELAY_MS = 1_500L
 
 internal sealed class ContinueWatchingItem {
     abstract val progress: WatchProgress
@@ -389,6 +393,17 @@ fun DashboardScreen(viewModel: MainViewModel) {
         if (listState.firstVisibleItemIndex <= 1 && !listState.isScrollInProgress) listState.scrollToItem(0)
     }
 
+    // Yalnız kanal içeren listede, henüz hiçbir şey izlenmemişken bütün raflar boştur
+    val isHomeEmpty = activeSpotlight == null && continueWatchingItems.isEmpty() &&
+        recentChannelsLimited.isEmpty() && favoriteChannels.isEmpty() &&
+        newlyAddedVodList.isEmpty() && newlyAddedSeriesList.isEmpty() &&
+        favoriteVodList.isEmpty() && favoriteSeriesList.isEmpty()
+    var showEmptyHint by remember { mutableStateOf(false) }
+    LaunchedEffect(isHomeEmpty) {
+        if (isHomeEmpty) delay(EMPTY_HOME_DELAY_MS)
+        showEmptyHint = isHomeEmpty
+    }
+
     val posterWidth = 132.dp
     val shelfSpacing = 12.dp
     val rowItemSpacing = 12.dp
@@ -426,10 +441,27 @@ fun DashboardScreen(viewModel: MainViewModel) {
                             is SpotlightContent.Movie -> viewModel.loadVodDetail(activeSpotlight.movie)
                             is SpotlightContent.Series -> viewModel.loadSeriesDetail(activeSpotlight.series)
                             is SpotlightContent.Progress -> viewModel.loadVodDetail(activeSpotlight.movie)
-                            is SpotlightContent.EpisodeProgress -> viewModel.resumeEpisode(activeSpotlight.ref, activeSpotlight.series)
+                            is SpotlightContent.EpisodeProgress -> viewModel.loadSeriesDetail(activeSpotlight.series)
                         }
                     }
                 )
+            }
+        }
+
+        if (isHomeEmpty && showEmptyHint) {
+            item(key = "home_empty", contentType = "empty") {
+                Box(
+                    modifier = Modifier.fillMaxWidth().fillParentMaxHeight(0.85f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    JawEmptyState(
+                        icon = Icons.Default.Tv,
+                        title = "Ana sayfan izledikçe dolacak",
+                        message = "Son izlediğin kanallar, favorilerin ve yarım kalanlar burada görünür.",
+                        actionLabel = "Canlı TV'yi aç",
+                        onAction = { viewModel.setSelectedHomeTab(HomeTab.LIVE_TV) }
+                    )
+                }
             }
         }
 

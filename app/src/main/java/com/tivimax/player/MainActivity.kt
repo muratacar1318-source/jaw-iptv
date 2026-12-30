@@ -242,6 +242,7 @@ class MainActivity : FragmentActivity() {
         // G-064: Küçük pencerede kart gösterilmez; hatırlatıcı sistem bildirimiyle gelir
         com.tivimax.player.data.reminder.ReminderEvents.isForeground =
             !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode)
+        if (::viewModel.isInitialized) viewModel.onAppEntered()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -535,7 +536,8 @@ class MainActivity : FragmentActivity() {
                 }
                 android.view.KeyEvent.KEYCODE_MEDIA_STOP -> {
                     if (isPlayerScreen) {
-                        viewModel.playerManager.stop()
+                        // Filmde duraklatılır: tamamen durunca görüntü donuyor, oynatma düğmeleri açılmıyordu
+                        if (isLivePlayerScreen) viewModel.playerManager.stop() else viewModel.playerManager.pause()
                         consumedDownKeys.add(event.keyCode)
                         return true
                     }

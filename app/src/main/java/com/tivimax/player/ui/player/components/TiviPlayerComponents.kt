@@ -61,6 +61,7 @@ import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.tv.JawSearchField
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import com.tivimax.player.util.LocalIsTvDevice
 
 // ============================================================================
 // 1. TIVIMATE OVERLAY GUIDE (SOL KENARA SIFIR 2 SÜTUNLU YARI SAYDAM REHBER)
@@ -299,9 +300,7 @@ fun TiviOverlayGuide(
                         LaunchedEffect(selectedCategoryKey, visible) {
                             if (visible) {
                                 val idx = displayedChannels.indexOfFirst { it.streamId == currentStreamId }
-                                if (idx >= 0) {
-                                    listState.scrollToItem((idx - 2).coerceAtLeast(0))
-                                }
+                                listState.scrollToItem((idx - 2).coerceAtLeast(0))
                                 delay(150)
                                 try {
                                     activeChannelFocusRequester.requestFocus()
@@ -311,7 +310,9 @@ fun TiviOverlayGuide(
 
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(if (LocalIsTvDevice.current) Modifier else Modifier.imePadding())
                         ) {
                             itemsIndexed(displayedChannels, key = { idx, ch -> "gch_${ch.streamId}_$idx" }) { index, channel ->
                                 val isPlayingThis = channel.streamId == currentStreamId
@@ -629,11 +630,23 @@ fun TiviBottomInfoCard(
     ) {
         val diagnostics by diagnosticsFlow.collectAsState()
         val cardDragModifier = Modifier.pointerInput(isExpanded) {
-            detectVerticalDragGestures { change, dragAmount ->
+            var totalDrag = 0f
+            var isHandled = false
+            detectVerticalDragGestures(
+                onDragStart = {
+                    totalDrag = 0f
+                    isHandled = false
+                }
+            ) { change, dragAmount ->
                 change.consume()
-                if (dragAmount < -20f) {
+                totalDrag += dragAmount
+                // Bir kaydırma tek iş yapar: aynı hareket kartı hem daraltıp hem kapatmasın
+                if (isHandled) return@detectVerticalDragGestures
+                if (totalDrag < -20f) {
+                    isHandled = true
                     isExpanded = true
-                } else if (dragAmount > 20f) {
+                } else if (totalDrag > 20f) {
+                    isHandled = true
                     if (isExpanded) {
                         isExpanded = false
                     } else {

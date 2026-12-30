@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -716,7 +717,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                             title = cat.name,
                             count = catTotalCount,
                             items = catSeries.take(TV_SHELF_MAX_ITEMS),
-                            itemKey = { idx, it -> "shelf_${cat.id}_${it.seriesId}_$idx" },
+                            itemKey = { _, it -> "shelf_${cat.id}_${it.seriesId}" },
                             posterWidth = shelfPosterWidth,
                             onSeeAllClick = {
                                 shelfFocus.remember(cat.id, null)
@@ -767,7 +768,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         title = "Öne çıkanlar",
                         count = null,
                         items = topSeries.take(TV_SHELF_MAX_ITEMS),
-                        itemKey = { idx, it -> "top_ser_${it.seriesId}_$idx" },
+                        itemKey = { _, it -> "top_ser_${it.seriesId}" },
                         posterWidth = topPosterWidth,
                         onSeeAllClick = null,
                         restoreIndex = shelfFocus.target?.indexIn(ShelfTarget.TOP_SHELF, topSeries.map { it.seriesId }),
@@ -1582,17 +1583,19 @@ private fun JawMediaContentGrid(
             }
             val gridSpacing = if (isMobileCompact) 10.dp else 12.dp
             val gridHorizontalPadding = if (isMobileCompact) JawSizes.ScreenEdge else 8.dp
+            var isGridFocused by remember { mutableStateOf(false) }
+            KeepScrollPosition(gridState, seriesList, isGridFocused)
             LazyVerticalGrid(
                 columns = gridCells,
                 state = gridState,
                 horizontalArrangement = Arrangement.spacedBy(gridSpacing),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(top = 6.dp, start = gridHorizontalPadding, end = gridHorizontalPadding, bottom = 96.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().onFocusChanged { isGridFocused = it.hasFocus }
             ) {
                 itemsIndexed(
                     items = seriesList,
-                    key = { idx, it -> "series_grid_${it.seriesId}_${it.num}_$idx" },
+                    key = { _, it -> "series_grid_${it.seriesId}" },
                     contentType = { _, _ -> "series_card" }
                 ) { idx, series ->
                     val itemKey = "series_${series.seriesId}_${series.num}"

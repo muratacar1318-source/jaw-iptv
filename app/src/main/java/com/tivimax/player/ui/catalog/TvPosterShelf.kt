@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -194,6 +195,8 @@ fun <T> TvPosterShelf(
 
         val rowSpec = LocalRowBringIntoViewSpec.current
         val rowState = rememberLazyListState(initialFirstVisibleItemIndex = restoreIndex?.coerceAtLeast(0) ?: 0)
+        var isRowFocused by remember { mutableStateOf(false) }
+        KeepScrollPosition(rowState, items, isRowFocused)
         val row: @Composable () -> Unit = {
             LazyRow(
                 state = rowState,
@@ -204,7 +207,7 @@ fun <T> TvPosterShelf(
                     top = 6.dp,
                     bottom = 6.dp
                 ),
-                modifier = Modifier.tvBleedEnd().fillMaxWidth().focusRestorer()
+                modifier = Modifier.tvBleedEnd().fillMaxWidth().onFocusChanged { isRowFocused = it.hasFocus }.focusRestorer()
             ) {
                 itemsIndexed(items, key = { idx, item -> itemKey(idx, item) }) { idx, item ->
                     Box(

@@ -28,6 +28,7 @@ import com.tivimax.player.ui.design.JawSizes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.tv.JawSearchField
+import com.tivimax.player.util.LocalIsTvDevice
 
 /**
  * "Tümünü Gör" tıklandığında açılan tam kategori ızgara/liste görünümü.
@@ -66,6 +67,8 @@ fun SeeAllCategoryView(
         modifier = modifier
             .fillMaxSize()
             .jawBackdrop()
+            // Klavye listenin altını örtmesin
+            .then(if (LocalIsTvDevice.current) Modifier else Modifier.imePadding())
     ) {
         // Üst Bar
         Surface(

@@ -1652,6 +1652,12 @@ class TiviPlayerManager(private val context: Context) {
         this.isLiveStream = isLive
         _errorMessage.value = null
 
+        if (firstUrl.isBlank()) {
+            // İçerik listeden kalkmış olabilir; siyah ekranda beklenmez, "Tekrar dene" de önceki içeriği açmaz
+            currentUrl = ""
+            _errorMessage.value = "Bu yayın şu an açılamıyor. Biraz sonra tekrar dene ya da başka bir içerik seç."
+            return
+        }
         playInternal(firstUrl, isLive, startPositionMs)
     }
 

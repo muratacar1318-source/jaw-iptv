@@ -180,7 +180,7 @@ fun FavoritesScreen(viewModel: MainViewModel) {
                 JawEmptyState(
                     icon = Icons.Default.StarBorder,
                     title = "Henüz favorin yok",
-                    message = if (isTvDevice) "Bir kanalda ya da filmde ☆ simgesini seç." else "Bir kanalda ya da filmde ☆'a dokun."
+                    message = if (isTvDevice) "Kanalda OK tuşunu basılı tut. Filmin ya da dizinin sayfasında yıldızı seç." else "Bir kanalda ya da filmde ☆'a dokun."
                 )
             }
         } else if (selectedTab == 0) {

@@ -531,7 +531,7 @@ fun VodDetailScreen(
                     }
                 }
 
-                if (factRows.isNotEmpty() || (isTv && !plot.isNullOrBlank())) {
+                if (factRows.isNotEmpty() || !plot.isNullOrBlank()) {
                     item(key = "vod_facts_wide") {
                         DetailInfoPanel(
                             modifier = Modifier.fillMaxWidth(),
@@ -539,8 +539,8 @@ fun VodDetailScreen(
                         ) {
                             DetailHeading(title = "Film bilgileri")
                             Spacer(modifier = Modifier.height(2.dp))
-                            // Üstteki özet kısaltılır ve kumandayla açılamaz; tamamı burada okunur
-                            if (isTv && !plot.isNullOrBlank()) DetailFullPlot(plot)
+                            // Üstteki özet kısaltılır ve açılamaz; tamamı burada okunur
+                            if (!plot.isNullOrBlank()) DetailFullPlot(plot)
                             factRows.forEach { (label, value) ->
                                 DetailFactRow(label = label, value = value)
                             }

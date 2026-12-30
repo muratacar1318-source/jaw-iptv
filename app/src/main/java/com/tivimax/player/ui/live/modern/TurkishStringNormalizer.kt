@@ -20,6 +20,9 @@ object TurkishStringNormalizer {
             .replace('ş', 's')
             .replace('ö', 'o')
             .replace('ç', 'c')
+            .replace('â', 'a')
+            .replace('î', 'i')
+            .replace('û', 'u')
             .trim()
     }
 

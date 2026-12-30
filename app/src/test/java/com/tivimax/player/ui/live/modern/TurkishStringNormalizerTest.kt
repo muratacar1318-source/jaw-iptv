@@ -23,6 +23,13 @@ class TurkishStringNormalizerTest {
     }
 
     @Test
+    fun testMatchesCircumflexLetters() {
+        assertTrue(TurkishStringNormalizer.matches("Hikâye", "hikaye"))
+        assertTrue(TurkishStringNormalizer.matches("Hikaye", "hikâye"))
+        assertEquals("hikaye milli sukut", TurkishStringNormalizer.normalize("HİKÂYE MİLLÎ SÜKÛT"))
+    }
+
+    @Test
     fun testMatchesNegativeCase() {
         assertFalse(TurkishStringNormalizer.matches("Fenerbahçe", "Galatasaray"))
     }

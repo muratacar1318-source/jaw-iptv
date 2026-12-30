@@ -911,15 +911,15 @@ fun SeriesDetailScreen(
                 }
 
                 // Yumuşak tonal bilgi paneli
-                if (factRows.isNotEmpty() || (isTv && plot != null)) {
+                if (factRows.isNotEmpty() || plot != null) {
                     item(key = "series_facts_panel") {
                         DetailInfoPanel(
                             modifier = Modifier.fillMaxWidth(),
                             spacing = 10.dp
                         ) {
                             DetailHeading(title = "Dizi bilgileri")
-                            // Üstteki özet kısaltılır ve kumandayla açılamaz; tamamı burada okunur
-                            if (isTv && plot != null) DetailFullPlot(plot)
+                            // Üstteki özet kısaltılır ve açılamaz; tamamı burada okunur
+                            if (plot != null) DetailFullPlot(plot)
                             factRows.forEach { (label, value) ->
                                 DetailFactRow(label = label, value = value)
                             }

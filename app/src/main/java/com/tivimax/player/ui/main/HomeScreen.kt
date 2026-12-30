@@ -515,6 +515,9 @@ fun HomeScreen(viewModel: MainViewModel) {
         val updateDownloaded = downloadProgress == 100
         val updateButtonsVisible = downloadProgress == null || updateDownloaded
 
+        // Pencere kullanıcı kumandayı kullanırken açılabilir; o sırada basılan OK indirmeyi başlatmasın
+        val buttonsShownAtMs = remember(info.tagName, updateButtonsVisible) { android.os.SystemClock.elapsedRealtime() }
+
         // Düğmeler geri gelince TV odağı yeniden verilir
         LaunchedEffect(info.tagName, updateButtonsVisible) {
             if (!updateButtonsVisible) return@LaunchedEffect
@@ -653,7 +656,11 @@ fun HomeScreen(viewModel: MainViewModel) {
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
                                 isAccentFilled = true,
-                                onClick = { viewModel.downloadAndInstallUpdate(info) }
+                                onClick = {
+                                    if (android.os.SystemClock.elapsedRealtime() - buttonsShownAtMs >= 600L) {
+                                        viewModel.downloadAndInstallUpdate(info)
+                                    }
+                                }
                             )
                     ) {
                         Row(

@@ -3,18 +3,23 @@ package com.tivimax.player.data.playlist
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.min
 
 /** "Listeyi otomatik güncelle" ayarının seçenekleri ve zaman hesabı. */
 object PlaylistAutoUpdate {
     const val OFF = 0
     const val DEFAULT_HOURS = 24
 
-    /** Açılışta ekran ve önizleme otursun diye ilk denetim bu kadar bekler. */
-    const val FIRST_CHECK_DELAY_MS = 20_000L
+    /** Uygulamaya girince ya da ekran değişince denetim, ekran otursun diye bu kadar bekler. */
+    const val ENTRY_CHECK_DELAY_MS = 4_000L
     const val CHECK_INTERVAL_MS = 5 * 60_000L
 
-    /** Sunucuya ulaşılamadığında yeniden denemeden önceki bekleme. */
-    const val RETRY_AFTER_FAILURE_MS = 60 * 60_000L
+    /** Uygulamaya yeniden girildiğinde başarısız denemenin ardından en az bu kadar beklenir. */
+    const val RETRY_ON_ENTRY_MS = 5 * 60_000L
+    private const val MAX_RETRY_WAIT_MS = 60 * 60_000L
+
+    /** İzlerken ertelenen güncelleme, zamanı geldikten sonra en çok bu kadar bekler. */
+    private const val MAX_POSTPONE_HOURS = 24
 
     /** Ayarda gösterilen seçenekler: saat → etiket. */
     val OPTIONS: List<Pair<Int, String>> = listOf(
@@ -25,6 +30,13 @@ object PlaylistAutoUpdate {
         72 to "3 günde bir",
         168 to "Haftada bir"
     )
+
+    /**
+     * Üst üste [failures] başarısız denemeden sonraki bekleme: 5, 10, 20, 40, en çok 60 dakika.
+     * İlk bekleme kısadır; TV kutusu uyanınca ağ birkaç saniye geç bağlanabilir.
+     */
+    fun retryWaitMs(failures: Int): Long =
+        (RETRY_ON_ENTRY_MS shl (failures - 1).coerceIn(0, 4)).coerceAtMost(MAX_RETRY_WAIT_MS)
 
     /** Tanınmayan (ör. eski sürümden kalan) değer varsayılana döner. */
     fun normalize(hours: Int): Int = if (OPTIONS.any { it.first == hours }) hours else DEFAULT_HOURS
@@ -52,11 +64,14 @@ object PlaylistAutoUpdate {
         return abs(nowMs - lastUpdateMs) >= interval * 3_600_000L
     }
 
-    /** Güncelleme aralığın iki katından çok gecikti mi? (İzlerken ertelenen güncelleme süresiz beklemesin.) */
+    /**
+     * Güncelleme bir aralık daha (en çok bir gün) gecikti mi?
+     * Gecikmişse izlemeyi beklemez; yoksa uygulamayı hep bir şey izleyerek kullananın listesi hiç yenilenmez.
+     */
     fun isOverdue(lastUpdateMs: Long, hours: Int, nowMs: Long): Boolean {
         val interval = normalize(hours)
         if (interval == OFF) return false
         if (lastUpdateMs <= 0L) return true
-        return abs(nowMs - lastUpdateMs) >= 2 * interval * 3_600_000L
+        return abs(nowMs - lastUpdateMs) >= (interval + min(interval, MAX_POSTPONE_HOURS)) * 3_600_000L
     }
 }
