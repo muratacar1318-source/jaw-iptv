@@ -260,8 +260,9 @@ fun SeriesDetailScreen(
                     }
                 }
                 viewModel.returnToEpisode = null
-                detailListState.scrollToItem(0)
             }
+            // Sayfa önceki ziyaretin sonundan açılabilir; ekranda olmayan Oynat düğmesi odak alamaz
+            if (isTvDevice) detailListState.scrollToItem(0)
             repeat(6) {
                 withFrameNanos { }
                 delay(80)

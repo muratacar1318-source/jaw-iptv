@@ -180,6 +180,8 @@ fun VodDetailScreen(
     val detailListState = rememberLazyListState()
     LaunchedEffect(movie.streamId, hasResume, isMobilePortrait) {
         if (isMobilePortrait || userMovedFocus || initialFocusApplied || openedSimilarId != null) return@LaunchedEffect
+        // Sayfa önceki ziyaretin sonundan açılabilir; ekranda olmayan Oynat düğmesi odak alamaz
+        if (isTv) detailListState.scrollToItem(0)
         repeat(3) {
             withFrameNanos { }
             delay(80)

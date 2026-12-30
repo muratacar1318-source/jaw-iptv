@@ -71,7 +71,10 @@ fun WhatsNewHost(viewModel: MainViewModel) {
     val isFullscreen by viewModel.isVideoFullscreen.collectAsState()
     val isChoosingProfile by viewModel.showProfileSelect.collectAsState()
     val update by viewModel.autoUpdateManager.updateInfo.collectAsState()
-    if (screen !is Screen.Home || isFullscreen || isChoosingProfile || update != null) return
+    // Hatırlatma kartı pencerenin altında kalırdı; kart kapanınca pencere kendiliğinden gelir
+    val reminder by viewModel.inAppReminder.collectAsState()
+    val isSwitching by viewModel.isSwitchingPlaylist.collectAsState()
+    if (screen !is Screen.Home || isFullscreen || isChoosingProfile || update != null || reminder != null || isSwitching) return
     WhatsNewDialog(onDismiss = viewModel.whatsNew::dismiss)
 }
 

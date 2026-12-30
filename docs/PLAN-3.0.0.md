@@ -2,7 +2,7 @@
 
 **Hedef:** Kurulumu ve içerik bulmayı belirgin biçimde kolaylaştıran büyük sürüm. Var olan hiçbir özellik kaldırılmaz.
 **Karar:** Kullanıcı uyurken "3. versiyonuna yükseltecek kadar büyük güncelleme, sabaha release" dedi; kapsamı Claude seçti.
-**Temel:** 2.8.2 (`fix/otomatik-guncelleme-ve-tarama`), dal `feat/3.0.0`.
+**Temel:** 2.8.2 düzeltmeleri (otomatik güncelleme, kumanda, bilgi girişi); ayrı yayınlanmadı, bu sürümün içinde. Dal `feat/3.0.0`.
 
 | # | Özellik | Kullanıcının gördüğü | Kabul ölçütü |
 |---|---|---|---|

@@ -326,6 +326,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openNewestMovies() {
+        // Başka yerden "Tümünü gör" ile gelinirken önceden açık kalan süzgeç sonuçları eksiltmesin
+        catalogFilters.movies.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setVodSearchQuery("")
         // M3U listede eklenme tarihi yok
         loadVodStreams(if (activePlaylist.value?.isM3u == true) "all" else CatalogGroups.NEWEST)
@@ -333,6 +335,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openNewestSeries() {
+        catalogFilters.series.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setSeriesSearchQuery("")
         loadSeriesStreams(CatalogGroups.NEWEST)
         setSelectedHomeTab(HomeTab.SERIES)
@@ -2112,6 +2115,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 cancelPlaylistSync()
                 resetSessionState()
 
+                // Önceki listenin hatası ya da "Durdur" kararı yeni listenin güncellemesini bekletmesin
+                if (previousActive?.id != targetPlaylist.id) {
+                    autoSyncFailedAtMs = 0L
+                    autoSyncFailures = 0
+                    autoSyncStoppedByUser = false
+                }
+
                 // 3. Aktif listeyi değiştir
                 playlistRepository.setActive(targetPlaylist.id)
 
@@ -3168,7 +3178,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Log.w("MainViewModel", "M3U program rehberi indirilemedi (${e.javaClass.simpleName})")
                 false
             }
-            // Kayıtlı rehber adresi eskimiş olabilir (şifre ya da sağlayıcı değişti): listenin şimdiki adresi denenir
+            // Kayıtlı rehber adresi eskimiş olabilir (şifre ya da sağlayıcı değişti): listenin şimdiki adresi denenir.
+            // Kayıt değiştirilmez; kullanıcının yazdığı adres geçici bir hatada kaybolmasın
             if (!ok && discovered.isNotEmpty() && discovered != current.epgUrl) {
                 ok = try {
                     epgRepository.syncIfNeeded(force = true, xmltvUrl = discovered)
@@ -3177,7 +3188,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     Log.w("MainViewModel", "Listedeki program rehberi indirilemedi (${e.javaClass.simpleName})")
                     false
                 }
-                if (ok) playlistRepository.update(current.copy(epgUrl = discovered))
             }
             if (ok) {
                 epgCache.refreshFromDatabase()
@@ -3608,12 +3618,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun searchAcrossAllVod(query: String) {
+        catalogFilters.movies.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setVodSearchQuery(query)
         loadVodStreams("all")
         selectedHomeTab.value = HomeTab.MOVIES
     }
 
     fun searchAcrossAllSeries(query: String) {
+        catalogFilters.series.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setSeriesSearchQuery(query)
         loadSeriesStreams("all")
         selectedHomeTab.value = HomeTab.SERIES

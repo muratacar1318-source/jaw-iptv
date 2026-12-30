@@ -206,7 +206,7 @@ class RecommendationController(
         val target = RecommendationEngine.Item(
             movie.streamId, movie.name, movie.categoryId, titleYear(movie.name), ratingOutOfTen(movie.rating, movie.rating5Based)
         )
-        val ids = RecommendationEngine.similar(target, rows.map { it.toItem() }).map { it.id }
+        val ids = RecommendationEngine.similar(target, rows.take(MAX_SIMILAR_CANDIDATES).map { it.toItem() }).map { it.id }
         CatalogGroups.inOrder(ids, rows) { it.streamId }.map { it.toModel() }
             .also { similarMovies.keep(Similar(database, movie.streamId, movie.categoryId, it)) }
     }.restartOnDatabaseChange(repository.activeDbFlow) { logged(it) }.flowOn(Dispatchers.Default)
@@ -218,7 +218,7 @@ class RecommendationController(
         val rows = database.seriesDao().getStreamsByCategory(series.categoryId).first()
         // Detaya başka yerden gelen kayıtta tür ve oyuncular eksik olabilir; tablodaki satır tamdır
         val target = rows.firstOrNull { it.seriesId == series.seriesId }?.toItem() ?: return@mapLatest emptyList()
-        val ids = RecommendationEngine.similar(target, rows.map { it.toItem() }).map { it.id }
+        val ids = RecommendationEngine.similar(target, rows.take(MAX_SIMILAR_CANDIDATES).map { it.toItem() }).map { it.id }
         CatalogGroups.inOrder(ids, rows) { it.seriesId }.map { it.toModel() }
             .also { similarSeries.keep(Similar(database, series.seriesId, series.categoryId, it)) }
     }.restartOnDatabaseChange(repository.activeDbFlow) { logged(it) }.flowOn(Dispatchers.Default)
@@ -255,6 +255,8 @@ class RecommendationController(
         const val MAX_CATEGORIES = 8
         const val BEST_PER_CATEGORY = 30
         const val MAX_SIMILAR_KEPT = 8
+        /** Bütün filmleri tek kategoride veren listede zayıf TV kutusu yorulmasın. */
+        const val MAX_SIMILAR_CANDIDATES = 8_000
         /** İzlenenler çıkınca bundan az öneri kaldıysa gün bitmeden yenileri seçilir. */
         const val MIN_LEFT = 8
     }

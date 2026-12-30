@@ -1,6 +1,0 @@
-- Güncelleme süresi geçen liste, uygulamaya girince kendiliğinden yenileniyor; kanal izlerken de yarıda kalmıyor.
-- Televizyonda liste yenilenirken seçili film kaybolmuyor; gruplar arasında gezinirken bulunduğun yer korunuyor.
-- Giriş ve liste ekleme ekranlarında şifreyi göster düğmesi kumandayla çalışıyor, hatanın gerçek nedeni yazıyor.
-- Aramada "hikaye" yazınca "Hikâye" de bulunuyor; klavye açıkken sonuçların altı kapanmıyor.
-- Oynatıcıda yavaş kaydırarak sarma çalışıyor; telefonu dik tutunca filmin adı görünüyor.
-- Ana sayfa, kategori yönetimi ve ebeveyn şifresi ekranlarındaki kusurlar giderildi.
