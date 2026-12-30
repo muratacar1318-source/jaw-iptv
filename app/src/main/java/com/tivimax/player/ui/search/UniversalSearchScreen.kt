@@ -73,6 +73,8 @@ import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
 import com.tivimax.player.ui.design.*
+import com.tivimax.player.ui.vm.ProgramResult
+import com.tivimax.player.ui.vm.toEpgProgram
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -87,7 +89,26 @@ fun UniversalSearchScreen(
     val liveResults by viewModel.universalLiveResults.collectAsState()
     val vodResults by viewModel.universalVodResults.collectAsState()
     val seriesResults by viewModel.universalSeriesResults.collectAsState()
+    val allProgramResults by viewModel.universalProgramResults.collectAsState()
+    val hasGuide by viewModel.programDiscovery.hasGuide.collectAsState()
+    val programReminders by viewModel.programReminders.collectAsState()
     val recentSearches by viewModel.recentSearches.collectAsState()
+
+    // Ekran açık kalınca "Şimdi" yazısı ilerler, biten program listeden düşer
+    val nowMs by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(30_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val programResults = remember(allProgramResults, nowMs, hasGuide) {
+        if (hasGuide == false) emptyList() else allProgramResults.filter { it.program.endMs > nowMs }
+    }
+    val reminderKeys: Set<String> = remember(programReminders) { programReminders.mapTo(HashSet()) { it.key } }
+    LaunchedEffect(hasGuide, activeFilter) {
+        // Rehbersiz listeye geçilince "Programlar" süzgeci kalkar; seçili kalırsa arama hep boş görünür
+        if (hasGuide == false && activeFilter == SearchFilter.PROGRAMS) viewModel.setUniversalSearchFilter(SearchFilter.ALL)
+    }
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -229,7 +250,7 @@ fun UniversalSearchScreen(
     // TV'de basılan düğme ekrandan kalkacaksa odak önce arama kutusuna geçer, boşta kalmaz
     val focusSearchOnTv = { if (isTv) searchFocusRequester.requestFocusSafely() }
 
-    val totalCount = liveResults.size + vodResults.size + seriesResults.size
+    val totalCount = liveResults.size + programResults.size + vodResults.size + seriesResults.size
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -286,7 +307,7 @@ fun UniversalSearchScreen(
                             ) {
                                 if (searchQuery.isEmpty()) {
                                     Text(
-                                        text = "Kanal, film veya dizi ara…",
+                                        text = if (hasGuide == true) "Kanal, program, film veya dizi ara…" else "Kanal, film veya dizi ara…",
                                         color = JawColors.TextMuted,
                                         fontSize = JawText.Body,
                                         maxLines = 1,
@@ -356,7 +377,7 @@ fun UniversalSearchScreen(
                     }
                 }
 
-                // Minimal Yatay Filtre Hapları (Tümü, Canlı, Filmler, Diziler)
+                // Minimal Yatay Filtre Hapları (Tümü, Canlı, Programlar, Filmler, Diziler)
                 if (searchQuery.trim().length >= 2) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -378,6 +399,16 @@ fun UniversalSearchScreen(
                                 isSelected = activeFilter == SearchFilter.LIVE,
                                 onClick = { viewModel.setUniversalSearchFilter(SearchFilter.LIVE) }
                             )
+                        }
+                        if (hasGuide == true) {
+                            item(key = "filter_programs") {
+                                SearchFilterChip(
+                                    label = "Programlar",
+                                    count = programResults.size,
+                                    isSelected = activeFilter == SearchFilter.PROGRAMS,
+                                    onClick = { viewModel.setUniversalSearchFilter(SearchFilter.PROGRAMS) }
+                                )
+                            }
                         }
                         item(key = "filter_movies") {
                             SearchFilterChip(
@@ -494,6 +525,9 @@ fun UniversalSearchScreen(
                         liveResults = liveResults,
                         vodResults = vodResults,
                         seriesResults = seriesResults,
+                        programResults = programResults,
+                        nowMs = nowMs,
+                        reminderKeys = reminderKeys,
                         firstResultFocusRequester = firstResultFocusRequester,
                         openedResultModifier = { key ->
                             if (isTv && key == openedResultKey) Modifier.focusRequester(openedResultFocusRequester) else Modifier
@@ -512,6 +546,21 @@ fun UniversalSearchScreen(
                             viewModel.saveRecentSearch(searchQuery)
                             openedResultKey = "series_${series.seriesId}"
                             viewModel.loadSeriesDetail(series)
+                        },
+                        onProgramClick = { result ->
+                            viewModel.saveRecentSearch(searchQuery)
+                            if (result.program.startMs <= System.currentTimeMillis()) {
+                                openedResultKey = "program_${result.program.id}"
+                                viewModel.playLiveChannel(result.channel)
+                            } else {
+                                // Hatırlatma aynı kanalın başka kalitesine kurulmuş olabilir; o kaldırılır
+                                val channel = result.remindedChannel(reminderKeys) ?: result.channel
+                                viewModel.toggleProgramReminder(channel, result.program.toEpgProgram(System.currentTimeMillis()))
+                            }
+                        },
+                        onSeeAllPrograms = {
+                            focusSearchOnTv()
+                            viewModel.setUniversalSearchFilter(SearchFilter.PROGRAMS)
                         },
                         onSeeAllLive = {
                             viewModel.saveRecentSearch(searchQuery)
@@ -737,11 +786,16 @@ private fun SearchResultsContent(
     liveResults: List<LiveStream>,
     vodResults: List<VodStream>,
     seriesResults: List<SeriesStream>,
+    programResults: List<ProgramResult>,
+    nowMs: Long,
+    reminderKeys: Set<String>,
     firstResultFocusRequester: FocusRequester,
     openedResultModifier: (String) -> Modifier,
     onChannelClick: (LiveStream) -> Unit,
     onVodClick: (VodStream) -> Unit,
     onSeriesClick: (SeriesStream) -> Unit,
+    onProgramClick: (ProgramResult) -> Unit,
+    onSeeAllPrograms: () -> Unit,
     onSeeAllLive: () -> Unit,
     onSeeAllVod: () -> Unit,
     onSeeAllSeries: () -> Unit
@@ -754,7 +808,9 @@ private fun SearchResultsContent(
             val firstInLive = liveResults.isNotEmpty()
             val firstInVod = !firstInLive && vodResults.isNotEmpty()
             val firstInSeries = !firstInLive && !firstInVod && seriesResults.isNotEmpty()
+            val firstInPrograms = !firstInLive && !firstInVod && !firstInSeries
             val previewLive = remember(liveResults) { liveResults.take(6) }
+            val previewPrograms = remember(programResults) { programResults.take(4) }
 
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 28.dp),
@@ -847,6 +903,46 @@ private fun SearchResultsContent(
                             }
                         }
                     }
+                }
+
+                if (previewPrograms.isNotEmpty()) {
+                    item(key = "search_header_programs") {
+                        SectionHeader(
+                            title = "Programlar",
+                            count = programResults.size,
+                            onSeeAllClick = onSeeAllPrograms
+                        )
+                    }
+                    itemsIndexed(previewPrograms, key = { _, item -> "search_program_${item.program.id}" }) { idx, result ->
+                        ProgramResultRow(
+                            result = result,
+                            nowMs = nowMs,
+                            hasReminder = result.remindedChannel(reminderKeys) != null,
+                            showDivider = idx < previewPrograms.lastIndex,
+                            onClick = { onProgramClick(result) },
+                            modifier = openedResultModifier("program_${result.program.id}")
+                                .then(if (firstInPrograms && idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
+                        )
+                    }
+                }
+            }
+        }
+
+        SearchFilter.PROGRAMS -> {
+            LazyColumn(
+                contentPadding = PaddingValues(vertical = 6.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                itemsIndexed(programResults, key = { _, item -> "search_program_tab_${item.program.id}" }) { idx, result ->
+                    ProgramResultRow(
+                        result = result,
+                        nowMs = nowMs,
+                        hasReminder = result.remindedChannel(reminderKeys) != null,
+                        showDivider = idx < programResults.lastIndex,
+                        onClick = { onProgramClick(result) },
+                        modifier = openedResultModifier("program_${result.program.id}")
+                            .then(if (idx == 0) Modifier.focusRequester(firstResultFocusRequester) else Modifier)
+                    )
                 }
             }
         }

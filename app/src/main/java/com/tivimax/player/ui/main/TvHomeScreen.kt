@@ -64,6 +64,12 @@ import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.LocalLightMode
+import com.tivimax.player.ui.search.ON_NOW_SHELF_ID
+import com.tivimax.player.ui.search.OnNowTvShelf
+import com.tivimax.player.ui.series.NewEpisodesShelfTv
+import com.tivimax.player.ui.series.SHELF_NEW_EPISODES
+import com.tivimax.player.ui.vm.NewEpisodeInfo
+import com.tivimax.player.ui.vm.OnNowItem
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -72,6 +78,10 @@ import kotlinx.coroutines.delay
 /** Ana sayfa raflarının içeriği; boş raf çizilmez. */
 internal data class TvHomeShelves(
     val continueItems: List<ContinueWatchingItem>,
+    val newEpisodes: List<NewEpisodeInfo>,
+    val onNow: List<OnNowItem>,
+    val recommendedMovies: List<VodStream>,
+    val recommendedSeries: List<SeriesStream>,
     val favoriteChannels: List<LiveStream>,
     val recentChannels: List<LiveStream>,
     val newMovies: List<VodStream>,
@@ -93,6 +103,8 @@ private sealed interface TvHomeFocus {
 private const val SHELF_CONTINUE = "continue"
 private const val SHELF_FAV_CHANNELS = "fav_channels"
 private const val SHELF_RECENT_CHANNELS = "recent_channels"
+private const val SHELF_FOR_YOU_MOVIES = "for_you_movies"
+private const val SHELF_FOR_YOU_SERIES = "for_you_series"
 private const val SHELF_NEW_MOVIES = "new_movies"
 private const val SHELF_NEW_SERIES = "new_series"
 private const val SHELF_FAV_MOVIES = "fav_movies"
@@ -342,8 +354,12 @@ private fun TvHomeShelfList(
     val shelfIds = remember(shelves) {
         listOfNotNull(
             SHELF_CONTINUE.takeIf { shelves.continueItems.isNotEmpty() },
+            SHELF_NEW_EPISODES.takeIf { shelves.newEpisodes.isNotEmpty() },
+            ON_NOW_SHELF_ID.takeIf { shelves.onNow.isNotEmpty() },
             SHELF_RECENT_CHANNELS.takeIf { shelves.recentChannels.isNotEmpty() },
             SHELF_FAV_CHANNELS.takeIf { shelves.favoriteChannels.isNotEmpty() },
+            SHELF_FOR_YOU_MOVIES.takeIf { shelves.recommendedMovies.isNotEmpty() },
+            SHELF_FOR_YOU_SERIES.takeIf { shelves.recommendedSeries.isNotEmpty() },
             SHELF_NEW_MOVIES.takeIf { shelves.newMovies.isNotEmpty() },
             SHELF_NEW_SERIES.takeIf { shelves.newSeries.isNotEmpty() },
             SHELF_FAV_MOVIES.takeIf { shelves.favoriteMovies.isNotEmpty() },
@@ -373,7 +389,9 @@ private fun TvHomeShelfList(
         if (listHasFocus) lateFirstShelf = firstShelf
     }
     val restoreIndexOf: (String, List<Int>) -> Int? = { shelfId, itemIds ->
-        if (lateFirstShelf != null) 0.takeIf { shelfId == lateFirstShelf } else restore.target?.indexIn(shelfId, itemIds)
+        // Raf başlıkları odak almaz: açılan kart raftan düştüyse ilk karta dönülür
+        if (lateFirstShelf != null) 0.takeIf { shelfId == lateFirstShelf }
+        else restore.target?.indexIn(shelfId, itemIds)?.coerceAtLeast(0)
     }
     val onRestored: () -> Unit = { if (lateFirstShelf != null) lateFirstShelf = null else restore.done() }
 
@@ -424,6 +442,47 @@ private fun TvHomeShelfList(
                     }
                 }
             }
+            if (shelves.newEpisodes.isNotEmpty()) {
+                item(key = SHELF_NEW_EPISODES, contentType = "poster_shelf") {
+                    val favoriteIds by viewModel.favoriteSeriesIds.collectAsState()
+                    NewEpisodesShelfTv(
+                        items = shelves.newEpisodes,
+                        favoriteIds = favoriteIds,
+                        restoreIndex = restoreIndexOf(SHELF_NEW_EPISODES, shelves.newEpisodes.map { it.series.seriesId }),
+                        onFocusRestored = onRestored,
+                        onFocus = {
+                            onFocus(TvHomeFocus.Media(SpotlightContent.Series(it)))
+                            viewModel.prefetchSeriesDetail(it)
+                        },
+                        onOpen = { series ->
+                            // Tek kartsa raf kapanır; dönüşte odak başka rafa verilir
+                            val other = shelfIds.firstOrNull { it != SHELF_NEW_EPISODES }
+                            if (shelves.newEpisodes.size == 1 && other != null) restore.remember(other, null)
+                            else restore.remember(SHELF_NEW_EPISODES, series.seriesId)
+                            viewModel.loadSeriesDetail(series)
+                        }
+                    )
+                }
+            }
+            if (shelves.onNow.isNotEmpty()) {
+                item(key = ON_NOW_SHELF_ID, contentType = "on_now_shelf") {
+                    OnNowTvShelf(
+                        items = shelves.onNow,
+                        nowMs = nowSec * 1000L,
+                        restoreIndex = restoreIndexOf(ON_NOW_SHELF_ID, shelves.onNow.map { it.channel.streamId }),
+                        onFocusRestored = onRestored,
+                        onFocus = {
+                            // Vitrin program bilgisini buradan okur; raftaki kanal önceden yüklenmemiş olabilir
+                            viewModel.loadEpgSummariesBatch(listOf(it.channel.streamId))
+                            onFocus(TvHomeFocus.Channel(it.channel))
+                        },
+                        onOpen = {
+                            restore.remember(ON_NOW_SHELF_ID, it.channel.streamId)
+                            viewModel.playLiveChannel(it.channel)
+                        }
+                    )
+                }
+            }
             if (shelves.recentChannels.isNotEmpty()) {
                 item(key = SHELF_RECENT_CHANNELS, contentType = "channel_shelf") {
                     TvHomeChannelShelf(
@@ -453,6 +512,36 @@ private fun TvHomeShelfList(
                         onFocus = onFocus,
                         onOpen = { restore.remember(SHELF_FAV_CHANNELS, it.streamId) },
                         onSeeAll = { viewModel.openLiveGroup("favorites") }
+                    )
+                }
+            }
+            if (shelves.recommendedMovies.isNotEmpty()) {
+                item(key = SHELF_FOR_YOU_MOVIES, contentType = "poster_shelf") {
+                    TvHomeMovieShelf(
+                        viewModel = viewModel,
+                        title = "Sana özel filmler",
+                        count = null,
+                        movies = shelves.recommendedMovies,
+                        restoreIndex = restoreIndexOf(SHELF_FOR_YOU_MOVIES, shelves.recommendedMovies.map { it.streamId }),
+                        onFocusRestored = onRestored,
+                        onFocus = onFocus,
+                        onOpen = { restore.remember(SHELF_FOR_YOU_MOVIES, it.streamId) },
+                        onSeeAll = null
+                    )
+                }
+            }
+            if (shelves.recommendedSeries.isNotEmpty()) {
+                item(key = SHELF_FOR_YOU_SERIES, contentType = "poster_shelf") {
+                    TvHomeSeriesShelf(
+                        viewModel = viewModel,
+                        title = "Sana özel diziler",
+                        count = null,
+                        series = shelves.recommendedSeries,
+                        restoreIndex = restoreIndexOf(SHELF_FOR_YOU_SERIES, shelves.recommendedSeries.map { it.seriesId }),
+                        onFocusRestored = onRestored,
+                        onFocus = onFocus,
+                        onOpen = { restore.remember(SHELF_FOR_YOU_SERIES, it.seriesId) },
+                        onSeeAll = null
                     )
                 }
             }
@@ -571,13 +660,13 @@ private fun TvHomeChannelShelf(
 private fun TvHomeMovieShelf(
     viewModel: MainViewModel,
     title: String,
-    count: Int,
+    count: Int?,
     movies: List<VodStream>,
     restoreIndex: Int?,
     onFocusRestored: () -> Unit,
     onFocus: (TvHomeFocus) -> Unit,
     onOpen: (VodStream) -> Unit,
-    onSeeAll: () -> Unit
+    onSeeAll: (() -> Unit)?
 ) {
     val watchProgressMap by viewModel.watchProgressMap.collectAsState()
     val favoriteIds by viewModel.favoriteVodIds.collectAsState()
@@ -590,7 +679,7 @@ private fun TvHomeMovieShelf(
         onSeeAllClick = null,
         restoreIndex = restoreIndex,
         onFocusRestored = onFocusRestored,
-        trailingContent = { SeeAllCard(width = PosterWidth, height = PosterWidth * 1.5f, onClick = onSeeAll) }
+        trailingContent = onSeeAll?.let { { SeeAllCard(width = PosterWidth, height = PosterWidth * 1.5f, onClick = it) } }
     ) { movie ->
         MediaPosterCard(
             imageUrl = movie.streamIcon,
@@ -617,13 +706,13 @@ private fun TvHomeMovieShelf(
 private fun TvHomeSeriesShelf(
     viewModel: MainViewModel,
     title: String,
-    count: Int,
+    count: Int?,
     series: List<SeriesStream>,
     restoreIndex: Int?,
     onFocusRestored: () -> Unit,
     onFocus: (TvHomeFocus) -> Unit,
     onOpen: (SeriesStream) -> Unit,
-    onSeeAll: () -> Unit
+    onSeeAll: (() -> Unit)?
 ) {
     val favoriteIds by viewModel.favoriteSeriesIds.collectAsState()
     TvPosterShelf(
@@ -635,7 +724,7 @@ private fun TvHomeSeriesShelf(
         onSeeAllClick = null,
         restoreIndex = restoreIndex,
         onFocusRestored = onFocusRestored,
-        trailingContent = { SeeAllCard(width = PosterWidth, height = PosterWidth * 1.5f, onClick = onSeeAll) }
+        trailingContent = onSeeAll?.let { { SeeAllCard(width = PosterWidth, height = PosterWidth * 1.5f, onClick = it) } }
     ) { item ->
         MediaPosterCard(
             imageUrl = item.cover,

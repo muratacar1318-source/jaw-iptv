@@ -9,6 +9,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,11 +19,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -37,7 +41,9 @@ import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.model.VodStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
+import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
+import com.tivimax.player.ui.components.MediaPosterCard
 import com.tivimax.player.ui.components.PosterAmbience
 import com.tivimax.player.ui.components.QualityBadge
 import com.tivimax.player.ui.components.UncroppedPoster
@@ -58,7 +64,9 @@ import com.tivimax.player.util.UserMessages
 import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun VodDetailScreen(
@@ -66,7 +74,12 @@ fun VodDetailScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
-    BackHandler { onBack() }
+    // Benzerlerden açılan sayfadan geri dönünce bilgi alanında kapanan sayfanın bilgisi kalırdı
+    val goBack: () -> Unit = {
+        onBack()
+        (viewModel.currentScreen.value as? Screen.VodDetail)?.let { viewModel.loadVodDetail(it.vodStream) }
+    }
+    BackHandler { goBack() }
 
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -158,8 +171,15 @@ fun VodDetailScreen(
     // 1-Tık Kumanda Garantisi: TV / geniş ekranda kullanıcı odağı başka öğeye taşımadıysa Oynat / Devam et butonuna güvenli odak
     var userMovedFocus by remember(movie.streamId) { mutableStateOf(false) }
     var initialFocusApplied by remember(movie.streamId) { mutableStateOf(false) }
+    val similarItems by remember(movie.streamId) { viewModel.recommendations.similarMoviesFlow(movie) }
+        .collectAsState(initial = viewModel.recommendations.readySimilarMovies(movie))
+    // Basılan benzer ayrı saklanır: sayfa kapanmadan bir kare daha çizilirse dönüş odağı erkenden harcanmasın
+    var clickedSimilarId by rememberSaveable(movie.streamId) { mutableStateOf<Int?>(null) }
+    var openedSimilarId by remember(movie.streamId) { mutableStateOf(clickedSimilarId) }
+    val similarFocusRequester = remember { FocusRequester() }
+    val detailListState = rememberLazyListState()
     LaunchedEffect(movie.streamId, hasResume, isMobilePortrait) {
-        if (isMobilePortrait || userMovedFocus || initialFocusApplied) return@LaunchedEffect
+        if (isMobilePortrait || userMovedFocus || initialFocusApplied || openedSimilarId != null) return@LaunchedEffect
         repeat(3) {
             withFrameNanos { }
             delay(80)
@@ -168,6 +188,51 @@ fun VodDetailScreen(
                 initialFocusApplied = true
                 return@LaunchedEffect
             }
+        }
+    }
+
+    // Benzerlerden açılan sayfadan dönülünce kumanda aynı afişte kalır; raf yoksa Oynat düğmesine gidilir
+    LaunchedEffect(openedSimilarId) {
+        if (!isTv || openedSimilarId == null) return@LaunchedEffect
+        val found = withTimeoutOrNull(2_000L) {
+            snapshotFlow { similarItems.isNotEmpty() }.first { it }
+            withFrameNanos { }
+            // Raf, sayfa sonu boşluğundan bir önceki öğedir
+            detailListState.scrollToItem((detailListState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0))
+            while (!similarFocusRequester.requestFocusSafely()) withFrameNanos { }
+            true
+        }
+        if (found == null) {
+            detailListState.scrollToItem(0)
+            withFrameNanos { }
+            playButtonFocusRequester.requestFocusSafely()
+        }
+        initialFocusApplied = true
+        clickedSimilarId = null
+        openedSimilarId = null
+    }
+
+    val similarShelf: @Composable (Dp, Dp) -> Unit = { edge, posterWidth ->
+        DetailSimilarShelf(
+            items = similarItems,
+            idOf = { it.streamId },
+            edge = edge,
+            posterWidth = posterWidth,
+            focusId = openedSimilarId,
+            focusRequester = similarFocusRequester
+        ) { item ->
+            MediaPosterCard(
+                imageUrl = item.streamIcon,
+                title = item.name,
+                subtitle = "",
+                rating = item.rating ?: item.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+                isFavorite = favoriteVodIds.contains(item.streamId.toString()),
+                onFocusChange = { if (it) userMovedFocus = true },
+                onClick = {
+                    if (isTv) clickedSimilarId = item.streamId
+                    viewModel.loadVodDetail(item)
+                }
+            )
         }
     }
 
@@ -369,13 +434,17 @@ fun VodDetailScreen(
                         )
                     }
                 }
+
+                if (similarItems.isNotEmpty()) {
+                    item(key = "vod_similar_mobile") { similarShelf(JawSizes.ScreenEdge, 116.dp) }
+                }
             }
 
             DetailScrolledBar(visible = scrolledPastHero, title = mediaTitle.name, modifier = Modifier.align(Alignment.TopStart))
 
             // YÜZEN YARI SAYDAM YUVARLAK GERİ DÜĞMESİ (Sol üst, statusBarsPadding)
             DetailMobileBackButton(
-                onClick = onBack,
+                onClick = goBack,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
@@ -429,6 +498,7 @@ fun VodDetailScreen(
 
             // 2. KAYDIRILABİLİR EDİTORYAL İÇERİK
             LazyColumn(
+                state = detailListState,
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
@@ -437,7 +507,7 @@ fun VodDetailScreen(
             ) {
                 item(key = "vod_back") {
                     // Açılışta sistem odağı kendiliğinden buraya verebilir; kullanıcı taşımış sayılmaz
-                    JawBackButton(onClick = onBack)
+                    JawBackButton(onClick = goBack)
                 }
 
                 item(key = "vod_hero_wide") {
@@ -548,8 +618,52 @@ fun VodDetailScreen(
                     }
                 }
 
+                if (similarItems.isNotEmpty()) {
+                    item(key = "vod_similar_wide") { similarShelf(0.dp, if (isTv) 132.dp else 140.dp) }
+                }
+
                 item(key = "vod_bottom_space") {
                     Spacer(modifier = Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Film ve dizi detayının altındaki "Benzerleri" rafı. [focusId]: benzerden geri dönünce kumandanın duracağı afiş. */
+@Composable
+internal fun <T> DetailSimilarShelf(
+    items: List<T>,
+    idOf: (T) -> Int,
+    edge: Dp,
+    posterWidth: Dp,
+    focusId: Int?,
+    focusRequester: FocusRequester,
+    card: @Composable (T) -> Unit
+) {
+    // Dönüşte afiş ekran dışında kalmışsa odak verilemezdi; bulunamazsa ilk afiş alınır
+    val focusIndex = remember(items, focusId) {
+        if (focusId == null) -1 else items.indexOfFirst { idOf(it) == focusId }.coerceAtLeast(0)
+    }
+    val rowState = rememberLazyListState(initialFirstVisibleItemIndex = focusIndex.coerceAtLeast(0))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(modifier = Modifier.padding(horizontal = edge)) { DetailHeading(title = "Benzerleri") }
+        LazyRow(
+            state = rowState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = edge),
+            modifier = Modifier.fillMaxWidth().focusRestorer()
+        ) {
+            items(items, key = { "benzer_${idOf(it)}" }) { item ->
+                Box(
+                    modifier = Modifier
+                        .width(posterWidth)
+                        .then(
+                            if (focusIndex >= 0 && idOf(item) == idOf(items[focusIndex])) Modifier.focusRequester(focusRequester)
+                            else Modifier
+                        )
+                ) {
+                    card(item)
                 }
             }
         }

@@ -216,6 +216,7 @@ class MainActivity : FragmentActivity() {
                         AppNavigation(viewModel = viewModel)
                         if (!inPip) UserMessageHost()
                         if (!inPip) com.tivimax.player.ui.main.NewContentHost(viewModel)
+                        if (!inPip) com.tivimax.player.ui.whatsnew.WhatsNewHost(viewModel)
                         // G-064: Program hatırlatıcı kartı (uygulama ön plandayken)
                         if (!inPip) com.tivimax.player.ui.components.ProgramReminderHost(viewModel)
                     }

@@ -32,6 +32,7 @@ import com.tivimax.player.ui.vm.canResumeEpisode
 import com.tivimax.player.ui.vm.containsEpisode
 import com.tivimax.player.ui.vm.continueEpisodes
 import com.tivimax.player.ui.vm.toEpisode
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -103,7 +104,8 @@ enum class SearchFilter(val title: String) {
     ALL("Tümü"),
     LIVE("Canlı TV"),
     MOVIES("Filmler"),
-    SERIES("Diziler")
+    SERIES("Diziler"),
+    PROGRAMS("Programlar")
 }
 
 enum class SyncStepStatus {
@@ -168,6 +170,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val repository = XtreamRepository(application)
     val preferences = UserPreferences(application)
     val playlistRepository = PlaylistRepository(application)
+    val backupManager = com.tivimax.player.data.backup.BackupManager(application)
+
+    /** Ekran kapansa da yarıda kalmaz. Hata metni (BackupException) kullanıcıya gösterilebilir. */
+    suspend fun restoreBackup(text: String): Result<String> = viewModelScope.async {
+        backupManager.import(text).map { summary ->
+            // Öteki liste ve profillerin hatırlatıcıları da kurulsun; etkin olanınkini akış zaten kurar
+            withContext(Dispatchers.Default) {
+                com.tivimax.player.data.reminder.ReminderScheduler.scheduleAll(
+                    getApplication(), preferences.storedProgramReminders()
+                )
+            }
+            // Cihazda hiç liste yoktu: yedekteki etkin liste açılır, içerik iner
+            summary.openPlaylistId?.let { switchPlaylist(it) }
+            summary.message
+        }
+    }.await()
+
+    /** Telefondan kurulum: karekodla açılan sayfadan gelen bilgiler. */
+    val phoneSetup by lazy {
+        com.tivimax.player.ui.transfer.PhoneSetupController(
+            scope = viewModelScope,
+            onAddAccount = { name, server, user, pass -> awaitPlaylist { done -> addPlaylist(name, server, user, pass, done) } },
+            onAddM3u = { name, url, epg -> awaitPlaylist { done -> addM3uPlaylist(name, url, epg, done) } },
+            exportBackup = { backupManager.export() },
+            importBackup = { restoreBackup(it) }
+        )
+    }
+
+    private suspend fun awaitPlaylist(add: ((Result<Playlist>) -> Unit) -> Unit): Result<String> =
+        kotlinx.coroutines.suspendCancellableCoroutine { waiting ->
+            add { result ->
+                val shown = result.fold(
+                    onSuccess = { Result.success("\"${it.name}\" eklendi.") },
+                    onFailure = { Result.failure(Exception(_loginError.value ?: "Liste eklenemedi. Bilgilerini kontrol et.")) }
+                )
+                // Hata telefonda ve kurulum penceresinde gösterilir; altta kalan formda bir daha çıkmasın
+                _loginError.value = null
+                if (waiting.isActive) waiting.resume(shown)
+            }
+        }
     val profileRepository = ProfileRepository(application)
     val playlists: StateFlow<List<Playlist>> = playlistRepository.playlistsFlow
         .distinctUntilChanged()
@@ -187,6 +229,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     val playerManager = TiviPlayerManager(application)
     val autoUpdateManager = com.tivimax.player.data.update.AutoUpdateManager(application)
+    val whatsNew = com.tivimax.player.ui.whatsnew.WhatsNewController(application, viewModelScope)
     val vodPrewarmer = com.tivimax.player.player.VodPrewarmer(
         playerManager = playerManager,
         preferences = preferences,
@@ -635,6 +678,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val isNewContentVisible: StateFlow<Boolean> get() = newContent.isVisible
 
+    /** "Sana özel" önerileri ve detaydaki "Benzerleri". */
+    val recommendations = com.tivimax.player.ui.vm.RecommendationController(
+        scope = viewModelScope,
+        repository = repository,
+        preferences = preferences,
+        movieFilter = vodContentFilter,
+        seriesFilter = seriesContentFilter
+    )
+
+    /** İzlenen ve favori dizilere gelen yeni bölümler. */
+    val seriesFollow = com.tivimax.player.ui.vm.SeriesFollowController(
+        scope = viewModelScope, repository = repository, preferences = preferences, seriesFilter = seriesContentFilter
+    )
+    private var seriesFollowJob: Job? = null
+
     /** TV'de kanal sıralama ekranı açık mı? Yeni içerik kartı o sırada odağı almaz. */
     val isArrangingChannels = MutableStateFlow(false)
 
@@ -682,7 +740,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         allowedSeriesCategoryIds = { visibleSeriesCategories.value.map { it.categoryId }.toSet() },
         blockedLiveCategoryIds = { blockedLiveCategoryIds.value },
         blockedVodCategoryIds = { blockedVodCategoryIds.value },
-        blockedSeriesCategoryIds = { blockedSeriesCategoryIds.value }
+        blockedSeriesCategoryIds = { blockedSeriesCategoryIds.value },
+        searchPrograms = { programDiscovery.search(it) }
     )
 
     val universalSearchQuery: MutableStateFlow<String> get() = universalSearch.searchQuery
@@ -691,6 +750,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val universalLiveResults: MutableStateFlow<List<LiveStream>> get() = universalSearch.liveResults
     val universalVodResults: MutableStateFlow<List<VodStream>> get() = universalSearch.vodResults
     val universalSeriesResults: MutableStateFlow<List<SeriesStream>> get() = universalSearch.seriesResults
+    val universalProgramResults: MutableStateFlow<List<com.tivimax.player.ui.vm.ProgramResult>> get() = universalSearch.programResults
     val recentSearches: StateFlow<List<String>> get() = universalSearch.recentSearches
 
     fun setUniversalSearchQuery(query: String) = universalSearch.setQuery(query)
@@ -830,6 +890,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allLiveStreams: StateFlow<List<LiveStream>> = liveSnapshot
         .map { it?.streams.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Program arama ve "Şimdi yayında" rafı. */
+    val programDiscovery: com.tivimax.player.ui.vm.ProgramDiscoveryController = com.tivimax.player.ui.vm.ProgramDiscoveryController(
+        scope = viewModelScope,
+        repository = repository,
+        favorites = favoriteLiveStreams,
+        recents = recentChannels,
+        allChannels = allLiveStreams,
+        contentFilter = liveContentFilter
+    )
 
     /**
      * [db] için süzülmüş bütün kanallar; henüz okunmadıysa null. Süzgeç değiştiğinde eski süzgeçle hazırlanmış
@@ -1143,6 +1213,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // G-034: Izgara/şerit kaydırma konumları (detaydan dönünce aynı yere dönmek için); liste değişince sıfırlanır.
     val catalogPositions = com.tivimax.player.ui.vm.CatalogPositionStore()
+    val catalogFilters = com.tivimax.player.ui.catalog.CatalogFilterStore()
 
     // G-060: Toplu program rehberi (XMLTV) arka planda indirilir; arayüzü bekletmez, aynı anda tek indirme.
     private val epgRepository = com.tivimax.player.data.epg.EpgRepository(application, repository, preferences)
@@ -1874,6 +1945,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val activePl = playlistRepository.getActivePlaylist()
+            whatsNew.check(hadPlaylist = activePl != null)
 
             if (activePl != null) {
                 // G-076: 2+ profil varsa ve "Açılışta profil sor" açıksa ana ekrandan önce "Kim izliyor?" gösterilir.
@@ -1921,6 +1993,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun resetSessionState() {
+        seriesFollowJob?.cancel()
         tvZapJob?.cancel()
         zapper.cancelPendingZap()
         detachMiniPlayer()
@@ -1953,6 +2026,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         pastProgramsLoadedFrom.clear()
         catchupSession.value = null
         catalogPositions.clear()
+        catalogFilters.clear()
         lastSelectedSeasonBySeries.clear()
         returnToEpisode = null
 
@@ -1993,6 +2067,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         universalLiveResults.value = emptyList()
         universalVodResults.value = emptyList()
         universalSeriesResults.value = emptyList()
+        universalProgramResults.value = emptyList()
         isUniversalSearching.value = false
 
         userInfo.value = null
@@ -2916,6 +2991,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             universalLiveResults.value = emptyList()
             universalVodResults.value = emptyList()
             universalSeriesResults.value = emptyList()
+            universalProgramResults.value = emptyList()
             val activeUniversalQuery = universalSearchQuery.value
             if (activeUniversalQuery.isNotBlank()) {
                 setUniversalSearchQuery(activeUniversalQuery)
@@ -2928,6 +3004,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             markFullSyncDone(targetPlaylistId)
             epgPending.set(false)
             scheduleEpgSync(userRequested = !automatic)
+            // Ayrı iştir: bölümlere bakılırken güncelleme "sürüyor" görünmesin
+            seriesFollowJob?.cancel()
+            seriesFollowJob = viewModelScope.launch { seriesFollow.checkAfterSync(targetPlaylistId) }
             if (background) {
                 loadAccountContentCounts()
             } else {
@@ -3116,6 +3195,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         universalLiveResults.value = emptyList()
         universalVodResults.value = emptyList()
         universalSeriesResults.value = emptyList()
+        universalProgramResults.value = emptyList()
         val activeUniversalQuery = universalSearchQuery.value
         if (activeUniversalQuery.isNotBlank()) {
             setUniversalSearchQuery(activeUniversalQuery)
@@ -3551,6 +3631,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         seriesDetailJob = viewModelScope.launch {
             repository.getSeriesInfo(series.seriesId)
                 .onSuccess { info ->
+                    seriesFollow.markSeen(series.seriesId, info)
                     seriesInfoCache[series.seriesId] = info
                     if (isOpenOrBehind { (it as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId }) {
                         currentSeriesInfo.value = info
@@ -4324,6 +4405,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Bölümün dizisini kaydeder; ana sayfa "Devam et" rafı bölümü uygulama kapanıp açıldıktan sonra da bulur. */
     private fun saveEpisodeRef(episode: SeriesEpisode) {
         val seriesId = currentEpisodeSeriesId ?: return
+        seriesFollow.markSeen(seriesId)
         val streamId = episode.id.toIntOrNull() ?: return
         val ref = EpisodeRef(
             episodeId = episode.id,

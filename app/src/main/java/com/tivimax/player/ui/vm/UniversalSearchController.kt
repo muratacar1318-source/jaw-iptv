@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -36,7 +37,8 @@ class UniversalSearchController(
     // Gizli ve kilitli kategoriler sorguda elenir; yoksa sınırlı sonuç yerini onlar doldurur
     private val blockedLiveCategoryIds: () -> Set<String>,
     private val blockedVodCategoryIds: () -> Set<String>,
-    private val blockedSeriesCategoryIds: () -> Set<String>
+    private val blockedSeriesCategoryIds: () -> Set<String>,
+    private val searchPrograms: suspend (String) -> List<ProgramResult> = { emptyList() }
 ) {
     val searchQuery = MutableStateFlow("")
     val searchFilter = MutableStateFlow(SearchFilter.ALL)
@@ -44,6 +46,7 @@ class UniversalSearchController(
     val liveResults = MutableStateFlow<List<LiveStream>>(emptyList())
     val vodResults = MutableStateFlow<List<VodStream>>(emptyList())
     val seriesResults = MutableStateFlow<List<SeriesStream>>(emptyList())
+    val programResults = MutableStateFlow<List<ProgramResult>>(emptyList())
 
     val recentSearches: StateFlow<List<String>> = preferences.recentSearchesFlow.stateIn(
         scope,
@@ -95,6 +98,7 @@ class UniversalSearchController(
             liveResults.value = emptyList()
             vodResults.value = emptyList()
             seriesResults.value = emptyList()
+            programResults.value = emptyList()
             isSearching.value = false
             return
         }
@@ -115,6 +119,7 @@ class UniversalSearchController(
             val needLive = activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.LIVE
             val needVod = activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.MOVIES
             val needSeries = activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.SERIES
+            val needPrograms = activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.PROGRAMS
 
             val allowedLiveCats = if (needLive) allowedLiveCategoryIds() else emptySet()
             val allowedVodCats = if (needVod) allowedVodCategoryIds() else emptySet()
@@ -200,6 +205,11 @@ class UniversalSearchController(
             liveResults.value = sortedLive
             vodResults.value = sortedVod
             seriesResults.value = sortedSeries
+            // Rehber taraması uzun sürebilir: ötekiler beklemez, o arada eski aramanın programları görünmez
+            programResults.update { old ->
+                if (needPrograms) old.filter { TurkishStringNormalizer.matches(it.program.title, clean) } else emptyList()
+            }
+            if (needPrograms) programResults.value = searchPrograms(clean)
             isSearching.value = false
         }
     }
@@ -210,6 +220,12 @@ class UniversalSearchController(
         liveResults.value = liveResults.value.filter { it.categoryId !in blockedLive }
         vodResults.value = vodResults.value.filter { it.categoryId !in blockedVod }
         seriesResults.value = seriesResults.value.filter { it.categoryId !in blockedSeries }
+        programResults.update { list ->
+            list.mapNotNull { result ->
+                val channels = result.channels.filter { it.categoryId !in blockedLive }
+                if (channels.isEmpty()) null else result.copy(channels = channels)
+            }
+        }
         triggerSearch(searchQuery.value)
     }
 

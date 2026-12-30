@@ -44,7 +44,7 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
-fun FavoritesScreen(viewModel: MainViewModel) {
+fun FavoritesScreen(viewModel: MainViewModel, newEpisodeSeriesIds: Set<Int> = emptySet()) {
     // G-034: Seçili sekme ve konum bellekte saklanır; detaydan dönünce aynı yerden başlar
     val positionStore = viewModel.catalogPositions
     var selectedTab by remember {
@@ -256,6 +256,7 @@ fun FavoritesScreen(viewModel: MainViewModel) {
                                 subtitle = seriesSubtitle,
                                 rating = rating,
                                 isFavorite = true,
+                                badge = if (series.seriesId in newEpisodeSeriesIds) "Yeni bölüm" else null,
                                 onClick = {
                                     positionStore.lastOpenedItemKey = itemKey
                                     viewModel.loadSeriesDetail(series)

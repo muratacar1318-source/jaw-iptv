@@ -1,0 +1,6 @@
+- Telefonla kurulum: televizyondaki karekodu okut, liste bilgilerini telefonunda yaz, televizyonda açılsın.
+- Ana sayfada "Şimdi yayında" ve izlediklerine göre "Sana özel" filmler, diziler var.
+- İzlediğin ya da favorin olan diziye bölüm eklenince "Yeni bölümler" rafında görünüyor.
+- Aramada programlar da çıkıyor: ne zaman, hangi kanalda gör, istersen hatırlatma kur.
+- Filmleri ve dizileri yıla, puana ve türe göre süzebiliyor, benzerlerini görebiliyorsun.
+- Listelerini, favorilerini ve ayarlarını yedekleyip başka cihaza taşıyabiliyorsun.

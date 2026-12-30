@@ -68,8 +68,11 @@ private data class SeriesShelfData(
 /** Son hesaplanan raflar. Ekrana dönünce liste aynıysa bekleme simgesi olmadan hemen çizilir. */
 private var lastShelfData: Triple<List<SeriesStream>, List<CategoryUiItem>, SeriesShelfData>? = null
 
+private val filterMemory = CatalogFilterMemory<SeriesStream>()
+
 internal fun releaseSeriesShelfData() {
     lastShelfData = null
+    filterMemory.last = null
 }
 
 /** Kategori raflarını arka planda hazırlar. */
@@ -169,10 +172,15 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     // Kategoriden raflara dönerken bütün liste okunana dek eski kategorinin listesi durur; raflar onunla çizilmez
     val listKey by viewModel.seriesStreamsKey.collectAsState()
     val isListReady = listKey?.first == selectedCategory && listKey?.second.isNullOrBlank()
+
+    val filter by viewModel.catalogFilters.series.collectAsState()
+    val seenForFilter by viewModel.recommendations.startedSeriesIds.collectAsState()
+    val seenIds: Set<Int> = if (filter.hideSeen) seenForFilter else emptySet()
+    val filtered = rememberFilteredCatalog(seriesList, filter, seenIds, filterMemory) { CatalogReader.series() }
     // Izgarada arama da olabilir: liste hem kategoriye hem aramaya ait olmalı
-    val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery
+    val isGridListReady = listKey?.first == selectedCategory && listKey?.second == searchQuery && filtered.isReady
     // Liste daha okunmadıysa "dizi yok" yerine yükleniyor görünür
-    val isGridLoading = isLoading || (listKey == null && seriesList.isEmpty())
+    val isGridLoading = isLoading || (listKey == null && seriesList.isEmpty()) || (!filtered.isReady && filtered.items.isEmpty())
     val isLoadFailed by viewModel.seriesLoadFailed.collectAsState()
     val activePlaylist by viewModel.activePlaylist.collectAsState()
     // M3U listede dizi hiç gelmez; orada indirme önerilmez
@@ -193,15 +201,71 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     var shelfSortMenuOpen by remember { mutableStateOf(false) }
     var showShelfCategoryPicker by remember { mutableStateOf(false) }
 
+    var showFilter by remember { mutableStateOf(false) }
+    val filterFocus = remember { FocusRequester() }
+    var isFilterFocusWanted by remember { mutableStateOf(false) }
+    val applyFilter: (CatalogFilter) -> Unit = { next ->
+        if (next != filter) {
+            viewModel.catalogFilters.series.value = next
+            // Süzgeç açılıp kapanınca düzen değişebilir ve odaktaki öğe kaybolur; düğme her düzende vardır.
+            // Raflara dönülürken açılmış raf varsa odak oraya gider.
+            isFilterFocusWanted = isTvDevice && (next.isActive || !useShelfMode || hasActiveCategory || hasSearch ||
+                viewModel.catalogPositions.openedShelf("series") == null)
+        }
+    }
+    val returnToShelves: () -> Unit = {
+        if (filter.isActive) {
+            viewModel.catalogFilters.series.value = CatalogFilter()
+            isFilterFocusWanted = isTvDevice && viewModel.catalogPositions.openedShelf("series") == null
+        }
+    }
+    LaunchedEffect(isFilterFocusWanted) {
+        if (!isFilterFocusWanted) return@LaunchedEffect
+        for (attempt in 0 until 10) {
+            withFrameNanos { }
+            delay(40)
+            if (filterFocus.requestFocusSafely()) break
+        }
+        isFilterFocusWanted = false
+    }
+    val filterControl = CatalogFilterControl(
+        filter = filter,
+        onOpen = { showFilter = true },
+        onClear = { applyFilter(CatalogFilter()) },
+        buttonFocus = filterFocus,
+        hasSource = seriesList.isNotEmpty()
+    )
+    if (showFilter) {
+        CatalogFilterDialog(
+            source = seriesList,
+            filter = filter,
+            seenIds = seenForFilter,
+            isSeries = true,
+            newReader = { CatalogReader.series() },
+            onApply = {
+                showFilter = false
+                applyFilter(it)
+            },
+            onDismiss = { showFilter = false }
+        )
+    }
+    // Raflar süzülmez: süzgeç açıkken ızgara gösterilir, Geri önce süzgeci kapatıp raflara döner
+    val isFilteringShelves = useShelfMode && filter.isActive
+
     // TV'de arama veya "Tümünü gör" ile açılan kategoriden Geri tuşuyla doğrudan raflara dön
     BackHandler(
-        enabled = (isTvDevice && (hasSearch || (useShelfMode && hasActiveCategory))) ||
+        enabled = (isTvDevice && (hasSearch || (useShelfMode && hasActiveCategory))) || isFilteringShelves ||
             (!isTvDevice && (showCategorySheet || hasSearch || hasActiveCategory))
     ) {
         when {
             showCategorySheet -> showCategorySheet = false
             hasSearch -> viewModel.setSeriesSearchQuery("")
-            hasActiveCategory -> viewModel.loadSeriesStreams("all")
+            hasActiveCategory -> {
+                // Süzgeç sürerken raflar yerine bütün listenin ızgarası gelir; odaktaki afiş onda olmayabilir
+                if (isTvDevice && isFilteringShelves) isFilterFocusWanted = true
+                viewModel.loadSeriesStreams("all")
+            }
+            isFilteringShelves -> returnToShelves()
         }
     }
 
@@ -249,9 +313,49 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
 
     if (isMobilePortrait) {
         // MOBİL DİZİLER DENEYİMİ: Kompakt tek satır üst araç çubuğu + 3 sütunlu kenardan kenara ızgara veya temiz editoryal raflar
-        val showMobileShelf = useShelfMode && !hasActiveCategory && !hasSearch
+        val showMobileShelf = useShelfMode && !hasActiveCategory && !hasSearch && !filter.isActive
 
         Column(modifier = Modifier.fillMaxSize()) {
+            val categoryPill: @Composable () -> Unit = {
+                Box(
+                    modifier = Modifier
+                        .height(JawSizes.MinTouch)
+                        .dpadFocusable(
+                            shape = JawShapes.Pill,
+                            focusedBorderColor = JawColors.FocusBorder,
+                            onClick = { showCategorySheet = true }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = JawShapes.Pill,
+                        color = if (hasActiveCategory) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant.copy(alpha = 0.85f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            if (!hasActiveCategory) {
+                                Text(
+                                    text = "Kategoriler",
+                                    color = JawColors.TextPrimary,
+                                    fontSize = JawText.Secondary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = if (hasActiveCategory) "Kategoriler" else null,
+                                tint = if (hasActiveCategory) JawColors.Accent else JawColors.TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -283,15 +387,19 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                             )
                         }
                     }
-                    Text(
-                        // Bölüm adı üst çubukta yazıyor; burada seçili kategori görünür
-                        text = if (hasActiveCategory) selectedCategoryName else "Tüm diziler",
-                        color = JawColors.TextPrimary,
-                        fontSize = JawText.SectionTitle,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    // Bölüm adı üst çubukta yazıyor: kategori seçili değilken yerini "Kategoriler" düğmesi alır
+                    if (hasActiveCategory) {
+                        Text(
+                            text = selectedCategoryName,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.SectionTitle,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        categoryPill()
+                    }
                 }
 
                 Row(
@@ -301,42 +409,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                     // Kategori seçiliyken yer kategori adına kalır
                     if (!hasActiveCategory) ParentalLockChip(viewModel, hasAdultSeries)
 
-                    Box(
-                        modifier = Modifier
-                            .height(JawSizes.MinTouch)
-                            .dpadFocusable(
-                                shape = JawShapes.Pill,
-                                focusedBorderColor = JawColors.FocusBorder,
-                                onClick = { showCategorySheet = true }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = JawShapes.Pill,
-                            color = if (hasActiveCategory) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant.copy(alpha = 0.85f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                if (!hasActiveCategory) {
-                                    Text(
-                                        text = "Kategoriler",
-                                        color = JawColors.TextPrimary,
-                                        fontSize = JawText.Secondary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = if (hasActiveCategory) "Kategoriler" else null,
-                                    tint = if (hasActiveCategory) JawColors.Accent else JawColors.TextSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
+                    if (hasActiveCategory) categoryPill()
 
                     if (!isCatalogGroup || hasSearch) Box {
                         Box(
@@ -368,6 +441,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         )
                     }
 
+                    CatalogFilterIconButton(filterControl)
+
                     Box(
                         modifier = Modifier
                             .size(JawSizes.IconButton)
@@ -380,6 +455,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                         viewModel.setSeriesUseShelfMode(false)
                                     } else {
                                         viewModel.setSeriesUseShelfMode(true)
+                                        returnToShelves()
                                         if (hasActiveCategory || hasSearch) selectCategory("all")
                                     }
                                 }
@@ -489,7 +565,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         isLoadFailed = isLoadFailed,
                         unfinishedSetup = unfinishedSetup,
                         onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
-                        seriesList = seriesList,
+                        seriesList = filtered.items,
+                        filterControl = filterControl,
                         favoriteSeriesIds = favoriteSeriesIds,
                         searchQuery = searchQuery,
                         onClearSearch = { viewModel.setSeriesSearchQuery("") },
@@ -511,7 +588,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
     } else if (isTvDevice && !useShelfMode) {
         TvCatalogLayout(
             title = if (hasSearch) "Arama sonuçları" else selectedCategoryName,
-            countText = if (isGridListReady && !isLoading) "${seriesList.size} dizi" else "",
+            countText = if (isGridListReady && !isLoading) "${filtered.items.size} dizi" else "",
             allLabel = "Tüm diziler",
             totalCount = totalSeriesCount,
             groups = groupRows,
@@ -524,6 +601,13 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
             categoryFooter = { ParentalLockRow(viewModel, hasAdultSeries) },
             actions = {
                 SeriesTonalPill(label = "Ara", icon = Icons.Default.Search, onClick = { viewModel.navigateTo(Screen.Search) })
+                SeriesTonalPill(
+                    label = filterControl.label,
+                    icon = Icons.Default.FilterAlt,
+                    isActive = filter.isActive,
+                    modifier = Modifier.focusRequester(filterFocus),
+                    onClick = filterControl.onOpen
+                )
                 // Hazır grupların kendi sırası vardır; sıralama onları değiştirmez
                 if (!isCatalogGroup || hasSearch) SeriesTonalPill(
                     label = when (currentSort) {
@@ -554,7 +638,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 isLoadFailed = isLoadFailed,
                 unfinishedSetup = unfinishedSetup,
                 onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
-                seriesList = seriesList,
+                seriesList = filtered.items,
+                filterControl = filterControl,
                 favoriteSeriesIds = favoriteSeriesIds,
                 searchQuery = searchQuery,
                 onClearSearch = { viewModel.setSeriesSearchQuery("") },
@@ -572,7 +657,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                 isTvPane = true
             )
         }
-    } else if (useShelfMode && !hasActiveCategory && !hasSearch && !isLoading && (seriesList.isNotEmpty() || !isListReady)) {
+    } else if (useShelfMode && !hasActiveCategory && !hasSearch && !filter.isActive && !isLoading && (seriesList.isNotEmpty() || !isListReady)) {
         // TV & GENİŞ EKRAN SİNEMA DİZİ RAFLARI GÖRÜNÜMÜ (Default dispatcher'da gruplama)
         val shelfData = if (isListReady) rememberSeriesShelfData(seriesList, uiCategories) else SeriesShelfData()
         val topSeries = shelfData.topRated
@@ -625,6 +710,14 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         label = "Ara",
                         icon = Icons.Default.Search,
                         onClick = { viewModel.navigateTo(Screen.Search) }
+                    )
+
+                    SeriesTonalPill(
+                        label = filterControl.label,
+                        icon = Icons.Default.FilterAlt,
+                        isActive = filter.isActive,
+                        modifier = Modifier.focusRequester(filterFocus),
+                        onClick = filterControl.onOpen
                     )
 
                     Box {
@@ -871,6 +964,7 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                                     shape = JawShapes.Pill,
                                     focusedBorderColor = JawColors.FocusBorder,
                                     onClick = {
+                                        returnToShelves()
                                         viewModel.setSeriesUseShelfMode(true)
                                         if (hasSearch) viewModel.setSeriesSearchQuery("")
                                         if (hasActiveCategory) viewModel.loadSeriesStreams("all")
@@ -913,7 +1007,8 @@ fun JawMediaCatalogScreen(viewModel: MainViewModel) {
                         isLoadFailed = isLoadFailed,
                         unfinishedSetup = unfinishedSetup,
                         onRetry = { viewModel.loadSeriesStreams(selectedCategory) },
-                        seriesList = seriesList,
+                        seriesList = filtered.items,
+                        filterControl = filterControl,
                         favoriteSeriesIds = favoriteSeriesIds,
                         searchQuery = searchQuery,
                         onClearSearch = { viewModel.setSeriesSearchQuery("") },
@@ -1021,12 +1116,13 @@ private fun SeriesTonalPill(
     icon: ImageVector,
     isActive: Boolean = false,
     muted: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Surface(
         shape = JawShapes.Pill,
         color = if (isActive) JawColors.Accent.copy(alpha = 0.16f) else JawColors.SurfaceVariant.copy(alpha = 0.72f),
-        modifier = Modifier.dpadFocusable(
+        modifier = modifier.dpadFocusable(
             shape = JawShapes.Pill,
             focusedBorderColor = JawColors.FocusBorder,
             onClick = onClick
@@ -1356,6 +1452,7 @@ private fun JawMediaContentGrid(
     unfinishedSetup: (@Composable () -> Unit)?,
     onRetry: () -> Unit,
     seriesList: List<SeriesStream>,
+    filterControl: CatalogFilterControl,
     favoriteSeriesIds: Set<String>,
     searchQuery: String,
     onClearSearch: () -> Unit,
@@ -1376,7 +1473,8 @@ private fun JawMediaContentGrid(
     var isSortMenuOpen by remember { mutableStateOf(false) }
 
     // G-034: Dizi ızgarası kaydırma konumu ve sonsuz kaydırma sınırı bellekte saklanır; detaydan dönünce aynı yerden başlar
-    val positionKey = if (searchQuery.isBlank()) "series:$selectedCategory" else "series:$selectedCategory:q:$searchQuery"
+    val positionKey = (if (searchQuery.isBlank()) "series:$selectedCategory" else "series:$selectedCategory:q:$searchQuery") +
+        filterControl.filter.positionSuffix
     val savedPosition = remember(positionKey) { positionStore.get(positionKey) }
     val gridState = androidx.compose.runtime.saveable.rememberSaveable(
         positionKey,
@@ -1416,6 +1514,9 @@ private fun JawMediaContentGrid(
                 withFrameNanos { }
                 restoreFocusRequester.requestFocusSafely()
             }
+        } else if (filterControl.filter.isActive) {
+            // Az önce izlenen içerik artık süzgece uymuyor; odak boşta kalmasın
+            filterControl.buttonFocus.requestFocusSafely()
         }
         positionStore.lastOpenedItemKey = null
     }
@@ -1496,6 +1597,14 @@ private fun JawMediaContentGrid(
                     ) {
                         lockChip()
 
+                        ActionChipButton(
+                            text = filterControl.label,
+                            icon = Icons.Default.FilterAlt,
+                            isSelected = filterControl.filter.isActive,
+                            onClick = filterControl.onOpen,
+                            modifier = Modifier.focusRequester(filterControl.buttonFocus)
+                        )
+
                         if (!CatalogGroups.isGroup(selectedCategory) || searchQuery.isNotBlank()) Box {
                             val sortLabel = when (currentSort) {
                                 SortOption.ADDED_DESC -> "Eklenme"
@@ -1538,7 +1647,9 @@ private fun JawMediaContentGrid(
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (searchQuery.isNotBlank()) {
+                    if (filterControl.isHidingAll) {
+                        CatalogFilterEmptyState(isSeries = true, onClear = filterControl.onClear)
+                    } else if (searchQuery.isNotBlank()) {
                         JawEmptyState(
                             icon = Icons.Default.SearchOff,
                             title = "\"$searchQuery\" için sonuç yok",

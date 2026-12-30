@@ -1232,7 +1232,10 @@ private fun HomeContentBody(
                     HomeTab.DASHBOARD -> DashboardScreen(viewModel = viewModel)
                     HomeTab.MOVIES -> VodScreen(viewModel = viewModel)
                     HomeTab.SERIES -> SeriesScreen(viewModel = viewModel)
-                    HomeTab.FAVORITES -> FavoritesScreen(viewModel = viewModel)
+                    HomeTab.FAVORITES -> {
+                        val newEpisodes by viewModel.seriesFollow.newEpisodeSeries.collectAsState()
+                        FavoritesScreen(viewModel, remember(newEpisodes) { newEpisodes.mapTo(HashSet()) { it.series.seriesId } })
+                    }
                     HomeTab.SETTINGS -> SettingsScreen(viewModel = viewModel)
                     HomeTab.LIVE_TV -> Unit
                 }

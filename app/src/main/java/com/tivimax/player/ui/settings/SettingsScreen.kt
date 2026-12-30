@@ -70,6 +70,7 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.isWideLayout
 import com.tivimax.player.ui.design.jawBackdrop
+import com.tivimax.player.ui.transfer.PhoneSetupDialog
 import com.tivimax.player.util.CrashLogger
 import com.tivimax.player.util.DeviceMode
 import com.tivimax.player.util.LocalIsTvDevice
@@ -89,7 +90,7 @@ enum class SettingsSection(val title: String, val icon: ImageVector, val subtitl
     APPEARANCE("Görünüm", Icons.Default.Palette, "Tema, ekran düzeni ve cihaz türü"),
     REMOTE("Kumanda ve ses", Icons.Default.SettingsRemote, "Tuş sesi ve tuşların yaptığı işler"),
     PARENTAL("Ebeveyn kilidi", Icons.Default.Security, "Yetişkin içerik koruması"),
-    BACKUP_APP("Uygulama ve destek", Icons.Default.SystemUpdate, "Yeni sürüm, önbellek ve sorun bildirme")
+    BACKUP_APP("Uygulama ve destek", Icons.Default.SystemUpdate, "Yeni sürüm, yedekleme ve sorun bildirme")
 }
 
 private val ListSections = listOf(SettingsSection.PLAYLISTS, SettingsSection.ACCOUNT, SettingsSection.PROFILES)
@@ -1371,6 +1372,15 @@ private fun RenderSelectedSection(
             val isCheckingUpdate by viewModel.autoUpdateManager.isChecking.collectAsState()
             var crashCount by remember { mutableIntStateOf(0) }
             var isClearingCache by remember { mutableStateOf(false) }
+            var showPhoneSetup by remember { mutableStateOf(false) }
+
+            if (showPhoneSetup) {
+                PhoneSetupDialog(
+                    controller = viewModel.phoneSetup,
+                    onDismiss = { showPhoneSetup = false },
+                    onFinished = { showPhoneSetup = false }
+                )
+            }
 
             LaunchedEffect(Unit) {
                 crashCount = withContext(Dispatchers.IO) {
@@ -1395,6 +1405,13 @@ private fun RenderSelectedSection(
                         onClick = { viewModel.checkForUpdates(isManual = true) }
                     )
                 }
+
+                BackupSection(
+                    onExport = { viewModel.backupManager.export() },
+                    onPreview = { viewModel.backupManager.preview(it) },
+                    onRestore = { viewModel.restoreBackup(it) },
+                    onOpenPhoneSetup = { showPhoneSetup = true }
+                )
 
                 SettingsGroupCard(title = "Bakım") {
                     SettingsActionRow(

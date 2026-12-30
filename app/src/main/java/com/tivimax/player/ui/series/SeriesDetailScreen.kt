@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,13 +34,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.data.model.SeriesEpisode
 import com.tivimax.player.data.model.SeriesStream
 import com.tivimax.player.data.preferences.WatchProgress
 import com.tivimax.player.ui.MainViewModel
+import com.tivimax.player.ui.Screen
 import com.tivimax.player.ui.components.AsyncShimmerImage
+import com.tivimax.player.ui.components.MediaPosterCard
 import com.tivimax.player.ui.components.PosterAmbience
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.extractQualityBadges
@@ -58,6 +62,7 @@ import com.tivimax.player.ui.vod.DetailHairlineMetaList
 import com.tivimax.player.ui.vod.DetailMobileBackButton
 import com.tivimax.player.ui.vod.DetailPosterHero
 import com.tivimax.player.ui.vod.DetailScrolledBar
+import com.tivimax.player.ui.vod.DetailSimilarShelf
 import com.tivimax.player.ui.vod.MobileSecondaryActionButton
 import com.tivimax.player.ui.vod.JawBackButton
 import com.tivimax.player.ui.vod.DetailHeading
@@ -70,6 +75,8 @@ import com.tivimax.player.util.UserMessages
 import com.tivimax.player.util.episodeNameOnly
 import com.tivimax.player.util.splitMediaTitle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -78,7 +85,12 @@ fun SeriesDetailScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
-    BackHandler { onBack() }
+    // Benzerlerden açılan sayfadan geri dönünce bilgi alanında kapanan sayfanın bilgisi kalırdı
+    val goBack: () -> Unit = {
+        onBack()
+        (viewModel.currentScreen.value as? Screen.SeriesDetail)?.let { viewModel.loadSeriesDetail(it.seriesStream) }
+    }
+    BackHandler { goBack() }
 
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -228,8 +240,14 @@ fun SeriesDetailScreen(
     }
     var userMovedFocus by remember(series.seriesId) { mutableStateOf(false) }
     var initialFocusApplied by remember(series.seriesId) { mutableStateOf(false) }
+    val similarItems by remember(series.seriesId) { viewModel.recommendations.similarSeriesFlow(series) }
+        .collectAsState(initial = viewModel.recommendations.readySimilarSeries(series))
+    // Basılan benzer ayrı saklanır: sayfa kapanmadan bir kare daha çizilirse dönüş odağı erkenden harcanmasın
+    var clickedSimilarId by rememberSaveable(series.seriesId) { mutableStateOf<Int?>(null) }
+    var openedSimilarId by remember(series.seriesId) { mutableStateOf(clickedSimilarId) }
+    val similarFocusRequester = remember { FocusRequester() }
     LaunchedEffect(series.seriesId, primaryEp?.id, isMobilePortrait) {
-        if (isMobilePortrait) return@LaunchedEffect
+        if (isMobilePortrait || openedSimilarId != null) return@LaunchedEffect
         if (primaryEp != null && !initialFocusApplied && !userMovedFocus) {
             // Bölümden dönüldüyse odak o bölümde kalır; bölüm listede değilse en üstteki Oynat düğmesine gidilir
             if (isTvDevice && returnEpisodeId != null) {
@@ -253,6 +271,51 @@ fun SeriesDetailScreen(
                     return@LaunchedEffect
                 }
             }
+        }
+    }
+
+    // Benzerlerden açılan sayfadan dönülünce kumanda aynı afişte kalır; raf yoksa Oynat düğmesine gidilir
+    LaunchedEffect(openedSimilarId) {
+        if (!isTvDevice || openedSimilarId == null) return@LaunchedEffect
+        val found = withTimeoutOrNull(2_000L) {
+            snapshotFlow { similarItems.isNotEmpty() }.first { it }
+            withFrameNanos { }
+            // Raf, sayfa sonu boşluğundan bir önceki öğedir
+            detailListState.scrollToItem((detailListState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0))
+            while (!similarFocusRequester.requestFocusSafely()) withFrameNanos { }
+            true
+        }
+        if (found == null) {
+            detailListState.scrollToItem(0)
+            withFrameNanos { }
+            playButtonFocusRequester.requestFocusSafely()
+        }
+        initialFocusApplied = true
+        clickedSimilarId = null
+        openedSimilarId = null
+    }
+
+    val similarShelf: @Composable (Dp, Dp) -> Unit = { edge, posterWidth ->
+        DetailSimilarShelf(
+            items = similarItems,
+            idOf = { it.seriesId },
+            edge = edge,
+            posterWidth = posterWidth,
+            focusId = openedSimilarId,
+            focusRequester = similarFocusRequester
+        ) { item ->
+            MediaPosterCard(
+                imageUrl = item.cover,
+                title = item.name,
+                subtitle = "",
+                rating = item.rating ?: item.rating5Based?.let { String.format(java.util.Locale.US, "%.1f", it * 2) },
+                isFavorite = favoriteSeriesIds.contains(item.seriesId.toString()),
+                onFocusChange = { if (it) userMovedFocus = true },
+                onClick = {
+                    if (isTv) clickedSimilarId = item.seriesId
+                    viewModel.loadSeriesDetail(item)
+                }
+            )
         }
     }
 
@@ -662,13 +725,19 @@ fun SeriesDetailScreen(
                         }
                     }
                 }
+
+                if (similarItems.isNotEmpty()) {
+                    item(key = "series_similar_mobile") {
+                        Box(modifier = Modifier.padding(top = 20.dp)) { similarShelf(JawSizes.ScreenEdge, 116.dp) }
+                    }
+                }
             }
 
             DetailScrolledBar(visible = scrolledPastHero, title = mediaTitle.name, modifier = Modifier.align(Alignment.TopStart))
 
             // YÜZEN YARI SAYDAM YUVARLAK GERİ DÜĞMESİ
             DetailMobileBackButton(
-                onClick = onBack,
+                onClick = goBack,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
@@ -740,7 +809,7 @@ fun SeriesDetailScreen(
             ) {
                 item(key = "series_back") {
                     // Açılışta sistem odağı kendiliğinden buraya verebilir; kullanıcı taşımış sayılmaz
-                    JawBackButton(onClick = onBack)
+                    JawBackButton(onClick = goBack)
                 }
 
                 // HERO BÖLÜMÜ
@@ -1080,6 +1149,10 @@ fun SeriesDetailScreen(
                         }
                     }
 
+                }
+
+                if (similarItems.isNotEmpty()) {
+                    item(key = "series_similar") { similarShelf(0.dp, if (isTv) 132.dp else 140.dp) }
                 }
 
                 item(key = "series_bottom_space") {

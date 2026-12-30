@@ -39,6 +39,7 @@ import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
 import com.tivimax.player.ui.design.*
+import com.tivimax.player.ui.transfer.PhoneSetupDialog
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -66,6 +67,15 @@ fun SettingsPlaylistsSection(
             selectedValue = autoUpdateHours,
             onSelect = { viewModel.setPlaylistAutoUpdateHours(it) },
             onDismiss = { showAutoUpdateDialog = false }
+        )
+    }
+
+    var showPhoneSetup by remember { mutableStateOf(false) }
+    if (showPhoneSetup) {
+        PhoneSetupDialog(
+            controller = viewModel.phoneSetup,
+            onDismiss = { showPhoneSetup = false },
+            onFinished = { showPhoneSetup = false }
         )
     }
 
@@ -243,6 +253,15 @@ fun SettingsPlaylistsSection(
             },
             modifier = Modifier.fillMaxWidth()
         )
+        if (LocalIsTvDevice.current) {
+            SettingsActionButton(
+                text = "Telefondan ekle",
+                variant = JawButtonVariant.SECONDARY,
+                icon = Icons.Default.PhoneAndroid,
+                onClick = { showPhoneSetup = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         SettingsGroupCard(title = "Kategoriler", modifier = Modifier.padding(top = 6.dp)) {
             SettingsActionRow(

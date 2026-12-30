@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.BuildConfig
@@ -37,6 +38,7 @@ import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
 import com.tivimax.player.ui.design.*
+import com.tivimax.player.ui.transfer.PhoneSetupDialog
 import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
@@ -53,6 +55,7 @@ fun LoginScreen(viewModel: MainViewModel) {
     var isM3u by rememberSaveable { mutableStateOf(false) }
     var m3uUrl by remember { mutableStateOf("") }
     var epgUrl by remember { mutableStateOf("") }
+    var showPhoneSetup by remember { mutableStateOf(false) }
 
     val effectiveServerUrl = remember(customServerUrl, isCustomServer) {
         if (isCustomServer && customServerUrl.isNotBlank()) {
@@ -77,6 +80,15 @@ fun LoginScreen(viewModel: MainViewModel) {
             delay(60)
             if (firstFieldFocusRequester.requestFocusSafely()) break
         }
+    }
+
+    if (showPhoneSetup) {
+        PhoneSetupDialog(
+            controller = viewModel.phoneSetup,
+            onDismiss = { showPhoneSetup = false },
+            onFinished = { showPhoneSetup = false },
+            canExport = false
+        )
     }
 
     val canSubmit = !isLoading &&
@@ -155,6 +167,26 @@ fun LoginScreen(viewModel: MainViewModel) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Kumandayla harf harf yazmak zor: TV'de ilk seçenek telefondan girmek
+        if (isTv) {
+            JawButton(
+                text = "Telefonla gir",
+                icon = Icons.Default.PhoneAndroid,
+                // Bağlanırken de odaklı kalır; pencere kapanınca kumanda odağı kaybolmaz
+                onClick = { if (!isLoading) showPhoneSetup = true },
+                modifier = Modifier
+                    .focusRequester(firstFieldFocusRequester)
+                    .fillMaxWidth()
+            )
+            Text(
+                text = "Karekodu okut, bilgileri telefonundan yaz. Ya da aşağıdan kumandayla gir.",
+                fontSize = JawText.Secondary,
+                color = JawColors.TextSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp, bottom = 18.dp)
+            )
+        }
+
         OutlinedTextField(
             value = playlistName,
             onValueChange = { playlistName = it },
@@ -172,7 +204,7 @@ fun LoginScreen(viewModel: MainViewModel) {
             shape = JawShapes.Medium,
             modifier = Modifier
                 .tvOpenKeyboardOnOk()
-                .focusRequester(firstFieldFocusRequester)
+                .then(if (isTv) Modifier else Modifier.focusRequester(firstFieldFocusRequester))
                 .fillMaxWidth(),
             keyboardOptions = tvKeyboardOptions(
                 KeyboardOptions(
