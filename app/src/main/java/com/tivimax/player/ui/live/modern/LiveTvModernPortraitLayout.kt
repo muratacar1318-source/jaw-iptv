@@ -492,6 +492,8 @@ fun LiveTvModernPortraitLayout(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                // Klavye listenin altını örtmesin
+                .then(if (isTvDevice) Modifier else Modifier.imePadding())
         ) {
             if (isReorderMode) {
                 ChannelReorderPane(

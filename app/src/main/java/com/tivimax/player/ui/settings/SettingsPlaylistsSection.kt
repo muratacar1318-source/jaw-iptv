@@ -39,6 +39,8 @@ import com.tivimax.player.ui.components.requestFocusSafely
 import com.tivimax.player.ui.components.tvKeyboardOptions
 import com.tivimax.player.ui.components.tvOpenKeyboardOnOk
 import com.tivimax.player.ui.design.*
+import com.tivimax.player.ui.transfer.PhoneSetupDialog
+import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
 @Composable
@@ -65,6 +67,15 @@ fun SettingsPlaylistsSection(
             selectedValue = autoUpdateHours,
             onSelect = { viewModel.setPlaylistAutoUpdateHours(it) },
             onDismiss = { showAutoUpdateDialog = false }
+        )
+    }
+
+    var showPhoneSetup by remember { mutableStateOf(false) }
+    if (showPhoneSetup) {
+        PhoneSetupDialog(
+            controller = viewModel.phoneSetup,
+            onDismiss = { showPhoneSetup = false },
+            onFinished = { showPhoneSetup = false }
         )
     }
 
@@ -133,6 +144,7 @@ fun SettingsPlaylistsSection(
             onDismiss = {
                 showFormDialog = false
                 playlistToEdit = null
+                viewModel.clearLoginError()
             },
             onSave = { name, serverUrl, username, password, onDone ->
                 if (playlistToEdit != null) {
@@ -241,6 +253,15 @@ fun SettingsPlaylistsSection(
             },
             modifier = Modifier.fillMaxWidth()
         )
+        if (LocalIsTvDevice.current) {
+            SettingsActionButton(
+                text = "Telefondan ekle",
+                variant = JawButtonVariant.SECONDARY,
+                icon = Icons.Default.PhoneAndroid,
+                onClick = { showPhoneSetup = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         SettingsGroupCard(title = "Kategoriler", modifier = Modifier.padding(top = 6.dp)) {
             SettingsActionRow(
@@ -302,7 +323,7 @@ private fun PlaylistUpdateCard(
         SettingsGroupDivider()
         SettingsValueRow(
             title = "Kendiliğinden güncelle",
-            subtitle = "Uygulama açıkken arka planda yenilenir",
+            subtitle = "Süresi geçmişse uygulamaya girince yenilenir",
             valueText = PlaylistAutoUpdate.label(autoUpdateHours),
             icon = Icons.Default.Autorenew,
             onClick = onAutoUpdateClick
@@ -474,6 +495,7 @@ fun PlaylistFormDialog(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val nameFocusRequester = remember { FocusRequester() }
+    val isTv = LocalIsTvDevice.current
 
     val canSave = if (isM3u) {
         name.isNotBlank() && m3uUrl.isNotBlank()
@@ -493,7 +515,8 @@ fun PlaylistFormDialog(
                     onSuccess = { onDismiss() },
                     onFailure = { err ->
                         Log.w("SettingsPlaylists", "M3U liste kaydedilemedi: ${err.javaClass.simpleName}")
-                        errorMessage = "Liste açılamadı. Adresi kontrol et."
+                        // İleti uygulamanın kendi metnidir; ham istisna bu yoldan gelmez
+                        errorMessage = err.message ?: "Liste açılamadı. Adresi kontrol et."
                     }
                 )
             }
@@ -507,7 +530,8 @@ fun PlaylistFormDialog(
                     onSuccess = { onDismiss() },
                     onFailure = { err ->
                         Log.w("SettingsPlaylists", "Liste kaydedilemedi: ${err.javaClass.simpleName}")
-                        errorMessage = "Sunucuya bağlanılamadı. Bilgilerini kontrol et."
+                        // İleti uygulamanın kendi metnidir; ham istisna bu yoldan gelmez
+                        errorMessage = err.message ?: "Sunucuya bağlanılamadı. Bilgilerini kontrol et."
                     }
                 )
             }
@@ -518,7 +542,7 @@ fun PlaylistFormDialog(
 
     Dialog(
         onDismissRequest = { if (!isChecking) onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)
     ) {
         LaunchedEffect(Unit) {
             for (attempt in 0 until 2) {
@@ -526,6 +550,13 @@ fun PlaylistFormDialog(
                 delay(60)
                 if (nameFocusRequester.requestFocusSafely()) break
             }
+        }
+        // Hata düğmeleri aşağı iter; ikisi de görünsün
+        val formScroll = rememberScrollState()
+        LaunchedEffect(errorMessage) {
+            if (errorMessage == null) return@LaunchedEffect
+            withFrameNanos { }
+            formScroll.animateScrollTo(formScroll.maxValue)
         }
         Surface(
             shape = JawShapes.Large,
@@ -539,7 +570,7 @@ fun PlaylistFormDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(formScroll)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -549,22 +580,6 @@ fun PlaylistFormDialog(
                     fontSize = JawText.SectionTitle,
                     fontWeight = FontWeight.Bold
                 )
-
-                if (errorMessage != null) {
-                    Surface(
-                        color = JawColors.Danger.copy(alpha = 0.14f),
-                        shape = JawShapes.Medium,
-                        border = BorderStroke(0.75.dp, JawColors.Danger.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = errorMessage!!,
-                            color = JawColors.TextPrimary,
-                            fontSize = JawText.Secondary,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
 
                 val fieldColors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = JawColors.Accent,
@@ -760,43 +775,78 @@ fun PlaylistFormDialog(
                             .fillMaxWidth()
                     )
 
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("Şifre") },
-                        singleLine = true,
-                        leadingIcon = {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = JawColors.TextSecondary)
-                        },
-                        trailingIcon = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text("Şifre") },
+                            singleLine = true,
+                            leadingIcon = {
+                                Icon(Icons.Default.Lock, contentDescription = null, tint = JawColors.TextSecondary)
+                            },
+                            // Kumanda alanın içindeki düğmeye giremez; TV'de düğme alanın yanındadır
+                            trailingIcon = if (isTv) null else {
+                                {
+                                    SettingsIconActionButton(
+                                        icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                        contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
+                                        onClick = { passwordVisible = !passwordVisible },
+                                        tint = JawColors.TextSecondary,
+                                        modifier = Modifier.padding(end = 4.dp)
+                                    )
+                                }
+                            },
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            colors = fieldColors,
+                            shape = JawShapes.Medium,
+                            keyboardOptions = tvKeyboardOptions(
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Done
+                                )
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { submitSave() }
+                            ),
+                            modifier = Modifier
+                                .tvOpenKeyboardOnOk(exitRight = true)
+                                .weight(1f)
+                        )
+                        if (isTv) {
                             SettingsIconActionButton(
                                 icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
                                 onClick = { passwordVisible = !passwordVisible },
                                 tint = JawColors.TextSecondary,
-                                modifier = Modifier.padding(end = 4.dp)
+                                // Alanın üstündeki etiket payı kadar aşağıda: kutuyla ortalanır
+                                modifier = Modifier.padding(top = 8.dp)
                             )
-                        },
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        colors = fieldColors,
-                        shape = JawShapes.Medium,
-                        keyboardOptions = tvKeyboardOptions(
-                            KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                imeAction = ImeAction.Done
-                            )
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onDone = { submitSave() }
-                        ),
-                        modifier = Modifier
-                            .tvOpenKeyboardOnOk()
-                            .fillMaxWidth()
-                    )
+                        }
+                    }
 
                 }
 
                 Spacer(modifier = Modifier.height(2.dp))
+
+                if (errorMessage != null) {
+                    Surface(
+                        color = JawColors.Danger.copy(alpha = 0.14f),
+                        shape = JawShapes.Medium,
+                        border = BorderStroke(0.75.dp, JawColors.Danger.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = errorMessage!!,
+                            color = JawColors.TextPrimary,
+                            fontSize = JawText.Secondary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -813,7 +863,8 @@ fun PlaylistFormDialog(
                     SettingsActionButton(
                         text = if (isChecking) "Kontrol ediliyor…" else "Kaydet",
                         variant = JawButtonVariant.PRIMARY,
-                        enabled = !isChecking && canSave,
+                        // Kontrol sürerken de etkin: kumanda odağı kaybolmaz, basış isLoading ile yok sayılır
+                        enabled = isChecking || canSave,
                         isLoading = isChecking,
                         onClick = submitSave,
                         modifier = Modifier.weight(1f)

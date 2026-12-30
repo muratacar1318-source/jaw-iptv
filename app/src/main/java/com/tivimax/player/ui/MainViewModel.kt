@@ -32,6 +32,7 @@ import com.tivimax.player.ui.vm.canResumeEpisode
 import com.tivimax.player.ui.vm.containsEpisode
 import com.tivimax.player.ui.vm.continueEpisodes
 import com.tivimax.player.ui.vm.toEpisode
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -103,7 +104,8 @@ enum class SearchFilter(val title: String) {
     ALL("Tümü"),
     LIVE("Canlı TV"),
     MOVIES("Filmler"),
-    SERIES("Diziler")
+    SERIES("Diziler"),
+    PROGRAMS("Programlar")
 }
 
 enum class SyncStepStatus {
@@ -168,6 +170,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val repository = XtreamRepository(application)
     val preferences = UserPreferences(application)
     val playlistRepository = PlaylistRepository(application)
+    val backupManager = com.tivimax.player.data.backup.BackupManager(application)
+
+    /** Ekran kapansa da yarıda kalmaz. Hata metni (BackupException) kullanıcıya gösterilebilir. */
+    suspend fun restoreBackup(text: String): Result<String> = viewModelScope.async {
+        backupManager.import(text).map { summary ->
+            // Öteki liste ve profillerin hatırlatıcıları da kurulsun; etkin olanınkini akış zaten kurar
+            withContext(Dispatchers.Default) {
+                com.tivimax.player.data.reminder.ReminderScheduler.scheduleAll(
+                    getApplication(), preferences.storedProgramReminders()
+                )
+            }
+            // Cihazda hiç liste yoktu: yedekteki etkin liste açılır, içerik iner
+            summary.openPlaylistId?.let { switchPlaylist(it) }
+            summary.message
+        }
+    }.await()
+
+    /** Telefondan kurulum: karekodla açılan sayfadan gelen bilgiler. */
+    val phoneSetup by lazy {
+        com.tivimax.player.ui.transfer.PhoneSetupController(
+            scope = viewModelScope,
+            onAddAccount = { name, server, user, pass -> awaitPlaylist { done -> addPlaylist(name, server, user, pass, done) } },
+            onAddM3u = { name, url, epg -> awaitPlaylist { done -> addM3uPlaylist(name, url, epg, done) } },
+            exportBackup = { backupManager.export() },
+            importBackup = { restoreBackup(it) }
+        )
+    }
+
+    private suspend fun awaitPlaylist(add: ((Result<Playlist>) -> Unit) -> Unit): Result<String> =
+        kotlinx.coroutines.suspendCancellableCoroutine { waiting ->
+            add { result ->
+                val shown = result.fold(
+                    onSuccess = { Result.success("\"${it.name}\" eklendi.") },
+                    onFailure = { Result.failure(Exception(_loginError.value ?: "Liste eklenemedi. Bilgilerini kontrol et.")) }
+                )
+                // Hata telefonda ve kurulum penceresinde gösterilir; altta kalan formda bir daha çıkmasın
+                _loginError.value = null
+                if (waiting.isActive) waiting.resume(shown)
+            }
+        }
     val profileRepository = ProfileRepository(application)
     val playlists: StateFlow<List<Playlist>> = playlistRepository.playlistsFlow
         .distinctUntilChanged()
@@ -187,6 +229,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     val playerManager = TiviPlayerManager(application)
     val autoUpdateManager = com.tivimax.player.data.update.AutoUpdateManager(application)
+    val whatsNew = com.tivimax.player.ui.whatsnew.WhatsNewController(application, viewModelScope)
     val vodPrewarmer = com.tivimax.player.player.VodPrewarmer(
         playerManager = playerManager,
         preferences = preferences,
@@ -283,12 +326,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openNewestMovies() {
+        // Başka yerden "Tümünü gör" ile gelinirken önceden açık kalan süzgeç sonuçları eksiltmesin
+        catalogFilters.movies.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setVodSearchQuery("")
-        loadVodStreams(CatalogGroups.NEWEST)
+        // M3U listede eklenme tarihi yok
+        loadVodStreams(if (activePlaylist.value?.isM3u == true) "all" else CatalogGroups.NEWEST)
         setSelectedHomeTab(HomeTab.MOVIES)
     }
 
     fun openNewestSeries() {
+        catalogFilters.series.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setSeriesSearchQuery("")
         loadSeriesStreams(CatalogGroups.NEWEST)
         setSelectedHomeTab(HomeTab.SERIES)
@@ -303,6 +350,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _loginError = MutableStateFlow<String?>(null)
     val loginError: StateFlow<String?> = _loginError.asStateFlow()
+
+    /** Ayarlar'daki liste formunun hatası, sonra açılan giriş ekranında görünmesin. */
+    fun clearLoginError() {
+        _loginError.value = null
+    }
 
     val userInfo = MutableStateFlow<XtreamUserInfo?>(null)
 
@@ -490,9 +542,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Ana Sayfa Son Eklenen Film ve Dizi Önizlemeleri (Room LIMIT 20 + Yetişkin Filtreli)
     // Bir kez okunur ve elde tutulur (20 kayıt); ana sayfaya her dönüşte tablo yeniden sıralanmaz.
     val recentVodPreview: StateFlow<List<VodStream>> =
-        combine(vodCategories, vodContentFilter) { cats, blocked ->
-            // Kategorisiz listede önizleme gösterilmez
-            if (cats.isEmpty()) null else blocked
+        combine(vodCategories, vodContentFilter, activePlaylist.map { it?.isM3u == true }) { cats, blocked, isM3u ->
+            // Kategorisiz listede önizleme gösterilmez; M3U listede eklenme tarihi olmadığı için raf rastgele dolardı
+            if (cats.isEmpty() || isM3u) null else blocked
         }
             .distinctUntilChanged()
             .flatMapLatest { blocked ->
@@ -629,6 +681,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val isNewContentVisible: StateFlow<Boolean> get() = newContent.isVisible
 
+    /** "Sana özel" önerileri ve detaydaki "Benzerleri". */
+    val recommendations = com.tivimax.player.ui.vm.RecommendationController(
+        scope = viewModelScope,
+        repository = repository,
+        preferences = preferences,
+        movieFilter = vodContentFilter,
+        seriesFilter = seriesContentFilter
+    )
+
+    /** İzlenen ve favori dizilere gelen yeni bölümler. */
+    val seriesFollow = com.tivimax.player.ui.vm.SeriesFollowController(
+        scope = viewModelScope, repository = repository, preferences = preferences, seriesFilter = seriesContentFilter
+    )
+    private var seriesFollowJob: Job? = null
+
     /** TV'de kanal sıralama ekranı açık mı? Yeni içerik kartı o sırada odağı almaz. */
     val isArrangingChannels = MutableStateFlow(false)
 
@@ -676,7 +743,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         allowedSeriesCategoryIds = { visibleSeriesCategories.value.map { it.categoryId }.toSet() },
         blockedLiveCategoryIds = { blockedLiveCategoryIds.value },
         blockedVodCategoryIds = { blockedVodCategoryIds.value },
-        blockedSeriesCategoryIds = { blockedSeriesCategoryIds.value }
+        blockedSeriesCategoryIds = { blockedSeriesCategoryIds.value },
+        searchPrograms = { programDiscovery.search(it) }
     )
 
     val universalSearchQuery: MutableStateFlow<String> get() = universalSearch.searchQuery
@@ -685,6 +753,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val universalLiveResults: MutableStateFlow<List<LiveStream>> get() = universalSearch.liveResults
     val universalVodResults: MutableStateFlow<List<VodStream>> get() = universalSearch.vodResults
     val universalSeriesResults: MutableStateFlow<List<SeriesStream>> get() = universalSearch.seriesResults
+    val universalProgramResults: MutableStateFlow<List<com.tivimax.player.ui.vm.ProgramResult>> get() = universalSearch.programResults
     val recentSearches: StateFlow<List<String>> get() = universalSearch.recentSearches
 
     fun setUniversalSearchQuery(query: String) = universalSearch.setQuery(query)
@@ -824,6 +893,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allLiveStreams: StateFlow<List<LiveStream>> = liveSnapshot
         .map { it?.streams.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Program arama ve "Şimdi yayında" rafı. */
+    val programDiscovery: com.tivimax.player.ui.vm.ProgramDiscoveryController = com.tivimax.player.ui.vm.ProgramDiscoveryController(
+        scope = viewModelScope,
+        repository = repository,
+        favorites = favoriteLiveStreams,
+        recents = recentChannels,
+        allChannels = allLiveStreams,
+        contentFilter = liveContentFilter
+    )
 
     /**
      * [db] için süzülmüş bütün kanallar; henüz okunmadıysa null. Süzgeç değiştiğinde eski süzgeçle hazırlanmış
@@ -1137,6 +1216,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // G-034: Izgara/şerit kaydırma konumları (detaydan dönünce aynı yere dönmek için); liste değişince sıfırlanır.
     val catalogPositions = com.tivimax.player.ui.vm.CatalogPositionStore()
+    val catalogFilters = com.tivimax.player.ui.catalog.CatalogFilterStore()
 
     // G-060: Toplu program rehberi (XMLTV) arka planda indirilir; arayüzü bekletmez, aynı anda tek indirme.
     private val epgRepository = com.tivimax.player.data.epg.EpgRepository(application, repository, preferences)
@@ -1706,7 +1786,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val episode = currentPlayingEpisode.value?.first?.takeIf { it.id.toIntOrNull() == player.streamId }
                     // seriesInfoCache yalnız ana iş parçacığında okunur; bu toplayıcı ana iş parçacığında çalışır.
                     val seriesId = episode?.let { ep ->
-                        seriesInfoCache.entries.firstOrNull { (_, info) ->
+                        // "Devam et" kartından açılan bölümde dizi bilgisi henüz gelmemiş olabilir
+                        currentEpisodeSeriesId ?: seriesInfoCache.entries.firstOrNull { (_, info) ->
                             info.episodes?.values?.any { list -> list.any { it.id == ep.id } } == true
                         }?.key
                     }
@@ -1867,6 +1948,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val activePl = playlistRepository.getActivePlaylist()
+            whatsNew.check(hadPlaylist = activePl != null)
 
             if (activePl != null) {
                 // G-076: 2+ profil varsa ve "Açılışta profil sor" açıksa ana ekrandan önce "Kim izliyor?" gösterilir.
@@ -1914,6 +1996,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun resetSessionState() {
+        seriesFollowJob?.cancel()
         tvZapJob?.cancel()
         zapper.cancelPendingZap()
         detachMiniPlayer()
@@ -1946,6 +2029,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         pastProgramsLoadedFrom.clear()
         catchupSession.value = null
         catalogPositions.clear()
+        catalogFilters.clear()
         lastSelectedSeasonBySeries.clear()
         returnToEpisode = null
 
@@ -1986,6 +2070,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         universalLiveResults.value = emptyList()
         universalVodResults.value = emptyList()
         universalSeriesResults.value = emptyList()
+        universalProgramResults.value = emptyList()
         isUniversalSearching.value = false
 
         userInfo.value = null
@@ -2029,6 +2114,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 2. Senkron/arama/EPG iptal et ve bellekteki tüm liste verisini sıfırla
                 cancelPlaylistSync()
                 resetSessionState()
+
+                // Önceki listenin hatası ya da "Durdur" kararı yeni listenin güncellemesini bekletmesin
+                if (previousActive?.id != targetPlaylist.id) {
+                    autoSyncFailedAtMs = 0L
+                    autoSyncFailures = 0
+                    autoSyncStoppedByUser = false
+                }
 
                 // 3. Aktif listeyi değiştir
                 playlistRepository.setActive(targetPlaylist.id)
@@ -2528,17 +2620,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Oynatma yüzünden yarım kalan otomatik güncellemenin listesi ve kaldığı adım. */
     private var autoSyncResume: Pair<String, Int>? = null
     private var autoSyncFailedAtMs = 0L
+    private var autoSyncFailures = 0
+
+    /** Kullanıcı "Durdur" dedi: en uzun bekleme uygulanır, uygulamaya yeniden girmek de kısaltmaz. */
+    private var autoSyncStoppedByUser = false
+
+    /** Süresi iyice geçmiş otomatik güncelleme sürüyor: film ya da dizi açılsa da durdurulmaz. */
+    private var isAutoSyncOverdue = false
+
+    /** Uygulamaya her girişte (açılış ya da arka plandan dönüş) artar. */
+    private val appEntries = MutableStateFlow(0)
+
+    /** Uygulama ekrana geldi: zamanı geçen liste, sıradaki periyodik denetim beklenmeden güncellenir. */
+    fun onAppEntered() {
+        val waited = SystemClock.elapsedRealtime() - autoSyncFailedAtMs
+        if (!autoSyncStoppedByUser && waited >= PlaylistAutoUpdate.RETRY_ON_ENTRY_MS) autoSyncFailedAtMs = 0L
+        appEntries.update { it + 1 }
+    }
 
     val playlistAutoUpdateHours = preferences.playlistAutoUpdateHoursFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, PlaylistAutoUpdate.DEFAULT_HOURS)
 
     init {
         viewModelScope.launch {
-            kotlinx.coroutines.delay(PlaylistAutoUpdate.FIRST_CHECK_DELAY_MS)
             while (true) {
+                kotlinx.coroutines.delay(PlaylistAutoUpdate.CHECK_INTERVAL_MS)
                 autoUpdatePlaylistIfDue()
                 refreshEpgIfStale()
-                kotlinx.coroutines.delay(PlaylistAutoUpdate.CHECK_INTERVAL_MS)
+            }
+        }
+        // Periyodik denetim cihaz uyurken ilerlemez; uygulamaya girince, liste değişince ve oynatıcıdan çıkınca ayrıca bakılır
+        viewModelScope.launch {
+            combine(appEntries, _currentScreen, activePlaylist.map { it?.id }, _isLoggedIn) { entry, screen, id, loggedIn ->
+                listOf(entry, screen, id, loggedIn)
+            }.distinctUntilChanged().collectLatest {
+                kotlinx.coroutines.delay(PlaylistAutoUpdate.ENTRY_CHECK_DELAY_MS)
+                autoUpdatePlaylistIfDue()
+                refreshEpgIfStale()
             }
         }
     }
@@ -2547,11 +2665,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.setPlaylistAutoUpdateHours(hours)
             autoSyncFailedAtMs = 0L
+            autoSyncStoppedByUser = false
             autoUpdatePlaylistIfDue()
         }
     }
 
-    /** Uygulama önde, oynatıcı ekranı kapalı ve başka güncelleme yokken zamanı gelen listeyi sessizce yeniler. */
+    /** Uygulama önde ve başka güncelleme yokken zamanı gelen listeyi sessizce yeniler; izlerken yalnız iyice gecikmişse. */
     private suspend fun autoUpdatePlaylistIfDue() {
         val hours = preferences.playlistAutoUpdateHoursFlow.first()
         val active = playlistRepository.getActivePlaylist() ?: return
@@ -2561,17 +2680,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val now = System.currentTimeMillis()
         if (!PlaylistAutoUpdate.isDue(lastMs, hours, now)) return
         if (autoSyncFailedAtMs > 0L &&
-            SystemClock.elapsedRealtime() - autoSyncFailedAtMs < PlaylistAutoUpdate.RETRY_AFTER_FAILURE_MS
+            SystemClock.elapsedRealtime() - autoSyncFailedAtMs <
+            PlaylistAutoUpdate.retryWaitMs(if (autoSyncStoppedByUser) Int.MAX_VALUE else autoSyncFailures)
         ) return
+        val overdue = PlaylistAutoUpdate.isOverdue(lastMs, hours, now)
         val screen = _currentScreen.value
         val screenAllows = screen is Screen.Home || screen is Screen.Search ||
-            screen is Screen.VodDetail || screen is Screen.SeriesDetail
+            screen is Screen.VodDetail || screen is Screen.SeriesDetail || (screen is Screen.Player && overdue)
         if (!screenAllows || playerManager.isDualViewActive.value) return
         if (!com.tivimax.player.data.reminder.ReminderEvents.isForeground) return
         if (syncJob?.isActive == true || _isSwitchingPlaylist.value) return
         // TV'de tam ekran yayın ana ekranın içinde oynar; izlerken takılmasın diye ertelenir, ama sonsuza dek değil
-        if (isWatchingFullscreen() && !PlaylistAutoUpdate.isOverdue(lastMs, hours, now)) return
+        if (isWatchingFullscreen() && !overdue) return
         val fromStep = autoSyncResume?.takeIf { it.first == active.id }?.second ?: 1
+        isAutoSyncOverdue = overdue
         startPlaylistSync(fromStep = fromStep, background = true, automatic = true)
     }
 
@@ -2580,6 +2702,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         preferences.setPlaylistFullSyncMs(System.currentTimeMillis(), playlistId)
         autoSyncResume = null
         autoSyncFailedAtMs = 0L
+        autoSyncFailures = 0
+        autoSyncStoppedByUser = false
     }
 
     /** G-029: Ana ekran şeridi için durum. */
@@ -2620,6 +2744,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         cancelPlaylistSync()
         canResumePlaylistUpdate.value = wasRunning
         autoSyncFailedAtMs = SystemClock.elapsedRealtime()
+        autoSyncStoppedByUser = true
     }
 
     /** Durdu ya da hata verdi bilgisi ekranda takılı kalmasın. */
@@ -2632,9 +2757,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** G-029: Oynatma başlarken çağrılır. Arka plan güncellemesi sürüyorsa durdurur. */
-    private fun stopBackgroundSyncForPlayback() {
+    /**
+     * G-029: Oynatma başlarken çağrılır. Arka plan güncellemesi sürüyorsa durdurur.
+     * Otomatik güncelleme canlı kanal ([live]) açılınca sürer: önizleme ve kanal gezme her seferinde durdurursa liste hiç
+     * yenilenmez. Film ve dizide durur, ama iyice gecikmişse orada da sürer.
+     */
+    private fun stopBackgroundSyncForPlayback(live: Boolean = false) {
         if (isBackgroundSyncRun && syncJob?.isActive == true) {
+            if (isAutoSyncRun && (live || isAutoSyncOverdue)) return
             syncJob?.cancel()
             syncJob = null
             isBackgroundSyncRun = false
@@ -2871,6 +3001,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             universalLiveResults.value = emptyList()
             universalVodResults.value = emptyList()
             universalSeriesResults.value = emptyList()
+            universalProgramResults.value = emptyList()
             val activeUniversalQuery = universalSearchQuery.value
             if (activeUniversalQuery.isNotBlank()) {
                 setUniversalSearchQuery(activeUniversalQuery)
@@ -2883,6 +3014,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             markFullSyncDone(targetPlaylistId)
             epgPending.set(false)
             scheduleEpgSync(userRequested = !automatic)
+            // Ayrı iştir: bölümlere bakılırken güncelleme "sürüyor" görünmesin
+            seriesFollowJob?.cancel()
+            seriesFollowJob = viewModelScope.launch { seriesFollow.checkAfterSync(targetPlaylistId) }
             if (background) {
                 loadAccountContentCounts()
             } else {
@@ -3037,12 +3171,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else if (!epgDownloadEnabled.value) {
             "Program rehberi indirme kapalı"
         } else {
-            val ok = try {
+            var ok = try {
                 epgRepository.syncIfNeeded(force = true, xmltvUrl = current.epgUrl)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w("MainViewModel", "M3U program rehberi indirilemedi (${e.javaClass.simpleName})")
                 false
+            }
+            // Kayıtlı rehber adresi eskimiş olabilir (şifre ya da sağlayıcı değişti): listenin şimdiki adresi denenir.
+            // Kayıt değiştirilmez; kullanıcının yazdığı adres geçici bir hatada kaybolmasın
+            if (!ok && discovered.isNotEmpty() && discovered != current.epgUrl) {
+                ok = try {
+                    epgRepository.syncIfNeeded(force = true, xmltvUrl = discovered)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("MainViewModel", "Listedeki program rehberi indirilemedi (${e.javaClass.simpleName})")
+                    false
+                }
             }
             if (ok) {
                 epgCache.refreshFromDatabase()
@@ -3060,6 +3205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         universalLiveResults.value = emptyList()
         universalVodResults.value = emptyList()
         universalSeriesResults.value = emptyList()
+        universalProgramResults.value = emptyList()
         val activeUniversalQuery = universalSearchQuery.value
         if (activeUniversalQuery.isNotBlank()) {
             setUniversalSearchQuery(activeUniversalQuery)
@@ -3134,6 +3280,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 isAutoSyncRun = false
                 autoSyncResume = null
                 autoSyncFailedAtMs = SystemClock.elapsedRealtime()
+                autoSyncFailures++
+                autoSyncStoppedByUser = false
+                // Şerit çıkmaz ama Ayarlar'daki liste satırı nedenini yazar ve kaldığı yerden sürdürmeyi önerir
+                canResumePlaylistUpdate.value = true
             } else {
                 hideBannerLater(BackgroundSyncStatus.FAILED)
             }
@@ -3468,12 +3618,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun searchAcrossAllVod(query: String) {
+        catalogFilters.movies.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setVodSearchQuery(query)
         loadVodStreams("all")
         selectedHomeTab.value = HomeTab.MOVIES
     }
 
     fun searchAcrossAllSeries(query: String) {
+        catalogFilters.series.value = com.tivimax.player.ui.catalog.CatalogFilter()
         setSeriesSearchQuery(query)
         loadSeriesStreams("all")
         selectedHomeTab.value = HomeTab.SERIES
@@ -3491,6 +3643,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         seriesDetailJob = viewModelScope.launch {
             repository.getSeriesInfo(series.seriesId)
                 .onSuccess { info ->
+                    seriesFollow.markSeen(series.seriesId, info)
                     seriesInfoCache[series.seriesId] = info
                     if (isOpenOrBehind { (it as? Screen.SeriesDetail)?.seriesStream?.seriesId == series.seriesId }) {
                         currentSeriesInfo.value = info
@@ -3756,7 +3909,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         tvZapJob?.cancel()
         zapper.cancelPendingZap()
         playJob?.cancel()
-        stopBackgroundSyncForPlayback()
+        stopBackgroundSyncForPlayback(live = true)
         val t0 = SystemClock.elapsedRealtime()
         if (BuildConfig.DEBUG) {
             Log.d(TAG_TIMING, "[+0ms] MainViewModel.playLiveChannel: Başladı. streamId=${channel.streamId}, name='${channel.name}'")
@@ -4110,7 +4263,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startDualView(channel: LiveStream) {
-        stopBackgroundSyncForPlayback()
+        stopBackgroundSyncForPlayback(live = true)
         val preferHls = streamFormat.value == "HLS"
         val urls = if (!channel.directSource.isNullOrBlank()) {
             listOf(channel.directSource)
@@ -4264,6 +4417,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Bölümün dizisini kaydeder; ana sayfa "Devam et" rafı bölümü uygulama kapanıp açıldıktan sonra da bulur. */
     private fun saveEpisodeRef(episode: SeriesEpisode) {
         val seriesId = currentEpisodeSeriesId ?: return
+        seriesFollow.markSeen(seriesId)
         val streamId = episode.id.toIntOrNull() ?: return
         val ref = EpisodeRef(
             episodeId = episode.id,

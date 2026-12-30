@@ -120,6 +120,21 @@ internal fun parseEpisodeRefs(gson: Gson, json: String): Map<String, EpisodeRef>
     emptyMap()
 }
 
+/** Bozuk kayıtta boş harita döner; okunamayan satır atlanır. */
+internal fun parseSeriesFollow(gson: Gson, json: String): Map<Int, SeriesFollowEntry> = try {
+    val type = object : TypeToken<Map<String, SeriesFollowEntry?>>() {}.type
+    val raw: Map<String, SeriesFollowEntry?>? = if (json.isBlank()) null else gson.fromJson(json, type)
+    val entries = LinkedHashMap<Int, SeriesFollowEntry>()
+    raw.orEmpty().forEach { (key, entry) ->
+        val id = key.toIntOrNull()
+        if (id != null && entry != null) entries[id] = entry
+    }
+    entries
+} catch (e: Exception) {
+    logSilentFailure("Dizi takibi verisi okunamadı", e)
+    emptyMap()
+}
+
 class UserPreferences(private val context: Context) {
 
     private val gson = Gson()
@@ -159,6 +174,8 @@ class UserPreferences(private val context: Context) {
         private const val NEW_CONTENT_BASE = "new_content_json"
         val KEY_SHOW_NEW_CONTENT = booleanPreferencesKey("show_new_content")
         val KEY_SORT_CATEGORIES_BY_NAME = booleanPreferencesKey("sort_categories_by_name")
+
+        private const val SERIES_FOLLOW_BASE = "series_follow_json"
 
         private const val REMINDERS_BASE = "program_reminders_json"
 
@@ -794,13 +811,20 @@ class UserPreferences(private val context: Context) {
 
     /**
      * Listenin adresi ya da hesabı değişti: ilk gelecek kategoriler yeni sayılmaz. [isOtherProvider] ise eski
-     * sağlayıcının kategorilerine verilen adlar da silinir; numaralar yeni sağlayıcıda başka kategorilere aittir.
+     * sağlayıcının kategorilerine verilen adlar, gizleme ve sabitleme de silinir; numaralar yeni sağlayıcıda başka
+     * kategorilere aittir. (+18 kategoriler ada göre bulunur, bundan etkilenmez.)
      */
     suspend fun restartSeenCategories(playlistId: String, isOtherProvider: Boolean) {
         context.appDataStore.edit { prefs ->
             prefs[stringSetPreferencesKey(keyFor(SEEN_CATEGORIES_BASE, playlistId))] = SeenCategories.restarted
             prefs.remove(stringSetPreferencesKey(keyFor(NEW_CATEGORIES_BASE, playlistId)))
-            if (isOtherProvider) prefs.remove(stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, playlistId)))
+            if (isOtherProvider) {
+                prefs.remove(stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, playlistId)))
+                prefs.remove(stringSetPreferencesKey(keyFor("locked_categories", playlistId)))
+                prefs.profileKeys("pinned_categories", playlistId).forEach { prefs.remove(stringSetPreferencesKey(it)) }
+                // Dizi numaraları da başka dizilere aittir; eski bölüm sayılarıyla karşılaştırılmaz
+                prefs.profileKeys(SERIES_FOLLOW_BASE, playlistId).forEach { prefs.remove(stringPreferencesKey(it)) }
+            }
         }
     }
 
@@ -942,6 +966,30 @@ class UserPreferences(private val context: Context) {
     } catch (e: Exception) {
         logSilentFailure("Yeni içerik verisi okunamadı", e)
         NewContentRecord()
+    }
+
+    // ===== Dizi takibi: dizi başına bilinen son bölüm (liste + profil başına) =====
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val seriesFollowFlow: Flow<Map<Int, SeriesFollowEntry>> = personalIdsFlow.flatMapLatest { (id, pid) ->
+        val key = stringPreferencesKey(personalKey(SERIES_FOLLOW_BASE, id, pid))
+        context.appDataStore.data.map { it[key].orEmpty() }.distinctUntilChanged().map { parseSeriesFollow(gson, it) }
+    }.flowOn(Dispatchers.Default)
+
+    /** Kaydı tek yazmada değiştirir ve yeni hâlini döner. */
+    suspend fun updateSeriesFollow(
+        playlistId: String,
+        profileId: String,
+        change: (Map<Int, SeriesFollowEntry>) -> Map<Int, SeriesFollowEntry>
+    ): Map<Int, SeriesFollowEntry> {
+        val key = stringPreferencesKey(personalKey(SERIES_FOLLOW_BASE, playlistId, profileId))
+        var result = emptyMap<Int, SeriesFollowEntry>()
+        context.appDataStore.edit { prefs ->
+            val before = parseSeriesFollow(gson, prefs[key].orEmpty())
+            result = SeriesFollow.trimmed(change(before))
+            if (result != before) prefs[key] = gson.toJson(result)
+        }
+        return result
     }
 
     val showNewContentFlow: Flow<Boolean> = context.appDataStore.data.map { it[KEY_SHOW_NEW_CONTENT] ?: true }
@@ -1138,7 +1186,7 @@ class UserPreferences(private val context: Context) {
     }
 
     /**
-     * Kategori kimliği değişince ([renamed]: eski -> yeni) gizleme ve sabitleme seçimlerini yeni kimliğe de uygular.
+     * Film kategorisinin kimliği değişince ([renamed]: eski -> yeni) gizleme, sabitleme ve verilen adı yeni kimliğe de uygular.
      * Eski kimlik silinmez: aynı adlı kanal kategorisi onu kullanmayı sürdürür. Gizlenen yeni kimlikleri döner.
      */
     suspend fun copyCategoryChoices(renamed: Map<String, String>, playlistId: String): Set<String> {
@@ -1148,6 +1196,12 @@ class UserPreferences(private val context: Context) {
             keys.map { stringSetPreferencesKey(it) }.forEach { key ->
                 prefs[key]?.let { chosen -> prefs[key] = chosen + chosen.mapNotNull { renamed[it] } }
             }
+            val namesKey = stringPreferencesKey(keyFor(CATEGORY_NAMES_BASE, playlistId))
+            val names = parseCategoryNames(prefs[namesKey].orEmpty())
+            val moved = renamed.mapNotNull { (old, new) ->
+                names[CategoryKind.MOVIE.nameKey(old)]?.let { CategoryKind.MOVIE.nameKey(new) to it }
+            }
+            if (moved.isNotEmpty()) prefs[namesKey] = gson.toJson(names + moved)
             val locked = prefs[stringSetPreferencesKey(keyFor("locked_categories", playlistId))].orEmpty()
             hidden = renamed.values.filterTo(HashSet()) { it in locked }
         }
@@ -1446,7 +1500,7 @@ class UserPreferences(private val context: Context) {
             "recent_searches_json",
             REMINDERS_BASE,
             "live_channel_groups_json", "favorite_live_order_json", // G-081
-            "last_played_stream_id", NEW_CONTENT_BASE, SEEN_CATEGORIES_BASE, NEW_CATEGORIES_BASE, CATEGORY_NAMES_BASE,
+            "last_played_stream_id", NEW_CONTENT_BASE, SERIES_FOLLOW_BASE, SEEN_CATEGORIES_BASE, NEW_CATEGORIES_BASE, CATEGORY_NAMES_BASE,
             "is_playlist_synced", "last_sync_timestamp", "epg_last_sync", "epg_last_failure", "playlist_full_sync",
             "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at"
         )

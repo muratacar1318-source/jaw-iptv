@@ -328,6 +328,9 @@ fun PlayerScreen(
     val configuration = LocalConfiguration.current
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
+    // Dikey telefonda üst satırda başlığa yer kalmaz; başlık altındaki ikinci satıra iner
+    val isPhonePortrait = isPortrait && !isTvDevice && configuration.smallestScreenWidthDp < 600
+
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubPosition by remember { mutableFloatStateOf(0f) }
     var optimisticSeekPosition by remember { mutableStateOf<Long?>(null) }
@@ -494,6 +497,16 @@ fun PlayerScreen(
             showSleepTimerDialog || showNumericKeypad || showChannelDrawer ||
             showOverlayGuide || showEpisodesDrawer || showDualViewPicker ||
             showCategoryManagementDialog
+    // Panel ya da hata kutusu açıkken üstündeki kaydırma filmi sarmasın. Hareketin ortasında kapanan dinleyici
+    // "bitti" haberi vermez; yarım kalan sarma burada temizlenir.
+    val isDragBlocked = isControlsLocked || anyOverlayOpen || hasPlaybackError
+    LaunchedEffect(isDragBlocked) {
+        if (isDragBlocked) {
+            gestureScrubActive = false
+            dragStartOffset = null
+            dragDirection = null
+        }
+    }
     LaunchedEffect(anyOverlayOpen) {
         if (!anyOverlayOpen) {
             if (viewModel.currentScreen.value is Screen.Player || viewModel.isVideoFullscreen.value) {
@@ -1425,10 +1438,12 @@ fun PlayerScreen(
                     }
                 )
             }
-            .pointerInput(isControlsLocked) {
-                if (!isControlsLocked) {
+            .pointerInput(isDragBlocked) {
+                if (!isDragBlocked) {
+                    var totalDrag = androidx.compose.ui.geometry.Offset.Zero
                     detectDragGestures(
                         onDragStart = { offset ->
+                            totalDrag = androidx.compose.ui.geometry.Offset.Zero
                             registerInteraction()
                             dragStartOffset = offset
                             dragDirection = null
@@ -1458,8 +1473,10 @@ fun PlayerScreen(
                             val start = dragStartOffset ?: return@detectDragGestures
 
                             if (dragDirection == null) {
-                                val dx = kotlin.math.abs(dragAmount.x)
-                                val dy = kotlin.math.abs(dragAmount.y)
+                                // Yavaş kaydırmada tek olayın yolu birkaç pikseldir; yön toplam yoldan anlaşılır
+                                totalDrag += dragAmount
+                                val dx = kotlin.math.abs(totalDrag.x)
+                                val dy = kotlin.math.abs(totalDrag.y)
                                 if (dx > 10f || dy > 10f) {
                                     dragDirection = if (dx > dy && !isLive && duration > 0) {
                                         "horizontal"
@@ -1780,46 +1797,10 @@ fun PlayerScreen(
                                 )
                             )
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .displayCutoutPadding()
-                                .padding(
-                                    start = if (isPortrait) 10.dp else 22.dp,
-                                    end = if (isPortrait) 10.dp else 22.dp,
-                                    top = if (isPortrait) 18.dp else 14.dp,
-                                    bottom = if (isPortrait) 18.dp else 28.dp
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            // Sol: Çerçevesiz sade geri düğmesi
-                            TiviTopCircleButton(
-                                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Geri",
-                                size = if (isPortrait) 38.dp else 42.dp,
-                                onClick = {
-                                    if (!isLive) {
-                                        val pos = playerManager.currentPosition.value
-                                        if (pos > 0) {
-                                            viewModel.saveWatchProgress(streamId, pos, playerManager.duration.value)
-                                        }
-                                        playerManager.release()
-                                    } else {
-                                        val curChan = allLiveStreams.firstOrNull { it.streamId == streamId } ?: lastPlayedLiveChannel
-                                        if (curChan != null) {
-                                            viewModel.activePreviewChannel.value = curChan
-                                        }
-                                    }
-                                    onBack()
-                                }
-                            )
-
+                        val titleBlock: @Composable (Modifier) -> Unit = { titleModifier ->
                             // Orta: Sade kalın başlık + dizi alt başlığı (kutusuz, rozetsiz)
                             Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = if (isPortrait) 10.dp else 14.dp),
+                                modifier = titleModifier,
                                 horizontalAlignment = Alignment.Start
                             ) {
                                 if (!isLive) {
@@ -1889,188 +1870,250 @@ fun PlayerScreen(
                                     }
                                 }
                             }
-
-                            // Sağ Üst: Canlı saat (HH:mm) + kompakt çerçevesiz yuvarlak yardımcı düğmeler (Uyku, Küçük pencere, Döndür, Kilit, Ayarlar)
+                        }
+                        val backToLiveButton: @Composable () -> Unit = {
+                            if (isCatchup) {
+                                var isBackToLiveFocused by remember { mutableStateOf(false) }
+                                Surface(
+                                    shape = JawShapes.Pill,
+                                    color = if (isBackToLiveFocused) JawColors.Accent else Color.White.copy(alpha = 0.12f),
+                                    modifier = Modifier
+                                        .height(if (isPortrait) 34.dp else 38.dp)
+                                        .dpadFocusable(
+                                            shape = JawShapes.Pill,
+                                            drawFocusBorder = false,
+                                            onClick = { viewModel.returnToLiveFromCatchup() },
+                                            onFocusStateChange = { focused ->
+                                                isBackToLiveFocused = focused
+                                                if (focused) registerInteraction()
+                                            }
+                                        )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(JawColors.Live)
+                                        )
+                                        Text(
+                                            text = "Canlıya dön",
+                                            color = if (isBackToLiveFocused) JawColors.OnAccent else Color.White,
+                                            fontSize = JawText.Caption,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .displayCutoutPadding()
+                                .padding(
+                                    start = if (isPortrait) 10.dp else 22.dp,
+                                    end = if (isPortrait) 10.dp else 22.dp,
+                                    top = if (isPortrait) 18.dp else 14.dp,
+                                    bottom = if (isPortrait) 18.dp else 28.dp
+                                )
+                        ) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(if (isPortrait) 4.dp else 6.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                if (isCatchup) {
-                                    var isBackToLiveFocused by remember { mutableStateOf(false) }
-                                    Surface(
-                                        shape = JawShapes.Pill,
-                                        color = if (isBackToLiveFocused) JawColors.Accent else Color.White.copy(alpha = 0.12f),
-                                        modifier = Modifier
-                                            .height(if (isPortrait) 34.dp else 38.dp)
-                                            .dpadFocusable(
-                                                shape = JawShapes.Pill,
-                                                drawFocusBorder = false,
-                                                onClick = { viewModel.returnToLiveFromCatchup() },
-                                                onFocusStateChange = { focused ->
-                                                    isBackToLiveFocused = focused
-                                                    if (focused) registerInteraction()
-                                                }
-                                            )
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(JawColors.Live)
-                                            )
-                                            Text(
-                                                text = "Canlıya dön",
-                                                color = if (isBackToLiveFocused) JawColors.OnAccent else Color.White,
-                                                fontSize = JawText.Caption,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (currentTimeText.isNotBlank()) {
-                                    Text(
-                                        text = currentTimeText,
-                                        color = Color.White.copy(alpha = 0.92f),
-                                        fontSize = if (isPortrait) JawText.Secondary else JawText.BodyProminent,
-                                        fontWeight = FontWeight.SemiBold,
-                                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                        modifier = Modifier.padding(end = if (isPortrait) 4.dp else 8.dp)
-                                    )
-                                }
-
-                                // TV'ye yansıt (yalnız telefon/tablet ve Cast kullanılabilirse)
-                                if (!isTvDevice && isCastAvailable) {
-                                    CastRouteButton()
-                                }
-
-                                if (sleepTimerSeconds != null) {
-                                    var isTimerFocused by remember { mutableStateOf(false) }
-                                    Surface(
-                                        shape = JawShapes.Pill,
-                                        color = if (isTimerFocused) JawColors.Accent else Color.White.copy(alpha = 0.12f),
-                                        modifier = Modifier
-                                            .height(if (isPortrait) 34.dp else 38.dp)
-                                            .dpadFocusable(
-                                                shape = JawShapes.Pill,
-                                                drawFocusBorder = false,
-                                                onClick = { showSleepTimerDialog = true },
-                                                onFocusStateChange = { focused ->
-                                                    isTimerFocused = focused
-                                                    if (focused) registerInteraction()
-                                                }
-                                            )
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Bedtime,
-                                                contentDescription = "Uyku zamanlayıcısı",
-                                                tint = if (isTimerFocused) JawColors.OnAccent else JawColors.Accent,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Text(
-                                                text = "${(sleepTimerSeconds!! + 59) / 60} dk",
-                                                color = if (isTimerFocused) JawColors.OnAccent else Color.White,
-                                                fontSize = JawText.Caption,
-                                                fontWeight = FontWeight.Bold,
-                                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    TiviTopCircleButton(
-                                        icon = Icons.Default.Bedtime,
-                                        contentDescription = "Uyku zamanlayıcısı",
-                                        size = if (isPortrait) 36.dp else 40.dp,
-                                        onClick = { showSleepTimerDialog = true }
-                                    )
-                                }
-
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity != null && !isTvDevice) {
-                                    TiviTopCircleButton(
-                                        icon = Icons.Default.PictureInPictureAlt,
-                                        contentDescription = "Küçük pencere",
-                                        size = if (isPortrait) 36.dp else 40.dp,
-                                        onClick = {
-                                            try {
-                                                val rational = MainActivity.calculatePipAspectRatio(playerManager.player)
-                                                val builder = PictureInPictureParams.Builder()
-                                                    .setAspectRatio(rational)
-                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                                    playerViewRef?.let { view ->
-                                                        val rect = android.graphics.Rect()
-                                                        view.getGlobalVisibleRect(rect)
-                                                        if (!rect.isEmpty) {
-                                                            builder.setSourceRectHint(rect)
-                                                        }
-                                                    }
-                                                }
-                                                val action = MainActivity.createPipPlayPauseAction(activity, showsPause)
-                                                if (action != null) {
-                                                    builder.setActions(listOf(action))
-                                                }
-                                                activity.enterPictureInPictureMode(builder.build())
-                                            } catch (_: Throwable) {
-                                                // Desteklemeyen cihazlarda yok say
+                                // Sol: Çerçevesiz sade geri düğmesi
+                                TiviTopCircleButton(
+                                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Geri",
+                                    size = if (isPortrait) 38.dp else 42.dp,
+                                    onClick = {
+                                        if (!isLive) {
+                                            val pos = playerManager.currentPosition.value
+                                            if (pos > 0) {
+                                                viewModel.saveWatchProgress(streamId, pos, playerManager.duration.value)
+                                            }
+                                            playerManager.release()
+                                        } else {
+                                            val curChan = allLiveStreams.firstOrNull { it.streamId == streamId } ?: lastPlayedLiveChannel
+                                            if (curChan != null) {
+                                                viewModel.activePreviewChannel.value = curChan
                                             }
                                         }
-                                    )
-                                }
-
-                                // Telefon modunda tek dokunuşla "Döndür" (yatay <-> dikey)
-                                // Android 16, geniş ekranda (katlanır, tablet) yön isteğini yok sayar; düğme orada gösterilmez
-                                val ignoresOrientation = Build.VERSION.SDK_INT >= 36 && configuration.smallestScreenWidthDp >= 600
-                                if (deviceMode == DeviceMode.PHONE && orientationManager != null && !ignoresOrientation) {
-                                    TiviTopCircleButton(
-                                        icon = Icons.Default.ScreenRotation,
-                                        contentDescription = "Döndür",
-                                        size = if (isPortrait) 36.dp else 40.dp,
-                                        onClick = {
-                                            orientationManager.rotatePhonePlayer(
-                                                viewModel.currentScreen.value,
-                                                deviceMode
-                                            )
-                                            registerInteraction()
-                                        }
-                                    )
-                                }
-
-                                TiviTopCircleButton(
-                                    icon = if (isControlsLocked) Icons.Default.Lock else Icons.Default.LockOpen,
-                                    contentDescription = "Ekran kilidi",
-                                    isActive = isControlsLocked,
-                                    size = if (isPortrait) 36.dp else 40.dp,
-                                    onClick = {
-                                        val lockNow = !viewModel.playerControlsLocked.value
-                                        viewModel.playerControlsLocked.value = lockNow
-                                        if (!lockNow) {
-                                            showLockBanner = false
-                                            showInfoBanner("Ekran kilidi açıldı")
-                                        } else {
-                                            showLockBanner = true
-                                        }
-                                    },
-                                    modifier = Modifier.focusRequester(lockButtonFocusRequester)
-                                )
-
-                                TiviTopCircleButton(
-                                    icon = Icons.Default.Settings,
-                                    contentDescription = "Ayarlar",
-                                    size = if (isPortrait) 36.dp else 40.dp,
-                                    onClick = {
-                                        settingsInitialTab = SettingsTab.AUDIO
-                                        showSettingsPanel = true
+                                        onBack()
                                     }
                                 )
+
+                                if (!isPhonePortrait) {
+                                    titleBlock(
+                                        Modifier
+                                            .weight(1f)
+                                            .padding(horizontal = if (isPortrait) 10.dp else 14.dp)
+                                    )
+                                }
+
+                                // Sağ Üst: Canlı saat (HH:mm) + kompakt çerçevesiz yuvarlak yardımcı düğmeler (Uyku, Küçük pencere, Döndür, Kilit, Ayarlar)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(if (isPortrait) 4.dp else 6.dp)
+                                ) {
+                                    if (!isPhonePortrait) backToLiveButton()
+
+                                    if (currentTimeText.isNotBlank() && !isPhonePortrait) {
+                                        Text(
+                                            text = currentTimeText,
+                                            color = Color.White.copy(alpha = 0.92f),
+                                            fontSize = if (isPortrait) JawText.Secondary else JawText.BodyProminent,
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                            modifier = Modifier.padding(end = if (isPortrait) 4.dp else 8.dp)
+                                        )
+                                    }
+
+                                    // TV'ye yansıt (yalnız telefon/tablet ve Cast kullanılabilirse)
+                                    if (!isTvDevice && isCastAvailable) {
+                                        CastRouteButton()
+                                    }
+
+                                    if (sleepTimerSeconds != null) {
+                                        var isTimerFocused by remember { mutableStateOf(false) }
+                                        Surface(
+                                            shape = JawShapes.Pill,
+                                            color = if (isTimerFocused) JawColors.Accent else Color.White.copy(alpha = 0.12f),
+                                            modifier = Modifier
+                                                .height(if (isPortrait) 34.dp else 38.dp)
+                                                .dpadFocusable(
+                                                    shape = JawShapes.Pill,
+                                                    drawFocusBorder = false,
+                                                    onClick = { showSleepTimerDialog = true },
+                                                    onFocusStateChange = { focused ->
+                                                        isTimerFocused = focused
+                                                        if (focused) registerInteraction()
+                                                    }
+                                                )
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Bedtime,
+                                                    contentDescription = "Uyku zamanlayıcısı",
+                                                    tint = if (isTimerFocused) JawColors.OnAccent else JawColors.Accent,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = "${(sleepTimerSeconds!! + 59) / 60} dk",
+                                                    color = if (isTimerFocused) JawColors.OnAccent else Color.White,
+                                                    fontSize = JawText.Caption,
+                                                    fontWeight = FontWeight.Bold,
+                                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        TiviTopCircleButton(
+                                            icon = Icons.Default.Bedtime,
+                                            contentDescription = "Uyku zamanlayıcısı",
+                                            size = if (isPortrait) 36.dp else 40.dp,
+                                            onClick = { showSleepTimerDialog = true }
+                                        )
+                                    }
+
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity != null && !isTvDevice) {
+                                        TiviTopCircleButton(
+                                            icon = Icons.Default.PictureInPictureAlt,
+                                            contentDescription = "Küçük pencere",
+                                            size = if (isPortrait) 36.dp else 40.dp,
+                                            onClick = {
+                                                try {
+                                                    val rational = MainActivity.calculatePipAspectRatio(playerManager.player)
+                                                    val builder = PictureInPictureParams.Builder()
+                                                        .setAspectRatio(rational)
+                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                                        playerViewRef?.let { view ->
+                                                            val rect = android.graphics.Rect()
+                                                            view.getGlobalVisibleRect(rect)
+                                                            if (!rect.isEmpty) {
+                                                                builder.setSourceRectHint(rect)
+                                                            }
+                                                        }
+                                                    }
+                                                    val action = MainActivity.createPipPlayPauseAction(activity, showsPause)
+                                                    if (action != null) {
+                                                        builder.setActions(listOf(action))
+                                                    }
+                                                    activity.enterPictureInPictureMode(builder.build())
+                                                } catch (_: Throwable) {
+                                                    // Desteklemeyen cihazlarda yok say
+                                                }
+                                            }
+                                        )
+                                    }
+
+                                    // Telefon modunda tek dokunuşla "Döndür" (yatay <-> dikey)
+                                    // Android 16, geniş ekranda (katlanır, tablet) yön isteğini yok sayar; düğme orada gösterilmez
+                                    val ignoresOrientation = Build.VERSION.SDK_INT >= 36 && configuration.smallestScreenWidthDp >= 600
+                                    if (deviceMode == DeviceMode.PHONE && orientationManager != null && !ignoresOrientation) {
+                                        TiviTopCircleButton(
+                                            icon = Icons.Default.ScreenRotation,
+                                            contentDescription = "Döndür",
+                                            size = if (isPortrait) 36.dp else 40.dp,
+                                            onClick = {
+                                                orientationManager.rotatePhonePlayer(
+                                                    viewModel.currentScreen.value,
+                                                    deviceMode
+                                                )
+                                                registerInteraction()
+                                            }
+                                        )
+                                    }
+
+                                    TiviTopCircleButton(
+                                        icon = if (isControlsLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                                        contentDescription = "Ekran kilidi",
+                                        isActive = isControlsLocked,
+                                        size = if (isPortrait) 36.dp else 40.dp,
+                                        onClick = {
+                                            val lockNow = !viewModel.playerControlsLocked.value
+                                            viewModel.playerControlsLocked.value = lockNow
+                                            if (!lockNow) {
+                                                showLockBanner = false
+                                                showInfoBanner("Ekran kilidi açıldı")
+                                            } else {
+                                                showLockBanner = true
+                                            }
+                                        },
+                                        modifier = Modifier.focusRequester(lockButtonFocusRequester)
+                                    )
+
+                                    TiviTopCircleButton(
+                                        icon = Icons.Default.Settings,
+                                        contentDescription = "Ayarlar",
+                                        size = if (isPortrait) 36.dp else 40.dp,
+                                        onClick = {
+                                            settingsInitialTab = SettingsTab.AUDIO
+                                            showSettingsPanel = true
+                                        }
+                                    )
+                                }
+                            }
+                            if (isPhonePortrait && !isLive) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 10.dp, end = 10.dp, top = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    titleBlock(Modifier.weight(1f))
+                                    backToLiveButton()
+                                }
                             }
                         }
                     }
@@ -2810,7 +2853,11 @@ fun PlayerScreen(
                                 modifier = Modifier.dpadFocusable(
                                     shape = JawShapes.Small,
                                     focusedBorderColor = Color.White,
-                                    onClick = { viewModel.loadLiveStreams(cat.categoryId) },
+                                    onClick = {
+                                        // Kalan arama metni seçilen kategorinin yerine arama sonucunu gösterirdi
+                                        viewModel.setLiveSearchQuery("")
+                                        viewModel.loadLiveStreams(cat.categoryId)
+                                    },
                                     onFocusStateChange = { isCatFocused = it }
                                 )
                             ) {
@@ -2833,12 +2880,12 @@ fun PlayerScreen(
 
                     val drawerListState = rememberLazyListState()
 
-                    LaunchedEffect(showChannelDrawer) {
+                    // Kategorinin kanalları seçimden sonra gelir; anahtar liste hazır olunca değişir
+                    val drawerListKey by viewModel.liveStreamsKey.collectAsState()
+                    LaunchedEffect(showChannelDrawer, drawerListKey) {
                         if (showChannelDrawer) {
-                            val currentIndex = liveList.indexOfFirst { it.streamId == streamId }
-                            if (currentIndex >= 0) {
-                                drawerListState.scrollToItem((currentIndex - 2).coerceAtLeast(0))
-                            }
+                            val currentIndex = viewModel.liveStreams.value.indexOfFirst { it.streamId == streamId }
+                            drawerListState.scrollToItem((currentIndex - 2).coerceAtLeast(0))
                         }
                     }
 
@@ -3814,7 +3861,7 @@ private fun VodSeekBarSection(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(22.dp)
+                .height(if (LocalIsTvDevice.current) 22.dp else 40.dp)
                 .focusRequester(sliderFocusRequester)
                 .onFocusChanged {
                     onSliderFocusChange(it.isFocused)

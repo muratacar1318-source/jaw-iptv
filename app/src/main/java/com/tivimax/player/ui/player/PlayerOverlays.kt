@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -61,6 +65,7 @@ import com.tivimax.player.ui.design.JawText
 import kotlinx.coroutines.delay
 
 /** Tüm otomatik denemeler tükenince gösterilen sakin koyu yayın hata katmanı (TV kumanda odaklı). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlayerErrorOverlay(
     error: String,
@@ -109,9 +114,9 @@ internal fun PlayerErrorOverlay(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(20.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     var retryFocused by remember { mutableStateOf(false) }
                     Box(
@@ -170,7 +175,7 @@ internal fun PlayerErrorOverlay(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Alternatif akış dene",
+                            text = "Başka yayın dene",
                             color = if (altFocused) JawColors.OnAccent else JawColors.TextPrimary,
                             fontSize = JawText.Body,
                             fontWeight = FontWeight.Medium,
@@ -358,7 +363,7 @@ internal fun SleepTimerDialog(
             border = BorderStroke(0.5.dp, JawColors.Border),
             modifier = Modifier.widthIn(min = 280.dp, max = 336.dp)
         ) {
-            Column(modifier = Modifier.padding(vertical = 14.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 14.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

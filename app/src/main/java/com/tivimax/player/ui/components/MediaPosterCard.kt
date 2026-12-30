@@ -30,7 +30,7 @@ private val PosterBadgeShape = RoundedCornerShape(6.dp)
  * Sinematik 2:3 Afiş Kartı
  * - Tam kenarlıksız 2:3 afiş, 10dp keskin köşe yuvarlaklığı
  * - Odaklanmadığında sıfır çerçeve, odaklandığında net 2dp odak çerçevesi
- * - Afişin üstüne yazı binmez; ad altta, yıl ve puan onun altındaki tek satırda
+ * - Afişin üstüne kısa [badge] ("Yeni bölüm") dışında yazı binmez; ad altta, yıl ve puan onun altındaki tek satırda
  */
 @Composable
 fun MediaPosterCard(
@@ -40,6 +40,7 @@ fun MediaPosterCard(
     rating: String? = null,
     watchProgress: Float = 0f,
     isFavorite: Boolean = false,
+    badge: String? = null,
     onFocusChange: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -50,6 +51,7 @@ fun MediaPosterCard(
         rating = rating,
         watchProgress = watchProgress,
         isFavorite = isFavorite,
+        badge = badge,
         onFocusChange = onFocusChange,
         onClick = onClick,
         modifier = Modifier
@@ -68,6 +70,7 @@ internal fun MediaPosterCardBox(
     rating: String? = null,
     watchProgress: Float = 0f,
     isFavorite: Boolean = false,
+    badge: String? = null,
     onFocusChange: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -130,6 +133,25 @@ internal fun MediaPosterCardBox(
                         modifier = Modifier.size(11.dp)
                     )
                 }
+            }
+
+            // Sol alt: üstteki yıldızla dar afişte çakışmaz
+            if (badge != null) {
+                Text(
+                    text = badge,
+                    color = JawColors.OnAccent,
+                    fontSize = JawText.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 14.sp,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp)
+                        .clip(PosterBadgeShape)
+                        .background(JawColors.Accent)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
             }
 
             // Alt Kenar: İnce izleme ilerleme çubuğu

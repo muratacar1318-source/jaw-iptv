@@ -52,7 +52,7 @@ fun ProfileFormDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)
     ) {
         LaunchedEffect(Unit) {
             for (attempt in 0 until 2) {

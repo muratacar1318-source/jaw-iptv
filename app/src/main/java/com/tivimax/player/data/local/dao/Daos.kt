@@ -373,4 +373,27 @@ interface EpgDao {
         """
     )
     suspend fun nowAndNext(channelEpgIds: List<String>, nowMs: Long): List<EpgProgramEntity>
+
+    /** Rehber var mı; rehber her yenilendiğinde yeniden yayınlanır. */
+    @Query("SELECT EXISTS(SELECT 1 FROM epg_programs)")
+    fun hasProgramsFlow(): Flow<Boolean>
+
+    /** Adı [query] desenine uyan, bitmemiş programlar. Açıklama binlerce satırda taşınmasın diye [programsByIds] ile sonra okunur. */
+    @Query("SELECT id, channelEpgId, startMs, title FROM epg_programs WHERE endMs > :nowMs AND title GLOB :query ORDER BY startMs ASC LIMIT :limit")
+    suspend fun searchUpcoming(query: String, nowMs: Long, limit: Int): List<EpgProgramMatch>
+
+    @Query("SELECT * FROM epg_programs WHERE id IN (:ids)")
+    suspend fun programsByIds(ids: List<Long>): List<EpgProgramEntity>
+
+    /** Şu an oynayan programlar. [earliestStartMs] kanalın bütün arşivinin taranmasını önler; çağıran en çok 500 kimlik verir. */
+    @Query("SELECT * FROM epg_programs WHERE channelEpgId IN (:channelEpgIds) AND startMs > :earliestStartMs AND startMs <= :nowMs AND endMs > :nowMs")
+    suspend fun playingNow(channelEpgIds: List<String>, earliestStartMs: Long, nowMs: Long): List<EpgProgramEntity>
 }
+
+/** Program aramasının hafif satırı. */
+data class EpgProgramMatch(
+    val id: Long,
+    val channelEpgId: String,
+    val startMs: Long,
+    val title: String
+)

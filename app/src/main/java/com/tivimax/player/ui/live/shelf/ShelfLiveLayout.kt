@@ -37,6 +37,7 @@ import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
 import com.tivimax.player.ui.design.jawBackdrop
 import com.tivimax.player.ui.tv.JawSearchField
+import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -89,9 +90,20 @@ fun ShelfLiveLayout(
     onFavoriteToggle: (LiveStream) -> Unit,
     onLoadEpg: (Int) -> Unit,
     onToggleLayout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Ekran başka yerden "tümünü gör" ile açıldıysa ilk gösterilecek grup: "favorites" ya da "recents". */
+    initialGroup: String? = null,
+    /** Genel aramadan gelindiyse ilk sorgu. */
+    initialQuery: String = "",
+    onInitialApplied: () -> Unit = {}
 ) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val isTv = LocalIsTvDevice.current
+    val initialSeeAllId = when (initialGroup) {
+        "favorites" -> SEE_ALL_FAVORITES
+        "recents" -> SEE_ALL_RECENT
+        else -> null
+    }
+    var searchQuery by rememberSaveable { mutableStateOf(initialQuery) }
 
     var nowEpochSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
     LaunchedEffect(Unit) {
@@ -118,7 +130,18 @@ fun ShelfLiveLayout(
     }
 
     // "Tümünü gör" ile açılan rafın kimliği; oynatıcıdan dönünce aynı ekran açık kalır
-    var seeAllId by rememberSaveable { mutableStateOf<String?>(null) }
+    var seeAllId by rememberSaveable { mutableStateOf(initialSeeAllId) }
+    // Ekranın saklanan hâli geri yüklendiyse yukarıdaki ilk değerler kullanılmaz; yeni istek burada uygulanır
+    LaunchedEffect(Unit) {
+        if (initialQuery.isNotBlank()) {
+            searchQuery = initialQuery
+            seeAllId = null
+        } else if (initialSeeAllId != null) {
+            searchQuery = ""
+            seeAllId = initialSeeAllId
+        }
+        onInitialApplied()
+    }
     val seeAll: Pair<String, List<LiveStream>>? = when (val id = seeAllId) {
         null -> null
         SEE_ALL_RECENT -> "Son izlenenler" to recentChannels
@@ -230,7 +253,9 @@ fun ShelfLiveLayout(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 90.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (isTv) Modifier else Modifier.imePadding())
                 ) {
                     gridItemsIndexed(
                         items = results,

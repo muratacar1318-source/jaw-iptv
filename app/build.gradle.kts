@@ -35,8 +35,8 @@ android {
         applicationId = "com.tivimax.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 87
-        versionName = "2.8.1"
+        versionCode = 89
+        versionName = "3.0.0"
 
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
 
@@ -167,6 +167,9 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.okhttp.logging)
   implementation(libs.gson)
+
+  // Telefondan kurulum karekodu
+  implementation("com.google.zxing:core:3.5.3")
 
   // DataStore
   implementation(libs.androidx.datastore.preferences)

@@ -2,6 +2,8 @@ package com.tivimax.player.ui.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,6 +28,7 @@ import com.tivimax.player.ui.design.JawProgressBar
 import com.tivimax.player.ui.design.JawColors
 import com.tivimax.player.ui.design.JawShapes
 import com.tivimax.player.ui.design.JawText
+import com.tivimax.player.util.LocalIsTvDevice
 
 @Composable
 fun SettingsAccountSection(
@@ -268,7 +273,16 @@ private fun ConnectionCard(userInfo: XtreamUserInfo?) {
 
 @Composable
 private fun ContentSummaryCard(contentCounts: Triple<Int, Int, Int>?) {
-    SettingsGroupCard(title = "İçerik özeti") {
+    // TV'de sayfa ancak odakla kayar; kart odaklanmazsa ekranın altında kalıp hiç görünmüyordu
+    var isFocused by remember { mutableStateOf(false) }
+    val tvModifier = if (LocalIsTvDevice.current) {
+        Modifier
+            .onFocusChanged { isFocused = it.isFocused }
+            .focusable()
+            .border(2.dp, if (isFocused) JawColors.FocusBorder else Color.Transparent, JawShapes.Large)
+            .padding(8.dp)
+    } else Modifier
+    SettingsGroupCard(title = "İçerik özeti", modifier = tvModifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

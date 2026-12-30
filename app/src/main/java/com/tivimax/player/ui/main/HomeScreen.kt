@@ -515,6 +515,9 @@ fun HomeScreen(viewModel: MainViewModel) {
         val updateDownloaded = downloadProgress == 100
         val updateButtonsVisible = downloadProgress == null || updateDownloaded
 
+        // Pencere kullanıcı kumandayı kullanırken açılabilir; o sırada basılan OK indirmeyi başlatmasın
+        val buttonsShownAtMs = remember(info.tagName, updateButtonsVisible) { android.os.SystemClock.elapsedRealtime() }
+
         // Düğmeler geri gelince TV odağı yeniden verilir
         LaunchedEffect(info.tagName, updateButtonsVisible) {
             if (!updateButtonsVisible) return@LaunchedEffect
@@ -653,7 +656,11 @@ fun HomeScreen(viewModel: MainViewModel) {
                             .dpadFocusable(
                                 shape = JawShapes.Medium,
                                 isAccentFilled = true,
-                                onClick = { viewModel.downloadAndInstallUpdate(info) }
+                                onClick = {
+                                    if (android.os.SystemClock.elapsedRealtime() - buttonsShownAtMs >= 600L) {
+                                        viewModel.downloadAndInstallUpdate(info)
+                                    }
+                                }
                             )
                     ) {
                         Row(
@@ -1225,7 +1232,10 @@ private fun HomeContentBody(
                     HomeTab.DASHBOARD -> DashboardScreen(viewModel = viewModel)
                     HomeTab.MOVIES -> VodScreen(viewModel = viewModel)
                     HomeTab.SERIES -> SeriesScreen(viewModel = viewModel)
-                    HomeTab.FAVORITES -> FavoritesScreen(viewModel = viewModel)
+                    HomeTab.FAVORITES -> {
+                        val newEpisodes by viewModel.seriesFollow.newEpisodeSeries.collectAsState()
+                        FavoritesScreen(viewModel, remember(newEpisodes) { newEpisodes.mapTo(HashSet()) { it.series.seriesId } })
+                    }
                     HomeTab.SETTINGS -> SettingsScreen(viewModel = viewModel)
                     HomeTab.LIVE_TV -> Unit
                 }

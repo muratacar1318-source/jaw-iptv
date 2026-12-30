@@ -18,6 +18,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +35,7 @@ import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.design.*
 import com.tivimax.player.ui.live.groups.GroupNameDialog
 import com.tivimax.player.ui.live.modern.TurkishStringNormalizer
+import com.tivimax.player.util.LocalIsTvDevice
 import kotlinx.coroutines.delay
 
 @Composable
@@ -42,6 +48,10 @@ fun CategoryManagementDialog(
     var searchQuery by remember { mutableStateOf("") }
     var canInteract by remember { mutableStateOf(false) }
     val firstTabFocusRequester = remember { FocusRequester() }
+    val searchFocusRequester = remember { FocusRequester() }
+    val isTv = LocalIsTvDevice.current
+    val configuration = LocalConfiguration.current
+    val isCompact = !isTv && configuration.screenWidthDp < 600
 
     val liveCats by viewModel.liveCategories.collectAsState()
     val vodCats by viewModel.vodCategories.collectAsState()
@@ -91,15 +101,17 @@ fun CategoryManagementDialog(
         }
     }
 
+    // Sıra açılıştaki sabitlemelere göredir; "Sabitle"ye basılan satır yerinden oynayıp odağı götürmesin
+    val initialPinnedCats = remember { viewModel.pinnedCategories.value }
     // Kendiliğinden gizlenen yeni kategoriler aranmadan bulunsun diye en üstte durur
-    val filteredCategories = remember(currentRawCategories, searchQuery, pinnedCats, newCats) {
+    val filteredCategories = remember(currentRawCategories, searchQuery, initialPinnedCats, newCats) {
         currentRawCategories
             .filter {
                 searchQuery.isBlank() || TurkishStringNormalizer.matches(it.name, searchQuery) ||
                     TurkishStringNormalizer.matches(it.listName, searchQuery)
             }
             .sortedWith(
-                compareByDescending<ManagedCategory> { it.id in newCats }.thenByDescending { it.id in pinnedCats }
+                compareByDescending<ManagedCategory> { it.id in newCats }.thenByDescending { it.id in initialPinnedCats }
             )
     }
 
@@ -122,6 +134,10 @@ fun CategoryManagementDialog(
             delay(180)
             canInteract = true
         }
+        val density = LocalDensity.current
+        var dialogHeight by remember { mutableStateOf((configuration.screenHeightDp * 0.86f).dp) }
+        // Yatay telefonda ya da klavye pencereyi daraltınca sabit bölümler listeye yer bırakmaz
+        val isShort = !isTv && dialogHeight < 480.dp
         Surface(
             shape = JawShapes.Large,
             color = JawColors.SurfaceElevated,
@@ -130,6 +146,7 @@ fun CategoryManagementDialog(
                 .widthIn(max = 680.dp)
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.86f)
+                .onSizeChanged { dialogHeight = with(density) { it.height.toDp() } }
                 .onPreviewKeyEvent { event ->
                     !canInteract &&
                         event.nativeKeyEvent.action == AndroidKeyEvent.ACTION_UP &&
@@ -145,7 +162,7 @@ fun CategoryManagementDialog(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp)
+                    .padding(if (isCompact || isShort) 12.dp else 20.dp)
             ) {
                 // Başlık ve Kapat Butonu
                 Row(
@@ -160,13 +177,15 @@ fun CategoryManagementDialog(
                             fontSize = JawText.SectionTitle,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = "Kategorileri gizle, sabitle ya da adını değiştir",
-                            color = JawColors.TextSecondary,
-                            fontSize = JawText.Caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (!isShort) {
+                            Text(
+                                text = "Kategorileri gizle, sabitle ya da adını değiştir",
+                                color = JawColors.TextSecondary,
+                                fontSize = JawText.Caption,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     JawIconButton(
                         icon = Icons.Default.Close,
@@ -175,9 +194,11 @@ fun CategoryManagementDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(if (isShort) 6.dp else 14.dp))
 
                 // Sekmeler (Canlı, Filmler, Diziler)
+                fun Modifier.initialTabFocus(tab: Int): Modifier =
+                    if (tab == initialTab) focusRequester(firstTabFocusRequester) else this
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -186,99 +207,120 @@ fun CategoryManagementDialog(
                         label = "Canlı (${safeLiveCats.size})",
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(firstTabFocusRequester)
+                        modifier = Modifier.weight(1f).initialTabFocus(0)
                     )
                     JawChoiceChip(
                         label = "Filmler (${safeVodCats.size})",
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).initialTabFocus(1)
                     )
                     JawChoiceChip(
                         label = "Diziler (${safeSeriesCats.size})",
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).initialTabFocus(2)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(if (isShort) 8.dp else 12.dp))
 
                 // Arama Alanı
-                OutlinedTextField(
-                    keyboardOptions = tvKeyboardOptions(),
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Kategori ara…", fontSize = JawText.Secondary, color = JawColors.TextMuted) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JawColors.TextSecondary) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .dpadFocusable(
-                                        shape = JawShapes.Pill,
-                                        focusedBorderColor = JawColors.FocusBorder,
-                                        onClick = { searchQuery = "" }
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Clear,
-                                    contentDescription = "Temizle",
-                                    tint = JawColors.TextSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        keyboardOptions = tvKeyboardOptions(),
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Kategori ara…", fontSize = JawText.Secondary, color = JawColors.TextMuted) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JawColors.TextSecondary) },
+                        trailingIcon = {
+                            if (!isTv && searchQuery.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .dpadFocusable(
+                                            shape = JawShapes.Pill,
+                                            focusedBorderColor = JawColors.FocusBorder,
+                                            onClick = { searchQuery = "" }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Default.Clear,
+                                        contentDescription = "Temizle",
+                                        tint = JawColors.TextSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
-                        }
-                    },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = JawColors.FocusBorder,
-                        unfocusedBorderColor = JawColors.Border,
-                        focusedTextColor = JawColors.TextPrimary,
-                        unfocusedTextColor = JawColors.TextPrimary,
-                        focusedContainerColor = JawColors.Surface,
-                        unfocusedContainerColor = JawColors.Surface
-                    ),
-                    modifier = Modifier
-                        .tvOpenKeyboardOnOk()
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 46.dp),
-                    shape = JawShapes.Medium
-                )
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = JawColors.FocusBorder,
+                            unfocusedBorderColor = JawColors.Border,
+                            focusedTextColor = JawColors.TextPrimary,
+                            unfocusedTextColor = JawColors.TextPrimary,
+                            focusedContainerColor = JawColors.Surface,
+                            unfocusedContainerColor = JawColors.Surface
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(searchFocusRequester)
+                            .tvOpenKeyboardOnOk()
+                            .defaultMinSize(minHeight = 46.dp),
+                        shape = JawShapes.Medium
+                    )
+                    // Kumandayla alanın içindeki düğmeye geçilemez; TV'de yanında durur
+                    if (isTv && searchQuery.isNotEmpty()) {
+                        JawIconButton(
+                            icon = Icons.Default.Clear,
+                            contentDescription = "Temizle",
+                            onClick = {
+                                // Düğme kalkınca odak boşta kalmasın
+                                searchFocusRequester.requestFocusSafely()
+                                searchQuery = ""
+                            }
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Toplu Aksiyonlar: yalnız ekranda görünen (aramayla süzülmüş) kategorilere uygulanır
                 val isFiltering = searchQuery.isNotBlank()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    JawButton(
-                        text = if (isFiltering) "Bulunanları göster" else "Tümünü göster",
-                        variant = JawButtonVariant.SECONDARY,
-                        icon = Icons.Default.Visibility,
-                        onClick = {
-                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.id }, isHidden = false)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    JawButton(
-                        text = if (isFiltering) "Bulunanları gizle" else "Tümünü gizle",
-                        variant = JawButtonVariant.SECONDARY,
-                        icon = Icons.Default.VisibilityOff,
-                        onClick = {
-                            viewModel.setAllCategoriesHidden(filteredCategories.map { it.id }, isHidden = true)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                val bulkActions: @Composable () -> Unit = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        JawButton(
+                            text = if (!isFiltering) "Tümünü göster" else if (isCompact) "Bulunanı göster" else "Bulunanları göster",
+                            variant = JawButtonVariant.SECONDARY,
+                            icon = if (isCompact) null else Icons.Default.Visibility,
+                            onClick = {
+                                viewModel.setAllCategoriesHidden(filteredCategories.map { it.id }, isHidden = false)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        JawButton(
+                            text = if (!isFiltering) "Tümünü gizle" else if (isCompact) "Bulunanı gizle" else "Bulunanları gizle",
+                            variant = JawButtonVariant.SECONDARY,
+                            icon = if (isCompact) null else Icons.Default.VisibilityOff,
+                            onClick = {
+                                viewModel.setAllCategoriesHidden(filteredCategories.map { it.id }, isHidden = true)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
+                if (!isShort) {
+                    bulkActions()
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
 
                 // Tek Yüzey İçinde İnce Çizgi Ayırıcılı Kategori Listesi (İç İçe Kart Yok)
                 Surface(
@@ -290,6 +332,11 @@ fun CategoryManagementDialog(
                         .fillMaxWidth()
                 ) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        if (isShort) {
+                            item(key = "cat_mgmt_bulk") {
+                                Box(modifier = Modifier.padding(12.dp)) { bulkActions() }
+                            }
+                        }
                         itemsIndexed(
                             filteredCategories,
                             key = { _, item -> "cat_mgmt_${selectedTab}_${item.id}" }
@@ -308,6 +355,7 @@ fun CategoryManagementDialog(
                                 isHidden = isHidden,
                                 isPinned = isPinned,
                                 showDivider = idx < filteredCategories.lastIndex,
+                                isCompact = isCompact,
                                 onTogglePin = { viewModel.toggleCategoryPinned(catId) },
                                 onRename = { renaming = category },
                                 onToggleVisibility = { viewModel.toggleCategoryHidden(catId, !isHidden) }
@@ -316,14 +364,17 @@ fun CategoryManagementDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                // Kısa pencerede üstteki Kapat yeter; değişiklikler zaten anında kaydedilir
+                if (!isShort) {
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                JawButton(
-                    text = "Kaydet ve kapat",
-                    variant = JawButtonVariant.PRIMARY,
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    JawButton(
+                        text = "Kaydet ve kapat",
+                        variant = JawButtonVariant.PRIMARY,
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
@@ -336,6 +387,7 @@ private fun CategoryManagementRow(
     isHidden: Boolean,
     isPinned: Boolean,
     showDivider: Boolean,
+    isCompact: Boolean,
     onTogglePin: () -> Unit,
     onRename: () -> Unit,
     onToggleVisibility: () -> Unit
@@ -368,7 +420,7 @@ private fun CategoryManagementRow(
                         color = if (isHidden) JawColors.TextMuted else JawColors.TextPrimary,
                         fontSize = JawText.Body,
                         fontWeight = if (isPinned) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
+                        maxLines = if (isCompact) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (details.isNotEmpty()) {
@@ -400,16 +452,21 @@ private fun CategoryManagementRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = if (isHidden) "Gizli" else "Görünür",
-                        color = if (isHidden) JawColors.TextMuted else JawColors.Success,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    val stateLabel = if (isHidden) "Gizli" else "Görünür"
+                    if (!isCompact) {
+                        Text(
+                            text = stateLabel,
+                            color = if (isHidden) JawColors.TextMuted else JawColors.Success,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                     Switch(
                         checked = !isHidden,
                         onCheckedChange = null,
-                        modifier = Modifier.focusProperties { canFocus = false },
+                        modifier = Modifier
+                            .focusProperties { canFocus = false }
+                            .then(if (isCompact) Modifier.semantics { contentDescription = stateLabel } else Modifier),
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = JawColors.OnAccent,
                             checkedTrackColor = JawColors.Accent,

@@ -236,6 +236,13 @@ private fun TvGuideContent(
         if (row >= 0 && row != state.cursor.row) state.cursor = state.cursor.copy(row = row)
         cursorChannelId = channels.getOrNull(state.cursor.row)?.streamId
     }
+    // +18 kilidi, sabitleme ya da güncelleme satırları kaydırınca grup imleci de aynı grupta kalır
+    var focusedGroupId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.groupIndex, state.layer) { focusedGroupId = groupList.groups.getOrNull(state.groupIndex)?.id }
+    LaunchedEffect(groupList.groups) {
+        val index = groupList.groups.indexOfFirst { it.id.isNotEmpty() && it.id == focusedGroupId }
+        state.groupIndex = if (index >= 0) index else state.groupIndex.coerceIn(0, groupList.groups.lastIndex.coerceAtLeast(0))
+    }
     LaunchedEffect(state.cursor.row, isCursorPending) {
         cursorChannelId = channels.getOrNull(state.cursor.row)?.streamId
     }

@@ -39,6 +39,6 @@ class ParentalPinTest {
 
     @Test
     fun `eslesmeyen tekrar hata verir`() {
-        assertEquals("PIN'ler aynı değil", ParentalPin.validateNewPin("1234", "1235"))
+        assertEquals("Şifreler aynı değil", ParentalPin.validateNewPin("1234", "1235"))
     }
 }

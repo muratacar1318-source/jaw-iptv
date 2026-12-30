@@ -10,7 +10,7 @@ object ParentalPin {
     /** Yeni PIN geçerliyse null, değilse kullanıcıya gösterilecek hata metni. */
     fun validateNewPin(pin: String, repeat: String): String? = when {
         pin.length != 4 || !pin.all { it in '0'..'9' } -> "4 rakam gir"
-        pin != repeat -> "PIN'ler aynı değil"
+        pin != repeat -> "Şifreler aynı değil"
         else -> null
     }
 }

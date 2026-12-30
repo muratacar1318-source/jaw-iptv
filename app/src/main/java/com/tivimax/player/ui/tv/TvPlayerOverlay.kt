@@ -552,8 +552,10 @@ internal fun TvPlayerOverlay(
             is TvPlayerIntent.ProgramSelected -> schedule.getOrNull(intent.index)?.let { selectScheduled(it) }
             is TvPlayerIntent.GroupSelected -> groupList.groups.getOrNull(intent.index)?.let { group ->
                 if (group.isChannelGroup()) {
+                    // Açık olan gruba dönülüyorsa kanal listesi bırakıldığı satırda kalır
+                    val row = if (intent.index == groupList.selectedIndex) state.channelIndex else 0
                     selectTvGroup(viewModel, group.id)
-                    state.showChannels(0)
+                    state.showChannels(row)
                 } else {
                     openGuide()
                 }
