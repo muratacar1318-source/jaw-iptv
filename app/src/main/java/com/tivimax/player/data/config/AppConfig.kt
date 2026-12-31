@@ -17,6 +17,8 @@ object AppConfig {
     val SERVER_URL_HTTP: String by lazy { SecurityUtils.deobfuscate(OBF_SERVER_URL_HTTP) }
     val DEFAULT_SERVER_URL: String by lazy { SERVER_URL_HTTP }
 
+    fun jawServerUrl(secure: Boolean): String = if (secure) SERVER_URL_HTTPS else SERVER_URL_HTTP
+
     fun isJawServer(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
         val cleanUrl = url.trim().trimEnd('/')

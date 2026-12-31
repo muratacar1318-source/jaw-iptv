@@ -1996,7 +1996,8 @@ class XtreamRepository(private val context: Context? = null) {
         urls.add("$serverUrl/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId")
         urls.add("$serverUrl/live/${UrlParts.path(username)}/${UrlParts.path(password)}/$streamId")
 
-        if (AppConfig.isJawServer(serverUrl)) {
+        // Güvenli bağlantı seçiliyken normal bağlantıya düşülmez
+        if (AppConfig.isJawServer(serverUrl) && UrlParts.secureChoiceIn(serverUrl) != true) {
             AppConfig.FALLBACK_DOMAINS.forEach { backup ->
                 val clean = backup.trimEnd('/')
                 if (!clean.equals(serverUrl.trimEnd('/'), ignoreCase = true)) {

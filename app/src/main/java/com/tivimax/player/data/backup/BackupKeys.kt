@@ -92,6 +92,8 @@ internal object BackupKeys {
         "exp_date", "max_connections", "active_connections", "status", "is_trial", "created_at",
         // Giriş bilgisinin eski kopyası; asıl kayıt listelerin içindedir
         "username", "password", "server_url", "remember_me", "is_logged_in",
+        // Bu cihazda bir kez yapılan adres geçişinin işareti
+        "https_migrated",
         // Okunamayan eski kaydın ham kopyası
         "playlists_json_unreadable"
     )

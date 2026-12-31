@@ -36,6 +36,9 @@ class FailoverInterceptor : Interceptor {
                 currentWorkingBaseUrl = clean
             }
         }
+
+        /** Bağlantı türü (güvenli/normal) kullanıcının seçimidir; yönlendirme ve yedek adres onu değiştiremez. */
+        internal fun keepsConnectionType(target: HttpUrl, requested: HttpUrl): Boolean = target.scheme == requested.scheme
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -45,7 +48,7 @@ class FailoverInterceptor : Interceptor {
         // Eğer istek hedefi bilinen sunucu domainlerimizden biriyse ve aktif çalışan domain farklıysa,
         // isteği doğrudan şu an aktif çalışan domaine yönlendirerek başlat
         val activeHttpUrl = currentWorkingBaseUrl.toHttpUrlOrNull()
-        val initialRequest = if (activeHttpUrl != null && isManagedHost(originalUrl)) {
+        val initialRequest = if (activeHttpUrl != null && keepsConnectionType(activeHttpUrl, originalUrl) && isManagedHost(originalUrl)) {
             rewriteUrl(originalRequest, activeHttpUrl)
         } else {
             originalRequest
@@ -87,6 +90,7 @@ class FailoverInterceptor : Interceptor {
 
         for (candidate in candidateDomains) {
             val candidateHttpUrl = candidate.toHttpUrlOrNull() ?: continue
+            if (!keepsConnectionType(candidateHttpUrl, originalUrl)) continue
             val candidateOrigin = "${candidateHttpUrl.scheme}://${candidateHttpUrl.host}:${candidateHttpUrl.port}"
 
             // Az önce başarısız olan sunucu ve protokolü atla

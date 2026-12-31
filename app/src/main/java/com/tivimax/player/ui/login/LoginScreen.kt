@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tivimax.player.BuildConfig
 import com.tivimax.player.data.config.AppConfig
+import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.ui.MainViewModel
 import com.tivimax.player.ui.components.dpadFocusable
 import com.tivimax.player.ui.components.requestFocusSafely
@@ -50,6 +51,7 @@ fun LoginScreen(viewModel: MainViewModel) {
     var password by remember { mutableStateOf("") }
     var isCustomServer by rememberSaveable { mutableStateOf(false) }
     var customServerUrl by rememberSaveable { mutableStateOf("") }
+    var isSecure by rememberSaveable { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
     // G-082: Giriş türü: kullanıcı adı/şifre (Xtream) ya da liste adresi (M3U)
     var isM3u by rememberSaveable { mutableStateOf(false) }
@@ -57,11 +59,18 @@ fun LoginScreen(viewModel: MainViewModel) {
     var epgUrl by remember { mutableStateOf("") }
     var showPhoneSetup by remember { mutableStateOf(false) }
 
-    val effectiveServerUrl = remember(customServerUrl, isCustomServer) {
+    val effectiveServerUrl = remember(customServerUrl, isCustomServer, isSecure) {
         if (isCustomServer && customServerUrl.isNotBlank()) {
-            customServerUrl.trim()
+            UrlParts.withSecurity(customServerUrl, isSecure)
         } else {
-            AppConfig.DEFAULT_SERVER_URL
+            AppConfig.jawServerUrl(isSecure)
+        }
+    }
+    val selectSecurity: (Boolean) -> Unit = { secure ->
+        isSecure = secure
+        // Kutudaki adres seçimle çelişmesin
+        if (UrlParts.secureChoiceIn(customServerUrl) != null) {
+            customServerUrl = UrlParts.withSecurity(customServerUrl, secure)
         }
     }
 
@@ -347,7 +356,11 @@ fun LoginScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.height(14.dp))
                     OutlinedTextField(
                         value = customServerUrl,
-                        onValueChange = { customServerUrl = it },
+                        onValueChange = { address ->
+                            customServerUrl = address
+                            // Adresin başında http/https yazıyorsa seçim ona uyar
+                            UrlParts.secureChoiceIn(address)?.let { isSecure = it }
+                        },
                         label = { Text("Sunucu adresi") },
                         placeholder = { Text("Sağlayıcından aldığın adres") },
                         singleLine = true,
@@ -373,6 +386,37 @@ fun LoginScreen(viewModel: MainViewModel) {
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Bağlantı",
+                    color = JawColors.TextSecondary,
+                    fontSize = JawText.Caption,
+                    fontWeight = FontWeight.Medium
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    JawChoiceChip(
+                        label = "Normal bağlantı",
+                        selected = !isSecure,
+                        onClick = { selectSecurity(false) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    JawChoiceChip(
+                        label = "Güvenli bağlantı",
+                        selected = isSecure,
+                        onClick = { selectSecurity(true) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
