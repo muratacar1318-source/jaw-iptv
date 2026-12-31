@@ -1,5 +1,6 @@
 package com.tivimax.player.data.transfer
 
+import com.tivimax.player.data.config.AppConfig
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,6 +107,19 @@ class LocalSetupServerTest {
         assertTrue(response.endsWith("""{"ok":true,"message":"Liste eklendi"}"""))
         val account = received.single() as SetupAction.Account
         assertEquals(listOf("Ev ığüş", "", "ali", "p&=ş"), listOf(account.name, account.server, account.username, account.password))
+    }
+
+    @Test
+    fun `telefonda secilen baglanti turu sunucuya uygulanir`() {
+        val server = server()
+        server.post("hesap", """{"server":"","connection":"secure","username":"ali","password":"p"}""")
+        server.post("hesap", """{"server":"ornek.test:8080","connection":"secure","username":"ali","password":"p"}""")
+        server.post("hesap", """{"server":"","connection":"normal","username":"ali","password":"p"}""")
+        server.post("hesap", """{"server":"https://ornek.test","username":"ali","password":"p"}""")
+        assertEquals(
+            listOf(AppConfig.SERVER_URL_HTTPS, "https://ornek.test:8080", AppConfig.SERVER_URL_HTTP, "https://ornek.test"),
+            received.map { (it as SetupAction.Account).server }
+        )
     }
 
     @Test

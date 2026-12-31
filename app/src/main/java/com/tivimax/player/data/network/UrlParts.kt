@@ -25,7 +25,8 @@ object UrlParts {
     /** Adresi seçilen bağlantı türüne çevirir; boş değer ve http dışındaki adresler aynen kalır. */
     fun withSecurity(v: String, secure: Boolean): String {
         val t = v.trim()
-        if (t.isEmpty() || (SCHEME.containsMatchIn(t) && secureChoiceIn(t) == null)) return t
+        // Türü zaten uyan adres harfi harfine kalır; kayıtlı adres boşuna değişmiş sayılmasın
+        if (t.isEmpty() || secureChoiceIn(t) == secure || (SCHEME.containsMatchIn(t) && secureChoiceIn(t) == null)) return t
         return (if (secure) "https://" else "http://") + withoutHttpScheme(t)
     }
 

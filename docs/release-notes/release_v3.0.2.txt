@@ -1,0 +1,2 @@
+- "Normal bağlantı" ve "Güvenli bağlantı" seçeneği telefonla kurulum sayfasına da eklendi.
+- Ayarlar'da liste eklerken ya da düzenlerken bağlantı türünü değiştirebiliyorsun; değişince liste yeniden güncellenir.

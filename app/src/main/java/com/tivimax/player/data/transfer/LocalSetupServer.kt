@@ -1,5 +1,7 @@
 package com.tivimax.player.data.transfer
 
+import com.tivimax.player.data.config.AppConfig
+import com.tivimax.player.data.network.UrlParts
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
@@ -293,7 +295,7 @@ class LocalSetupServer(
         val username = field("username")
         val password = field("password")
         if (username.isEmpty() || password.isEmpty()) return SetupReply(false, "Kullanıcı adını ve şifreyi yaz.")
-        return onAction(SetupAction.Account(field("name"), field("server"), username, password))
+        return onAction(SetupAction.Account(field("name"), chosenServer(field("server"), field("connection")), username, password))
     }
 
     private suspend fun backupResponse(): Response {
@@ -351,6 +353,13 @@ class LocalSetupServer(
 
         // 31 işaretten 26 tane: 128 bitin biraz üstü
         const val CODE_LENGTH = 26
+
+        /** Telefonda seçilen bağlantı türü adrese uygulanır; boş adres JAW sunucusudur. Seçim gelmezse adres aynen kalır. */
+        internal fun chosenServer(server: String, connection: String): String = when {
+            connection != "secure" && connection != "normal" -> server
+            server.isEmpty() -> AppConfig.jawServerUrl(secure = connection == "secure")
+            else -> UrlParts.withSecurity(server, secure = connection == "secure")
+        }
 
         fun newCode(random: SecureRandom = SecureRandom()): String =
             String(CharArray(CODE_LENGTH) { CODE_ALPHABET[random.nextInt(CODE_ALPHABET.length)] })
