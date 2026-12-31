@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tivimax.player.data.config.AppConfig
+import com.tivimax.player.data.network.UrlParts
 import com.tivimax.player.data.playlist.Playlist
 import com.tivimax.player.data.playlist.PlaylistAutoUpdate
 import com.tivimax.player.ui.MainViewModel
@@ -484,6 +485,7 @@ fun PlaylistFormDialog(
     var customServerUrl by remember {
         mutableStateOf(if (playlist != null && !AppConfig.isJawServer(playlist.serverUrl)) playlist.serverUrl else "")
     }
+    var isSecure by remember { mutableStateOf(UrlParts.secureChoiceIn(playlist?.serverUrl.orEmpty()) == true) }
     var passwordVisible by remember { mutableStateOf(false) }
     // G-082: Liste türü (düzenlemede değiştirilemez) ve M3U alanları
     var isM3u by remember { mutableStateOf(playlist?.isM3u == true) }
@@ -502,6 +504,14 @@ fun PlaylistFormDialog(
     } else {
         name.isNotBlank() && username.isNotBlank() && password.isNotBlank() &&
             (!isCustomServer || customServerUrl.isNotBlank())
+    }
+
+    val selectSecurity: (Boolean) -> Unit = { secure ->
+        isSecure = secure
+        // Kutudaki adres seçimle çelişmesin
+        if (UrlParts.secureChoiceIn(customServerUrl) != null) {
+            customServerUrl = UrlParts.withSecurity(customServerUrl, secure)
+        }
     }
 
     val submitSave: () -> Unit = {
@@ -523,9 +533,8 @@ fun PlaylistFormDialog(
         } else if (!isChecking && canSave) {
             isChecking = true
             errorMessage = null
-            // Girişte seçilen bağlantı türü (güvenli/normal) düzenlemede korunur
-            val jawServer = playlist?.serverUrl?.takeIf { AppConfig.isJawServer(it) } ?: AppConfig.DEFAULT_SERVER_URL
-            val effectiveServer = if (isCustomServer) customServerUrl.trim() else jawServer
+            val effectiveServer =
+                if (isCustomServer) UrlParts.withSecurity(customServerUrl, isSecure) else AppConfig.jawServerUrl(isSecure)
             onSave(name.trim(), effectiveServer, username.trim(), password.trim()) { result ->
                 isChecking = false
                 result.fold(
@@ -737,7 +746,11 @@ fun PlaylistFormDialog(
                                 onNext = { focusManager.moveFocus(FocusDirection.Down) }
                             ),
                             value = customServerUrl,
-                            onValueChange = { customServerUrl = it },
+                            onValueChange = { address ->
+                                customServerUrl = address
+                                // Adresin başında http/https yazıyorsa seçim ona uyar
+                                UrlParts.secureChoiceIn(address)?.let { isSecure = it }
+                            },
                             label = { Text("Sunucu adresi") },
                             placeholder = { Text("Sağlayıcından aldığın adres") },
                             singleLine = true,
@@ -750,6 +763,32 @@ fun PlaylistFormDialog(
                                 .tvOpenKeyboardOnOk()
                                 .fillMaxWidth()
                         )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Bağlantı",
+                            color = JawColors.TextSecondary,
+                            fontSize = JawText.Secondary,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SettingsChoiceChip(
+                                label = "Normal bağlantı",
+                                selected = !isSecure,
+                                onClick = { selectSecurity(false) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            SettingsChoiceChip(
+                                label = "Güvenli bağlantı",
+                                selected = isSecure,
+                                onClick = { selectSecurity(true) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
 
                     OutlinedTextField(

@@ -43,7 +43,7 @@ object SetupPage {
   .card{background:#15171c;border:1px solid #2a2c33;border-radius:16px;padding:18px 16px;margin-bottom:16px}
   label{display:block;margin-top:16px;font-size:14px;font-weight:600}
   label small{font-weight:400;color:#a9abb2;font-size:14px}
-  input{display:block;width:100%;min-height:50px;margin-top:6px;padding:12px 14px;border:1px solid #3a3d46;border-radius:12px;background:#0b0c0f;color:#f3f3f1;font:inherit}
+  input,select{display:block;width:100%;min-height:50px;margin-top:6px;padding:12px 14px;border:1px solid #3a3d46;border-radius:12px;background:#0b0c0f;color:#f3f3f1;font:inherit}
   input::placeholder{color:#7f828b}
   input[type=file]{padding:11px 12px;font-size:15px}
   :focus-visible{outline:2px solid #f3f3f1;outline-offset:2px}
@@ -78,6 +78,7 @@ object SetupPage {
     <p class="note">Sağlayıcından aldığın kullanıcı adı ve şifreyle ekle.</p>
     <label>Liste adı <small>(isteğe bağlı)</small><input name="name" maxlength="60" placeholder="Ana liste"></label>
     <label>Sunucu <small>(isteğe bağlı)</small><input name="server" type="text" inputmode="url" maxlength="2000" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Boş bırakırsan JAW sunucusu"></label>
+    <label>Bağlantı<select name="connection"><option value="normal">Normal bağlantı</option><option value="secure">Güvenli bağlantı</option></select></label>
     <label>Kullanıcı adı<input name="username" required maxlength="500" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Şifre<input name="password" id="password" type="password" required maxlength="500" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label class="reveal"><input type="checkbox" id="reveal">Şifreyi göster</label>
@@ -132,6 +133,16 @@ object SetupPage {
 
   document.getElementById('reveal').onchange = function () {
     document.getElementById('password').type = this.checked ? 'text' : 'password';
+  };
+
+  // Adresin başında yazan http/https ile seçim birbirine uyar
+  var account = document.querySelector('form[data-route=hesap]').elements;
+  account.server.oninput = function () {
+    var scheme = /^\s*(https?):\/\//i.exec(this.value);
+    if (scheme) account.connection.value = scheme[1].toLowerCase() === 'https' ? 'secure' : 'normal';
+  };
+  account.connection.onchange = function () {
+    account.server.value = account.server.value.replace(/^\s*https?:\/\//i, this.value === 'secure' ? 'https://' : 'http://');
   };
 
   var download = document.getElementById('download');

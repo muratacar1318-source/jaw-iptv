@@ -49,6 +49,7 @@ class UrlPartsTest {
         assertEquals("http://ornek.test", UrlParts.withSecurity("ornek.test", false))
         assertEquals("https://ornek.test/a", UrlParts.withSecurity("HTTP://ornek.test/a", true))
         assertEquals("http://ornek.test", UrlParts.withSecurity("https://ornek.test", false))
+        assertEquals("HTTP://Ornek.test", UrlParts.withSecurity("HTTP://Ornek.test", false))
         assertEquals("", UrlParts.withSecurity("  ", true))
         assertEquals("rtmp://ornek.test", UrlParts.withSecurity("rtmp://ornek.test", true))
     }
