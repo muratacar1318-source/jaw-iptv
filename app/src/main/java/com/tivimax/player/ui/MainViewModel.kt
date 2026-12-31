@@ -1941,9 +1941,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // G-025 Tek seferlik geçiş (Migration)
             playlistRepository.migrateIfNeeded(preferences)
             // G-024 HTTPS -> HTTP tek seferlik geçiş
-            playlistRepository.migrateHttpsUrls(AppConfig.SERVER_URL_HTTPS, AppConfig.SERVER_URL_HTTP)
+            val firstRun = playlistRepository.migrateHttpsUrls(AppConfig.SERVER_URL_HTTPS, AppConfig.SERVER_URL_HTTP)
             val currentGlobalUrl = preferences.serverUrlFlow.first()
-            if (currentGlobalUrl.equals(AppConfig.SERVER_URL_HTTPS, ignoreCase = true)) {
+            if (firstRun && currentGlobalUrl.equals(AppConfig.SERVER_URL_HTTPS, ignoreCase = true)) {
                 preferences.setServerUrl(AppConfig.SERVER_URL_HTTP)
             }
 

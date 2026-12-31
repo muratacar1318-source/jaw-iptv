@@ -12,6 +12,27 @@ object UrlParts {
         return if (t.isEmpty() || SCHEME.containsMatchIn(t)) t else "http://$t"
     }
 
+    /** Adresin başında yazan bağlantı türü: "https" güvenli (true), "http" normal (false); yazmıyorsa null. */
+    fun secureChoiceIn(v: String): Boolean? {
+        val t = v.trim()
+        return when {
+            t.startsWith("https://", ignoreCase = true) -> true
+            t.startsWith("http://", ignoreCase = true) -> false
+            else -> null
+        }
+    }
+
+    /** Adresi seçilen bağlantı türüne çevirir; boş değer ve http dışındaki adresler aynen kalır. */
+    fun withSecurity(v: String, secure: Boolean): String {
+        val t = v.trim()
+        if (t.isEmpty() || (SCHEME.containsMatchIn(t) && secureChoiceIn(t) == null)) return t
+        return (if (secure) "https://" else "http://") + withoutHttpScheme(t)
+    }
+
+    /** Baştaki "http://" ya da "https://" olmadan. */
+    fun withoutHttpScheme(v: String): String =
+        if (secureChoiceIn(v) == null) v.trim() else v.trim().substringAfter("://")
+
     /** Sorgu parametresi değeri (`?username=…`). */
     fun query(v: String): String = URLEncoder.encode(v, "UTF-8")
 

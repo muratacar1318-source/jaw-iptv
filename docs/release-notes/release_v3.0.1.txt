@@ -1,0 +1,2 @@
+- Giriş ekranında artık "Normal bağlantı" ve "Güvenli bağlantı" seçeneği var; biri açılmazsa diğerini deneyebilirsin.
+- Güvenli bağlantıyı seçersen giriş bilgilerin şifreli olarak iletilir.

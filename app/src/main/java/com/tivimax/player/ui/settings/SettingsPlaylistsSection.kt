@@ -523,7 +523,9 @@ fun PlaylistFormDialog(
         } else if (!isChecking && canSave) {
             isChecking = true
             errorMessage = null
-            val effectiveServer = if (isCustomServer) customServerUrl.trim() else AppConfig.DEFAULT_SERVER_URL
+            // Girişte seçilen bağlantı türü (güvenli/normal) düzenlemede korunur
+            val jawServer = playlist?.serverUrl?.takeIf { AppConfig.isJawServer(it) } ?: AppConfig.DEFAULT_SERVER_URL
+            val effectiveServer = if (isCustomServer) customServerUrl.trim() else jawServer
             onSave(name.trim(), effectiveServer, username.trim(), password.trim()) { result ->
                 isChecking = false
                 result.fold(

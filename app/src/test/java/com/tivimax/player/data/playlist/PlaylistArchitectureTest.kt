@@ -242,6 +242,8 @@ class PlaylistArchitectureTest {
     fun `yarim kalan ayni hesap bulunur`() {
         val list = listOf(unfinishedM3u, unfinishedXtream)
         assertEquals("x1", PlaylistRepository.findUnfinished(list, "http://SUNUCU.test:8080", "ali")?.id)
+        // Bağlantı türü değiştirilip yeniden girilince ikinci kayıt açılmaz
+        assertEquals("x1", PlaylistRepository.findUnfinished(list, "https://sunucu.test:8080", "ali")?.id)
         assertNull(PlaylistRepository.findUnfinished(list, "http://sunucu.test:8080", "veli"))
         assertNull(PlaylistRepository.findUnfinished(list, "http://baska.test", "ali"))
     }

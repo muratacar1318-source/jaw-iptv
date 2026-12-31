@@ -2,6 +2,7 @@ package com.tivimax.player.data.playlist
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.Gson
 import com.google.gson.JsonElement
@@ -25,6 +26,9 @@ class PlaylistRepository(private val context: Context) {
         val KEY_ACTIVE_PLAYLIST_ID = stringPreferencesKey("active_playlist_id")
         /** Okunamayan liste kaydının yedeği; üstüne yeni liste yazılırken eski veri burada kalır. */
         val KEY_PLAYLISTS_UNREADABLE = stringPreferencesKey("playlists_json_unreadable")
+
+        /** G-024 geçişi yapıldı: sonrasında kayıtlı https adresi kullanıcının güvenli bağlantı seçimidir. */
+        private val KEY_HTTPS_MIGRATED = booleanPreferencesKey("https_migrated")
 
         const val DEFAULT_PLAYLIST_ID = "default"
         const val DEFAULT_DB_NAME = "jaw_iptv.db"
@@ -66,7 +70,10 @@ class PlaylistRepository(private val context: Context) {
             return remainingPlaylists.firstOrNull()?.id
         }
 
-        /** Aynı hesabın (ya da aynı liste adresinin) kurulumu bitmemiş kaydı; yeniden girişte ikinci kayıt açılmaz. */
+        /**
+         * Aynı hesabın (ya da aynı liste adresinin) kurulumu bitmemiş kaydı; yeniden girişte ikinci kayıt açılmaz.
+         * Bağlantı türü (güvenli/normal) değiştirilerek yeniden girilse de aynı hesaptır.
+         */
         fun findUnfinished(
             playlists: List<Playlist>,
             serverUrl: String,
@@ -77,7 +84,8 @@ class PlaylistRepository(private val context: Context) {
                 when {
                     p.isSynced -> false
                     m3uUrl.isNotEmpty() -> p.isM3u && p.m3uUrl == m3uUrl
-                    else -> !p.isM3u && p.serverUrl.equals(serverUrl, ignoreCase = true) && p.username == username
+                    else -> !p.isM3u && p.username == username &&
+                        UrlParts.withoutHttpScheme(p.serverUrl).equals(UrlParts.withoutHttpScheme(serverUrl), ignoreCase = true)
                 }
             }
         }
@@ -373,12 +381,15 @@ class PlaylistRepository(private val context: Context) {
 
     /**
      * Tüm listelerdeki HTTPS adreslerini HTTP adresine günceller (G-024 tek seferlik geçiş).
+     * Geçiş bu çağrıda yapıldıysa true; daha önce yapıldıysa hiçbir adrese dokunmaz.
      */
     suspend fun migrateHttpsUrls(
         httpsUrl: String = AppConfig.SERVER_URL_HTTPS,
         httpUrl: String = AppConfig.SERVER_URL_HTTP
     ): Boolean {
-        var changed = false
+        // Her açılışta depoya boşuna yazılmasın
+        if (context.appDataStore.data.first()[KEY_HTTPS_MIGRATED] == true) return false
+        var migrated = false
         context.appDataStore.edit { prefs ->
             // Kayıt okunamıyorsa üstüne yazılmaz
             val current = parsePlaylistsJson(prefs[KEY_PLAYLISTS], gson) ?: return@edit
@@ -386,10 +397,11 @@ class PlaylistRepository(private val context: Context) {
             if (updated != current) {
                 backupUnreadable(prefs)
                 prefs[KEY_PLAYLISTS] = gson.toJson(updated)
-                changed = true
             }
+            prefs[KEY_HTTPS_MIGRATED] = true
+            migrated = true
         }
-        return changed
+        return migrated
     }
 }
 

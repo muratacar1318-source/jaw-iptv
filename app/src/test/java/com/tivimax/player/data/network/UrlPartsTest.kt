@@ -42,4 +42,22 @@ class UrlPartsTest {
         val url = CatchupUrl.build("http://sunucu.test", "ali", "a/b#c", 5, 0L, 60_000L, "UTC")
         assertTrue(url, url.startsWith("http://sunucu.test/timeshift/ali/a%2Fb%23c/6/"))
     }
+
+    @Test
+    fun `secilen baglanti turu adrese uygulanir`() {
+        assertEquals("https://ornek.test:8443", UrlParts.withSecurity(" ornek.test:8443 ", true))
+        assertEquals("http://ornek.test", UrlParts.withSecurity("ornek.test", false))
+        assertEquals("https://ornek.test/a", UrlParts.withSecurity("HTTP://ornek.test/a", true))
+        assertEquals("http://ornek.test", UrlParts.withSecurity("https://ornek.test", false))
+        assertEquals("", UrlParts.withSecurity("  ", true))
+        assertEquals("rtmp://ornek.test", UrlParts.withSecurity("rtmp://ornek.test", true))
+    }
+
+    @Test
+    fun `adreste yazan baglanti turu taninir`() {
+        assertEquals(true, UrlParts.secureChoiceIn(" HTTPS://ornek.test"))
+        assertEquals(false, UrlParts.secureChoiceIn("http://ornek.test"))
+        assertEquals(null, UrlParts.secureChoiceIn("ornek.test"))
+        assertEquals(null, UrlParts.secureChoiceIn("http"))
+    }
 }
